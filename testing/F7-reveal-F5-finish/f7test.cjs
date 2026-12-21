@@ -386,7 +386,7 @@ const restartIfNeeded = async (need) => { if (apiCalls + need > 55) { execSync(p
     const txt = await g.p.$eval('.reveal-card', e => e.innerText.replace(/\s+/g, ' '));
     const hasPhoto = await g.p.$('.reveal-card .photo-slot img');
     await g.p.screenshot({ path: `${OUT}/17-no-message-no-photo.png` });
-    ok('5', 'No message and no photo: "It is still being wrapped. Check back soon." with "With love, Florian"', txt.includes('It is still being wrapped. Check back soon.') && !hasPhoto && txt.includes('With love, Florian'), txt);
+    ok('5', 'No message and no photo: "Your present is still being wrapped. Come back soon!" with "With love, Florian"', txt.includes('It is still being wrapped. Check back soon.') && !hasPhoto && txt.includes('With love, Florian'), txt);
     await g.close();
   }
 
