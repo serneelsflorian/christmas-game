@@ -1,0 +1,70 @@
+[
+ {
+  "name": "No \"Do not print yet\" box for valid data",
+  "pass": true
+ },
+ {
+  "name": "One card per recipient, 4 per A4 sheet",
+  "pass": true,
+  "detail": "4 + 1"
+ },
+ {
+  "name": "Sheet is A4 (210 x 297 mm)",
+  "pass": true,
+  "detail": "210.00 x 297.00, 210.00 x 297.00"
+ },
+ {
+  "name": "Cards are 96 x 137.5 mm",
+  "pass": true,
+  "detail": "96.00 x 137.50"
+ },
+ {
+  "name": "Card positions match the template (6.5/107.5 mm x 11/148.5 mm)",
+  "pass": true,
+  "detail": "(6.5, 11.0) (107.5, 11.0) (6.5, 148.5) (107.5, 148.5)"
+ },
+ {
+  "name": "Cards show the names added in the admin, in order",
+  "pass": true,
+  "detail": "For Anna The party is over and the room is a mess. Scan me to tidy up and find y | For Bert The party is over and the room is a mess. Scan me to tidy up and find y | For Céline The party is over and the room is a mess. Scan me to tidy up and find | For Dirk The party is over and the room is a mess. Scan me to tidy up and find y | For Marie-Josée The party is over and the room is a mess. Scan me to tidy up and"
+ },
+ {
+  "name": "Every QR decodes to exactly https://nestchristmas.scaffoldes.be/play/#<that recipient's token>",
+  "pass": true,
+  "detail": "Anna: matches (QR version 5); Bert: matches (QR version 5); Céline: matches (QR version 5); Dirk: matches (QR version 5); Marie-Josée: matches (QR version 5)"
+ },
+ {
+  "name": "Print to PDF gives one A4 page per sheet, help/warn hidden",
+  "pass": true,
+  "detail": "2 pages, 594.96 x 841.92 pts (A4)"
+ },
+ {
+  "name": "PDF crop marks are inside the printable area",
+  "pass": true,
+  "detail": "11/11 marks found in the PDF, outermost at 6.5 mm from the edge, 0 inked pixels in the outer 5 mm"
+ },
+ {
+  "name": "cards.html downloads and works offline (fonts embedded)",
+  "pass": true,
+  "detail": "cards.html, 183 KB, 5 cards, 3 Fredoka faces loaded, errors: none"
+ },
+ {
+  "name": "\"Do not print yet\" box shows for a name over 20 characters",
+  "pass": true,
+  "detail": "Do not print yet: Card 6 (sheet 2), \"Alexandrina Vanderpypen\": the name has 23 characters; the card allows 20 (it prints at 16.7 pt). Use a shorter name."
+ },
+ {
+  "name": "Box is gone again after removing that name",
+  "pass": true
+ },
+ {
+  "name": "\"Do not print yet\" box shows for sample data (design/card/sheet.html)",
+  "pass": true,
+  "detail": "Do not print yet: recipients.local.js was not found next to this file, so these are the SAMPLE cards with fake links."
+ },
+ {
+  "name": "No console errors",
+  "pass": true,
+  "detail": ""
+ }
+]
