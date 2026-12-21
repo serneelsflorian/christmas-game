@@ -38,7 +38,7 @@ function itemAt(it, box, { rot = 0, cls = '', scale = 1, badge = false } = {}) {
   const t = `rotate(${rot} ${cx} ${cy})` + (scale !== 1 ? ` translate(${cx} ${cy}) scale(${scale}) translate(${-cx} ${-cy})` : '');
   // lock badge sits outside the desaturated art group so it keeps full colour
   const b = badge && it.lockBadge ? nested('assets/ui/badge-lock.svg', box.x + it.lockBadge.x, box.y + it.lockBadge.y, it.lockBadge.size, it.lockBadge.size, 'lock-badge') : '';
-  return `<g class="item ${cls}" transform="${t}"><g class="art">${nested('assets/' + it.art.replace('assets/', ''), box.x, box.y, it.width, it.height)}</g>${b}</g>`;
+  return `<g class="item ${cls}" data-id="${it.id}" transform="${t}"><g class="art">${nested('assets/' + it.art.replace('assets/', ''), box.x, box.y, it.width, it.height)}</g>${b}</g>`;
 }
 
 function sparkle(x, y, s, delay = 0) {
@@ -450,5 +450,9 @@ const html = `<!doctype html>
 </body>
 </html>
 `;
-writeFileSync(join(here, 'preview.html'), html);
-console.log('preview.html', (html.length / 1024).toFixed(0) + ' KB');
+// Shared with design/build-reveal-preview.mjs (F7). Only writes preview.html when run directly.
+export { cfg, byId, svgParts, inlineSvg, nested, itemAt, sparkle, sparklesFor, scene, icon, bubbleAt, hud, ALL, itemThumb, css as f3Css };
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  writeFileSync(join(here, 'preview.html'), html);
+  console.log('preview.html', (html.length / 1024).toFixed(0) + ' KB');
+}
