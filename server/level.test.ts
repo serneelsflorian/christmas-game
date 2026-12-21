@@ -530,7 +530,7 @@ describe('game API and admin edit flow on a running server', () => {
 
   it('saves a "from" name, validates it on the server, and only that token gets it', async () => {
     const page = await (await fetch(`${base}/admin/recipients/${ID}`, { headers: { Cookie: cookie } })).text();
-    assert.match(page, /<input id="from" name="from" type="text" maxlength="80" value="" placeholder="Florian"/);
+    assert.match(page, /<input id="from" name="from" type="text" maxlength="40" value="" placeholder="Florian"/);
     const fields = { csrf, greeting: 'Hello <you>', difficulty: 'easy', message: 'Line 1\nLine 2 & <3' };
 
     const long = await adminForm(`/admin/recipients/${ID}`, { ...fields, from: '<i>' + 'x'.repeat(38) });
