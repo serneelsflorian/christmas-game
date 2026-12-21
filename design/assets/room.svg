@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" overflow="visible">
+<title>Christmas living room, the morning after the party</title>
+<defs>
+  <pattern id="room-wallpaper" width="32" height="40" patternUnits="userSpaceOnUse">
+    <rect width="32" height="40" fill="#EBDCC2"/>
+    <rect width="12" height="40" fill="#E2CEAD"/>
+    <circle cx="22" cy="10" r="1.6" fill="#E2CEAD"/>
+    <circle cx="22" cy="30" r="1.6" fill="#E2CEAD"/>
+  </pattern>
+  <clipPath id="room-glass"><rect x="40" y="150" width="110" height="110" rx="4"/></clipPath>
+</defs>
+<g stroke="#3B2A2F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+
+<!-- wall + bleed (art extends past the viewBox so letterboxing shows wall, not a bar) -->
+<rect x="-400" y="-400" width="1190" height="962" fill="url(#room-wallpaper)" stroke="none"/>
+<rect x="-400" y="-400" width="1190" height="484" fill="#CDB28A" stroke="none"/>
+<rect x="-400" y="80" width="1190" height="10" fill="#FFF8EE"/>
+
+<!-- garland swag along the top (sits behind the header) -->
+<path d="M-150 90 Q-95 124 -40 90 T70 90 T180 90 T290 90 T400 90 T510 90" fill="none" stroke="#215C44" stroke-width="11"/>
+<path d="M-150 90 Q-95 124 -40 90 T70 90 T180 90 T290 90 T400 90 T510 90" fill="none" stroke="#2F7A5B" stroke-width="6" stroke-dasharray="2 7"/>
+<rect x="12.5" y="105" width="5" height="4" rx="1" fill="#C28A2A" stroke-width="1.5"/><ellipse cx="15" cy="114" rx="4" ry="5.5" fill="#F6D78A" stroke-width="1.5"/>
+<rect x="122.5" y="105" width="5" height="4" rx="1" fill="#C28A2A" stroke-width="1.5"/><ellipse cx="125" cy="114" rx="4" ry="5.5" fill="#BFDCEC" stroke-width="1.5"/>
+<rect x="232.5" y="105" width="5" height="4" rx="1" fill="#C28A2A" stroke-width="1.5"/><ellipse cx="235" cy="114" rx="4" ry="5.5" fill="#E26A5E" stroke-width="1.5"/>
+<rect x="342.5" y="105" width="5" height="4" rx="1" fill="#C28A2A" stroke-width="1.5"/><ellipse cx="345" cy="114" rx="4" ry="5.5" fill="#F6D78A" stroke-width="1.5"/>
+<rect x="-97.5" y="105" width="5" height="4" rx="1" fill="#C28A2A" stroke-width="1.5"/><ellipse cx="-95" cy="114" rx="4" ry="5.5" fill="#BFDCEC" stroke-width="1.5"/>
+<rect x="452.5" y="105" width="5" height="4" rx="1" fill="#C28A2A" stroke-width="1.5"/><ellipse cx="455" cy="114" rx="4" ry="5.5" fill="#E26A5E" stroke-width="1.5"/>
+<path d="M-40 92 l-8 -6 v10 z M-40 92 l8 -6 v10 z" fill="#C63F38" stroke-width="1.5"/><circle cx="-40" cy="92" r="2.5" fill="#9E2F2C" stroke-width="1.5"/>
+<path d="M70 92 l-8 -6 v10 z M70 92 l8 -6 v10 z" fill="#C63F38" stroke-width="1.5"/><circle cx="70" cy="92" r="2.5" fill="#9E2F2C" stroke-width="1.5"/>
+<path d="M180 92 l-8 -6 v10 z M180 92 l8 -6 v10 z" fill="#C63F38" stroke-width="1.5"/><circle cx="180" cy="92" r="2.5" fill="#9E2F2C" stroke-width="1.5"/>
+<path d="M290 92 l-8 -6 v10 z M290 92 l8 -6 v10 z" fill="#C63F38" stroke-width="1.5"/><circle cx="290" cy="92" r="2.5" fill="#9E2F2C" stroke-width="1.5"/>
+<path d="M400 92 l-8 -6 v10 z M400 92 l8 -6 v10 z" fill="#C63F38" stroke-width="1.5"/><circle cx="400" cy="92" r="2.5" fill="#9E2F2C" stroke-width="1.5"/>
+
+<!-- floor -->
+<rect x="-400" y="560" width="1190" height="600" fill="#C79061" stroke="none"/>
+<g stroke="#AD774D" stroke-width="2">
+  <path d="M-400 596 H790"/><path d="M-400 636 H790"/><path d="M-400 680 H790"/><path d="M-400 728 H790"/><path d="M-400 780 H790"/><path d="M-400 836 H790"/><path d="M-400 896 H790"/>
+  <path d="M40 596 V636"/><path d="M190 596 V636"/><path d="M330 596 V636"/><path d="M110 636 V680"/><path d="M260 636 V680"/><path d="M-10 680 V728"/><path d="M180 680 V728"/><path d="M360 680 V728"/><path d="M70 728 V780"/><path d="M240 728 V780"/><path d="M20 780 V836"/><path d="M150 780 V836"/><path d="M310 780 V836"/><path d="M100 836 V896"/><path d="M270 836 V896"/><path d="M90 562 V596"/><path d="M250 562 V596"/><path d="M380 562 V596"/>
+</g>
+<rect x="-400" y="546" width="1190" height="16" fill="#FFF8EE"/>
+
+<!-- window: snowy dawn -->
+<rect x="30" y="140" width="130" height="130" rx="8" fill="#FFF8EE"/>
+<g clip-path="url(#room-glass)" stroke="none">
+  <rect x="40" y="150" width="110" height="110" fill="#BFDCEC"/>
+  <rect x="40" y="200" width="110" height="40" fill="#F4C7B0" opacity=".7"/>
+  <circle cx="68" cy="214" r="10" fill="#FFF8EE" opacity=".9"/>
+  <path d="M40 232 L52 212 L64 232 Z M118 228 L131 205 L144 228 Z M132 232 L141 216 L150 232 Z" fill="#4F84A6"/>
+  <path d="M40 238 Q72 222 104 234 T156 228 V262 H40 Z" fill="#F8F5EF"/>
+  <circle cx="52" cy="162" r="1.8" fill="#fff"/><circle cx="74" cy="176" r="1.8" fill="#fff"/><circle cx="116" cy="160" r="1.8" fill="#fff"/><circle cx="136" cy="180" r="1.8" fill="#fff"/><circle cx="88" cy="196" r="1.8" fill="#fff"/><circle cx="58" cy="190" r="1.8" fill="#fff"/><circle cx="128" cy="196" r="1.8" fill="#fff"/><circle cx="104" cy="172" r="1.8" fill="#fff"/><circle cx="142" cy="164" r="1.8" fill="#fff"/>
+</g>
+<rect x="93" y="150" width="4" height="110" fill="#FFF8EE" stroke="none"/>
+<rect x="40" y="203" width="110" height="4" fill="#FFF8EE" stroke="none"/>
+<rect x="40" y="150" width="110" height="110" rx="4" fill="none"/>
+<rect x="22" y="266" width="146" height="12" rx="4" fill="#FFF8EE"/>
+
+<!-- wreath -->
+<path d="M187 150 V184" stroke="#9E2F2C" stroke-width="2"/>
+<circle cx="187" cy="205" r="18" fill="none" stroke="#3B2A2F" stroke-width="13"/>
+<circle cx="187" cy="205" r="18" fill="none" stroke="#2F7A5B" stroke-width="9"/>
+<circle cx="187" cy="205" r="18" fill="none" stroke="#4C9A75" stroke-width="3" stroke-dasharray="3 6"/>
+<circle cx="172" cy="196" r="2.6" fill="#C63F38" stroke-width="1.5"/><circle cx="200" cy="194" r="2.6" fill="#C63F38" stroke-width="1.5"/><circle cx="178" cy="219" r="2.6" fill="#C63F38" stroke-width="1.5"/><circle cx="203" cy="214" r="2.6" fill="#C63F38" stroke-width="1.5"/>
+<path d="M187 223 l-9 -6 v12 z M187 223 l9 -6 v12 z" fill="#C63F38" stroke-width="1.5"/>
+<path d="M185 225 l-5 11 M189 225 l5 11" stroke="#9E2F2C" stroke-width="2.5"/>
+
+<!-- bookshelf (target gaps: top shelf x274-298, bottom shelf x278-326) -->
+<rect x="214" y="140" width="160" height="152" rx="6" fill="#A86E47"/>
+<rect x="222" y="148" width="144" height="136" fill="#5E3A26"/>
+<rect x="214" y="210" width="160" height="10" rx="2" fill="#C48A5E"/>
+<rect x="214" y="282" width="160" height="10" rx="2" fill="#C48A5E"/>
+<!-- top shelf decor books -->
+<rect x="225" y="162" width="16" height="48" rx="2" fill="#E9B44C"/>
+<rect x="241" y="156" width="17" height="54" rx="2" fill="#4F84A6"/>
+<rect x="258" y="166" width="14" height="44" rx="2" fill="#4C9A75"/>
+<path d="M229 170 h8 M229 200 h8 M245 166 h9 M245 200 h9 M262 174 h6" stroke-width="1.5"/>
+<!-- snow globe -->
+<rect x="306" y="200" width="28" height="10" rx="3" fill="#7E4E31"/>
+<circle cx="320" cy="187" r="14" fill="#BFDCEC"/>
+<path d="M309 194 Q320 188 331 194 L331 196 Q320 201 309 196 Z" fill="#F8F5EF" stroke="none"/>
+<path d="M320 178 l5 10 h-10 z" fill="#2F7A5B" stroke-width="1.5"/>
+<path d="M312 180 a9 9 0 0 1 6 -6" stroke="#fff" stroke-width="2" fill="none"/>
+<!-- leaning book -->
+<rect x="346" y="160" width="14" height="50" rx="2" fill="#C63F38" transform="rotate(12 346 210)"/>
+<!-- bottom shelf decor -->
+<rect x="226" y="270" width="46" height="12" rx="2" fill="#7FB0CF"/>
+<rect x="230" y="259" width="40" height="11" rx="2" fill="#E26A5E"/>
+<path d="M232 276 h34 M236 264 h28" stroke-width="1.5"/>
+<rect x="332" y="232" width="15" height="50" rx="2" fill="#C28A2A"/>
+<rect x="347" y="238" width="15" height="44" rx="2" fill="#215C44"/>
+<path d="M336 240 h7 M336 272 h7 M351 246 h7" stroke-width="1.5"/>
+
+<!-- fireplace -->
+<rect x="214" y="330" width="160" height="230" fill="#E7D7C1"/>
+<g stroke="#CFB89B" stroke-width="2">
+  <path d="M216 372 H372 M216 414 H372 M216 456 H372 M216 498 H372 M216 540 H372"/>
+  <path d="M250 332 V372 M330 332 V372 M232 372 V414 M292 372 V414 M352 372 V414 M236 414 V456 M352 414 V456 M232 456 V498 M356 456 V498 M236 498 V540 M352 498 V540"/>
+</g>
+<rect x="214" y="330" width="160" height="230" fill="none"/>
+<path d="M248 560 V454 Q248 420 294 420 Q340 420 340 454 V560 Z" fill="#4A3238"/>
+<path d="M258 560 V460 Q258 432 294 432 Q330 432 330 460 V560 Z" fill="#3B2A2F" stroke="none" opacity=".55"/>
+<!-- logs + embers (fire itself lives in room-lit.svg) -->
+<rect x="262" y="536" width="64" height="12" rx="6" fill="#7E4E31" transform="rotate(-8 294 542)"/>
+<rect x="262" y="536" width="64" height="12" rx="6" fill="#A86E47" transform="rotate(8 294 542)"/>
+<path d="M276 552 h36" stroke="#F28C38" stroke-width="3"/>
+<circle cx="286" cy="530" r="2" fill="#F28C38" stroke="none"/><circle cx="304" cy="528" r="1.6" fill="#F28C38" stroke="none"/>
+<rect x="204" y="554" width="180" height="16" rx="4" fill="#CFB89B"/>
+<!-- mantel -->
+<rect x="202" y="316" width="184" height="16" rx="4" fill="#A86E47"/>
+<path d="M206 320 H382" stroke="#C48A5E" stroke-width="2.5"/>
+<!-- stocking hooks (targets hang from these) -->
+<path d="M252 332 v6 a3 3 0 0 0 6 0" fill="none" stroke="#C28A2A" stroke-width="2.5"/>
+<path d="M336 332 v6 a3 3 0 0 0 6 0" fill="none" stroke="#C28A2A" stroke-width="2.5"/>
+<!-- candles on the mantel -->
+<rect x="209" y="296" width="10" height="20" rx="2" fill="#FFF8EE"/>
+<path d="M214 296 v-4"/>
+<rect x="367" y="300" width="10" height="16" rx="2" fill="#FFF8EE"/>
+<path d="M372 300 v-4"/>
+
+<!-- rug -->
+<ellipse cx="200" cy="718" rx="180" ry="70" fill="#E8D3AF"/>
+<ellipse cx="200" cy="718" rx="160" ry="56" fill="none" stroke="#D3B585" stroke-width="4"/>
+<ellipse cx="200" cy="718" rx="136" ry="44" fill="none" stroke="#D3B585" stroke-width="4" stroke-dasharray="1 9"/>
+<ellipse cx="200" cy="718" rx="110" ry="32" fill="none" stroke="#D3B585" stroke-width="4"/>
+
+<!-- christmas tree -->
+<path d="M105 372 L191 520 Q162.3 532 133.7 520 Q105 532 76.3 520 Q47.7 532 19 520 Z" fill="#2F7A5B"/>
+    <path d="M108 380 L190 519 Q162.3 531 133.7 520 Q119.3 510 123.9 502 Z" fill="#215C44" stroke="none" opacity=".85"/>
+    <path d="M99 388 L57.7 510" stroke="#4C9A75" stroke-width="3" fill="none"/>
+    <path d="M105 372 L191 520 Q162.3 532 133.7 520 Q105 532 76.3 520 Q47.7 532 19 520 Z" fill="none"/>
+<path d="M105 316 L171 440 Q149 452 127 440 Q105 452 83 440 Q61 452 39 440 Z" fill="#2F7A5B"/>
+    <path d="M108 324 L170 439 Q149 451 127 440 Q116 430 119.5 422 Z" fill="#215C44" stroke="none" opacity=".85"/>
+    <path d="M99 332 L68.7 430" stroke="#4C9A75" stroke-width="3" fill="none"/>
+    <path d="M105 316 L171 440 Q149 452 127 440 Q105 452 83 440 Q61 452 39 440 Z" fill="none"/>
+<path d="M105 278 L149 366 Q134.3 378 119.7 366 Q105 378 90.3 366 Q75.7 378 61 366 Z" fill="#2F7A5B"/>
+    <path d="M108 286 L148 365 Q134.3 377 119.7 366 Q112.3 356 114.7 348 Z" fill="#215C44" stroke="none" opacity=".85"/>
+    <path d="M99 294 L80.8 356" stroke="#4C9A75" stroke-width="3" fill="none"/>
+    <path d="M105 278 L149 366 Q134.3 378 119.7 366 Q105 378 90.3 366 Q75.7 378 61 366 Z" fill="none"/>
+<g fill="none" stroke="#F6D78A" stroke-width="2">
+  <path d="M72 340 Q104 358 134 334"/>
+  <path d="M56 412 Q100 436 152 402"/>
+  <path d="M40 480 Q100 514 172 468"/>
+</g>
+<circle cx="78.4" cy="343.2" r="3" fill="#E26A5E" stroke-width="1.5"/><circle cx="95.4" cy="347.6" r="3" fill="#F6D78A" stroke-width="1.5"/><circle cx="111.5" cy="346" r="3" fill="#BFDCEC" stroke-width="1.5"/><circle cx="128" cy="338.4" r="3" fill="#E26A5E" stroke-width="1.5"/><circle cx="63.1" cy="415.5" r="3" fill="#F6D78A" stroke-width="1.5"/><circle cx="83.1" cy="421.2" r="3" fill="#BFDCEC" stroke-width="1.5"/><circle cx="103.9" cy="421.3" r="3" fill="#E26A5E" stroke-width="1.5"/><circle cx="125.5" cy="415.8" r="3" fill="#F6D78A" stroke-width="1.5"/><circle cx="146.8" cy="405.3" r="3" fill="#BFDCEC" stroke-width="1.5"/><circle cx="47.2" cy="483.8" r="3" fill="#E26A5E" stroke-width="1.5"/><circle cx="69.5" cy="491.7" r="3" fill="#F6D78A" stroke-width="1.5"/><circle cx="92.5" cy="494.4" r="3" fill="#BFDCEC" stroke-width="1.5"/><circle cx="116.3" cy="492" r="3" fill="#E26A5E" stroke-width="1.5"/><circle cx="140.9" cy="484.4" r="3" fill="#F6D78A" stroke-width="1.5"/><circle cx="164.8" cy="472.4" r="3" fill="#BFDCEC" stroke-width="1.5"/>
+<circle cx="112" cy="303" r="4.5" fill="#E9B44C" stroke-width="1.5"/>
+<circle cx="124" cy="384" r="5" fill="#7FB0CF" stroke-width="1.5"/>
+<circle cx="104" cy="464" r="5" fill="#C63F38" stroke-width="1.5"/>
+<circle cx="152" cy="502" r="5" fill="#E9B44C" stroke-width="1.5"/>
+<polygon points="105.0,259.0 109.0,268.5 119.3,269.4 111.5,276.1 113.8,286.1 105.0,280.8 96.2,286.1 98.5,276.1 90.7,269.4 101.0,268.5" fill="#E9B44C"/>
+<path d="M101 268 l-3 5" stroke="#fff" stroke-width="2" opacity=".7"/>
+<rect x="96" y="516" width="18" height="22" fill="#7E4E31"/>
+<path d="M80 540 H130 L125 576 H85 Z" fill="#C63F38"/>
+<path d="M118 540 H130 L125 576 H116 Z" fill="#9E2F2C" stroke="none"/>
+<path d="M80 540 H130 L125 576 H85 Z" fill="none"/>
+<rect x="75" y="532" width="60" height="11" rx="3" fill="#E26A5E"/>
+
+<!-- decor gift (always there, not an item) -->
+<rect x="22" y="562" width="42" height="30" rx="3" fill="#2F7A5B"/>
+<rect x="20" y="555" width="46" height="10" rx="3" fill="#4C9A75"/>
+<path d="M43 555 V592" stroke="#E9B44C" stroke-width="5" stroke-linecap="butt"/>
+<path d="M43 555 V592" stroke-width="1.5" stroke-dasharray="0"/>
+<path d="M43 556 c-4 -8 -12 -6 -10 -1 c1 2 6 2 10 1 z M43 556 c4 -8 12 -6 10 -1 c-1 2 -6 2 -10 1 z" fill="#E9B44C" stroke-width="1.5"/>
+<rect x="20" y="555" width="46" height="10" rx="3" fill="none"/>
+<rect x="22" y="565" width="42" height="27" rx="3" fill="none"/>
+
+<!-- coffee table with coasters (mug targets) and cookie plate -->
+<rect x="122" y="662" width="12" height="46" rx="3" fill="#7E4E31"/>
+<rect x="266" y="662" width="12" height="46" rx="3" fill="#7E4E31"/>
+<rect x="128" y="688" width="144" height="8" rx="2" fill="#A86E47"/>
+<rect x="108" y="652" width="184" height="14" rx="5" fill="#C48A5E"/>
+<path d="M114 657 H286" stroke="#FFF8EE" stroke-width="2" opacity=".5"/>
+<ellipse cx="149" cy="652" rx="19" ry="3.5" fill="#7FB0CF" stroke-width="1.5"/>
+<ellipse cx="245" cy="652" rx="19" ry="3.5" fill="#7FB0CF" stroke-width="1.5"/>
+<ellipse cx="197" cy="650" rx="18" ry="4.5" fill="#FFF8EE" stroke-width="1.5"/>
+<circle cx="190" cy="643" r="6" fill="#C48A5E" stroke-width="1.5"/>
+<circle cx="203" cy="644" r="6" fill="#C28A2A" stroke-width="1.5"/>
+<circle cx="189" cy="642" r="1" fill="#5E3A26" stroke="none"/><circle cx="204" cy="643" r="1" fill="#5E3A26" stroke="none"/>
+</g>
+</svg>

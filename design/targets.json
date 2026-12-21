@@ -1,0 +1,273 @@
+{
+  "_doc": "Coordinates are in room.svg viewBox units (0 0 390 844). target and start are the item box (top-left x/y + width/height, unrotated). Snap when the distance between the dragged item centre and a free target centre of the same group is <= snapRadius. rotation is degrees around the item centre. gift-final is locked until all other items are placed; placing it ends the level.",
+  "viewBox": [
+    0,
+    0,
+    390,
+    844
+  ],
+  "safePlayRect": {
+    "x": 0,
+    "y": 112,
+    "width": 390,
+    "height": 698,
+    "_doc": "targets and start positions stay inside this rect; above y=112 is the header zone, below y=810 is the home-indicator zone"
+  },
+  "order": "any; group items accept any free spot of their group; present is always last",
+  "items": [
+    {
+      "id": "bauble-red",
+      "group": "bauble",
+      "art": "assets/items/bauble-red.svg",
+      "ghost": "assets/targets/ghost-bauble.svg",
+      "width": 34,
+      "height": 40,
+      "target": {
+        "spot": "tree-1",
+        "x": 70,
+        "y": 380,
+        "width": 34,
+        "height": 40
+      },
+      "snapRadius": 36,
+      "start": {
+        "x": 330,
+        "y": 596,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "bauble-gold",
+      "group": "bauble",
+      "art": "assets/items/bauble-gold.svg",
+      "ghost": "assets/targets/ghost-bauble.svg",
+      "width": 34,
+      "height": 40,
+      "target": {
+        "spot": "tree-2",
+        "x": 118,
+        "y": 428,
+        "width": 34,
+        "height": 40
+      },
+      "snapRadius": 36,
+      "start": {
+        "x": 30,
+        "y": 624,
+        "rotation": -15
+      }
+    },
+    {
+      "id": "bauble-frost",
+      "group": "bauble",
+      "art": "assets/items/bauble-frost.svg",
+      "ghost": "assets/targets/ghost-bauble.svg",
+      "width": 34,
+      "height": 40,
+      "target": {
+        "spot": "tree-3",
+        "x": 60,
+        "y": 470,
+        "width": 34,
+        "height": 40
+      },
+      "snapRadius": 36,
+      "start": {
+        "x": 214,
+        "y": 768,
+        "rotation": 12
+      }
+    },
+    {
+      "id": "book-red",
+      "group": "book",
+      "art": "assets/items/book-red.svg",
+      "ghost": "assets/targets/ghost-book.svg",
+      "width": 24,
+      "height": 54,
+      "target": {
+        "spot": "shelf-top",
+        "x": 274,
+        "y": 156,
+        "width": 24,
+        "height": 54
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 30,
+        "y": 616,
+        "rotation": -76
+      }
+    },
+    {
+      "id": "book-green",
+      "group": "book",
+      "art": "assets/items/book-green.svg",
+      "ghost": "assets/targets/ghost-book.svg",
+      "width": 24,
+      "height": 54,
+      "target": {
+        "spot": "shelf-bottom-1",
+        "x": 280,
+        "y": 228,
+        "width": 24,
+        "height": 54
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 344,
+        "y": 744,
+        "rotation": 64
+      }
+    },
+    {
+      "id": "book-blue",
+      "group": "book",
+      "art": "assets/items/book-blue.svg",
+      "ghost": "assets/targets/ghost-book.svg",
+      "width": 24,
+      "height": 54,
+      "target": {
+        "spot": "shelf-bottom-2",
+        "x": 305,
+        "y": 228,
+        "width": 24,
+        "height": 54
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 152,
+        "y": 740,
+        "rotation": -12
+      }
+    },
+    {
+      "id": "mug-cocoa",
+      "group": "mug",
+      "art": "assets/items/mug-cocoa.svg",
+      "ghost": "assets/targets/ghost-mug.svg",
+      "width": 42,
+      "height": 38,
+      "target": {
+        "spot": "table-left",
+        "x": 132,
+        "y": 615,
+        "width": 42,
+        "height": 38
+      },
+      "snapRadius": 36,
+      "start": {
+        "x": 236,
+        "y": 716,
+        "rotation": 14
+      }
+    },
+    {
+      "id": "mug-candy",
+      "group": "mug",
+      "art": "assets/items/mug-candy.svg",
+      "ghost": "assets/targets/ghost-mug.svg",
+      "width": 42,
+      "height": 38,
+      "target": {
+        "spot": "table-right",
+        "x": 228,
+        "y": 615,
+        "width": 42,
+        "height": 38
+      },
+      "snapRadius": 36,
+      "start": {
+        "x": 22,
+        "y": 762,
+        "rotation": -100
+      }
+    },
+    {
+      "id": "stocking-red",
+      "group": "stocking",
+      "art": "assets/items/stocking-red.svg",
+      "ghost": "assets/targets/ghost-stocking.svg",
+      "width": 40,
+      "height": 60,
+      "target": {
+        "spot": "mantel-left",
+        "x": 238,
+        "y": 335,
+        "width": 40,
+        "height": 60
+      },
+      "snapRadius": 40,
+      "start": {
+        "x": 282,
+        "y": 730,
+        "rotation": 58
+      }
+    },
+    {
+      "id": "stocking-green",
+      "group": "stocking",
+      "art": "assets/items/stocking-green.svg",
+      "ghost": "assets/targets/ghost-stocking.svg",
+      "width": 40,
+      "height": 60,
+      "target": {
+        "spot": "mantel-right",
+        "x": 322,
+        "y": 335,
+        "width": 40,
+        "height": 60
+      },
+      "snapRadius": 40,
+      "start": {
+        "x": 262,
+        "y": 584,
+        "rotation": -62
+      }
+    },
+    {
+      "id": "gift-small",
+      "group": "gift",
+      "art": "assets/items/gift-small.svg",
+      "ghost": "assets/targets/ghost-gift-small.svg",
+      "width": 48,
+      "height": 44,
+      "target": {
+        "spot": "under-tree-right",
+        "x": 142,
+        "y": 552,
+        "width": 48,
+        "height": 44
+      },
+      "snapRadius": 44,
+      "start": {
+        "x": 80,
+        "y": 758,
+        "rotation": -6
+      }
+    },
+    {
+      "id": "gift-final",
+      "group": "present",
+      "art": "assets/items/gift-final.svg",
+      "ghost": "assets/targets/ghost-gift-final.svg",
+      "width": 72,
+      "height": 64,
+      "target": {
+        "spot": "under-tree-center",
+        "x": 69,
+        "y": 546,
+        "width": 72,
+        "height": 64
+      },
+      "snapRadius": 52,
+      "start": {
+        "x": 296,
+        "y": 650,
+        "rotation": 4
+      },
+      "locked": true,
+      "last": true
+    }
+  ]
+}

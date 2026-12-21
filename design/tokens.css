@@ -1,0 +1,140 @@
+/* Design tokens: christmas tidy-up game (F3).
+   Source of truth for colors, type, spacing, radii, shadows and motion.
+   SVG art uses the same hex values hard-coded (SVGs must work as <img>). */
+
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap');
+
+:root {
+  /* ---------- Color: neutrals ---------- */
+  --c-ink: #3B2A2F;          /* outlines, body text */
+  --c-ink-soft: #6B565A;     /* secondary text (6.4:1 on cream) */
+  --c-cream: #FFF8EE;        /* cards, highlights, cuffs */
+  --c-snow: #F8F5EF;         /* snow in the window */
+  --c-oat: #EBDCC2;          /* wall */
+  --c-oat-deep: #E2CEAD;     /* wallpaper stripe */
+  --c-oat-deeper: #CDB28A;   /* top wall band, secondary button edge */
+
+  /* ---------- Color: christmas hues (light / base / deep) ---------- */
+  --c-berry-light: #E26A5E;
+  --c-berry: #C63F38;        /* primary action, red items */
+  --c-berry-deep: #9E2F2C;   /* shade of red, primary button edge */
+  --c-pine-light: #4C9A75;
+  --c-pine: #2F7A5B;         /* tree, green items */
+  --c-pine-deep: #215C44;    /* shade of green, signature text */
+  --c-gold-light: #F6D78A;
+  --c-gold: #E9B44C;         /* ribbons, star, progress fill, focus ring */
+  --c-gold-deep: #C28A2A;
+  --c-frost-light: #BFDCEC;
+  --c-frost: #7FB0CF;        /* blue items, coasters, window sky */
+  --c-frost-deep: #4F84A6;
+
+  /* ---------- Color: room materials ---------- */
+  --c-wood-light: #C48A5E;
+  --c-wood: #A86E47;
+  --c-wood-deep: #7E4E31;
+  --c-wood-dark: #5E3A26;    /* inside the bookshelf */
+  --c-floor: #C79061;
+  --c-floor-line: #AD774D;
+  --c-stone: #E7D7C1;
+  --c-stone-deep: #CFB89B;
+  --c-soot: #4A3238;
+  --c-ember: #F28C38;
+  --c-flame: #FFC65A;
+  --c-rug: #E8D3AF;
+  --c-rug-line: #D3B585;
+  --c-dawn: #F4C7B0;
+
+  /* ---------- Color: effects ---------- */
+  --c-dusk: #3A4470;                          /* multiply overlay for the untidy room */
+  --c-scrim: rgba(43, 28, 36, 0.5);           /* behind cards */
+  --c-highlight: rgba(255, 255, 255, 0.5);    /* item highlight shapes */
+
+  /* ---------- Typography ---------- */
+  --font: 'Fredoka', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  /* size / line-height pairs */
+  --fs-display: 32px;  --lh-display: 36px;   /* reveal title */
+  --fs-title: 26px;    --lh-title: 30px;     /* card titles */
+  --fs-counter: 20px;  --lh-counter: 24px;   /* "3 / 12" */
+  --fs-body: 17px;     --lh-body: 24px;      /* card copy */
+  --fs-button: 18px;   --lh-button: 24px;
+  --fs-label: 15px;    --lh-label: 20px;     /* toast, bubble */
+  --fs-caption: 13px;  --lh-caption: 18px;   /* small notes, eyebrow */
+
+  /* ---------- Spacing (4 px grid) ---------- */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+
+  /* ---------- Radii ---------- */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* ---------- Shadows (warm, ink-tinted) ---------- */
+  --shadow-chip: 0 2px 0 rgba(59, 42, 47, 0.16), 0 4px 12px rgba(59, 42, 47, 0.14);
+  --shadow-card: 0 4px 0 rgba(59, 42, 47, 0.14), 0 18px 40px rgba(30, 18, 26, 0.32);
+  --shadow-btn-primary: 0 4px 0 var(--c-berry-deep);
+  --shadow-btn-primary-pressed: 0 1px 0 var(--c-berry-deep);
+  --shadow-btn-secondary: 0 4px 0 var(--c-oat-deeper);
+  --shadow-btn-secondary-pressed: 0 1px 0 var(--c-oat-deeper);
+  --shadow-item-rest: drop-shadow(0 2px 0 rgba(59, 42, 47, 0.18));
+  --shadow-item-lift: drop-shadow(0 12px 8px rgba(59, 42, 47, 0.3));
+  --focus-ring: 0 0 0 3px var(--c-cream), 0 0 0 6px var(--c-gold-deep);
+
+  /* ---------- Sizes ---------- */
+  --tap-min: 44px;           /* minimum touch target */
+  --hud-height: 48px;        /* header row (icon buttons + counter) */
+  --btn-height: 52px;
+  --card-max: 342px;         /* 390 - 2 x 24 */
+
+  /* ---------- Safe areas ---------- */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);        /* lift, glide to spot */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);     /* glide back, brightening */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);  /* snap overshoot, counter bump */
+  --dur-press: 90ms;
+  --dur-lift: 140ms;
+  --dur-snap: 200ms;
+  --dur-settle: 280ms;
+  --dur-return: 360ms;
+  --dur-sparkle: 520ms;
+  --dur-bump: 300ms;
+  --dur-brighten: 700ms;
+  --dur-card: 420ms;
+  --lift-scale: 1.12;
+
+  /* ---------- Room lighting (set --progress 0..1 from JS) ---------- */
+  --progress: 0;
+  --dim-max: 0.42;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-lift: 0ms;
+    --dur-snap: 120ms;
+    --dur-settle: 0ms;
+    --dur-return: 160ms;
+    --dur-sparkle: 0ms;
+    --dur-bump: 0ms;
+    --dur-brighten: 300ms;
+    --dur-card: 200ms;
+    --lift-scale: 1.04;
+    --ease-spring: var(--ease-out);
+  }
+}
