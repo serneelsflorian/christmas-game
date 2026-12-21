@@ -91,12 +91,10 @@ button {
   pointer-events: none;
 }
 
-/* untidy room: warm plum dusk, fades as the room fills */
-.stage > .dim {
-  left: -2000px;
-  top: -2000px;
-  width: 4390px;
-  height: 4844px;
+/* untidy room: warm plum dusk over the room (not the items), fades as the room fills */
+.dim {
+  position: absolute;
+  inset: 0;
   background: var(--c-dusk);
   mix-blend-mode: multiply;
   opacity: calc(var(--dim-max) * (1 - var(--progress)));

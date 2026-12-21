@@ -11,5 +11,8 @@
   "devDependencies": {
     "typescript": "^7.1.2",
     "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1"
   }
 }

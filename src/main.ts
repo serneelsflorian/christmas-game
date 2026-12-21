@@ -1,3 +1,6 @@
+import '@fontsource/fredoka/latin-400.css';
+import '@fontsource/fredoka/latin-500.css';
+import '@fontsource/fredoka/latin-600.css';
 import './style.css';
 import { getToken } from './token.ts';
 import { createGame } from './game.ts';

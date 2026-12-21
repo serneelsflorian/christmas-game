@@ -47,6 +47,8 @@ interface Item {
   y: number;
   rot: number;
   scale: number;
+  /** Bumped on every new motion, so a stale glide callback never changes the state. */
+  seq: number;
 }
 
 interface Drag {
@@ -63,6 +65,8 @@ interface Drag {
   ox1: number;
   oy1: number;
   t0: number;
+  /** Lift duration (ms), read once per drag. */
+  dur: number;
   raf: number;
 }
 
@@ -74,6 +78,8 @@ export interface GameOptions {
 export interface Game {
   /** Puts every item back at its start spot and relocks the present. */
   restart(): void;
+  /** Removes every listener and observer and empties the root. */
+  destroy(): void;
 }
 
 const ROOM_W = level.viewBox[2];
@@ -97,6 +103,7 @@ const LABELS: Record<string, string> = {
   'gift-small': 'Small present',
   'gift-final': 'Big present',
 };
+const LOCKED_LABEL = 'Big present, locked until everything else is tidied';
 
 const centre = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 const startCentre = (d: ItemDef) => ({ x: d.start.x + d.width / 2, y: d.start.y + d.height / 2 });
@@ -126,10 +133,16 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     return Number.isNaN(n) ? fallback : n;
   };
 
+  const ac = new AbortController();
+  const signal = ac.signal;
+
   // ---------- DOM ----------
   root.classList.add('game');
   root.innerHTML = '';
 
+  // Two stages share the same transform: the room below, everything else above. The dusk
+  // overlay sits between them as a viewport-sized layer (not a huge layer inside the scaled stage).
+  const backStage = el('div', 'stage');
   const stage = el('div', 'stage');
   const roomLayer = el('div', 'room', svg(art.room, 'class="room-svg" preserveAspectRatio="xMidYMid meet"'));
   roomLayer.setAttribute('role', 'img');
@@ -139,7 +152,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const ghostLayer = el('div', 'ghosts');
   const itemLayer = el('div', 'items');
   const fxLayer = el('div', 'fx');
-  stage.append(roomLayer, dim, lit, ghostLayer, itemLayer, fxLayer);
+  backStage.append(roomLayer);
+  stage.append(lit, ghostLayer, itemLayer, fxLayer);
 
   const hud = el('header', 'hud');
   const restartBtn = el('button', 'icon-btn restart', svg(art.iconRestart, 'width="24" height="24"'));
@@ -173,7 +187,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     `<div class="turn-note">${svg(art.iconPhone, 'width="32" height="32"')}<span>Turn your phone upright</span></div>`,
   );
 
-  root.append(stage, hud, bubble, toast, turnNote);
+  root.append(backStage, dim, stage, hud, bubble, toast, turnNote);
 
   // ---------- spots and items ----------
   const spots: Spot[] = DEFS.map((d) => {
@@ -211,8 +225,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     e.append(box);
     itemLayer.append(e);
     const c = startCentre(d);
-    const item: Item = { def: d, el: e, state: 'loose', spot: null, x: c.x, y: c.y, rot: d.start.rotation, scale: 1 };
-    e.addEventListener('pointerdown', (ev) => onPointerDown(ev, item));
+    const item: Item = { def: d, el: e, state: 'loose', spot: null, x: c.x, y: c.y, rot: d.start.rotation, scale: 1, seq: 0 };
+    e.addEventListener('pointerdown', (ev) => onPointerDown(ev, item), { signal });
     return item;
   });
 
@@ -220,6 +234,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   let scale = 1;
   let offX = 0;
   let offY = 0;
+  let rootLeft = 0;
+  let rootTop = 0;
 
   function layout() {
     const w = root.clientWidth;
@@ -228,7 +244,12 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     scale = Math.min(w / ROOM_W, h / ROOM_H);
     offX = (w - ROOM_W * scale) / 2;
     offY = (h - ROOM_H * scale) / 2;
-    stage.style.transform = `translate(${offX}px, ${offY}px) scale(${scale})`;
+    const r = root.getBoundingClientRect();
+    rootLeft = r.left;
+    rootTop = r.top;
+    const t = `translate(${offX}px, ${offY}px) scale(${scale})`;
+    stage.style.transform = t;
+    backStage.style.transform = t;
     // hit boxes stay >= 44 CSS px whatever the scale
     const min = TAP_MIN / scale;
     for (const it of items) {
@@ -273,9 +294,13 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     layout();
   });
   ro.observe(root);
-  landscape.addEventListener('change', () => {
-    if (drag) cancelDrag();
-  });
+  landscape.addEventListener(
+    'change',
+    () => {
+      if (drag) cancelDrag();
+    },
+    { signal },
+  );
 
   // ---------- rendering helpers ----------
   function write(it: Item) {
@@ -289,8 +314,26 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     it.el.dataset.state = s;
   }
 
-  function stopAnimations(e: Element) {
-    for (const a of e.getAnimations()) a.cancel();
+  function stopAnimations(it: Item) {
+    it.seq++;
+    for (const a of it.el.getAnimations()) a.cancel();
+  }
+
+  /** Reads the on-screen (possibly mid-animation) position into the item, then stops its animations. */
+  function freeze(it: Item) {
+    const cs = getComputedStyle(it.el);
+    const [tx, ty] = cs.translate.split(' ').map((v) => parseFloat(v));
+    const rot = parseFloat(cs.rotate);
+    const sc = parseFloat(cs.scale);
+    if (Number.isFinite(tx) && Number.isFinite(ty)) {
+      it.x = tx;
+      it.y = ty;
+    }
+    if (Number.isFinite(rot)) it.rot = rot;
+    else if (cs.rotate === 'none') it.rot = 0;
+    if (Number.isFinite(sc)) it.scale = sc;
+    stopAnimations(it);
+    write(it);
   }
 
   const frame = (it: Item) => ({ translate: `${it.x}px ${it.y}px`, rotate: `${it.rot}deg`, scale: `${it.scale}` });
@@ -364,12 +407,15 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   let drag: Drag | null = null;
   let done = false;
 
+  /** True only when the current press started on the already placed present (so the click after a drop is ignored). */
+  let pressOnOpenable = false;
+
   function toRoom(clientX: number, clientY: number) {
-    const r = root.getBoundingClientRect();
-    return { x: (clientX - r.left - offX) / scale, y: (clientY - r.top - offY) / scale };
+    return { x: (clientX - rootLeft - offX) / scale, y: (clientY - rootTop - offY) / scale };
   }
 
   function onPointerDown(ev: PointerEvent, it: Item) {
+    pressOnOpenable = it.state === 'placed' && !!it.def.last && done;
     if (ev.button !== 0 && ev.pointerType === 'mouse') return;
     if (it.state === 'placed') return; // placed items are fixed (the opened present handles click)
     ev.preventDefault();
@@ -381,13 +427,17 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       showToast('Save the big present for last', 2500);
       return;
     }
-    if (it.state !== 'loose') return;
-
-    stopAnimations(it.el);
+    if (it.state === 'moving') {
+      // a present gliding home during a restart stays locked
+      if (it.def.locked && !othersDone()) return;
+      freeze(it);
+    } else if (it.state !== 'loose') return;
+    else stopAnimations(it);
     it.el.setPointerCapture(ev.pointerId);
     const p = toRoom(ev.clientX, ev.clientY);
     const lift = ev.pointerType === 'mouse' ? 0 : FINGER_LIFT / scale;
-    const instant = ms('--dur-lift', 140) === 0;
+    const dur = ms('--dur-lift', 140);
+    const instant = dur === 0;
     drag = {
       item: it,
       pointerId: ev.pointerId,
@@ -401,6 +451,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       ox1: ev.pointerType === 'mouse' ? it.x - p.x : 0,
       oy1: ev.pointerType === 'mouse' ? it.y - p.y : -lift,
       t0: performance.now(),
+      dur,
       raf: 0,
     };
     setState(it, 'dragging');
@@ -412,7 +463,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     write(it);
     if (!instant) {
       it.el.animate([{ rotate: from.rotate, scale: from.scale }, { rotate: '0deg', scale: String(it.scale) }], {
-        duration: ms('--dur-lift', 140),
+        duration: dur,
         easing: ease('--ease-out', 'ease-out'),
       });
       drag.raf = requestAnimationFrame(liftStep);
@@ -425,8 +476,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   function liftStep(now: number) {
     if (!drag) return;
-    const d = ms('--dur-lift', 140);
-    const t = Math.min(1, (now - drag.t0) / d);
+    const t = Math.min(1, (now - drag.t0) / drag.dur);
     const e = 1 - Math.pow(1 - t, 3);
     drag.ox = drag.ox0 + (drag.ox1 - drag.ox0) * e;
     drag.oy = drag.oy0 + (drag.oy1 - drag.oy0) * e;
@@ -499,7 +549,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
 
   function snapTo(it: Item, spot: Spot) {
-    stopAnimations(it.el);
+    stopAnimations(it);
     const from = frame(it);
     const lift = it.scale;
     spot.filledBy = it;
@@ -541,7 +591,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
 
   function glideBack(it: Item) {
-    stopAnimations(it.el);
+    stopAnimations(it);
     const from = frame(it);
     const c = startCentre(it.def);
     it.x = c.x;
@@ -568,8 +618,10 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       );
     }
     const a = it.el.animate(keys, { duration: total });
+    const seq = it.seq;
     const back = () => {
-      if (it.state === 'moving') setState(it, it.def.locked && !othersDone() ? 'locked' : 'loose');
+      if (it.seq !== seq || it.state !== 'moving') return;
+      setState(it, it.def.locked && !othersDone() ? 'locked' : 'loose');
     };
     a.onfinish = back;
     a.oncancel = back;
@@ -642,7 +694,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     restartBtn.setAttribute('aria-label', 'Tap again to start over');
     showToast('Tap again to start over', 3000);
     armTimer = window.setTimeout(disarmRestart, 3000);
-  });
+  }, { signal });
 
   function restart() {
     cancelDrag();
@@ -658,12 +710,12 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       it.el.classList.remove('is-openable');
       it.el.setAttribute('role', 'img');
       it.el.removeAttribute('tabindex');
-      it.el.setAttribute('aria-label', LABELS[it.def.id] ?? it.def.id);
+      it.el.setAttribute('aria-label', it.def.locked ? LOCKED_LABEL : (LABELS[it.def.id] ?? it.def.id));
       if (it.def.locked) it.el.classList.add('is-locked');
       const moved = it.state === 'placed' || it.state === 'moving';
       if (moved) glideBack(it);
       else {
-        stopAnimations(it.el);
+        stopAnimations(it);
         const c = startCentre(it.def);
         Object.assign(it, { x: c.x, y: c.y, rot: it.def.start.rotation, scale: 1 });
         write(it);
@@ -676,43 +728,66 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   // ---------- events ----------
   for (const it of items) {
-    it.el.addEventListener('pointermove', onPointerMove);
-    it.el.addEventListener('pointerup', onPointerUp);
-    it.el.addEventListener('pointercancel', onPointerCancel);
-    it.el.addEventListener('lostpointercapture', (ev) => {
-      if (drag && ev.pointerId === drag.pointerId) endDrag(false);
-    });
+    it.el.addEventListener('pointermove', onPointerMove, { signal });
+    it.el.addEventListener('pointerup', onPointerUp, { signal });
+    it.el.addEventListener('pointercancel', onPointerCancel, { signal });
+    it.el.addEventListener(
+      'lostpointercapture',
+      (ev) => {
+        if (drag && ev.pointerId === drag.pointerId) endDrag(false);
+      },
+      { signal },
+    );
     if (it.def.last) {
-      it.el.addEventListener('click', reveal);
-      it.el.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter' || ev.key === ' ') {
-          ev.preventDefault();
-          reveal();
-        }
-      });
+      // A mouse drop fires click right after pointerup; only a press that began on the opened present counts.
+      it.el.addEventListener(
+        'click',
+        () => {
+          if (pressOnOpenable) reveal();
+          pressOnOpenable = false;
+        },
+        { signal },
+      );
+      it.el.addEventListener(
+        'keydown',
+        (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            reveal();
+          }
+        },
+        { signal },
+      );
     }
   }
-  bubble.addEventListener('click', reveal);
+  bubble.addEventListener('click', reveal, { signal });
+  // any press that does not start on the opened present resets the flag (items set it after this)
+  root.addEventListener('pointerdown', () => (pressOnOpenable = false), { capture: true, signal });
 
   // iOS / Android: no scroll, pinch, callout or selection while playing.
   const noDefault = (ev: Event) => {
     if (ev.cancelable) ev.preventDefault();
   };
-  root.addEventListener('touchmove', noDefault, { passive: false });
-  root.addEventListener('contextmenu', noDefault);
-  root.addEventListener('selectstart', noDefault);
-  root.addEventListener('dragstart', noDefault);
-  document.addEventListener('gesturestart', noDefault, { passive: false });
-  document.addEventListener('gesturechange', noDefault, { passive: false });
-  window.addEventListener('blur', cancelDrag);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) cancelDrag();
-  });
+  root.addEventListener('touchmove', noDefault, { passive: false, signal });
+  root.addEventListener('contextmenu', noDefault, { signal });
+  root.addEventListener('selectstart', noDefault, { signal });
+  root.addEventListener('dragstart', noDefault, { signal });
+  document.addEventListener('gesturestart', noDefault, { passive: false, signal });
+  document.addEventListener('gesturechange', noDefault, { passive: false, signal });
+  window.addEventListener('blur', cancelDrag, { signal });
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) cancelDrag();
+    },
+    { signal },
+  );
 
   // ---------- start ----------
   for (const it of items) {
     if (it.def.locked) {
       it.el.classList.add('is-locked');
+      it.el.setAttribute('aria-label', LOCKED_LABEL);
       setState(it, 'locked');
     } else setState(it, 'loose');
     write(it);
@@ -721,5 +796,17 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   updateHud();
   showToast('Put everything back where it belongs', 4000);
 
-  return { restart };
+  function destroy() {
+    cancelDrag();
+    ac.abort();
+    ro.disconnect();
+    window.clearTimeout(toastTimer);
+    window.clearTimeout(armTimer);
+    for (const it of items) stopAnimations(it);
+    root.innerHTML = '';
+    root.classList.remove('game', 'is-done');
+    root.style.removeProperty('--progress');
+  }
+
+  return { restart, destroy };
 }
