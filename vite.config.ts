@@ -11,4 +11,9 @@ function base(raw: string | undefined): string {
 
 export default defineConfig({
   base: base(process.env.VITE_BASE),
+  build: {
+    // Never inline fonts as data: URLs: the game's CSP (server/static.ts) only allows fonts from 'self'.
+    // Small Fredoka subsets would otherwise be inlined and blocked.
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+  },
 });

@@ -73,19 +73,29 @@ interface Drag {
 export interface GameOptions {
   /** Called when the opened present is tapped (F7 shows the reveal card). */
   onReveal?: () => void;
+  /**
+   * F6: ids of the targets.json items in this level (the recipient's difficulty). Items left out
+   * lose their spot too. The last item (the big present) is always in. Default: all items.
+   */
+  items?: readonly string[];
+  /** F6: a start card covers the room; the first hint waits for begin(). */
+  intro?: boolean;
 }
 
 export interface Game {
   /** Puts every item back at its start spot and relocks the present. */
   restart(): void;
+  /** Starts play after the start card (shows the first hint). Does nothing without `intro`. */
+  begin(): void;
+  /** Number of items in this level (the counter's total). */
+  readonly total: number;
   /** Removes every listener and observer and empties the root. */
   destroy(): void;
 }
 
 const ROOM_W = level.viewBox[2];
 const ROOM_H = level.viewBox[3];
-const DEFS = level.items as ItemDef[];
-const TOTAL = DEFS.length;
+const ALL_DEFS = level.items as ItemDef[];
 const TAP_MIN = 44; // CSS px, minimum hit box
 const FINGER_LIFT = 24; // CSS px, item centre floats above the finger
 
@@ -132,6 +142,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const n = parseFloat(css().getPropertyValue(name));
     return Number.isNaN(n) ? fallback : n;
   };
+
+  const DEFS = opts.items ? ALL_DEFS.filter((d) => d.last || opts.items!.includes(d.id)) : ALL_DEFS;
+  const TOTAL = DEFS.length;
 
   const ac = new AbortController();
   const signal = ac.signal;
@@ -794,7 +807,13 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
   layout();
   updateHud();
-  showToast('Put everything back where it belongs', 4000);
+  let begun = false;
+  function begin() {
+    if (begun) return;
+    begun = true;
+    showToast('Put everything back where it belongs', 4000);
+  }
+  if (!opts.intro) begin();
 
   function destroy() {
     cancelDrag();
@@ -808,5 +827,5 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     root.style.removeProperty('--progress');
   }
 
-  return { restart, destroy };
+  return { restart, begin, destroy, total: TOTAL };
 }

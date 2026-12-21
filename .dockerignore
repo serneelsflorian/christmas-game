@@ -14,6 +14,7 @@ recipients*.json
 recipients*.csv
 secrets/
 qr/
+photos/
 out/
 tokens*
 presents*

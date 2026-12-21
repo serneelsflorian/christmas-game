@@ -598,7 +598,236 @@ button {
   }
 }
 
+/* ---------- F6: loading, start card (style guide section 10) ---------- */
+.game.is-loading {
+  visibility: hidden;
+}
+
+/* "Loading your card…": centred cream pill on the wall colour (toast style), after a short delay */
+.loading-note {
+  position: fixed;
+  z-index: 9;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  padding: var(--s-3) var(--s-5);
+  border-radius: var(--r-pill);
+  background: var(--c-cream);
+  box-shadow: var(--shadow-chip);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-medium);
+  color: var(--c-ink);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: loading-in 200ms var(--ease-out) 300ms both;
+}
+
+@keyframes loading-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The HUD is not shown under the start card; it fades in (200 ms) on "Start tidying". */
+.hud {
+  transition: opacity 200ms var(--ease-out);
+}
+.game.is-intro .hud,
+.game.is-intro .toast,
+.game.is-intro .bubble {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.card-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--safe-top) + var(--s-4) + var(--bow-overhang)) var(--s-6) calc(var(--safe-bottom) + var(--s-4));
+  background: var(--c-scrim);
+  touch-action: none;
+  animation: scrim-in 200ms var(--ease-out) both;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  max-width: var(--card-max);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: var(--s-10) var(--s-6) var(--s-6);
+  background: var(--c-cream);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+  animation: card-in var(--dur-card) var(--ease-out) both;
+}
+
+.card > * {
+  flex: none;
+}
+
+.card:focus {
+  outline: none;
+}
+
+.card .card-bow {
+  position: absolute;
+  left: 50%;
+  top: calc(-1 * var(--bow-overhang));
+  margin-left: -60px;
+}
+
+.card .eyebrow {
+  margin: 0 0 var(--s-1);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-medium);
+  color: var(--c-ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.card-title {
+  margin: 0 0 var(--s-3);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+.card-body {
+  margin: 0 0 var(--s-5);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+/* the greeting may be long: it scrolls inside the card before the button leaves the screen */
+.start-card .card-body {
+  flex: 0 1 auto;
+  min-height: calc(2 * var(--lh-body));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.thumbs {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: var(--s-3);
+  margin: 0 0 var(--s-6);
+  padding: var(--s-3) var(--s-4);
+  background: var(--c-oat);
+  border-radius: var(--r-lg);
+}
+
+.card-note {
+  margin: calc(-1 * var(--s-2)) 0 var(--s-4);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-medium);
+  color: var(--c-ink-soft);
+}
+
+.caption {
+  margin: var(--s-3) 0 0;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-medium);
+  color: var(--c-ink-soft);
+}
+
+.btn {
+  width: 100%;
+  height: var(--btn-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-button);
+  line-height: var(--lh-button);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    box-shadow var(--dur-press) var(--ease-out);
+}
+
+.btn-primary {
+  background: var(--c-berry);
+  color: var(--c-cream);
+  box-shadow: var(--shadow-btn-primary);
+}
+
+.btn-primary:active {
+  transform: translateY(3px);
+  box-shadow: var(--shadow-btn-primary-pressed);
+}
+
+.btn-primary:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-btn-primary), var(--focus-ring);
+}
+
+/* reveal placeholder additions (F7 replaces these) */
+.reveal-card .reveal-for {
+  margin: calc(-1 * var(--s-2)) 0 var(--s-3);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-medium);
+  color: var(--c-pine-deep);
+}
+
+.reveal-card .photo {
+  margin: 0 0 var(--s-4);
+  aspect-ratio: 4 / 3;
+  max-height: 38dvh;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 2px solid var(--c-ink);
+  background: var(--c-frost-light);
+}
+
+.reveal-card .photo[hidden] {
+  display: none;
+}
+
+.reveal-card .photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.reveal-card p.message {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-height: 30dvh;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .card-layer,
+  .card {
+    animation: none;
+  }
   .ghost.is-active,
   .ghost.is-calling,
   .game.is-done .item.is-openable .art,

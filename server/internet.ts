@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 // On the Scaffoldes platform the app has two names (scaffoldes.app.yaml):
 //   url          nestchristmas-admin.scaffoldes.be  your own devices only, the whole app (admin)
 //   public_host  nestchristmas.scaffoldes.be        the internet, only the game under /play
@@ -53,3 +55,15 @@ export function isOffListInternetRequest(
 ): boolean {
   return isInternetRequest(headers, publicHost) && !isInternetPath(pathname);
 }
+
+/** IPv4 as is; IPv6 by its /64 (one household or phone usually owns a whole /64). */
+export function rateKey(ip: string): string {
+  const bare = ip.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '');
+  if (isIP(bare) !== 6) return bare;
+  const [head, tail = ''] = bare.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = bare.includes('::') ? [...left, ...Array(8 - left.length - right.length).fill('0'), ...right] : left;
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
