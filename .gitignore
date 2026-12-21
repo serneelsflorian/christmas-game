@@ -9,3 +9,10 @@ recipients*.csv
 secrets/
 .env
 .env.*
+private/
+qr/
+out/
+tokens*
+presents*
+*.pdf
+!.env.example
