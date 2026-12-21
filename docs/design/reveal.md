@@ -21,7 +21,7 @@ The card needs one object per token (from F6, decrypted):
 | `name` | string | 1 to 20 chars | Already needed for the start card and the F5 tag. Trim it. |
 | `message` | string | 0 to **280 chars**, at most 4 line breaks | Plain text. Render with `textContent` (never `innerHTML`), CSS `white-space: pre-line`. Empty means hide the block. |
 | `photo` | object, optional | see below | `{ src, width, height, alt? }`. `src` is a blob or data URL made after decryption. `width` / `height` are the natural pixels (or read them from the decoded image). |
-| `from` | string, optional | 24 chars | Signature name. Default "Florian". |
+| `from` | string, optional | 40 chars | Signature name. Default "Florian". Set per recipient in the admin. |
 
 Message limit: **280 characters and at most 4 line breaks**, everywhere (admin form, server check, game). Measured in the preview: 280 characters of Fredoka 17 / 24 is 8 lines (192 px) on a 342 px card and 9 lines (216 px) on the 312 px card of a 360 px screen. Without a photo it never scrolls on any of the six test sizes. With a photo, the photo keeps at least `--photo-min` (160 px, less on very short screens) and the message scrolls instead (section 4.2). The admin page counts characters and refuses more than 280 characters or more than 4 line breaks.
 
@@ -74,7 +74,7 @@ Frame as in F3: cream, 2 px ink border, radius `--r-xl` 28, `--shadow-card`, `ca
 | Title | "Your present", display 32 / 36 weight 600, 16 below | 36 |
 | Photo | Section 4.3. 16 below | `--photo-min` (160) to 300 tall |
 | Message | Body 17 / 24, ink, centred, `text-wrap: pretty`, `white-space: pre-line`. 12 below. No min-height unless it scrolls (section 4.2) | 1 to 9 lines (24 to 216) |
-| Signature | "With love, {from}", body 17 / 24 weight 500, pine-deep. 20 below | 24 |
+| Signature | "With love, {from}", body 17 / 24 weight 500, pine-deep, centred, `text-wrap: balance`, at most 2 lines (a 40-char `from` wraps to 2 lines on every size; keep "With love," with the first word of the name by a non-breaking space). 20 below | 24 (48 with 2 lines) |
 | Primary button | "Back to the room", F3 primary (52 px, berry, ledge) | 56 incl. ledge |
 | Text button | **16 below** the primary (12 px of clear space under its 4 px ledge, so the pressed pill and focus ring never touch it). "Play again" with a 20 px `icon-restart`, label 15 / 20 weight 600, ink-soft, no border or fill, 44 px tall, full width. Pressed: ink label, oat at 60 % behind it (pill). Focus: `--focus-ring`. Armed (first tap): label "Tap again to start over", berry label and icon, for 3 s (section 5) | 44 |
 

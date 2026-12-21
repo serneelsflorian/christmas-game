@@ -13,7 +13,7 @@
    Source of truth for colors, type, spacing, radii, shadows and motion.
    SVG art uses the same hex values hard-coded (SVGs must work as <img>). */
 
-
+/* Fredoka (OFL) is self-hosted by the app via @fontsource/fredoka; no external font request. */
 
 :root {
   /* ---------- Color: neutrals ---------- */
@@ -458,7 +458,7 @@ body.play-only .phone::before,body.play-only .phone::after,body.play-only .islan
 .message.is-scrollable.is-end .message-scroll{-webkit-mask-image:none;mask-image:none}
 .message-scroll:focus-visible{outline:none}
 .message:has(.message-scroll:focus-visible){box-shadow:var(--focus-ring)}
-.reveal-card .signature{margin:0 0 var(--s-5)}
+.reveal-card .signature{margin:0 0 var(--s-5);text-wrap:balance;overflow-wrap:anywhere}
 /* 16 px gap: 12 px of clear space under the primary button's 4 px ledge */
 .reveal-actions{display:flex;flex-direction:column;gap:var(--s-4)}
 .reveal-actions .btn{flex:none}
