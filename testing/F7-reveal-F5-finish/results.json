@@ -1,0 +1,474 @@
+[
+ {
+  "id": "4a",
+  "name": "Signed by: server caps at 40 characters",
+  "pass": true,
+  "detail": "41 -> HTTP 400 \"The \"from\" name is longer than 40 characters.\"; 40 -> HTTP 200, stored 40; 40 emoji -> HTTP 200, stored 40 chars"
+ },
+ {
+  "id": "4b",
+  "name": "Signed by: form caps at 40 characters",
+  "pass": false,
+  "detail": "form maxlength=80; typing 45 ASCII letters keeps 45"
+ },
+ {
+  "id": "4c",
+  "name": "Signed by: default is \"Florian\"",
+  "pass": true,
+  "detail": "placeholder \"Florian\"; Bert stored from=\"\""
+ },
+ {
+  "id": "F5a",
+  "name": "Counter \"n / 12\" counts every placement incl. the present",
+  "pass": true,
+  "detail": "0 / 12, 1 / 12, 2 / 12, 3 / 12, 4 / 12, 5 / 12, 6 / 12, 7 / 12, 8 / 12, 9 / 12, 10 / 12, 11 / 12, All tidy!"
+ },
+ {
+  "id": "F5b",
+  "name": "Brightness per step matches §13.2 (dim .28×(1−n/12), lit n/12)",
+  "pass": true,
+  "detail": "0: dim 0.280 lit 0.00; 1: dim 0.257 lit 0.08; 2: dim 0.233 lit 0.17; 3: dim 0.210 lit 0.25; 4: dim 0.187 lit 0.33; 5: dim 0.163 lit 0.42; 6: dim 0.140 lit 0.50; 7: dim 0.117 lit 0.58; 8: dim 0.093 lit 0.67; 9: dim 0.070 lit 0.75; 10: dim 0.047 lit 0.83; 11: dim 0.023 lit 0.92; 12: dim 0.000 lit 1.00"
+ },
+ {
+  "id": "F5c",
+  "name": "Big present locked until the other 11 are placed",
+  "pass": true,
+  "detail": "start locked, drag at 5 placed kept locked: true, after 11: loose"
+ },
+ {
+  "id": "F5d",
+  "name": "Room name tag shows the first name only",
+  "pass": true,
+  "detail": "\"Anna van Dijk\" -> \"Anna\""
+ },
+ {
+  "id": "F5e",
+  "name": "Win finale: glow up to ~.6 and back to 0 within ~1.1 s, bubble pops in ~680 ms",
+  "pass": false,
+  "detail": "glow peak 0.60 at 1355 ms, end 0.0850843; bubble visible from 1439 ms"
+ },
+ {
+  "id": "F5f",
+  "name": "Counter on easy reads n / 8",
+  "pass": null,
+  "detail": "see run \"Maximiliaan\" below"
+ },
+ {
+  "id": "R1",
+  "name": "Card not visible before the pop; first shows at about P + 300",
+  "pass": true,
+  "detail": "layer on (P) at 1239 ms, card first visible at 1566 ms (P + 327); max card opacity up to 1100 ms: 0"
+ },
+ {
+  "id": "R2",
+  "name": "Light burst and rays visible behind the open card",
+  "pass": true,
+  "detail": "rays opacity after P+1200: 0.45–0.45 (glow edge: see screenshot 02)"
+ },
+ {
+  "id": "R3",
+  "name": "Photo starts to fade in by about P + 420 (no blank card)",
+  "pass": true,
+  "detail": "photo visible from P + 444 ms"
+ },
+ {
+  "id": "R4",
+  "name": "Confetti flies, then sits behind the card once the card is half visible",
+  "pass": true,
+  "detail": "pieces 36; at P+400 confetti z=7, card layer z=8"
+ },
+ {
+  "id": "R5@390x844",
+  "name": "Card never leaves the screen during the rise",
+  "pass": true,
+  "detail": "all frames inside"
+ },
+ {
+  "id": "R7",
+  "name": "Escape and scrim tap during the opening do nothing; focus on the title at about P + 1000",
+  "pass": true,
+  "detail": "card still open: true; focus on title at 2251 ms (P + 1012)"
+ },
+ {
+  "id": "R9",
+  "name": "Photo frame ≥ 160 px; opens full screen; close button, dark area and Escape close it; focus moves and returns",
+  "pass": true,
+  "detail": "frame 306 px; open true, focus \"icon-btn photo-close\"; Escape closes true, focus back on \"photo-frame photo-slot\"; close button true; dark area true"
+ },
+ {
+  "id": "R10a",
+  "name": "One-line message has no blank line under it and is not a tab stop",
+  "pass": true,
+  "detail": "{\"h\":24,\"lh\":24,\"tab\":-1,\"scrollable\":false}"
+ },
+ {
+  "id": "R11",
+  "name": "Tab and Shift+Tab stay inside the card",
+  "pass": true,
+  "detail": "in:Back to the room → in:Play again → in:photo-frame → in:Back to the room → in:Play again → in:photo-frame → in:Back to the room → in:Play again → in:Back to the room → in:photo-frame → in:Play again → in:Back to the room"
+ },
+ {
+  "id": "R8@390x844",
+  "name": "Buttons on screen; 12 px between the primary button ledge and \"Play again\"",
+  "pass": true,
+  "detail": "{\"gap\":12,\"raw\":16,\"ledge\":4,\"onScreen\":true}"
+ },
+ {
+  "id": "R13",
+  "name": "\"Back to the room\" / Escape: open present, bubble \"See your present\" with focus, 8 px inside the edges; reopen works",
+  "pass": true,
+  "detail": "{\"bubble\":\"See your present\",\"focus\":true,\"left\":8,\"right\":231,\"open\":\"item is-openable\",\"revealHidden\":true}; reopen card opacity 1 (card visible after 148 ms); Escape closes: true"
+ },
+ {
+  "id": "R12",
+  "name": "\"Play again\": first tap arms (\"Tap again to start over\", berry, 3 s), second tap restarts to the start card with name and greeting",
+  "pass": true,
+  "detail": "armed \"Tap again to start over\" rgb(198, 63, 56); after 3.3 s \"Play again\"; start card: A CHRISTMAS CARD FOR Merry Christmas, Anna van Dijk! Hi Anna! The living room needs you. S"
+ },
+ {
+  "id": "Fb",
+  "name": "In-game restart (two taps) returns to the start card with the greeting",
+  "pass": true,
+  "detail": "after Play again the room resets to \"0 / 12\"; restart -> A CHRISTMAS CARD FOR Merry Christmas, Anna van Dijk! Hi Anna! The living room needs you. S"
+ },
+ {
+  "id": "Rerr-anna",
+  "name": "No console errors (Anna run)",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "id": "R5@360x740",
+  "name": "Card never leaves the screen during the rise",
+  "pass": true,
+  "detail": "all frames inside"
+ },
+ {
+  "id": "R6@360x740",
+  "name": "Tag swings on its eyelet after settling; stays inside the card and off the title",
+  "pass": true,
+  "detail": "max swing 2.0°, frames out of card 0, over title 0"
+ },
+ {
+  "id": "R8@360x740",
+  "name": "Buttons on screen; 12 px gap under the primary button",
+  "pass": true,
+  "detail": "gap 12 px"
+ },
+ {
+  "id": "R9@360x740",
+  "name": "Photo frame ≥ 160 px",
+  "pass": true,
+  "detail": "160 px"
+ },
+ {
+  "id": "R10b@360x740",
+  "name": "Long message scrolls: fade, tab stop",
+  "pass": true,
+  "detail": "scrollable true, tabIndex 0"
+ },
+ {
+  "id": "4d@360x740",
+  "name": "Long \"Signed by\" wraps to 2 lines at most, buttons on screen",
+  "pass": true,
+  "detail": "2 lines"
+ },
+ {
+  "id": "R13b@360x740",
+  "name": "Bubble stays 8 px inside both edges",
+  "pass": true,
+  "detail": "left 20, right 224"
+ },
+ {
+  "id": "F5f",
+  "name": "Easy level counter reads \"n / 8\"",
+  "pass": true,
+  "detail": "0 / 8 → 7 / 8"
+ },
+ {
+  "id": "R18a",
+  "name": "Room tag: first name max 10 characters with \"…\"",
+  "pass": true,
+  "detail": "\"Maximiliaan-Johannes\" -> \"Maximilia…\""
+ },
+ {
+  "id": "R5@390x844",
+  "name": "Card never leaves the screen during the rise",
+  "pass": true,
+  "detail": "all frames inside"
+ },
+ {
+  "id": "R6@390x844",
+  "name": "Tag swings on its eyelet after settling; stays inside the card and off the title",
+  "pass": true,
+  "detail": "max swing 2.0°, frames out of card 0, over title 0"
+ },
+ {
+  "id": "R8@390x844",
+  "name": "Buttons on screen; 12 px gap under the primary button",
+  "pass": true,
+  "detail": "gap 12 px"
+ },
+ {
+  "id": "R9@390x844",
+  "name": "Photo frame ≥ 160 px",
+  "pass": true,
+  "detail": "218 px"
+ },
+ {
+  "id": "R10b@390x844",
+  "name": "Long message scrolls: fade, tab stop",
+  "pass": true,
+  "detail": "scrollable false, tabIndex -1"
+ },
+ {
+  "id": "R5@430x932",
+  "name": "Card never leaves the screen during the rise",
+  "pass": true,
+  "detail": "all frames inside"
+ },
+ {
+  "id": "R6@430x932",
+  "name": "Tag swings on its eyelet after settling; stays inside the card and off the title",
+  "pass": true,
+  "detail": "max swing 2.0°, frames out of card 0, over title 0"
+ },
+ {
+  "id": "R8@430x932",
+  "name": "Buttons on screen; 12 px gap under the primary button",
+  "pass": true,
+  "detail": "gap 12 px"
+ },
+ {
+  "id": "R9@430x932",
+  "name": "Photo frame ≥ 160 px",
+  "pass": true,
+  "detail": "218 px"
+ },
+ {
+  "id": "R10b@430x932",
+  "name": "Long message scrolls: fade, tab stop",
+  "pass": true,
+  "detail": "scrollable false, tabIndex -1"
+ },
+ {
+  "id": "R5@390x664",
+  "name": "Card never leaves the screen during the rise",
+  "pass": true,
+  "detail": "all frames inside"
+ },
+ {
+  "id": "R6@390x664",
+  "name": "Tag swings on its eyelet after settling; stays inside the card and off the title",
+  "pass": true,
+  "detail": "max swing 2.0°, frames out of card 0, over title 0"
+ },
+ {
+  "id": "R8@390x664",
+  "name": "Buttons on screen; 8 px gap under the primary button",
+  "pass": true,
+  "detail": "gap 8 px"
+ },
+ {
+  "id": "R9@390x664",
+  "name": "Photo frame ≥ 160 px",
+  "pass": true,
+  "detail": "159 px"
+ },
+ {
+  "id": "R10b@390x664",
+  "name": "Long message scrolls: fade, tab stop",
+  "pass": true,
+  "detail": "scrollable true, tabIndex 0"
+ },
+ {
+  "id": "4d@390x664",
+  "name": "Long \"Signed by\" wraps to 2 lines at most, buttons on screen",
+  "pass": true,
+  "detail": "2 lines"
+ },
+ {
+  "id": "R5@375x548",
+  "name": "Card never leaves the screen during the rise",
+  "pass": true,
+  "detail": "all frames inside"
+ },
+ {
+  "id": "R6@375x548",
+  "name": "Tag swings on its eyelet after settling; stays inside the card and off the title",
+  "pass": true,
+  "detail": "max swing 2.0°, frames out of card 0, over title 0"
+ },
+ {
+  "id": "R8@375x548",
+  "name": "Buttons on screen; 8 px gap under the primary button",
+  "pass": true,
+  "detail": "gap 8 px"
+ },
+ {
+  "id": "R9@375x548",
+  "name": "Photo frame ≥ 131 px",
+  "pass": true,
+  "detail": "132 px"
+ },
+ {
+  "id": "R10b@375x548",
+  "name": "Long message scrolls: fade, tab stop",
+  "pass": true,
+  "detail": "scrollable true, tabIndex 0"
+ },
+ {
+  "id": "4d@375x548",
+  "name": "Long \"Signed by\" wraps to 2 lines at most, buttons on screen",
+  "pass": true,
+  "detail": "2 lines"
+ },
+ {
+  "id": "R5@360x600",
+  "name": "Card never leaves the screen during the rise",
+  "pass": true,
+  "detail": "all frames inside"
+ },
+ {
+  "id": "R6@360x600",
+  "name": "Tag swings on its eyelet after settling; stays inside the card and off the title",
+  "pass": true,
+  "detail": "max swing 2.0°, frames out of card 0, over title 0"
+ },
+ {
+  "id": "R8@360x600",
+  "name": "Buttons on screen; 8 px gap under the primary button",
+  "pass": true,
+  "detail": "gap 8 px"
+ },
+ {
+  "id": "R9@360x600",
+  "name": "Photo frame ≥ 160 px",
+  "pass": false,
+  "detail": "144 px"
+ },
+ {
+  "id": "R10b@360x600",
+  "name": "Long message scrolls: fade, tab stop",
+  "pass": true,
+  "detail": "scrollable true, tabIndex 0"
+ },
+ {
+  "id": "R13b@360x600",
+  "name": "Bubble stays 8 px inside both edges",
+  "pass": true,
+  "detail": "left 38, right 206"
+ },
+ {
+  "id": "R18b",
+  "name": "Room tag sits upper-left, box front visible at start and target; does not cover the candy mug (390x664, 11 placed)",
+  "pass": false,
+  "detail": "start {\"tagLeftOfBox\":true,\"tagAboveCentre\":true,\"overMug\":0,\"overBoxFront\":214}; 11 placed {\"tagLeftOfBox\":true,\"tagAboveCentre\":true,\"overMug\":96,\"overBoxFront\":214}; target {\"tagLeftOfBox\":true,\"tagAboveCentre\":true,\"overMug\":0,\"overBoxFront\":194}"
+ },
+ {
+  "id": "R14a",
+  "name": "Loading: pill at ~1.8 s, \"Almost there…\" at 5 s, card never shows while loading, then pops",
+  "pass": {
+   "t": 7399,
+   "card": 0.513,
+   "cardRect": [
+    71,
+    179,
+    319,
+    653
+   ],
+   "layerOn": true,
+   "layerInert": true,
+   "photo": 0,
+   "rays": 0.507,
+   "confZ": "7",
+   "layerZ": "8",
+   "confN": 36,
+   "status": "",
+   "err": 0,
+   "stage": 1,
+   "scrim": 1,
+   "active": "BODY",
+   "tag": "matrix(1, 0, 0, 1, 0, 0)",
+   "tagRect": [
+    130,
+    209,
+    260,
+    233
+   ],
+   "titleRect": [
+    90,
+    241,
+    300,
+    267
+   ]
+  },
+  "detail": "pill \"Unwrapping your present…\" at 1849 ms; \"Almost there…\" at 5065 ms; card shows at 7399 ms; card during loading: false"
+ },
+ {
+  "id": "R14b",
+  "name": "Timeout: error card at 10 s; card never shown while loading",
+  "pass": true,
+  "detail": "pill at 1849 ms, \"Almost there…\" at 5066 ms, error card at 10132 ms: \"The ribbon is stuck\""
+ },
+ {
+  "id": "R15a",
+  "name": "Error card: no reveal card under it, no focus rectangle on the title, Tab stays inside",
+  "pass": true,
+  "detail": "reveal card under it: none; title outline \"none 3px\"; tabs in:Try again → in:Back to the room → in:Try again → in:Back to the room → in:Try again"
+ },
+ {
+  "id": "R16",
+  "name": "\"Try again\": error fades, present back on stage, then the lid pops and the card rises",
+  "pass": true,
+  "detail": "error gone at 263 ms, stage present at 13 ms, card at 864 ms"
+ },
+ {
+  "id": "R15b",
+  "name": "Broken photo shows \"The bow got tangled\"; Escape leaves the closed present with \"Tap to open\"",
+  "pass": true,
+  "detail": "\"The bow got tangled Please let Florian know, so it can be fixed. Sorry about that! Back to the room\"; after Escape {\"hidden\":true,\"bubble\":\"Tap to open\"}"
+ },
+ {
+  "id": "R17a",
+  "name": "Reduced motion: scrim first (200 ms), then card (200 ms), focus on the title at ~400 ms, no stage present or confetti",
+  "pass": false,
+  "detail": "scrim full at 266, card from 282 to 466, focus at 466; stage present: false; confetti: 0"
+ },
+ {
+  "id": "R17b",
+  "name": "Reduced motion: loading pill at once; error card has no empty band at the top",
+  "pass": false,
+  "detail": "pill at 267 ms; error at 10099 ms; error card padding-top 32px"
+ },
+ {
+  "id": "5",
+  "name": "No message and no photo: \"It is still being wrapped. Check back soon.\" with \"With love, Florian\"",
+  "pass": true,
+  "detail": "For Bert Your present It is still being wrapped. Check back soon. With love, Florian Back to the room Play again"
+ },
+ {
+  "id": "6a",
+  "name": "Regression: unknown token → demo, wrong drop glides back, full level completes, demo present card",
+  "pass": true,
+  "detail": "demo-unknown; glide back off by 0.0 px; All tidy!; card: For you Your present This was the demo. Your own present is waiting behind the QR code on your christmas card. With love"
+ },
+ {
+  "id": "6b",
+  "name": "No console errors (demo run)",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "id": "6cdemo-invalid",
+  "name": "Regression: #abc123 → demo-invalid",
+  "pass": true,
+  "detail": "demo-invalid"
+ },
+ {
+  "id": "6cdemo-none",
+  "name": "Regression: no token → demo-none",
+  "pass": true,
+  "detail": "demo-none"
+ }
+]

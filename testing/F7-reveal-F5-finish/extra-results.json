@@ -1,0 +1,30 @@
+{
+ "finale": {
+  "glowStart": 283,
+  "peak": 0.598,
+  "peakAt": 615,
+  "glowEnd": 1049,
+  "allTidyAt": 216,
+  "bubbleAt": 699
+ },
+ "tagCoversCandyMugPixels": {
+  "changedPixels": 0,
+  "ofPixels": 8613,
+  "mugRect": {
+   "x": 220.9620819091797,
+   "y": 483.8388671875,
+   "width": 33.04266357421875,
+   "height": 29.895751953125
+  }
+ },
+ "tagCoversBoxFrontPixels": {
+  "changedPixels": 571,
+  "ofPixels": 18900
+ },
+ "reducedMotionFromClick": {
+  "scrimFull": 210,
+  "cardStart": 225,
+  "cardFull": 408,
+  "focusOnTitle": 425
+ }
+}
