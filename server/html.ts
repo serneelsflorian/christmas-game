@@ -1,0 +1,188 @@
+// HTML pages of the admin (/admin). Every user-provided value goes through esc().
+
+import type { Recipient } from './store.ts';
+
+export function esc(value: unknown): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function csrfField(token: string): string {
+  return `<input type="hidden" name="csrf" value="${esc(token)}">`;
+}
+
+const ADMIN_CSS = `
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 2rem auto; max-width: 980px; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.4rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid #ddd; padding: .5rem; text-align: left; vertical-align: top; }
+  td.qr svg { width: 120px; height: 120px; display: block; }
+  code { font-size: 12px; word-break: break-all; }
+  .error { background: #fde8e8; border: 1px solid #e0a0a0; padding: .5rem .75rem; }
+  .notice { background: #eef6ee; border: 1px solid #a0c8a0; padding: .5rem .75rem; }
+  .warn { background: #fff6dc; border: 1px solid #e0c870; padding: .5rem .75rem; }
+  .bar { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+  form.inline { display: inline; }
+  input[type=text], input[type=password] { padding: .35rem; font-size: 15px; }
+  button { padding: .35rem .8rem; font-size: 15px; cursor: pointer; }
+  button.danger { color: #fff; background: #b3261e; border: 1px solid #8c1d17; }
+`;
+
+function page(title: string, body: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>${esc(title)}</title>
+<style>${ADMIN_CSS}</style>
+</head>
+<body>
+${body}
+</body>
+</html>
+`;
+}
+
+export function renderLogin(error?: string): string {
+  return page(
+    'Admin login',
+    `<h1>Christmas game admin</h1>
+${error ? `<p class="error">${esc(error)}</p>` : ''}
+<form method="post" action="/admin/login">
+  <label>Password <input type="password" name="password" autocomplete="current-password" autofocus required></label>
+  <button type="submit">Log in</button>
+</form>`,
+  );
+}
+
+export interface IndexView {
+  recipients: readonly { r: Recipient; url: string; svg: string; file: string }[];
+  privateDir: string;
+  csrf: string;
+  error?: string;
+  notice?: string;
+  nameValue?: string;
+}
+
+export function renderIndex(v: IndexView): string {
+  const rows = v.recipients
+    .map(
+      ({ r, url, svg, file }) => `<tr>
+  <td><strong>${esc(r.name)}</strong><br><small>added ${esc(r.createdAt)}</small></td>
+  <td class="qr">${svg}</td>
+  <td><code>${esc(url)}</code><br><small>file: qr/${esc(file)}.svg</small></td>
+  <td>
+    <a href="/admin/qr/${esc(r.id)}.svg?download=1">SVG</a> ·
+    <a href="/admin/qr/${esc(r.id)}.png?download=1">PNG</a><br><br>
+    <a href="/admin/recipients/${esc(r.id)}/remove">Remove…</a>
+  </td>
+</tr>`,
+    )
+    .join('\n');
+
+  return page(
+    'Christmas game admin',
+    `<div class="bar">
+  <h1>Christmas game admin</h1>
+  <form class="inline" method="post" action="/admin/logout">${csrfField(v.csrf)}<button type="submit">Log out</button></form>
+</div>
+${v.error ? `<p class="error">${esc(v.error)}</p>` : ''}
+${v.notice ? `<p class="notice">${esc(v.notice)}</p>` : ''}
+<p class="warn">Tokens never change once created. After the cards are printed, do not remove and re-add a
+recipient: that creates a new token and the printed QR code stops working.</p>
+
+<h2>Add recipient</h2>
+<form method="post" action="/admin/recipients">
+  ${csrfField(v.csrf)}
+  <label>Display name (shown in the game) <input type="text" name="name" maxlength="40" required value="${esc(v.nameValue ?? '')}"></label>
+  <button type="submit">Add</button>
+</form>
+
+<h2>Recipients (${v.recipients.length})</h2>
+<p class="bar">
+  <a href="/admin/sheet">Open printable QR sheet</a>
+  <a href="/admin/sheet?download=1">Download QR sheet (HTML)</a>
+</p>
+<p><small>Data folder (DATA_DIR): ${esc(v.privateDir)} (recipients.json, qr/, qr-sheet.html)</small></p>
+${
+  v.recipients.length === 0
+    ? '<p>No recipients yet.</p>'
+    : `<table>
+<thead><tr><th>Name</th><th>QR code</th><th>Link</th><th>Download</th></tr></thead>
+<tbody>
+${rows}
+</tbody>
+</table>`
+}`,
+  );
+}
+
+export function renderConfirmRemove(r: Recipient, csrf: string): string {
+  return page(
+    'Remove recipient',
+    `<h1>Remove ${esc(r.name)}?</h1>
+<p class="warn">This deletes the recipient and their token. If their QR code was already printed, it will stop
+working. Adding the same name again creates a new, different token. Other recipients are not affected.
+A copy of the removed record is kept in removed.json in the data folder.</p>
+<form method="post" action="/admin/recipients/${esc(r.id)}/remove">
+  ${csrfField(csrf)}
+  <button type="submit" class="danger">Yes, remove ${esc(r.name)}</button>
+  <a href="/admin">Cancel</a>
+</form>`,
+  );
+}
+
+export function renderMessage(title: string, message: string): string {
+  return page(title, `<h1>${esc(title)}</h1><p>${esc(message)}</p><p><a href="/admin">Back</a></p>`);
+}
+
+/** Printable A4 sheet: a grid of name + QR + link. Self-contained (no external resources). */
+export function renderSheet(items: readonly { name: string; url: string; svg: string }[], siteUrl: string): string {
+  const cells = items
+    .map(
+      (it) => `<figure class="cell">
+  <figcaption>${esc(it.name)}</figcaption>
+  <div class="qr">${it.svg}</div>
+  <code>${esc(it.url)}</code>
+</figure>`,
+    )
+    .join('\n');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>QR sheet</title>
+<style>
+  @page { size: A4 portrait; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.3 system-ui, sans-serif; margin: 0; color: #000; }
+  header { margin: 0 0 6mm; }
+  header h1 { font-size: 14pt; margin: 0 0 1mm; }
+  header p { margin: 0; font-size: 9pt; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+  .cell { margin: 0; padding: 3mm; border: 0.3mm dashed #999; text-align: center;
+          break-inside: avoid; page-break-inside: avoid; }
+  .cell figcaption { font-weight: 600; font-size: 12pt; margin-bottom: 2mm; overflow-wrap: anywhere; }
+  .cell .qr svg { width: 45mm; height: 45mm; display: block; margin: 0 auto; }
+  .cell code { display: block; margin-top: 1.5mm; font-size: 6.5pt; overflow-wrap: anywhere; color: #333; }
+  @media screen { body { max-width: 210mm; margin: 1rem auto; padding: 0 12mm; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Christmas game QR codes (${items.length})</h1>
+  <p>Each code opens ${esc(siteUrl)} with that person's private link. Keep this sheet private. Print at 100% scale.</p>
+</header>
+<main class="grid">
+${cells || '<p>No recipients yet.</p>'}
+</main>
+</body>
+</html>
+`;
+}

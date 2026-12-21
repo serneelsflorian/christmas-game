@@ -1,0 +1,534 @@
+// The game server: serves the built game (dist/) under /play/ and a password-protected
+// admin under /admin to add/remove recipients and get their tokens and QR codes.
+//
+// Run with `npm run build && npm start` (or `npm run admin`), or in Docker / on the
+// Scaffoldes platform (docker-compose.platform.yml).
+// Plain node:http on purpose: a handful of routes, no framework to audit.
+// Nothing in src/ imports this folder, so it is never part of the Vite bundle.
+
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { renderConfirmRemove, renderIndex, renderLogin, renderMessage } from './html.ts';
+import { GAME_PATH, isOffListInternetRequest } from './internet.ts';
+import { createStaticHandler, notFound } from './static.ts';
+import { qrBaseName, RecipientStore, ValidationError } from './store.ts';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIST_DIR = path.join(ROOT, 'dist');
+const ENV_FILE = path.join(ROOT, '.env');
+
+const SESSION_COOKIE = 'admin_sid';
+const SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000; // absolute lifetime
+const SESSION_IDLE_MS = 2 * 60 * 60 * 1000; // logged out after 2 h without requests
+const MAX_SESSIONS = 50;
+const FAIL_WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILS_PER_IP = 10;
+const MAX_FAILS_GLOBAL = 100;
+const MAX_BODY_BYTES = 16 * 1024;
+
+// ---------- configuration ----------
+
+function die(message: string): never {
+  console.error(`\nserver: ${message}\n`);
+  process.exit(1);
+}
+
+function warn(message: string): void {
+  const line = '!'.repeat(72);
+  console.warn(`\n${line}\n! WARNING: ${message}\n${line}\n`);
+}
+
+if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+const env = process.env;
+const flag = (v: string | undefined): boolean => /^(1|true|yes|on)$/i.test(v ?? '');
+
+const PASSWORD = env.ADMIN_PASSWORD ?? '';
+if (PASSWORD.trim() === '') {
+  die(
+    'ADMIN_PASSWORD is not set.\n' +
+      '  Locally: copy .env.example to .env and set ADMIN_PASSWORD.\n' +
+      '  Docker/Coolify: set the ADMIN_PASSWORD environment variable.',
+  );
+}
+if (PASSWORD.length < 12) {
+  warn('ADMIN_PASSWORD is shorter than 12 characters. The admin is reachable by anyone who can reach this server: use a long random password.');
+}
+
+const HOST = env.HOST || '127.0.0.1';
+const PORT = Number(env.PORT || 5174);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) die(`PORT "${env.PORT}" is not a valid port.`);
+
+const DATA_DIR = path.resolve(env.DATA_DIR || path.join(ROOT, 'private'));
+if (DATA_DIR === DIST_DIR || DATA_DIR.startsWith(DIST_DIR + path.sep)) {
+  die(`DATA_DIR (${DATA_DIR}) must not be inside dist/: it would be served publicly.`);
+}
+
+function parsePublicBaseUrl(raw: string): string {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return die(`PUBLIC_BASE_URL "${raw}" is not a valid URL.`);
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') die('PUBLIC_BASE_URL must start with https://');
+  if (url.hash || url.search) die('PUBLIC_BASE_URL must not contain a # fragment or ? query.');
+  return url.href;
+}
+const LOCAL_GAME_URL = `http://localhost:${PORT}${GAME_PATH}`;
+if (!env.PUBLIC_BASE_URL) {
+  warn(
+    `PUBLIC_BASE_URL is not set. QR codes will point to ${LOCAL_GAME_URL} and will NOT work on phones.\n` +
+      `! Set PUBLIC_BASE_URL (e.g. https://nestchristmas.scaffoldes.be${GAME_PATH}) before printing anything.`,
+  );
+}
+const PUBLIC_BASE_URL = parsePublicBaseUrl(env.PUBLIC_BASE_URL || LOCAL_GAME_URL);
+if (!new URL(PUBLIC_BASE_URL).pathname.startsWith(GAME_PATH)) {
+  warn(`PUBLIC_BASE_URL should end in ${GAME_PATH}: the game is served there.`);
+}
+
+function hostOf(raw: string | undefined, name: string): string | null {
+  if (!raw) return null;
+  try {
+    return new URL(raw).host.toLowerCase();
+  } catch {
+    return die(`${name} "${raw}" is not a valid URL.`);
+  }
+}
+// The private name (whole app) and the public name (only /play). When both are set and
+// differ, requests on the public name are limited to the public paths (server/internet.ts).
+const APP_HOST = hostOf(env.APP_BASE_URL, 'APP_BASE_URL');
+const PUBLIC_HOST_RAW = (env.PUBLIC_HOST ?? '').trim().toLowerCase().replace(/\.$/, '');
+const PUBLIC_HOST = PUBLIC_HOST_RAW !== '' && PUBLIC_HOST_RAW !== APP_HOST ? PUBLIC_HOST_RAW : null;
+
+const TRUST_PROXY = flag(env.TRUST_PROXY);
+const COOKIE_SECURE = (env.COOKIE_SECURE ?? '').trim(); // "1" always, "0" never, empty: auto (HTTPS via proxy)
+
+const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
+const ALLOWED_HOSTS = new Set(
+  (env.ALLOWED_HOSTS ? env.ALLOWED_HOSTS.split(',') : [`localhost:${PORT}`, `127.0.0.1:${PORT}`])
+    .map((h) => h.trim().toLowerCase())
+    .filter((h) => h !== ''),
+);
+ALLOWED_HOSTS.add(new URL(PUBLIC_BASE_URL).host.toLowerCase());
+if (APP_HOST) ALLOWED_HOSTS.add(APP_HOST);
+if (PUBLIC_HOST) ALLOWED_HOSTS.add(PUBLIC_HOST);
+
+/** Origins allowed to POST: https for every allowed host, plus http for local hosts and an http PUBLIC_BASE_URL; never the public name. */
+const ALLOWED_ORIGINS = new Set<string>();
+for (const host of ALLOWED_HOSTS) {
+  ALLOWED_ORIGINS.add(`https://${host}`);
+  const hostname = host.replace(/:\d+$/, '');
+  if (LOCAL_HOSTNAMES.has(hostname)) ALLOWED_ORIGINS.add(`http://${host}`);
+}
+if (PUBLIC_BASE_URL.startsWith('http:')) ALLOWED_ORIGINS.add(new URL(PUBLIC_BASE_URL).origin);
+// The public name only serves the game: no admin form is ever posted from it.
+if (PUBLIC_HOST) {
+  for (const origin of [...ALLOWED_ORIGINS]) {
+    if (new URL(origin).hostname === PUBLIC_HOST) ALLOWED_ORIGINS.delete(origin);
+  }
+}
+
+if (!existsSync(path.join(DIST_DIR, 'index.html'))) {
+  warn('dist/index.html not found: the game is not built. Run `npm run build` first. The admin still works.');
+} else if (readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8').includes('/christmas-game/assets/')) {
+  console.log(`note: dist/ was built for GitHub Pages (base /christmas-game/); its assets load via the /christmas-game/ alias.`);
+}
+
+// ---------- request facts ----------
+
+function clientIp(req: IncomingMessage): string {
+  if (TRUST_PROXY) {
+    // The last X-Forwarded-For entry is the one our own proxy added; earlier ones can be
+    // forged by the client. CF-Connecting-IP only when there is no X-Forwarded-For.
+    const xff = req.headers['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) return xff.split(',').at(-1)!.trim();
+    const cf = req.headers['cf-connecting-ip'];
+    if (typeof cf === 'string' && cf.trim()) return cf.trim();
+  }
+  return req.socket.remoteAddress ?? 'unknown';
+}
+
+function isHttps(req: IncomingMessage): boolean {
+  if (!TRUST_PROXY) return false;
+  const proto = req.headers['x-forwarded-proto'];
+  if (typeof proto === 'string' && proto.split(',')[0].trim().toLowerCase() === 'https') return true;
+  const visitor = req.headers['cf-visitor'];
+  return typeof visitor === 'string' && /"scheme"\s*:\s*"https"/.test(visitor);
+}
+
+function cookieSecure(req: IncomingMessage): boolean {
+  if (COOKIE_SECURE === '1' || /^true$/i.test(COOKIE_SECURE)) return true;
+  if (COOKIE_SECURE === '0' || /^false$/i.test(COOKIE_SECURE)) return false;
+  return isHttps(req);
+}
+
+// ---------- auth ----------
+
+const PASSWORD_DIGEST = createHash('sha256').update(PASSWORD).digest();
+
+/** Constant-time check: compares fixed-length digests, so the length is not leaked either. */
+function passwordMatches(candidate: string): boolean {
+  return timingSafeEqual(createHash('sha256').update(candidate).digest(), PASSWORD_DIGEST);
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ab.length === bb.length && timingSafeEqual(ab, bb);
+}
+
+interface Session {
+  expires: number;
+  idleUntil: number;
+  csrf: string;
+}
+const sessions = new Map<string, Session>();
+
+// Failed logins: per client IP, and all together (ceiling against distributed guessing).
+const failsByIp = new Map<string, number[]>();
+const failsGlobal: number[] = [];
+
+function recentFails(list: number[], now: number): number[] {
+  while (list.length > 0 && list[0] < now - FAIL_WINDOW_MS) list.shift();
+  return list;
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, list] of failsByIp) if (recentFails(list, now).length === 0) failsByIp.delete(ip);
+  for (const [sid, s] of sessions) if (s.expires < now || s.idleUntil < now) sessions.delete(sid);
+}, 60_000).unref();
+
+function parseCookies(req: IncomingMessage): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const part of (req.headers.cookie ?? '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) out.set(part.slice(0, i).trim(), part.slice(i + 1).trim());
+  }
+  return out;
+}
+
+function currentSession(req: IncomingMessage): { sid: string; session: Session } | null {
+  const sid = parseCookies(req).get(SESSION_COOKIE);
+  if (!sid) return null;
+  const session = sessions.get(sid);
+  if (!session) return null;
+  const now = Date.now();
+  if (session.expires < now || session.idleUntil < now) {
+    sessions.delete(sid);
+    return null;
+  }
+  session.idleUntil = Math.min(now + SESSION_IDLE_MS, session.expires);
+  return { sid, session };
+}
+
+function sessionCookie(req: IncomingMessage, sid: string, maxAgeSec: number): string {
+  return `${SESSION_COOKIE}=${sid}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSec}${cookieSecure(req) ? '; Secure' : ''}`;
+}
+
+// ---------- http helpers ----------
+
+function adminHeaders(req: IncomingMessage): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Security-Policy':
+      "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    // same-origin, not no-referrer: with no-referrer browsers send "Origin: null" on POST,
+    // which would defeat the Origin check. Admin URLs carry no secrets anyway.
+    'Referrer-Policy': 'same-origin',
+    'Cache-Control': 'no-store',
+  };
+  if (isHttps(req)) headers['Strict-Transport-Security'] = 'max-age=15552000';
+  return headers;
+}
+
+class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function readForm(req: IncomingMessage): Promise<URLSearchParams> {
+  return new Promise((resolve, reject) => {
+    const type = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+    if (type !== 'application/x-www-form-urlencoded') {
+      reject(new HttpError(415, 'Expected a form submission.'));
+      return;
+    }
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        // The error handler answers 413 with Connection: close, then destroys the socket.
+        req.pause();
+        reject(new HttpError(413, 'Request too large.'));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(new URLSearchParams(Buffer.concat(chunks).toString('utf8'))));
+    req.on('error', reject);
+  });
+}
+
+/** CSRF layer 1 (all POSTs): the request must come from one of our own origins. */
+function sameOrigin(req: IncomingMessage): boolean {
+  const origin = req.headers.origin;
+  if (origin) return ALLOWED_ORIGINS.has(origin.toLowerCase());
+  const site = req.headers['sec-fetch-site'];
+  if (typeof site === 'string') return site === 'same-origin';
+  const referer = req.headers.referer;
+  if (referer) {
+    try {
+      return ALLOWED_ORIGINS.has(new URL(referer).origin);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+// ---------- app ----------
+
+const store = new RecipientStore(DATA_DIR, PUBLIC_BASE_URL);
+const serveStatic = createStaticHandler(DIST_DIR);
+
+async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
+  const method = req.method ?? 'GET';
+  const route = url.pathname.replace(/\/+$/, '') || '/admin';
+  const headers = adminHeaders(req);
+
+  const send = (status: number, body: string | Buffer, type = 'text/html; charset=utf-8', extra: Record<string, string> = {}) => {
+    res.writeHead(status, { ...headers, 'Content-Type': type, 'Content-Length': Buffer.byteLength(body), ...extra });
+    res.end(body);
+  };
+  const redirect = (location: string, extra: Record<string, string> = {}) => {
+    res.writeHead(303, { ...headers, Location: location, ...extra });
+    res.end();
+  };
+  const text = (status: number, message: string) => send(status, message, 'text/plain; charset=utf-8');
+
+  if (method === 'POST' && !sameOrigin(req)) return text(403, 'Cross-origin request refused.');
+
+  // --- login (public) ---
+  if (route === '/admin/login') {
+    if (method === 'GET') {
+      if (currentSession(req)) return redirect('/admin');
+      return send(200, renderLogin());
+    }
+    if (method !== 'POST') return send(405, 'Method not allowed.', 'text/plain; charset=utf-8', { Allow: 'GET, POST' });
+    const now = Date.now();
+    const ip = clientIp(req);
+    const ipFails = recentFails(failsByIp.get(ip) ?? [], now);
+    failsByIp.set(ip, ipFails);
+    recentFails(failsGlobal, now);
+    if (ipFails.length >= MAX_FAILS_PER_IP || failsGlobal.length >= MAX_FAILS_GLOBAL) {
+      const oldest = ipFails.length >= MAX_FAILS_PER_IP ? ipFails[0] : failsGlobal[0];
+      const waitMin = Math.max(1, Math.ceil((oldest + FAIL_WINDOW_MS - now) / 60000));
+      return send(429, renderLogin(`Too many failed attempts. Try again in ${waitMin} minute(s).`), undefined, {
+        'Retry-After': String(waitMin * 60),
+      });
+    }
+    // Count this attempt as a failure before reading the body, so concurrent requests
+    // cannot all pass the check above. A correct password takes it back.
+    ipFails.push(now);
+    failsGlobal.push(now);
+    const form = await readForm(req);
+    const candidate = (form.get('password') ?? '').slice(0, 1024);
+    if (passwordMatches(candidate)) {
+      ipFails.length = 0;
+      const mine = failsGlobal.lastIndexOf(now);
+      if (mine !== -1) failsGlobal.splice(mine, 1);
+      const old = parseCookies(req).get(SESSION_COOKIE);
+      if (old) sessions.delete(old);
+      while (sessions.size >= MAX_SESSIONS) sessions.delete(sessions.keys().next().value as string);
+      const sid = randomBytes(32).toString('base64url');
+      sessions.set(sid, { expires: now + SESSION_MAX_AGE_MS, idleUntil: now + SESSION_IDLE_MS, csrf: randomBytes(32).toString('base64url') });
+      return redirect('/admin', { 'Set-Cookie': sessionCookie(req, sid, SESSION_MAX_AGE_MS / 1000) });
+    }
+    console.warn(`admin: failed login from ${ip}`);
+    // Slow down guessing: 1 s per recent failure from this IP, up to 5 s.
+    await new Promise((r) => setTimeout(r, Math.min(1000 * ipFails.length, 5000)));
+    return send(401, renderLogin('Wrong password.'));
+  }
+
+  // --- everything else needs a session ---
+  const current = currentSession(req);
+  if (!current) {
+    if (method === 'GET' && route === '/admin') return redirect('/admin/login');
+    return text(401, 'Not logged in. Open /admin/login first.');
+  }
+  const { sid, session } = current;
+
+  // CSRF layer 2 (logged-in POSTs): per-session token from a hidden form field.
+  let form: URLSearchParams | null = null;
+  if (method === 'POST') {
+    form = await readForm(req);
+    if (!safeEqual(form.get('csrf') ?? '', session.csrf)) return text(403, 'Invalid form token. Reload the page and try again.');
+  }
+
+  const indexPage = async (extra: { error?: string; nameValue?: string } = {}) => {
+    const recipients = [];
+    for (const r of store.list()) {
+      recipients.push({ r, url: store.urlFor(r), svg: await store.svgFor(r), file: qrBaseName(r) });
+    }
+    return renderIndex({ recipients, privateDir: DATA_DIR, csrf: session.csrf, ...extra });
+  };
+
+  if (route === '/admin/logout' && form) {
+    sessions.delete(sid);
+    return redirect('/admin/login', { 'Set-Cookie': sessionCookie(req, '', 0) });
+  }
+
+  if (route === '/admin' && method === 'GET') return send(200, await indexPage());
+
+  if (route === '/admin/recipients' && form) {
+    const name = form.get('name') ?? '';
+    try {
+      await store.add(name);
+    } catch (err) {
+      if (err instanceof ValidationError) return send(400, await indexPage({ error: err.message, nameValue: name }));
+      throw err;
+    }
+    return redirect('/admin');
+  }
+
+  let m = /^\/admin\/recipients\/([0-9a-f]{8})\/remove$/.exec(route);
+  if (m) {
+    const r = store.get(m[1]);
+    if (!r) return send(404, renderMessage('Not found', 'No recipient with that id.'));
+    if (method === 'GET') return send(200, renderConfirmRemove(r, session.csrf));
+    if (form) {
+      await store.remove(r.id);
+      return redirect('/admin');
+    }
+  }
+
+  m = /^\/admin\/qr\/([0-9a-f]{8})\.(svg|png)$/.exec(route);
+  if (m && method === 'GET') {
+    const r = store.get(m[1]);
+    if (!r) return text(404, 'Not found.');
+    const download: Record<string, string> = url.searchParams.has('download')
+      ? { 'Content-Disposition': `attachment; filename="${qrBaseName(r)}.${m[2]}"` }
+      : {};
+    if (m[2] === 'svg') return send(200, await store.svgFor(r), 'image/svg+xml; charset=utf-8', download);
+    return send(200, await store.pngFor(r), 'image/png', download);
+  }
+
+  if (route === '/admin/sheet' && method === 'GET') {
+    const download: Record<string, string> = url.searchParams.has('download')
+      ? { 'Content-Disposition': 'attachment; filename="qr-sheet.html"' }
+      : {};
+    return send(200, await store.sheetHtml(), 'text/html; charset=utf-8', download);
+  }
+
+  send(404, renderMessage('Not found', 'There is nothing here.'));
+}
+
+// GitHub Pages builds (default VITE_BASE) reference /christmas-game/...; that prefix is
+// accepted too on the private name, so a plain `npm run build && npm start` works.
+const GAME_PREFIXES = [GAME_PATH.slice(0, -1), '/christmas-game'];
+
+async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  let url: URL;
+  try {
+    // Parsing removes dot segments, so the guard below judges the path that is routed.
+    url = new URL(req.url ?? '/', 'http://localhost');
+  } catch {
+    res.writeHead(400, { 'Cache-Control': 'no-store' }).end();
+    return;
+  }
+  const pathname = url.pathname;
+
+  // Third lock: on the public name only /play exists. Empty 404, nothing logged.
+  if (isOffListInternetRequest(pathname, req.headers, PUBLIC_HOST)) {
+    res.writeHead(404, { 'Cache-Control': 'no-store', 'Content-Length': 0 }).end();
+    return;
+  }
+
+  if (pathname === '/healthz') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end('ok');
+    return;
+  }
+  // Only answer for our own host names (blocks DNS rebinding and stray vhosts).
+  const host = (req.headers.host ?? '').toLowerCase();
+  if (!ALLOWED_HOSTS.has(host)) {
+    res.writeHead(421, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end('Unknown host. Add it to ALLOWED_HOSTS if this is intended.');
+    return;
+  }
+
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return handleAdmin(req, res, url);
+  if (pathname === '/') {
+    res.writeHead(302, { 'Cache-Control': 'no-store', Location: '/admin' }).end();
+    return;
+  }
+  for (const prefix of GAME_PREFIXES) {
+    if (pathname === prefix) {
+      res.writeHead(301, { 'Cache-Control': 'no-cache', Location: `${prefix}/` }).end();
+      return;
+    }
+    if (pathname.startsWith(`${prefix}/`)) return serveStatic(req, res, pathname.slice(prefix.length));
+  }
+  notFound(res);
+}
+
+try {
+  await store.init();
+} catch (err) {
+  die((err as Error).message);
+}
+
+const server = createServer((req, res) => {
+  handle(req, res).catch((err: unknown) => {
+    if (err instanceof HttpError) {
+      if (res.headersSent) return;
+      if (err.status === 413) {
+        // Do not read the rest of an oversized body: answer, then close the connection.
+        res.writeHead(413, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'close' });
+        res.end(err.message, () => req.destroy());
+        return;
+      }
+      res.writeHead(err.status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(err.message);
+      return;
+    }
+    console.error(err);
+    if (!res.headersSent) {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end('Something went wrong. See the server log.');
+    } else res.end();
+  });
+});
+
+server.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EADDRINUSE') die(`port ${PORT} is already in use. Set PORT to use another port.`);
+  die(err.message);
+});
+
+server.listen(PORT, HOST, () => {
+  const shown = HOST === '0.0.0.0' || HOST === '::' ? 'localhost' : HOST;
+  console.log(`Christmas game server listening on ${HOST}:${PORT}`);
+  console.log(`  game:  http://${shown}:${PORT}${GAME_PATH}`);
+  console.log(`  admin: http://${shown}:${PORT}/admin`);
+  console.log(`Data folder (tokens, QR codes): ${DATA_DIR}`);
+  console.log(`QR codes point to: ${PUBLIC_BASE_URL}#<token>`);
+  console.log(`Allowed hosts: ${[...ALLOWED_HOSTS].join(', ')}${TRUST_PROXY ? ' (behind proxy: TRUST_PROXY=1)' : ''}`);
+  if (PUBLIC_HOST) console.log(`Public name ${PUBLIC_HOST}: only ${GAME_PATH} is served there.`);
+});
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    server.close();
+    server.closeAllConnections();
+    process.exit(0);
+  });
+}
