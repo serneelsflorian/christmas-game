@@ -1,0 +1,135 @@
+[
+ {
+  "name": "Admin has a \"Level and present…\" page per recipient",
+  "pass": true
+ },
+ {
+  "name": "Greeting, difficulty and message save",
+  "pass": true,
+  "detail": "{\"greeting\":\"Hi Anna! The living room needs you.\",\"message\":\"Your present: a weekend in the Ardennes. Merry Christmas!\",\"difficulty\":\"easy\"}"
+ },
+ {
+  "name": "Message limit 280 characters: form maxlength 280, server refuses 281, accepts 280",
+  "pass": true,
+  "detail": "maxlength=280; 281 chars -> HTTP 400 \"The message is longer than 280 characters.\"; 280 chars -> HTTP 200, stored 280"
+ },
+ {
+  "name": "Message limit 4 line breaks: server refuses 5, accepts 4; admin states the limit",
+  "pass": true,
+  "detail": "5 breaks -> HTTP 400 \"The message has more than 4 line breaks (at most 5 lines).\"; 4 breaks -> HTTP 200, stored 5 lines"
+ },
+ {
+  "name": "Photo over 8 MB is refused",
+  "pass": true,
+  "detail": "11.3 MB -> HTTP 413"
+ },
+ {
+  "name": "JPEG EXIF (camera, GPS, comment) stripped; only the orientation tag kept",
+  "pass": true,
+  "detail": "uploaded EXIF tags 271,272,274,34853,37510 (incl. GPS 34853) -> stored adcdf362.jpg EXIF {\"274\":\"6\"}, raw strings found: Exif"
+ },
+ {
+  "name": "Image not re-encoded (same pixel size)",
+  "pass": true,
+  "detail": "in 1200,900 -> stored 1200,900"
+ },
+ {
+  "name": "PNG text/metadata chunks stripped",
+  "pass": true,
+  "detail": "adcdf362.png, chunks found: none"
+ },
+ {
+  "name": "Unknown and malformed tokens get a byte-identical {\"found\":false}",
+  "pass": true,
+  "detail": "10 variants"
+ },
+ {
+  "name": "Photo API: unknown, malformed and photo-less tokens get the same 404",
+  "pass": true,
+  "detail": "404 {\"error\":\"not_found\"}"
+ },
+ {
+  "name": "A valid token returns only that recipient's data",
+  "pass": true,
+  "detail": "Anna: {\"found\":true,\"name\":\"Anna\",\"greeting\":\"Hi Anna! The living room needs you.\",\"difficulty\":\"easy\",\"present\":{\"message\":\"Your present: a weekend in the Ardennes. Merry Christmas!\",\"hasPhoto\":true}} | Bert: {\"found\":true,\"name\":\"Bert\",\"greeting\":\"\",\"difficulty\":\"normal\"}"
+ },
+ {
+  "name": "Photo API returns the recipient's stripped photo",
+  "pass": true,
+  "detail": "200, image/jpeg, 109772 bytes"
+ },
+ {
+  "name": "Token only accepted in a JSON body (not query string, not form); cross-site refused",
+  "pass": true,
+  "detail": "GET ?token: 405; form body: 415; POST ?token + {}: {\"found\":false}; cross-site: 403"
+ },
+ {
+  "name": "Loading note shows while the level loads",
+  "pass": true,
+  "detail": "Loading your card…"
+ },
+ {
+  "name": "Valid token loads the recipient's name and greeting on the start card",
+  "pass": true,
+  "detail": "recipient: A CHRISTMAS CARD FOR Merry Christmas, Anna! Hi Anna! The living room needs you. Start tidying Takes about a minute."
+ },
+ {
+  "name": "Game sends the token only in POST bodies, never in a URL",
+  "pass": true,
+  "detail": "/play/api/level, /play/api/photo"
+ },
+ {
+  "name": "Easy difficulty gives 8 items, counter \"0 / 8\"",
+  "pass": true,
+  "detail": "8 items: bauble-red, bauble-gold, book-red, book-green, mug-cocoa, stocking-red, gift-small, gift-final"
+ },
+ {
+  "name": "Recipient level completes with touch at 390x844",
+  "pass": true,
+  "detail": "{\"done\":true,\"counter\":\"All tidy!\"}"
+ },
+ {
+  "name": "Reveal shows the recipient's message and photo",
+  "pass": true,
+  "detail": "{\"text\":\"YOU TIDIED IT ALL. HERE IT IS:\\n\\nYour present\\n\\nFor Anna\\n\\nYour present: a weekend in the Ardennes. Merry Christmas!\\n\\nBack to the room\",\"img\":[{\"src\":\"blob:\",\"w\":900}]}"
+ },
+ {
+  "name": "No console errors (recipient level)",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "Demo fallback for unknown token",
+  "pass": true,
+  "detail": "demo-unknown: A CHRISTMAS CARD Merry Christmas! The party was lovely, but the living room is a mess. Put everything back in its place and your present wil; errors: none"
+ },
+ {
+  "name": "Demo fallback for malformed token",
+  "pass": true,
+  "detail": "demo-invalid: A CHRISTMAS CARD Merry Christmas! The party was lovely, but the living room is a mess. Put everything back in its place and your present wil; errors: none"
+ },
+ {
+  "name": "Demo fallback for no token",
+  "pass": true,
+  "detail": "demo-none: A CHRISTMAS CARD Merry Christmas! The party was lovely, but the living room is a mess. Put everything back in its place and your present wil; errors: none"
+ },
+ {
+  "name": "Pages preview: goes straight to the demo, no API call, no errors",
+  "pass": true,
+  "detail": "demo-unavailable: A CHRISTMAS CARD Merry Christmas! The party was lovely, but the living room is a mess. Put everything back in its place and your present will be waiting under the tree. Your card could not be loaded j; API calls: none"
+ },
+ {
+  "name": "Pages preview: demo level starts (12 items)",
+  "pass": true
+ },
+ {
+  "name": "No token in the server log",
+  "pass": true,
+  "detail": "11 log lines"
+ },
+ {
+  "name": "No timing difference that reveals whether a token exists (HTTP, median of 20 each, interleaved)",
+  "pass": true,
+  "detail": "median ms {\"known\":1.509,\"unknown\":1.424,\"malformed\":1.526}, spread 0.102 ms"
+ }
+]

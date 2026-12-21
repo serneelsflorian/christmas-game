@@ -1,0 +1,16 @@
+unknown: HTTP 200, 15 bytes, {"found":false} (identical)
+unknown 2: HTTP 200, 15 bytes, {"found":false} (identical)
+too short: HTTP 200, 15 bytes, {"found":false} (identical)
+too long: HTTP 200, 15 bytes, {"found":false} (identical)
+bad chars: HTTP 200, 15 bytes, {"found":false} (identical)
+empty: HTTP 200, 15 bytes, {"found":false} (identical)
+number: HTTP 200, 15 bytes, {"found":false} (identical)
+no token: HTTP 200, 15 bytes, {"found":false} (identical)
+other key: HTTP 200, 15 bytes, {"found":false} (identical)
+token with spaces: HTTP 200, 15 bytes, {"found":false} (identical)
+
+photo unknown: 404 {"error":"not_found"}
+photo malformed: 404 {"error":"not_found"}
+photo known, no photo: 404 {"error":"not_found"}
+
+timing medians (ms, 20 each, interleaved): {"known":1.509,"unknown":1.424,"malformed":1.526}
