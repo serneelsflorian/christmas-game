@@ -1,0 +1,67 @@
+[
+ {
+  "name": "Wrong password refused",
+  "pass": true,
+  "detail": "http://127.0.0.1:5174/admin/login"
+ },
+ {
+  "name": "Sheet not reachable without login",
+  "pass": true,
+  "detail": "status 401"
+ },
+ {
+  "name": "Right password gets in",
+  "pass": true,
+  "detail": "http://127.0.0.1:5174/admin"
+ },
+ {
+  "name": "Adding names works",
+  "pass": true,
+  "detail": "3 listed"
+ },
+ {
+  "name": "Tokens are 22 chars and unique",
+  "pass": true
+ },
+ {
+  "name": "Tokens unchanged on reload",
+  "pass": true
+ },
+ {
+  "name": "Tokens unchanged after adding a name",
+  "pass": true,
+  "detail": "4 listed"
+ },
+ {
+  "name": "Removing a name works",
+  "pass": true
+ },
+ {
+  "name": "Tokens unchanged after removing a name",
+  "pass": true
+ },
+ {
+  "name": "Each QR encodes https://nestchristmas.scaffoldes.be/play/#<22-char token>",
+  "pass": true,
+  "detail": "3 codes"
+ },
+ {
+  "name": "Printable sheet downloads",
+  "pass": true,
+  "detail": "qr-sheet.html, 10435 bytes, 3 codes"
+ },
+ {
+  "name": "git status clean after adding names",
+  "pass": true,
+  "detail": "\"\""
+ },
+ {
+  "name": "No token in any tracked file",
+  "pass": true
+ },
+ {
+  "name": "No console errors on admin pages",
+  "pass": false,
+  "detail": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+ }
+]
