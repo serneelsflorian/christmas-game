@@ -1,5 +1,5 @@
 {
-  "_doc": "Coordinates are in room.svg viewBox units (0 0 390 844). target and start are the item box (top-left x/y + width/height, unrotated). Snap when the distance between the dragged item centre and a free target centre of the same group is <= snapRadius. rotation is degrees around the item centre. gift-final is locked until all other items are placed; placing it ends the level.",
+  "_doc": "Coordinates are in room.svg viewBox units (0 0 390 844). target and start are the item box: x/y is the TOP-LEFT corner, plus width/height, unrotated. Snap when the distance between the dragged item centre and a free target centre of the same group is <= snapRadius. rotation is degrees around the item centre. gift-final is locked until all other items are placed; placing it ends the level. Placed and loose items always render above all room art. Run node design/tools/check-layout.mjs after any change (start boxes keep >= 8 units clear of each other and of every target).",
   "viewBox": [
     0,
     0,
@@ -11,7 +11,7 @@
     "y": 112,
     "width": 390,
     "height": 698,
-    "_doc": "targets and start positions stay inside this rect; above y=112 is the header zone, below y=810 is the home-indicator zone"
+    "_doc": "Room units. Targets and start positions stay inside this rect. Room y 0-112 holds decor only; the header itself is sized in CSS px (safe-top + 60 px, see style guide section 6). Below room y 810 nothing is interactive. Starts use only y 584-808."
   },
   "order": "any; group items accept any free spot of their group; present is always last",
   "items": [
@@ -31,9 +31,9 @@
       },
       "snapRadius": 36,
       "start": {
-        "x": 330,
-        "y": 596,
-        "rotation": 0
+        "x": 222,
+        "y": 672,
+        "rotation": 8
       }
     },
     {
@@ -52,8 +52,8 @@
       },
       "snapRadius": 36,
       "start": {
-        "x": 30,
-        "y": 624,
+        "x": 17,
+        "y": 674,
         "rotation": -15
       }
     },
@@ -73,8 +73,8 @@
       },
       "snapRadius": 36,
       "start": {
-        "x": 214,
-        "y": 768,
+        "x": 283,
+        "y": 748,
         "rotation": 12
       }
     },
@@ -94,9 +94,9 @@
       },
       "snapRadius": 32,
       "start": {
-        "x": 30,
-        "y": 616,
-        "rotation": -76
+        "x": 14,
+        "y": 587,
+        "rotation": -8
       }
     },
     {
@@ -108,15 +108,15 @@
       "height": 54,
       "target": {
         "spot": "shelf-bottom-1",
-        "x": 280,
+        "x": 276,
         "y": 228,
         "width": 24,
         "height": 54
       },
       "snapRadius": 32,
       "start": {
-        "x": 344,
-        "y": 744,
+        "x": 284,
+        "y": 673,
         "rotation": 64
       }
     },
@@ -129,15 +129,15 @@
       "height": 54,
       "target": {
         "spot": "shelf-bottom-2",
-        "x": 305,
+        "x": 304,
         "y": 228,
         "width": 24,
         "height": 54
       },
       "snapRadius": 32,
       "start": {
-        "x": 152,
-        "y": 740,
+        "x": 104,
+        "y": 743,
         "rotation": -12
       }
     },
@@ -157,8 +157,8 @@
       },
       "snapRadius": 36,
       "start": {
-        "x": 236,
-        "y": 716,
+        "x": 79,
+        "y": 681,
         "rotation": 14
       }
     },
@@ -178,8 +178,8 @@
       },
       "snapRadius": 36,
       "start": {
-        "x": 22,
-        "y": 762,
+        "x": 337,
+        "y": 685,
         "rotation": -100
       }
     },
@@ -199,9 +199,9 @@
       },
       "snapRadius": 40,
       "start": {
-        "x": 282,
-        "y": 730,
-        "rotation": 58
+        "x": 184,
+        "y": 746,
+        "rotation": 80
       }
     },
     {
@@ -220,8 +220,8 @@
       },
       "snapRadius": 40,
       "start": {
-        "x": 262,
-        "y": 584,
+        "x": 154,
+        "y": 674,
         "rotation": -62
       }
     },
@@ -241,8 +241,8 @@
       },
       "snapRadius": 44,
       "start": {
-        "x": 80,
-        "y": 758,
+        "x": 24,
+        "y": 750,
         "rotation": -6
       }
     },
@@ -255,19 +255,31 @@
       "height": 64,
       "target": {
         "spot": "under-tree-center",
-        "x": 69,
-        "y": 546,
+        "x": 52,
+        "y": 566,
         "width": 72,
         "height": 64
       },
       "snapRadius": 52,
       "start": {
-        "x": 296,
-        "y": 650,
+        "x": 298,
+        "y": 590,
         "rotation": 4
       },
       "locked": true,
-      "last": true
+      "last": true,
+      "bubble": {
+        "x": 88,
+        "y": 564,
+        "tail": "down",
+        "_doc": "'Tap to open' bubble anchor: the tail tip, in room units (centre-top of the placed present minus 2). Convert to CSS px with the room transform; the bubble is an HTML overlay sized in CSS px that sits above the tip, its centre 8 px left of the tip. Clear of the table (y652+) and both mug targets."
+      },
+      "lockBadge": {
+        "x": 62,
+        "y": -6,
+        "size": 20,
+        "_doc": "Lock badge on the locked present, in the item's own units (top-left of a 20x20 badge relative to the item box). Rotates with the item, is not desaturated, pops away (scale 1 -> 0, 200 ms) on unlock."
+      }
     }
   ]
 }

@@ -33,18 +33,25 @@ function nested(path, x, y, w, h, cls = '') {
   return `<svg class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${viewBox}" overflow="visible">${inner}</svg>`;
 }
 
-function itemAt(it, box, { rot = 0, cls = '', scale = 1 } = {}) {
+function itemAt(it, box, { rot = 0, cls = '', scale = 1, badge = false } = {}) {
   const cx = box.x + it.width / 2, cy = box.y + it.height / 2;
   const t = `rotate(${rot} ${cx} ${cy})` + (scale !== 1 ? ` translate(${cx} ${cy}) scale(${scale}) translate(${-cx} ${-cy})` : '');
-  return `<g class="item ${cls}" transform="${t}">${nested('assets/' + it.art.replace('assets/', ''), box.x, box.y, it.width, it.height)}</g>`;
+  // lock badge sits outside the desaturated art group so it keeps full colour
+  const b = badge && it.lockBadge ? nested('assets/ui/badge-lock.svg', box.x + it.lockBadge.x, box.y + it.lockBadge.y, it.lockBadge.size, it.lockBadge.size, 'lock-badge') : '';
+  return `<g class="item ${cls}" transform="${t}"><g class="art">${nested('assets/' + it.art.replace('assets/', ''), box.x, box.y, it.width, it.height)}</g>${b}</g>`;
 }
 
 function sparkle(x, y, s, delay = 0) {
   return `<g class="sparkle" style="animation-delay:${delay}ms">${nested('assets/ui/sparkle.svg', x - s / 2, y - s / 2, s, s)}</g>`;
 }
+// The three sparkles of a correct drop, relative to the target box (style guide section 9)
+const sparklesFor = (id) => {
+  const { x, y, width: w, height: h } = byId[id].target;
+  return [[x - 2, y + 0.25 * h, 16, 0], [x + w + 2, y + 0.45 * h, 13, 120], [x + 0.6 * w, y + h + 4, 11, 240]];
+};
 
 /**
- * state: { placed: [ids], progress, drag: {id,x,y}, sparkles: [[x,y,s]], bubble: {x,y,text} }
+ * state: { placed: [ids], progress, drag: {id,x,y}, sparkles: [[x,y,s,delay]] }
  */
 function scene(state) {
   const placed = new Set(state.placed || []);
@@ -54,7 +61,7 @@ function scene(state) {
   const out = [];
   out.push(`<svg class="scene" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Living room">`);
   out.push(room);
-  out.push(`<rect class="dim" x="-400" y="-400" width="1190" height="1644" fill="#3A4470" opacity="${(0.42 * (1 - p)).toFixed(3)}"/>`);
+  out.push(`<rect class="dim" x="-400" y="-400" width="1190" height="1644" fill="#5B4A6E" opacity="${(0.28 * (1 - p)).toFixed(3)}"/>`);
   out.push(`<g class="lit" opacity="${p.toFixed(3)}">${lit}</g>`);
   // ghosts for free spots
   for (const it of cfg.items) {
@@ -67,23 +74,13 @@ function scene(state) {
   for (const it of cfg.items) {
     if (placed.has(it.id) || (dragging && dragging.id === it.id)) continue;
     const locked = it.locked && !allOthersDone;
-    out.push(itemAt(it, it.start, { rot: it.start.rotation, cls: locked ? 'is-locked' : 'is-loose' }));
+    out.push(itemAt(it, it.start, { rot: it.start.rotation, cls: locked ? 'is-locked' : 'is-loose', badge: locked }));
   }
   if (dragging) {
     out.push(itemAt(dragging, { x: state.drag.x, y: state.drag.y }, { cls: 'is-lifted', scale: 1.12 }));
     out.push(`<circle class="touch" cx="${state.drag.x + dragging.width / 2}" cy="${state.drag.y + dragging.height / 2 + 34}" r="20"/>`);
   }
   for (const [x, y, s, d] of state.sparkles || []) out.push(sparkle(x, y, s, d));
-  if (state.bubble) {
-    // speech bubble below the gift, tail pointing up at it
-    const { x, y, text } = state.bubble;
-    const cx = state.bubble.cx ?? x; // bubble centre (tail stays at x)
-    const w = 108;
-    out.push(`<g class="bubble"><rect x="${cx - w / 2}" y="${y + 6}" width="${w}" height="34" rx="17" fill="#FFF8EE" stroke="#3B2A2F" stroke-width="2"/>
-      <path d="M${x - 7} ${y + 7} L${x} ${y - 2} L${x + 7} ${y + 7}" fill="#FFF8EE" stroke="#3B2A2F" stroke-width="2" stroke-linejoin="round"/>
-      <rect x="${x - 8}" y="${y + 7}" width="16" height="4" fill="#FFF8EE"/>
-      <text x="${cx}" y="${y + 28.5}" text-anchor="middle" font-family="Fredoka, system-ui, sans-serif" font-weight="600" font-size="15" fill="#3B2A2F">${text}</text></g>`);
-  }
   out.push('</svg>');
   return out.join('\n');
 }
@@ -95,15 +92,18 @@ const icon = {
   gift: inlineSvg('assets/ui/icon-gift.svg', 'width="24" height="24"'),
   check: inlineSvg('assets/ui/icon-check.svg', 'width="24" height="24"'),
   bow: inlineSvg('assets/ui/card-bow.svg', 'class="card-bow" width="120" height="64"'),
+  lock: inlineSvg('assets/ui/badge-lock.svg', 'width="24" height="24"'),
+  phone: inlineSvg('assets/ui/icon-phone-upright.svg', 'width="32" height="32"'),
 };
+// "Tap to open": HTML overlay in CSS px, anchored at targets.json gift-final.bubble (room units = CSS px in these 390x844 frames)
+const bubbleAt = (a) => `<button class="bubble" type="button" style="left:${a.x}px;top:${a.y}px">Tap to open</button>`;
 
 function hud(n, total, { sound = true, done = false } = {}) {
   const pct = Math.round((n / total) * 100);
   return `<header class="hud">
-    <button class="icon-btn" type="button" aria-label="Start over">${icon.restart}</button>
+    <button class="icon-btn" type="button" aria-label="Start over"${n === 0 ? ' disabled' : ''}>${icon.restart}</button>
     <div class="counter${done ? ' is-done' : ''}" role="status" aria-label="${n} of ${total} tidied">
-      ${done ? icon.check : icon.gift}
-      <span class="counter-text">${done ? 'All tidy!' : `<b>${n}</b>&thinsp;/&thinsp;${total}`}</span>
+      <span class="counter-row">${done ? icon.check : icon.gift}<span class="counter-text">${done ? 'All tidy!' : `<b>${n}</b>&thinsp;/&thinsp;${total}`}</span></span>
       <span class="counter-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
     </div>
     <button class="icon-btn" type="button" aria-label="${sound ? 'Mute sound' : 'Turn sound on'}" aria-pressed="${!sound}">${sound ? icon.soundOn : icon.soundOff}</button>
@@ -119,18 +119,23 @@ const itemThumb = (id, h = 28) => {
 
 const screens = {
   play: `<div class="screen">
-    ${scene({ placed: ['bauble-red', 'book-red', 'stocking-red'], drag: { id: 'book-green', x: 176, y: 232 }, sparkles: [[232, 340, 18, 0], [282, 356, 13, 120], [262, 398, 15, 240]] })}
+    ${scene({ placed: ['bauble-red', 'book-red', 'stocking-red'], drag: { id: 'book-green', x: 176, y: 232 }, sparkles: sparklesFor('stocking-red') })}
     ${hud(3, 12, { sound: true })}
+  </div>`,
+  hint: `<div class="screen">
+    ${scene({ placed: [], progress: 0 })}
+    ${hud(0, 12, { sound: false })}
     <p class="toast" role="status">Put everything back where it belongs</p>
   </div>`,
   done: `<div class="screen">
-    ${scene({ placed: ALL, progress: 1, sparkles: [[62, 548, 16, 0], [150, 540, 14, 160], [110, 618, 12, 320]], bubble: { x: 100, y: 616, cx: 76, text: 'Tap to open' } })}
+    ${scene({ placed: ALL, progress: 1, sparkles: sparklesFor('gift-final') })}
     ${hud(12, 12, { done: true })}
+    ${bubbleAt(byId['gift-final'].bubble)}
   </div>`,
   start: `<div class="screen">
     ${scene({ placed: [], progress: 0 })}
     <div class="scrim"></div>
-    <section class="card start-card" aria-labelledby="start-title">
+    <div class="card-layer"><section class="card start-card" aria-labelledby="start-title">
       ${icon.bow}
       <p class="eyebrow">A christmas card for</p>
       <h1 id="start-title" class="card-title">Merry Christmas, Anna!</h1>
@@ -138,12 +143,12 @@ const screens = {
       <div class="thumbs" aria-hidden="true">${['bauble-red', 'book-green', 'mug-cocoa', 'stocking-red', 'gift-small'].map((id) => itemThumb(id)).join('')}</div>
       <button class="btn btn-primary" type="button">Start tidying</button>
       <p class="caption">Takes about 2 minutes. Sound is optional.</p>
-    </section>
+    </section></div>
   </div>`,
   reveal: `<div class="screen">
     ${scene({ placed: ALL, progress: 1 })}
     <div class="scrim scrim-snow"></div>
-    <section class="card reveal-card" aria-labelledby="reveal-title">
+    <div class="card-layer"><section class="card reveal-card" aria-labelledby="reveal-title">
       ${icon.bow}
       <p class="eyebrow">You tidied it all. Here it is:</p>
       <h1 id="reveal-title" class="card-title display">Your present</h1>
@@ -153,18 +158,18 @@ const screens = {
       <p class="card-body message">Two tickets for the Christmas market on Saturday. Hot chocolate is on me!</p>
       <p class="signature">With love, Florian</p>
       <button class="btn btn-secondary" type="button">${icon.restart}<span>Play again</span></button>
-    </section>
+    </section></div>
   </div>`,
 };
 
 // ---------- style sheet section ----------
 const palette = [
-  ['ink', '#3B2A2F', 'Outlines, text'], ['ink-soft', '#6B565A', 'Secondary text'], ['cream', '#FFF8EE', 'Cards, cuffs'], ['oat', '#EBDCC2', 'Wall'], ['oat-deeper', '#CDB28A', 'Top band, 2nd btn edge'],
-  ['berry-light', '#E26A5E', ''], ['berry', '#C63F38', 'Primary action'], ['berry-deep', '#9E2F2C', 'Red shade'],
-  ['pine-light', '#4C9A75', ''], ['pine', '#2F7A5B', 'Tree, green items'], ['pine-deep', '#215C44', 'Green shade'],
+  ['ink', '#3B2A2F', 'Outlines, text'], ['ink-soft', '#6B565A', 'Secondary text'], ['cream', '#FFF8EE', 'Cards, cuffs (neutral)'], ['cream-deep', '#E7D7C1', 'Shade of cream objects'], ['oat', '#EBDCC2', 'Wall'], ['oat-deeper', '#CDB28A', 'Top band, 2nd btn edge'],
+  ['berry-light', '#E26A5E', 'Red light, lids'], ['berry', '#C63F38', 'Primary action'], ['berry-deep', '#9E2F2C', 'Red shade'],
+  ['pine-light', '#4C9A75', 'Green light'], ['pine', '#2F7A5B', 'Tree, green items'], ['pine-deep', '#215C44', 'Green shade'],
   ['gold-light', '#F6D78A', 'Active ghost'], ['gold', '#E9B44C', 'Ribbons, progress'], ['gold-deep', '#C28A2A', 'Focus ring'],
   ['frost-light', '#BFDCEC', 'Sky'], ['frost', '#7FB0CF', 'Blue items'], ['frost-deep', '#4F84A6', 'Blue shade'],
-  ['wood', '#A86E47', 'Furniture'], ['floor', '#C79061', 'Floor'], ['stone', '#E7D7C1', 'Fireplace'], ['rug', '#E8D3AF', 'Rug'], ['flame', '#FFC65A', 'Fire, lights'], ['dusk', '#3A4470', 'Dim overlay (multiply)'],
+  ['wood', '#A86E47', 'Furniture'], ['floor', '#C79061', 'Floor'], ['stone', '#E7D7C1', 'Fireplace'], ['rug', '#E8D3AF', 'Rug'], ['flame', '#FFC65A', 'Fire, lights'], ['glow', '#FFF1C4', 'Bulb glow (lit layer)'], ['dusk', '#5B4A6E', 'Dim overlay (multiply, .28)'],
 ];
 const swatches = palette.map(([n, h, u]) => `<div class="swatch"><span class="chip" style="background:${h}"></span><b>${n}</b><code>${h}</code><small>${u}</small></div>`).join('');
 const types = [
@@ -205,7 +210,7 @@ button{font:inherit;color:inherit}
 .frame h2{margin:0;font-size:var(--fs-label);line-height:var(--lh-label);font-weight:600;color:var(--c-ink-soft);text-transform:uppercase;letter-spacing:.06em}
 .phone-slot{width:calc(390px * var(--k,1));height:calc(844px * var(--k,1))}
 .phone{width:390px;height:844px;transform:scale(var(--k,1));transform-origin:0 0;border-radius:44px;overflow:hidden;position:relative;
-  box-shadow:0 0 0 8px #2B1F24,0 24px 60px rgba(43,31,36,.35);--safe-top:47px;--safe-bottom:34px;isolation:isolate}
+  box-shadow:0 0 0 8px #2B1F24,0 24px 60px rgba(43,31,36,.35);--safe-top:47px;--safe-bottom:34px;--vh:8.44px;--header-zone:calc(var(--safe-top) + 60px);isolation:isolate}
 .phone::before{content:"9:41";position:absolute;z-index:20;top:14px;left:42px;font-weight:600;font-size:16px;color:var(--c-ink)}
 .phone::after{content:"";position:absolute;z-index:20;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--c-ink)}
 .island{position:absolute;z-index:20;top:11px;left:50%;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#120c0f}
@@ -214,7 +219,7 @@ button{font:inherit;color:inherit}
 .screen{position:absolute;inset:0;overflow:hidden;background:var(--c-oat);touch-action:none;user-select:none;-webkit-user-select:none}
 .scene{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scene .dim{mix-blend-mode:multiply}
-.scene .item.is-locked{filter:saturate(.25) brightness(1.04);opacity:.92}
+.scene .item.is-locked .art{filter:saturate(var(--lock-saturate))}
 .scene .item.is-lifted{filter:var(--shadow-item-lift)}
 .scene .item.is-loose,.scene .item.is-placed{filter:var(--shadow-item-rest)}
 .scene .ghost.is-active svg g{stroke:var(--c-gold-deep);stroke-opacity:1;fill:var(--c-gold-light);fill-opacity:.7;stroke-dasharray:none;stroke-width:2.5}
@@ -231,18 +236,18 @@ button{font:inherit;color:inherit}
 .icon-btn:active,.icon-btn.is-pressed{transform:translateY(2px) scale(.96);box-shadow:0 1px 0 rgba(59,42,47,.16)}
 .icon-btn:focus-visible,.btn:focus-visible{outline:none;box-shadow:var(--focus-ring)}
 .icon-btn:disabled{opacity:.5;cursor:default}
-.counter{position:relative;height:var(--hud-height);min-width:136px;padding:0 var(--s-5) 0 var(--s-3);display:flex;align-items:center;justify-content:center;gap:var(--s-2);
+.counter{position:relative;height:var(--hud-height);min-width:136px;padding:var(--s-2) var(--s-4);display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:var(--s-1);
   border-radius:var(--r-pill);background:var(--c-cream);box-shadow:var(--shadow-chip);font-size:var(--fs-counter);line-height:var(--lh-counter);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
-.counter > svg,.counter-text{margin-top:-4px}
+.counter-row{height:24px;display:flex;align-items:center;justify-content:center;gap:var(--s-2)}
 .counter-text b{font-weight:var(--fw-semibold);color:var(--c-berry)}
-.counter-bar{position:absolute;left:var(--s-5);right:var(--s-5);bottom:6px;height:4px;border-radius:2px;background:var(--c-oat)}
+.counter-bar{display:block;height:4px;border-radius:2px;background:var(--c-oat);overflow:hidden}
 .counter-bar i{display:block;height:100%;border-radius:2px;background:var(--c-gold);transition:width var(--dur-brighten) var(--ease-in-out)}
 .counter.is-bump{animation:bump var(--dur-bump) var(--ease-spring)}
 .counter.is-done{background:var(--c-gold-light)}
 .counter.is-done .counter-bar{background:rgba(255,248,238,.7)}
 @keyframes bump{40%{transform:scale(1.12)}}
 
-.toast{position:absolute;z-index:5;left:50%;top:calc(var(--safe-top) + var(--s-3) + var(--hud-height) + var(--s-3));transform:translateX(-50%);margin:0;max-width:calc(100% - 2 * var(--s-6));
+.toast{position:absolute;z-index:5;left:50%;bottom:calc(var(--safe-bottom) + var(--s-4));transform:translateX(-50%);margin:0;max-width:calc(100% - 2 * var(--s-6));pointer-events:none;
   padding:var(--s-3) var(--s-5);border-radius:var(--r-pill);background:var(--c-cream);box-shadow:var(--shadow-chip);
   font-size:var(--fs-label);line-height:var(--lh-label);font-weight:var(--fw-medium);text-align:center;width:max-content;text-wrap:balance}
 
@@ -255,10 +260,14 @@ button{font:inherit;color:inherit}
   radial-gradient(circle at 46% 94%,rgba(255,248,238,.7) 0 2px,transparent 3px),
   radial-gradient(circle at 64% 4%,rgba(255,248,238,.7) 0 2px,transparent 3px),
   var(--c-scrim)}
-.card{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(100% - 2 * var(--s-6));max-width:var(--card-max);
+/* card layer: centres the card between the safe areas, leaves room for the bow */
+.card-layer{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;
+  padding:calc(var(--safe-top) + var(--s-4) + var(--bow-overhang)) var(--s-6) calc(var(--safe-bottom) + var(--s-4))}
+.card{position:relative;width:100%;max-width:var(--card-max);max-height:100%;display:flex;flex-direction:column;
   background:var(--c-cream);border-radius:var(--r-xl);box-shadow:var(--shadow-card);padding:var(--s-10) var(--s-6) var(--s-6);text-align:center;
   border:2px solid var(--c-ink)}
-.card-bow{position:absolute;left:50%;top:-34px;margin-left:-60px}
+.card > *{flex:none}
+.card-bow{position:absolute;left:50%;top:calc(-1 * var(--bow-overhang));margin-left:-60px}
 .eyebrow{margin:0 0 var(--s-1);font-size:var(--fs-caption);line-height:var(--lh-caption);font-weight:var(--fw-medium);color:var(--c-ink-soft);text-transform:uppercase;letter-spacing:.08em}
 .card-title{margin:0 0 var(--s-3);font-size:var(--fs-title);line-height:var(--lh-title);font-weight:var(--fw-semibold)}
 .card-title.display{font-size:var(--fs-display);line-height:var(--lh-display)}
@@ -275,10 +284,28 @@ button{font:inherit;color:inherit}
 .btn:disabled{opacity:.5;cursor:default;transform:none}
 .btn.is-focus{box-shadow:var(--shadow-btn-primary),var(--focus-ring)}
 .btn-secondary.is-focus{box-shadow:var(--shadow-btn-secondary),var(--focus-ring)}
-.photo{margin:0 0 var(--s-4);aspect-ratio:4/3;border-radius:var(--r-lg);overflow:hidden;border:2px solid var(--c-ink);background:var(--c-frost-light)}
+.photo{margin:0 0 var(--s-4);aspect-ratio:4/3;max-height:calc(38 * var(--vh));border-radius:var(--r-lg);overflow:hidden;border:2px solid var(--c-ink);background:var(--c-frost-light)}
 .photo img{width:100%;height:100%;object-fit:cover;display:block}
 .photo-placeholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-2);font-size:var(--fs-caption);line-height:var(--lh-caption);font-weight:var(--fw-medium);color:var(--c-frost-deep)}
-.message{margin-bottom:var(--s-2)}
+.card > .photo{flex:0 3 auto;min-height:96px}  /* the photo gives up height first */
+.card > .message{flex:0 1 auto;min-height:calc(2 * var(--lh-body));overflow-y:auto;overscroll-behavior:contain;margin-bottom:var(--s-2)}
+/* "Tap to open" bubble: HTML overlay, CSS px. left/top = the tail tip (from targets.json bubble anchor) */
+.bubble{position:absolute;z-index:5;height:var(--bubble-height);padding:0 var(--s-4);transform:translate(calc(-50% - var(--s-2)),calc(-100% - 8px));
+  border:2px solid var(--c-ink);border-radius:var(--r-pill);background:var(--c-cream);box-shadow:var(--shadow-chip);cursor:pointer;white-space:nowrap;
+  font-size:var(--fs-label);line-height:var(--lh-label);font-weight:var(--fw-semibold);color:var(--c-ink);animation:bubble-in var(--dur-settle) var(--ease-spring) both}
+.bubble::before{content:"";position:absolute;left:calc(50% + var(--s-2) - 7px);bottom:-8px;width:14px;height:14px;background:var(--c-cream);
+  border:2px solid var(--c-ink);border-top:0;border-left:0;border-bottom-right-radius:3px;transform:translateY(-1px) rotate(45deg);transform-origin:center}
+.bubble::after{content:"";position:absolute;inset:-6px -6px -14px}  /* tap area: 44 px tall pill hit box (border box 36 + 2 x 4) plus the tail */
+.bubble:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+@keyframes bubble-in{from{transform:translate(calc(-50% - var(--s-2)),calc(-100% - 8px)) scale(.8);opacity:0}}
+/* restart: armed after the first tap (second tap within 3 s starts over) */
+.icon-btn.is-armed{background:var(--c-berry);color:var(--c-cream)}
+.icon-btn.is-armed svg{stroke:var(--c-cream)}
+/* landscape note */
+.turn-note{display:flex;flex-direction:column;align-items:center;gap:var(--s-3);padding:var(--s-5) var(--s-6);background:var(--c-cream);border:2px solid var(--c-ink);
+  border-radius:var(--r-lg);box-shadow:var(--shadow-card);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-medium);text-align:center}
+.landscape-demo{position:relative;width:420px;max-width:100%;height:194px;border-radius:24px;overflow:hidden;background:linear-gradient(var(--c-scrim),var(--c-scrim)),var(--c-oat);display:grid;place-items:center;
+  box-shadow:0 0 0 6px #2B1F24}
 .signature{margin:0 0 var(--s-5);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-medium);color:var(--c-pine-deep)}
 
 /* ---------- style sheet (preview only) ---------- */
@@ -322,9 +349,9 @@ body.play-only{background:var(--c-oat);overflow:hidden}
 body.play-only .page-head,body.play-only .sheet,body.play-only .frame:not(:first-child),body.play-only .frame h2{display:none}
 body.play-only .page{padding:0;max-width:none}
 body.play-only .phone-slot{width:100vw;height:100vh;height:100dvh}
-body.play-only .phone{width:100%;height:100%;transform:none;border-radius:0;box-shadow:none;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+body.play-only .phone{width:100%;height:100%;transform:none;border-radius:0;box-shadow:none;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--vh:1dvh}
 body.play-only .phone::before,body.play-only .phone::after,body.play-only .island{display:none}
-@media (prefers-reduced-motion:reduce){.scene .ghost.is-active,.scene .sparkle,.counter.is-bump{animation:none}}
+@media (prefers-reduced-motion:reduce){.scene .ghost.is-active,.scene .sparkle,.counter.is-bump,.bubble{animation:none}}
 `;
 
 const frame = (title, body) => `<div class="frame"><h2>${title}</h2><div class="phone-slot"><div class="phone"><span class="island"></span>${body}</div></div></div>`;
@@ -345,13 +372,14 @@ const html = `<!doctype html>
 <main class="page">
   <header class="page-head">
     <h1>Christmas tidy-up: look &amp; feel</h1>
-    <p>F3 style guide preview. Four screens at 390×844 (iPhone 14 safe areas simulated), then the style sheet. <a href="#play">Open the play screen full size</a> to try it at your phone's real size.</p>
+    <p>F3 style guide preview. Five screens at 390×844 (iPhone 14 safe areas simulated), then the style sheet. <a href="#play">Open the play screen full size</a> to try it at your phone's real size.</p>
   </header>
   <div class="frames">
     ${frame('a · Playing (3 / 12, dragging a book)', screens.play)}
-    ${frame('b · All tidy, room lit', screens.done)}
-    ${frame('c · Start card', screens.start)}
-    ${frame('c · Present reveal', screens.reveal)}
+    ${frame('b · First hint (0 / 12, before the first grab)', screens.hint)}
+    ${frame('c · All tidy, room lit', screens.done)}
+    ${frame('d · Start card', screens.start)}
+    ${frame('e · Present reveal', screens.reveal)}
   </div>
 
   <div class="sheet">
@@ -382,17 +410,28 @@ const html = `<!doctype html>
       </div>
       <h3>Counter: start · in progress · done</h3>
       <div class="row demo-bg">
-        <div class="counter">${icon.gift}<span class="counter-text"><b>0</b>&thinsp;/&thinsp;12</span><span class="counter-bar"><i style="width:0"></i></span></div>
-        <div class="counter">${icon.gift}<span class="counter-text"><b>7</b>&thinsp;/&thinsp;12</span><span class="counter-bar"><i style="width:58%"></i></span></div>
-        <div class="counter is-done">${icon.check}<span class="counter-text">All tidy!</span><span class="counter-bar"><i style="width:100%"></i></span></div>
+        <div class="counter"><span class="counter-row">${icon.gift}<span class="counter-text"><b>0</b>&thinsp;/&thinsp;12</span></span><span class="counter-bar"><i style="width:0"></i></span></div>
+        <div class="counter"><span class="counter-row">${icon.gift}<span class="counter-text"><b>7</b>&thinsp;/&thinsp;12</span></span><span class="counter-bar"><i style="width:58%"></i></span></div>
+        <div class="counter is-done"><span class="counter-row">${icon.check}<span class="counter-text">All tidy!</span></span><span class="counter-bar"><i style="width:100%"></i></span></div>
       </div>
-      <h3>Toast</h3>
+      <h3>Restart: idle · armed (first tap, with toast) · disabled (0 placed)</h3>
+      <div class="row demo-bg">
+        <button class="icon-btn" type="button" aria-label="Start over">${icon.restart}</button>
+        <button class="icon-btn is-armed" type="button" aria-label="Tap again to start over">${icon.restart}</button>
+        <p class="toast" style="position:static;transform:none;max-width:none">Tap again to start over</p>
+        <button class="icon-btn" type="button" aria-label="Start over" disabled>${icon.restart}</button>
+      </div>
+      <h3>Toast (bottom of the screen, never takes touches)</h3>
       <div class="row demo-bg"><p class="toast" style="position:static;transform:none;max-width:none">Save the big present for last</p></div>
+      <h3>Bubble (HTML, CSS px, 44 px tap area)</h3>
+      <div class="row demo-bg" style="padding-top:var(--s-12)"><span style="position:relative;display:block;width:140px;height:24px"><button class="bubble" type="button" style="left:78px;top:20px;animation:none">Tap to open</button></span></div>
+      <h3>Landscape: "Turn your phone upright" (game paused under the scrim)</h3>
+      <div class="landscape-demo"><div class="turn-note">${icon.phone}<span>Turn your phone upright</span></div></div>
     </section>
     <section class="panel two">
       <div><h2>Spacing (4 px grid)</h2>${spacing}</div>
       <div><h2>Radii</h2><div class="row">${radii}</div>
-        <h3>Icons (24 px, 2.5 stroke)</h3><div class="icons"><span>${icon.restart}</span><span>${icon.soundOn}</span><span>${icon.soundOff}</span><span>${icon.gift}</span><span>${icon.check}</span><span>${inlineSvg('assets/ui/sparkle.svg', 'width="28" height="28"')}</span></div>
+        <h3>Icons (24 px, 2.5 stroke)</h3><div class="icons"><span>${icon.restart}</span><span>${icon.soundOn}</span><span>${icon.soundOff}</span><span>${icon.gift}</span><span>${icon.check}</span><span>${icon.lock}</span><span>${icon.phone.replace(/width="32" height="32"/, 'width="24" height="24"')}</span><span>${inlineSvg('assets/ui/sparkle.svg', 'width="28" height="28"')}</span></div>
       </div>
     </section>
   </div>

@@ -8,7 +8,9 @@
   /* ---------- Color: neutrals ---------- */
   --c-ink: #3B2A2F;          /* outlines, body text */
   --c-ink-soft: #6B565A;     /* secondary text (6.4:1 on cream) */
-  --c-cream: #FFF8EE;        /* cards, highlights, cuffs */
+  --c-cream: #FFF8EE;        /* cards, chips, cuffs, labels (neutral: never counts as an accent) */
+  --c-cream-deep: #E7D7C1;   /* shade of cream objects (mug, cuff texture); same value as stone */
+  --c-white: #FFFFFF;        /* item highlights (at 40-55 % opacity), window snow sparkles */
   --c-snow: #F8F5EF;         /* snow in the window */
   --c-oat: #EBDCC2;          /* wall */
   --c-oat-deep: #E2CEAD;     /* wallpaper stripe */
@@ -44,8 +46,13 @@
   --c-rug-line: #D3B585;
   --c-dawn: #F4C7B0;
 
+  /* ---------- Color: glow (room-lit.svg only) ---------- */
+  --c-glow: #FFF1C4;         /* bulb and star glow, fire core */
+  --c-glow-core: #FFFBEA;    /* bright centre of each tree bulb */
+  --c-glow-window: #FFF6DD;  /* daylight over the window glass */
+
   /* ---------- Color: effects ---------- */
-  --c-dusk: #3A4470;                          /* multiply overlay for the untidy room */
+  --c-dusk: #5B4A6E;                          /* warm plum dusk, multiply overlay for the untidy room */
   --c-scrim: rgba(43, 28, 36, 0.5);           /* behind cards */
   --c-highlight: rgba(255, 255, 255, 0.5);    /* item highlight shapes */
 
@@ -97,6 +104,11 @@
   --hud-height: 48px;        /* header row (icon buttons + counter) */
   --btn-height: 52px;
   --card-max: 342px;         /* 390 - 2 x 24 */
+  --bubble-height: 36px;     /* "Tap to open" pill (tap area is 44 px) */
+  --header-zone: calc(var(--safe-top) + 60px); /* 12 px gap + 48 px header row; room art under it is decor only */
+  --bow-overhang: 32px;      /* card-bow.svg sticks out above the card */
+  --toast-hold: 4s;          /* first hint; other toasts 3 s */
+  --lock-saturate: 0.6;      /* locked present keeps most of its colour */
 
   /* ---------- Safe areas ---------- */
   --safe-top: env(safe-area-inset-top, 0px);
@@ -121,7 +133,7 @@
 
   /* ---------- Room lighting (set --progress 0..1 from JS) ---------- */
   --progress: 0;
-  --dim-max: 0.42;
+  --dim-max: 0.28;
 }
 
 @media (prefers-reduced-motion: reduce) {

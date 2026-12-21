@@ -4,7 +4,7 @@
   <radialGradient id="lit-warm"><stop offset="0" stop-color="#FFC65A" stop-opacity=".75"/><stop offset="1" stop-color="#FFC65A" stop-opacity="0"/></radialGradient>
   <radialGradient id="lit-bulb"><stop offset="0" stop-color="#FFF1C4" stop-opacity=".95"/><stop offset="1" stop-color="#FFF1C4" stop-opacity="0"/></radialGradient>
 </defs>
-<rect x="40" y="150" width="110" height="110" rx="4" fill="#FFF6DD" opacity=".35"/>
+<g transform="translate(0 -22)"><rect x="40" y="150" width="110" height="110" rx="4" fill="#FFF6DD" opacity=".55"/></g>
 <ellipse cx="294" cy="520" rx="120" ry="110" fill="url(#lit-warm)"/>
 <circle cx="105" cy="272" r="30" fill="url(#lit-bulb)"/>
 <circle cx="78.4" cy="343.2" r="9" fill="url(#lit-bulb)"/><circle cx="95.4" cy="347.6" r="9" fill="url(#lit-bulb)"/><circle cx="111.5" cy="346" r="9" fill="url(#lit-bulb)"/><circle cx="128" cy="338.4" r="9" fill="url(#lit-bulb)"/><circle cx="63.1" cy="415.5" r="9" fill="url(#lit-bulb)"/><circle cx="83.1" cy="421.2" r="9" fill="url(#lit-bulb)"/><circle cx="103.9" cy="421.3" r="9" fill="url(#lit-bulb)"/><circle cx="125.5" cy="415.8" r="9" fill="url(#lit-bulb)"/><circle cx="146.8" cy="405.3" r="9" fill="url(#lit-bulb)"/><circle cx="47.2" cy="483.8" r="9" fill="url(#lit-bulb)"/><circle cx="69.5" cy="491.7" r="9" fill="url(#lit-bulb)"/><circle cx="92.5" cy="494.4" r="9" fill="url(#lit-bulb)"/><circle cx="116.3" cy="492" r="9" fill="url(#lit-bulb)"/><circle cx="140.9" cy="484.4" r="9" fill="url(#lit-bulb)"/><circle cx="164.8" cy="472.4" r="9" fill="url(#lit-bulb)"/>

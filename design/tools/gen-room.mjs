@@ -8,13 +8,14 @@ const C = {
   pine: '#2F7A5B', pineDeep: '#215C44', pineLight: '#4C9A75',
   gold: '#E9B44C', goldDeep: '#C28A2A', goldLight: '#F6D78A',
   frost: '#7FB0CF', frostDeep: '#4F84A6', frostLight: '#BFDCEC',
-  snow: '#F8F5EF', dawn: '#F4C7B0',
+  snow: '#F8F5EF', dawn: '#F4C7B0', white: '#FFFFFF', glow: '#FFF1C4', glowCore: '#FFFBEA', glowWindow: '#FFF6DD',
   wood: '#A86E47', woodDeep: '#7E4E31', woodLight: '#C48A5E', woodDark: '#5E3A26',
   floor: '#C79061', floorLine: '#AD774D',
   stone: '#E7D7C1', stoneDeep: '#CFB89B', soot: '#4A3238',
   ember: '#F28C38', flame: '#FFC65A', rug: '#E8D3AF', rugLine: '#D3B585',
 };
 const f = (n) => +n.toFixed(1);
+const WINDOW_DY = -22;
 
 function tier(cx, ay, by, w) {
   const xs = [cx + w, cx + w / 3, cx - w / 3, cx - w];
@@ -69,20 +70,22 @@ ${[-40, 70, 180, 290, 400].map((x) => `<path d="M${x} 92 l-8 -6 v10 z M${x} 92 l
 </g>
 <rect x="-400" y="546" width="1190" height="16" fill="${C.cream}"/>
 
-<!-- window: snowy dawn -->
+<!-- window: snowy pre-dawn (room-lit.svg brightens the glass). Lifted 22 units so the sill clears the tree star (y259) -->
+<g transform="translate(0 ${WINDOW_DY})">
 <rect x="30" y="140" width="130" height="130" rx="8" fill="${C.cream}"/>
 <g clip-path="url(#room-glass)" stroke="none">
-  <rect x="40" y="150" width="110" height="110" fill="${C.frostLight}"/>
-  <rect x="40" y="200" width="110" height="40" fill="${C.dawn}" opacity=".7"/>
+  <rect x="40" y="150" width="110" height="110" fill="${C.frost}"/>
+  <rect x="40" y="200" width="110" height="40" fill="${C.dawn}" opacity=".45"/>
   <circle cx="68" cy="214" r="10" fill="${C.cream}" opacity=".9"/>
   <path d="M40 232 L52 212 L64 232 Z M118 228 L131 205 L144 228 Z M132 232 L141 216 L150 232 Z" fill="${C.frostDeep}"/>
   <path d="M40 238 Q72 222 104 234 T156 228 V262 H40 Z" fill="${C.snow}"/>
-  ${[[52, 162], [74, 176], [116, 160], [136, 180], [88, 196], [58, 190], [128, 196], [104, 172], [142, 164]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#fff"/>`).join('')}
+  ${[[52, 162], [74, 176], [116, 160], [136, 180], [88, 196], [58, 190], [128, 196], [104, 172], [142, 164]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${C.white}"/>`).join('')}
 </g>
 <rect x="93" y="150" width="4" height="110" fill="${C.cream}" stroke="none"/>
 <rect x="40" y="203" width="110" height="4" fill="${C.cream}" stroke="none"/>
 <rect x="40" y="150" width="110" height="110" rx="4" fill="none"/>
 <rect x="22" y="266" width="146" height="12" rx="4" fill="${C.cream}"/>
+</g>
 
 <!-- wreath -->
 <path d="M187 150 V184" stroke="${C.berryDeep}" stroke-width="2"/>
@@ -93,7 +96,7 @@ ${[[172, 196], [200, 194], [178, 219], [203, 214]].map(([x, y]) => `<circle cx="
 <path d="M187 223 l-9 -6 v12 z M187 223 l9 -6 v12 z" fill="${C.berry}" stroke-width="1.5"/>
 <path d="M185 225 l-5 11 M189 225 l5 11" stroke="${C.berryDeep}" stroke-width="2.5"/>
 
-<!-- bookshelf (target gaps: top shelf x274-298, bottom shelf x278-326) -->
+<!-- bookshelf. Target gaps (see targets.json): top shelf x272-306 holds shelf-top x274-298; bottom shelf x272-332 holds shelf-bottom-1 x276-300 and shelf-bottom-2 x304-328 (4 units clear on every side) -->
 <rect x="214" y="140" width="160" height="152" rx="6" fill="${C.wood}"/>
 <rect x="222" y="148" width="144" height="136" fill="${C.woodDark}"/>
 <rect x="214" y="210" width="160" height="10" rx="2" fill="${C.woodLight}"/>
@@ -108,9 +111,10 @@ ${[[172, 196], [200, 194], [178, 219], [203, 214]].map(([x, y]) => `<circle cx="
 <circle cx="320" cy="187" r="14" fill="${C.frostLight}"/>
 <path d="M309 194 Q320 188 331 194 L331 196 Q320 201 309 196 Z" fill="${C.snow}" stroke="none"/>
 <path d="M320 178 l5 10 h-10 z" fill="${C.pine}" stroke-width="1.5"/>
-<path d="M312 180 a9 9 0 0 1 6 -6" stroke="#fff" stroke-width="2" fill="none"/>
-<!-- leaning book -->
-<rect x="346" y="160" width="14" height="50" rx="2" fill="${C.berry}" transform="rotate(12 346 210)"/>
+<path d="M312 180 a9 9 0 0 1 6 -6" stroke="${C.white}" stroke-width="2" fill="none"/>
+<!-- upright decor book (oat tone: no item uses it, so it never reads as "put me away") -->
+<rect x="344" y="162" width="14" height="48" rx="2" fill="${C.oatDeeper}"/>
+<path d="M347 170 h8 M347 200 h8" stroke-width="1.5"/>
 <!-- bottom shelf decor -->
 <rect x="226" y="270" width="46" height="12" rx="2" fill="${C.frost}"/>
 <rect x="230" y="259" width="40" height="11" rx="2" fill="${C.berryLight}"/>
@@ -167,21 +171,13 @@ ${allBulbs.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3" fill="${bulbCol
 <circle cx="104" cy="464" r="5" fill="${C.berry}" stroke-width="1.5"/>
 <circle cx="152" cy="502" r="5" fill="${C.gold}" stroke-width="1.5"/>
 <polygon points="105.0,259.0 109.0,268.5 119.3,269.4 111.5,276.1 113.8,286.1 105.0,280.8 96.2,286.1 98.5,276.1 90.7,269.4 101.0,268.5" fill="${C.gold}"/>
-<path d="M101 268 l-3 5" stroke="#fff" stroke-width="2" opacity=".7"/>
-<rect x="96" y="516" width="18" height="22" fill="${C.woodDeep}"/>
-<path d="M80 540 H130 L125 576 H85 Z" fill="${C.berry}"/>
-<path d="M118 540 H130 L125 576 H116 Z" fill="${C.berryDeep}" stroke="none"/>
-<path d="M80 540 H130 L125 576 H85 Z" fill="none"/>
-<rect x="75" y="532" width="60" height="11" rx="3" fill="${C.berryLight}"/>
+<path d="M101 268 l-3 5" stroke="${C.white}" stroke-width="2" opacity=".7"/>
+<!-- short wooden planter: bottom at y556, 10 units above the present target (y566) -->
+<rect x="97" y="516" width="16" height="20" fill="${C.woodDeep}"/>
+<path d="M86 538 H124 L120 556 H90 Z" fill="${C.wood}"/>
+<path d="M86 538 H124 L120 556 H90 Z" fill="none"/>
+<rect x="82" y="531" width="46" height="9" rx="3" fill="${C.woodLight}"/>
 
-<!-- decor gift (always there, not an item) -->
-<rect x="22" y="562" width="42" height="30" rx="3" fill="${C.pine}"/>
-<rect x="20" y="555" width="46" height="10" rx="3" fill="${C.pineLight}"/>
-<path d="M43 555 V592" stroke="${C.gold}" stroke-width="5" stroke-linecap="butt"/>
-<path d="M43 555 V592" stroke-width="1.5" stroke-dasharray="0"/>
-<path d="M43 556 c-4 -8 -12 -6 -10 -1 c1 2 6 2 10 1 z M43 556 c4 -8 12 -6 10 -1 c-1 2 -6 2 -10 1 z" fill="${C.gold}" stroke-width="1.5"/>
-<rect x="20" y="555" width="46" height="10" rx="3" fill="none"/>
-<rect x="22" y="565" width="42" height="27" rx="3" fill="none"/>
 
 <!-- coffee table with coasters (mug targets) and cookie plate -->
 <rect x="122" y="662" width="12" height="46" rx="3" fill="${C.woodDeep}"/>
@@ -204,9 +200,9 @@ const lit = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" overf
 <title>Room lights (glow layer)</title>
 <defs>
   <radialGradient id="lit-warm"><stop offset="0" stop-color="${C.flame}" stop-opacity=".75"/><stop offset="1" stop-color="${C.flame}" stop-opacity="0"/></radialGradient>
-  <radialGradient id="lit-bulb"><stop offset="0" stop-color="#FFF1C4" stop-opacity=".95"/><stop offset="1" stop-color="#FFF1C4" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lit-bulb"><stop offset="0" stop-color="${C.glow}" stop-opacity=".95"/><stop offset="1" stop-color="${C.glow}" stop-opacity="0"/></radialGradient>
 </defs>
-<rect x="40" y="150" width="110" height="110" rx="4" fill="#FFF6DD" opacity=".35"/>
+<g transform="translate(0 ${WINDOW_DY})"><rect x="40" y="150" width="110" height="110" rx="4" fill="${C.glowWindow}" opacity=".55"/></g>
 <ellipse cx="294" cy="520" rx="120" ry="110" fill="url(#lit-warm)"/>
 <circle cx="105" cy="272" r="30" fill="url(#lit-bulb)"/>
 ${allBulbs.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="url(#lit-bulb)"/>`).join('')}
@@ -216,11 +212,11 @@ ${garlandBulbs.map(([x, y]) => `<circle cx="${x}" cy="${y + 4}" r="13" fill="url
 <g stroke="none">
   <path d="M294 466 C312 490 326 506 324 527 C322 547 307 554 294 554 C281 554 264 547 264 528 C264 511 277 504 281 491 C287 500 289 504 291 504 C291 492 287 481 294 466 Z" fill="${C.ember}"/>
   <path d="M294 494 C305 509 312 520 310 534 C308 547 301 552 294 552 C287 552 278 547 278 536 C278 525 285 520 287 512 C291 518 293 518 294 494 Z" fill="${C.flame}"/>
-  <path d="M294 520 C300 528 302 534 301 540 C300 546 297 549 294 549 C291 549 287 546 287 541 C287 535 291 531 294 520 Z" fill="#FFF1C4"/>
+  <path d="M294 520 C300 528 302 534 301 540 C300 546 297 549 294 549 C291 549 287 546 287 541 C287 535 291 531 294 520 Z" fill="${C.glow}"/>
   <path d="M214 281 C220 288 221 291 214 294 C207 291 208 288 214 281 Z" fill="${C.flame}"/>
   <path d="M372 285 C378 292 379 295 372 298 C365 295 366 292 372 285 Z" fill="${C.flame}"/>
 </g>
-${allBulbs.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2" fill="#FFFBEA"/>`).join('')}
+${allBulbs.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2" fill="${C.glowCore}"/>`).join('')}
 </svg>
 `;
 writeFileSync(OUT + 'room.svg', room);

@@ -4,7 +4,8 @@
 <path d="M21.5 17 H27 V37 Q27 42.2 31 43 Q26 47 21.5 46 Z" fill="#9E2F2C" stroke="none"/>
 <path d="M7 40 Q7 58.25 21 58.25 H22.5 V49.5 Q11 49.5 7 40 Z" fill="#E9B44C" stroke="none"/>
 <path d="M29.5 42.8 Q37.75 44 37.75 51 Q37.75 58.25 30.5 58.25 H29.5 Z" fill="#E9B44C" stroke="none"/>
-<g fill="#FFF8EE" stroke="none"><circle cx="12.5" cy="26" r="1.8"/><circle cx="19" cy="31" r="1.8"/><circle cx="12" cy="37" r="1.8"/></g>
+<rect x="8.6" y="21" width="2.2" height="16" rx="1.1" fill="#FFFFFF" opacity=".45" stroke="none"/>
+<g fill="#FFF8EE" stroke="none"><circle cx="14.5" cy="26" r="1.8"/><circle cx="20.5" cy="31" r="1.8"/><circle cx="14" cy="37" r="1.8"/></g>
 <path d="M7 40 Q11 49.5 22.5 49.5 V57 M29.5 43 V57" fill="none" stroke-width="1.75"/>
 <path d="M7 17 V43 Q7 58.25 21 58.25 H30.5 Q37.75 58.25 37.75 51 Q37.75 44 31 43 Q27 42.2 27 37 V17" fill="none"/>
 <circle cx="17" cy="4" r="2.6" fill="none" stroke-width="2"/>
