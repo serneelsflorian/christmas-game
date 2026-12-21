@@ -476,7 +476,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   function liftStep(now: number) {
     if (!drag) return;
-    const t = Math.min(1, (now - drag.t0) / drag.dur);
+    const t = Math.min(1, Math.max(0, (now - drag.t0) / drag.dur));
     const e = 1 - Math.pow(1 - t, 3);
     drag.ox = drag.ox0 + (drag.ox1 - drag.ox0) * e;
     drag.oy = drag.oy0 + (drag.oy1 - drag.oy0) * e;
