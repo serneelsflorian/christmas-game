@@ -1,0 +1,122 @@
+[
+ {
+  "name": "12 items in targets.json and in DOM",
+  "pass": true,
+  "detail": "12 in DOM"
+ },
+ {
+  "name": "Counter starts at \"0 / 12\"",
+  "pass": true,
+  "detail": "0 / 12"
+ },
+ {
+  "name": "Present is locked at start",
+  "pass": true,
+  "detail": "locked"
+ },
+ {
+  "name": "Locked present does not place early",
+  "pass": true,
+  "detail": "locked"
+ },
+ {
+  "name": "Wrong drop glides back to start",
+  "pass": true,
+  "detail": "end off by 0.0px, mid-glide off by 189px"
+ },
+ {
+  "name": "No scroll or zoom while dragging",
+  "pass": true,
+  "detail": "{\"sx\":0,\"sy\":0,\"vv\":1,\"vy\":0}"
+ },
+ {
+  "name": "Drag bauble-red snaps into tree-1",
+  "pass": true,
+  "detail": "state=placed, counter=\"1 / 12\""
+ },
+ {
+  "name": "Drag bauble-gold snaps into tree-2",
+  "pass": true,
+  "detail": "state=placed, counter=\"2 / 12\""
+ },
+ {
+  "name": "Drag bauble-frost snaps into tree-3",
+  "pass": true,
+  "detail": "state=placed, counter=\"3 / 12\""
+ },
+ {
+  "name": "Drag book-red snaps into shelf-top",
+  "pass": true,
+  "detail": "state=placed, counter=\"4 / 12\""
+ },
+ {
+  "name": "Drag book-green snaps into shelf-bottom-1",
+  "pass": true,
+  "detail": "state=placed, counter=\"5 / 12\""
+ },
+ {
+  "name": "Drag book-blue snaps into shelf-bottom-2",
+  "pass": true,
+  "detail": "state=placed, counter=\"6 / 12\""
+ },
+ {
+  "name": "Drag mug-cocoa snaps into table-left",
+  "pass": true,
+  "detail": "state=placed, counter=\"7 / 12\""
+ },
+ {
+  "name": "Drag mug-candy snaps into table-right",
+  "pass": true,
+  "detail": "state=placed, counter=\"8 / 12\""
+ },
+ {
+  "name": "Drag stocking-red snaps into mantel-left",
+  "pass": true,
+  "detail": "state=placed, counter=\"9 / 12\""
+ },
+ {
+  "name": "Drag stocking-green snaps into mantel-right",
+  "pass": true,
+  "detail": "state=placed, counter=\"10 / 12\""
+ },
+ {
+  "name": "Drag gift-small snaps into under-tree-right",
+  "pass": true,
+  "detail": "state=placed, counter=\"11 / 12\""
+ },
+ {
+  "name": "Present unlocks after the other 11",
+  "pass": true,
+  "detail": "loose"
+ },
+ {
+  "name": "Counter reads \"11 / 12\" before the present",
+  "pass": true,
+  "detail": "11 / 12"
+ },
+ {
+  "name": "Present places last and level finishes",
+  "pass": true,
+  "detail": "{\"cls\":\"game is-done\",\"bubble\":true,\"sr\":\"All tidy! 12 of 12 tidied\",\"text\":\"All tidy!\"}"
+ },
+ {
+  "name": "\"Tap to open\" fires the reveal placeholder",
+  "pass": true,
+  "detail": "YOU TIDIED IT ALL\n\nYour present\n\nIt is still being wrapped. Check back soon.\n\nBack to the room"
+ },
+ {
+  "name": "Fredoka loads self-hosted, no Google Fonts",
+  "pass": true,
+  "detail": "loaded weights 400,500,600, font files fredoka-latin-600-normal-C4zohCW5.woff2, fredoka-latin-500-normal-B0JifZgm.woff2, fredoka-latin-400-normal-17JuUzdy.woff2, google=0"
+ },
+ {
+  "name": "No requests to other hosts",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "No console errors",
+  "pass": true,
+  "detail": ""
+ }
+]
