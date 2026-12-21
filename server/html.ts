@@ -61,7 +61,7 @@ ${error ? `<p class="error">${esc(error)}</p>` : ''}
 }
 
 export interface IndexView {
-  recipients: readonly { r: Recipient; url: string; svg: string; file: string }[];
+  recipients: readonly { r: Recipient; url: string; svg: string; file: string; cardProblems: readonly string[] }[];
   privateDir: string;
   csrf: string;
   error?: string;
@@ -72,8 +72,10 @@ export interface IndexView {
 export function renderIndex(v: IndexView): string {
   const rows = v.recipients
     .map(
-      ({ r, url, svg, file }) => `<tr>
-  <td><strong>${esc(r.name)}</strong><br><small>added ${esc(r.createdAt)}</small></td>
+      ({ r, url, svg, file, cardProblems }) => `<tr>
+  <td><strong>${esc(r.name)}</strong><br><small>added ${esc(r.createdAt)}</small>${
+    cardProblems.length ? `<p class="error"><small>Card: ${cardProblems.map(esc).join(' ')}</small></p>` : ''
+  }</td>
   <td class="qr">${svg}</td>
   <td><code>${esc(url)}</code><br><small>file: qr/${esc(file)}.svg</small></td>
   <td>
@@ -84,6 +86,7 @@ export function renderIndex(v: IndexView): string {
 </tr>`,
     )
     .join('\n');
+  const cardIssues = v.recipients.filter((x) => x.cardProblems.length > 0).length;
 
   return page(
     'Christmas game admin',
@@ -105,10 +108,17 @@ recipient: that creates a new token and the printed QR code stops working.</p>
 
 <h2>Recipients (${v.recipients.length})</h2>
 <p class="bar">
+  <a href="/admin/cards"><strong>Print cards</strong></a>
+  <a href="/admin/cards?download=1">Download cards (HTML)</a>
   <a href="/admin/sheet">Open printable QR sheet</a>
   <a href="/admin/sheet?download=1">Download QR sheet (HTML)</a>
 </p>
-<p><small>Data folder (DATA_DIR): ${esc(v.privateDir)} (recipients.json, qr/, qr-sheet.html)</small></p>
+${
+  cardIssues > 0
+    ? `<p class="error">${cardIssues} card${cardIssues === 1 ? ' needs' : 's need'} attention before printing (see below). Names on the card: at most 20 characters.</p>`
+    : ''
+}
+<p><small>Data folder (DATA_DIR): ${esc(v.privateDir)} (recipients.json, qr/, qr-sheet.html, cards.html)</small></p>
 ${
   v.recipients.length === 0
     ? '<p>No recipients yet.</p>'

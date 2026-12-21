@@ -26,6 +26,18 @@ password-protected admin at `/admin`. In the admin you add and remove recipients
 game, max 40 characters; removing asks for confirmation), download each QR code as SVG or PNG, and open or
 download the printable A4 QR sheet (print at 100% scale). `/` redirects to `/admin`.
 
+**Print cards** (`/admin/cards`) shows the approved christmas card (`docs/design/card.md`) for every recipient,
+4 per A4 sheet with cut marks, ready to print from Chrome (plain A4, scale 100 %, margins none, background
+graphics on; the page sets its own A4 size). The server fills in each name and a version 5, ECC M QR code
+(35.5 mm) and applies the card's name rule: a name wider than the card shrinks (24 pt down to 14 pt, then
+squeezed), measured with the card font itself. Names over 20 characters, names squeezed at 14 pt and characters
+the card font lacks are flagged in red in the admin list and in a "Do not print yet" box on the print page
+(screen only). The font is Fredoka from `@fontsource/fredoka`, served under `/admin/fonts/`; nothing is loaded
+from elsewhere and the page has no script. "Download cards (HTML)" gives the same page with the fonts embedded,
+so it prints offline; the same file is kept as `cards.html` in the data folder.
+The art and layout come from `server/cardTemplate.generated.ts`, written by `node design/tools/gen-card.mjs`
+from the same source as the designer's `design/card/sheet.html`; never edit the generated file by hand.
+
 ### Run locally
 
 Requires Node.js 22.12+.
@@ -36,7 +48,9 @@ Requires Node.js 22.12+.
 
 `npm run build` uses the GitHub Pages base path `/christmas-game/`; the server also serves that prefix, so a
 normal build works locally. `VITE_BASE=/play/ npm run build` builds exactly what production serves.
-`npm test` checks the platform manifest against the app's internet guard, plus the guard and static path rules.
+`npm test` checks the platform manifest against the app's internet guard, plus the guard and static path rules,
+and the print cards (name rule, QR settings, escaping, and against a running server: login, CSP, and a 404 on the
+public name).
 
 ### Environment variables
 
@@ -48,7 +62,7 @@ normal build works locally. `VITE_BASE=/play/ npm run build` builds exactly what
 | `APP_BASE_URL` | unset | The private name of the whole app, e.g. `https://nestchristmas-admin.scaffoldes.be`. |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Bind address. |
 | `PORT` | `5174` (`3000` in Docker) | Port. |
-| `DATA_DIR` | `./private` (`/data` in Docker) | Folder for `recipients.json`, `qr/` and `qr-sheet.html`. Never served as static files. |
+| `DATA_DIR` | `./private` (`/data` in Docker) | Folder for `recipients.json`, `qr/`, `qr-sheet.html` and `cards.html`. Never served as static files. |
 | `ALLOWED_HOSTS` | `localhost:PORT,127.0.0.1:PORT` | Comma list of `Host` values the server answers to (others get 421). The hosts of `PUBLIC_BASE_URL`, `APP_BASE_URL` and `PUBLIC_HOST` are always added. |
 | `TRUST_PROXY` | off | Set to `1` behind a reverse proxy: honours `X-Forwarded-Proto` / `CF-Visitor` (HTTPS, Secure cookie, HSTS) and the last `X-Forwarded-For` entry, else `CF-Connecting-IP` (per-IP login limits). Only when the server is reachable only through the proxy. |
 | `COOKIE_SECURE` | auto | `1` always sets the Secure flag on the admin cookie, `0` never. Auto: Secure when the request came over HTTPS via a trusted proxy. |
@@ -60,10 +74,12 @@ normal build works locally. `VITE_BASE=/play/ npm run build` builds exactly what
   Unknown extra fields are kept, so later features can add some.
 - `qr/<name>-<id>.svg` and `.png`: one QR code per recipient (error correction Q), pointing to `PUBLIC_BASE_URL#<token>`.
 - `qr-sheet.html`: the printable overview sheet.
+- `cards.html`: the print cards (all recipients, fonts embedded): the same file as "Download cards (HTML)". It
+  holds every private link: keep it off shared drives.
 - `removed.json`: every removed recipient with its token and `removedAt`. To undo a mistaken removal, stop the
   app and move the record (without `removedAt`) back into `recipients.json`.
 
-The QR files and the sheet are rebuilt on every change and at start-up. Stop the app before editing
+The QR files, the sheet and the cards are rebuilt on every change and at start-up. Stop the app before editing
 `recipients.json` by hand: a running app keeps its own copy in memory and overwrites the file on the next change.
 
 **Tokens never change once created.** Each token is 128 random bits, made once when the recipient is added.

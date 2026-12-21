@@ -11,6 +11,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkCard, fontFile } from './cards.ts';
 import { renderConfirmRemove, renderIndex, renderLogin, renderMessage } from './html.ts';
 import { GAME_PATH, isOffListInternetRequest } from './internet.ts';
 import { createStaticHandler, notFound } from './static.ts';
@@ -231,10 +232,14 @@ function sessionCookie(req: IncomingMessage, sid: string, maxAgeSec: number): st
 
 // ---------- http helpers ----------
 
+const ADMIN_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+/** The print cards page: the admin policy plus the self-hosted card font (no script, nothing external). */
+const CARDS_CSP = `${ADMIN_CSP}; font-src 'self'`;
+
 function adminHeaders(req: IncomingMessage): Record<string, string> {
   const headers: Record<string, string> = {
-    'Content-Security-Policy':
-      "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    'Content-Security-Policy': ADMIN_CSP,
     'X-Frame-Options': 'DENY',
     'X-Content-Type-Options': 'nosniff',
     // same-origin, not no-referrer: with no-referrer browsers send "Origin: null" on POST,
@@ -377,7 +382,9 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
   const indexPage = async (extra: { error?: string; nameValue?: string } = {}) => {
     const recipients = [];
     for (const r of store.list()) {
-      recipients.push({ r, url: store.urlFor(r), svg: await store.svgFor(r), file: qrBaseName(r) });
+      const url = store.urlFor(r);
+      const cardProblems = checkCard({ name: r.name, url }).problems;
+      recipients.push({ r, url, svg: await store.svgFor(r), file: qrBaseName(r), cardProblems });
     }
     return renderIndex({ recipients, privateDir: DATA_DIR, csrf: session.csrf, ...extra });
   };
@@ -427,6 +434,24 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
       ? { 'Content-Disposition': 'attachment; filename="qr-sheet.html"' }
       : {};
     return send(200, await store.sheetHtml(), 'text/html; charset=utf-8', download);
+  }
+
+  // Print cards: the approved card design with every recipient (server/cards.ts). Fonts are the only
+  // extra resource, served from /admin/fonts/ (same origin, behind the login); the saved copy embeds them.
+  if (route === '/admin/cards' && method === 'GET') {
+    if (url.searchParams.has('download')) {
+      return send(200, store.cards('embed').html, 'text/html; charset=utf-8', {
+        'Content-Disposition': 'attachment; filename="cards.html"',
+      });
+    }
+    return send(200, store.cards('link').html, 'text/html; charset=utf-8', { 'Content-Security-Policy': CARDS_CSP });
+  }
+
+  m = /^\/admin\/fonts\/([a-z0-9-]+\.woff2)$/.exec(route);
+  if (m && method === 'GET') {
+    const font = fontFile(m[1]);
+    if (!font) return text(404, 'Not found.');
+    return send(200, font, 'font/woff2');
   }
 
   send(404, renderMessage('Not found', 'There is nothing here.'));
