@@ -30,6 +30,9 @@ Files:
 | `design/targets.json` | Item sizes, target spots, snap radii, start positions |
 | `design/tools/gen-room.mjs` | Generates `room.svg` + `room-lit.svg`. Edit this, not the two SVGs |
 | `design/build-preview.mjs` | Builds `design/preview.html` (`node design/build-preview.mjs`, no dependencies) |
+| `design/assets/items/gift-final-open.svg` | The present after the reveal: lid propped behind, tissue and a note sticking out, bow on the floor (F7) |
+| `design/assets/reveal/*.svg` | F7 opening: `gift-final-body` + `gift-final-lid` (the present split in two, same 72 × 64 box), `burst-rays` (glow, no outline), `confetti-square` / `-dot` / `-curl` (`fill="currentColor"`, inline them) |
+| `design/build-reveal-preview.mjs` | Builds `design/reveal-preview.html` (F7 reveal + F5 tag and finale) from the F3 builder's helpers |
 | `design/tools/check-layout.mjs` | Checks `targets.json` against the layout rules in section 8 (`node design/tools/check-layout.mjs`, no dependencies, exits 1 on a problem) |
 
 ## 2. Drawing rules
@@ -238,7 +241,7 @@ Reduced motion (`prefers-reduced-motion: reduce`): tokens switch to near-zero; n
 | Primary button | Full card width, 52 px, pill, berry fill, cream label, 2 px ink border, 4 px berry-deep ledge | pressed: down 3 px, 1 px ledge · focus-visible: ring · disabled: 50 % |
 | Secondary button | Same shape, cream fill, ink label, oat-deeper ledge, optional 24 px icon left of the label | same as primary |
 | Start card | Cream, 2 px ink border, radius 28, padding 40 / 24 / 24, `--shadow-card`, `card-bow.svg` (120 × 64) centred on the top edge (top −32 px, `--bow-overhang`). Content: eyebrow "A christmas card for", title "Merry Christmas, {name}!", body (two or three lines), a strip of 5 item thumbnails (28 px tall on oat, radius 20), primary button "Start tidying", caption "Takes about 2 minutes. Sound is optional." | |
-| Reveal card | Same frame. Eyebrow "You tidied it all. Here it is:", display title "Your present", photo slot 4 : 3 (radius 20, 2 px ink border, frost-light background, `object-fit: cover`, `max-height: 38dvh`), message (body, **max 160 characters**), signature (body 500, pine-deep), secondary button "Play again". With no photo, hide the slot; with no text, hide the message. Scrim gets a few cream snow dots (CSS radial dots, no asset). Overflow: the card is a flex column with `max-height: calc(100dvh − safe-top − safe-bottom − 32px bow − 2 × 16px)`; when space runs out the photo shrinks first (min 96 px), then the message scrolls inside itself (min 2 lines, `overflow-y: auto`). The eyebrow, title, signature and button never shrink or scroll, so the button is always visible | |
+| Reveal card | Same frame. **Superseded by F7: see `docs/design/reveal.md`** (tag "For {name}", title "Your present", photo contained in a 3:4 to 4:3 frame, message up to 280 characters and 4 line breaks, signature, primary "Back to the room", text button "Play again", plus the opening sequence, loading and error states). The overflow rule stays, with a higher floor: the photo shrinks first, but only to `--photo-min` (160 px, `clamp(120px, 24dvh, 160px)`), then the message scrolls; a compact layout below 700 px tall takes space from the spacing first; tapping the photo opens it full screen; the buttons never move off screen | |
 | Bubble ("Tap to open") | HTML `<button>` overlay in CSS px (never inside the room SVG, so it does not scale): cream pill 36 px tall (`--bubble-height`), padding 0 / 16, 2 px ink outline, `--shadow-chip`, label 15 / 20 weight 600. Tail: a 14 px rotated square, pointing down. Anchor: `targets.json` `gift-final.bubble` = the tail tip in room units (88, 564, just above the present, over the planter: clear of the table and both mugs). Convert the anchor with the room transform; the bubble sits 8 px above the tip, its centre 8 px left of the tip. Tap area ≥ 44 px tall (an invisible `::after` 4 px larger than the pill on each side, plus the tail). Tapping the bubble opens the reveal, same as tapping the present | pops in (scale 0.8 → 1, 280 ms spring) · focus-visible: ring |
 
 Copy tone: warm, short, second person, no exclamation overload (one per card at most).
@@ -261,3 +264,62 @@ Copy tone: warm, short, second person, no exclamation overload (one per card at 
 - Preload the item SVGs before the start card's button becomes active.
 - `room-lit.svg` uses gradients with `lit-` ids; inline it once only.
 - `room.svg` and `room-lit.svg` are generated: change `design/tools/gen-room.mjs`, then run `node design/tools/gen-room.mjs && node design/build-preview.mjs`.
+
+## 13. Progress, finale and name tag (F5)
+
+Gap check of issue #12 against sections 7 to 10. Already specified there: the counter pill and its "n / 12" text (count includes the present), the bump, the progress track, `--progress` = placed / 12 driving the dim overlay and `room-lit.svg`, the unlock of the present, and the "All tidy!" look. Added here: when each thing happens, the per-step brightness table, the finale, and the name tag (it was missing). See `design/reveal-preview.html`, section 5.
+
+### 13.1 One correct drop, in order
+
+| t (ms from pointerup) | What |
+|---|---|
+| 0 | The placement is committed (state, `placed + 1`). `--progress` gets its new value at once, so the room brightens over the next 700 ms while the item glides. The track width transitions with it. |
+| 0 to 200 | Item glides to the spot (section 9). |
+| 200 | Counter number changes and the pill bumps (scale 1.12, 300 ms spring). Sparkles start. `aria-label` updates to "n of 12 tidied" (`role="status"`, polite). |
+| 200 to 480 | Settle. |
+
+When the 11th item lands (all but the present), the unlock in section 8 starts at 480 ms.
+
+### 13.2 Brightness per step
+
+Linear, every item counts the same: dim overlay opacity = `.28 × (1 − n / 12)`, `room-lit.svg` opacity = `n / 12`.
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| dim | .280 | .257 | .233 | .210 | .187 | .163 | .140 | .117 | .093 | .070 | .047 | .023 | 0 |
+| lit | 0 | .08 | .17 | .25 | .33 | .42 | .50 | .58 | .67 | .75 | .83 | .92 | 1 |
+
+The last step is small on its own, so the finale adds a moment of its own (13.3).
+
+### 13.3 Win detection and finale
+
+The level is won when `gift-final` snaps into `under-tree-center` (it can only be placed last). Sequence, from that pointerup:
+
+| t (ms) | What |
+|---|---|
+| 0 | Commit: placed = 12, `--progress` = 1 (700 ms). Input on the room stops being needed: nothing is loose. Start loading the present now if it isn't loaded yet (it normally is). |
+| 200 | Counter content cross-fades to the check icon + "All tidy!" (200 ms), the pill fill goes to gold-light (300 ms) and bumps. Track goes cream 70 %. `aria-live` text: "All tidy! Tap the present to open it." |
+| 200 to 1100 | **Finale glow**: a full-screen overlay above the room and items, under the HUD, `mix-blend-mode: screen`, `radial-gradient(circle at <tree centre>, rgba(255,241,196,.95) 0, rgba(255,241,196,.45) 22%, transparent 55%)`, opacity 0 → .6 → 0 over `--dur-finale` 900 ms `--ease-in-out`. Tree centre = room (105, 430) through the room transform. Sparkles around the present as usual. |
+| 480 | Present settles; its name tag swings once (13.4). |
+| 680 | "Tap to open" bubble pops in (280 ms spring). The present starts its slow sway every 2 s (section 9). |
+
+Reduced motion: the glow is a 300 ms fade up and down at .35, no bump, no swing.
+
+### 13.4 Name tag on the present
+
+The present carries the recipient's name from the start, so "the big one" is clearly theirs.
+
+- **HTML overlay in CSS px, not part of the room SVG**, so it stays readable when the room scales down (scale .79 on 390 × 664) and never needs `<text>` in an SVG. Like the bubble, it is converted with the room transform. It moves and rotates with the present (loose, dragged, placed). `pointer-events: none`, `aria-hidden="true"` (the present's `aria-label` already says "Big present for Anna").
+- **Stacking**: the tags live in an HTML layer above all room items (the scene SVG), under the HUD. The item being dragged moves to a layer above the tags while it is held, so nothing slides under the tag.
+- **Anchor: tied to the bow, outside the box.** The tag's eyelet sits on the lid at item units (12, 18), just under the left bow loop at the box's top-left corner (converted with the room transform and rotated with the item). The tag rests **outward to the left** of the box, its far end tilted up by `--tag-tilt-room` (14°) on top of the item's rotation, pivoting on the eyelet. So the whole box front stays visible; only the left end of the lid and the bow loop are touched. If the far end would leave the screen (the target spot on a 360 px screen), the tag slides right until it is 4 px inside the edge (up to about 15 px, onto the lid). Checked: at the start spot it stays above the candy mug on the table (390 × 664, 11 placed), and at the target spot it stays under the "Tap to open" bubble.
+- **Shape**: a luggage tag pointing at the bow: rectangle with the **right** corners cut at 45° (9 px), left corners radius 5. Fill `--c-tag` (gold-light), 2 px ink outline, 2 px item-rest shadow. Eyelet: 6 px cream circle with a 1.5 px ink ring, 6 px from the right edge, vertically centred. A short 2 px ink string loops from the eyelet to the knot. CSS only (clip-path on two nested spans for the cut corners with an outline), see `.name-tag--room` in `design/build-reveal-preview.mjs`.
+- **Text**: the **first name only**: split the name on the first space ("Anna-Lena van Dijk" → "Anna-Lena"), at most 10 characters, else the first 9 and "…". No "For". Fredoka 12 / 14 weight 600, ink (9.6 : 1 on gold-light), one line (`white-space: nowrap`), padding 2 / 16 / 2 / 6, at most 76 px of text (`--tag-room-max`; the text box is `max-width: calc(var(--tag-room-max) + 22px)` because of its padding) with `text-overflow: ellipsis` as a second cap. "Anna" is 55 × 22 px, "Anna-Lena" and "Maximilia…" 86 × 22; the widest possible tag is 102 × 22. The reveal card's tag shows the full name.
+- **Size check**: at 390 × 664 (present 53 × 45 CSS px) the box front is fully visible with "Anna" and with "Maximilia…". See section 5 of `design/reveal-preview.html`.
+- **States**: locked: the tag is shown at full colour (never desaturated with the present). Lifted: it lifts with the item (same scale). Placed: one swing on the eyelet, `--dur-tag-swing` 900 ms: −8° → 22° → 8° → 15° → 14°. After the reveal: same tag on `gift-final-open.svg` (same anchor), swings once when the card closes.
+- **No name** (demo link, F6 fallback): the tag reads "For you" ("Voor jou").
+- The reveal card uses the same component at card size ("For {name}", 17 / 20), see `docs/design/reveal.md`.
+
+### 13.5 Bubble edge clamp
+
+The bubble keeps its anchor rule from section 10, but its pill is clamped to stay 8 px inside the screen's left **and** right edges, and its tail moves along so it still points at the anchor. Needed for "See your present" on 360 px screens. With the pill centre 8 px left of the tip: `left = clamp(tip, pillWidth / 2 + 16, screenWidth − pillWidth / 2)`, tail offset = tip − left (see `placeTags()` in the preview script).
+

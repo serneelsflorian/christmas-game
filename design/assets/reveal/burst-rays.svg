@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<defs><radialGradient id="rays-fade" cx="100" cy="100" r="100" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="#FFFBEA" stop-opacity="1"/><stop offset=".6" stop-color="#FFF1C4" stop-opacity=".7"/><stop offset="1" stop-color="#FFF1C4" stop-opacity="0"/></radialGradient>
+<radialGradient id="rays-core" cx="100" cy="100" r="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFBEA" stop-opacity="1"/><stop offset=".45" stop-color="#FFF6DD" stop-opacity=".8"/><stop offset="1" stop-color="#FFF1C4" stop-opacity="0"/></radialGradient></defs>
+<path d="M100 100 L199.3 87.8 L199.3 112.2 Z M100 100 L192.1 139.1 L179.9 160.2 Z M100 100 L160.2 179.9 L139.1 192.1 Z M100 100 L112.2 199.3 L87.8 199.3 Z M100 100 L60.9 192.1 L39.8 179.9 Z M100 100 L20.1 160.2 L7.9 139.1 Z M100 100 L0.7 112.2 L0.7 87.8 Z M100 100 L7.9 60.9 L20.1 39.8 Z M100 100 L39.8 20.1 L60.9 7.9 Z M100 100 L87.8 0.7 L112.2 0.7 Z M100 100 L139.1 7.9 L160.2 20.1 Z M100 100 L179.9 39.8 L192.1 60.9 Z" fill="url(#rays-fade)"/>
+<circle cx="100" cy="100" r="46" fill="url(#rays-core)"/>
+</svg>
