@@ -2,7 +2,7 @@
    Source of truth for colors, type, spacing, radii, shadows and motion.
    SVG art uses the same hex values hard-coded (SVGs must work as <img>). */
 
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap');
+/* Fredoka (OFL) is self-hosted by the app via @fontsource/fredoka; no external font request. */
 
 :root {
   /* ---------- Color: neutrals ---------- */
