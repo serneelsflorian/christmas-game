@@ -603,6 +603,32 @@ button {
   visibility: hidden;
 }
 
+/* "Loading your card…": centred cream pill on the wall colour (toast style), after a short delay */
+.loading-note {
+  position: fixed;
+  z-index: 9;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  padding: var(--s-3) var(--s-5);
+  border-radius: var(--r-pill);
+  background: var(--c-cream);
+  box-shadow: var(--shadow-chip);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-medium);
+  color: var(--c-ink);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: loading-in 200ms var(--ease-out) 300ms both;
+}
+
+@keyframes loading-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* The HUD is not shown under the start card; it fades in (200 ms) on "Start tidying". */
 .hud {
   transition: opacity 200ms var(--ease-out);

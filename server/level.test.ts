@@ -12,6 +12,7 @@ import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { MultipartError, multipartBoundary, parseMultipart } from './multipart.ts';
 import { cleanPhoto, detectPhotoType, exifOrientation, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
+import { rateKey } from './internet.ts';
 import { validateGreeting, validateMessage, ValidationError } from './store.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -102,14 +103,14 @@ describe('photo type detection and cleaning (server/photo.ts)', () => {
     }
   });
 
-  it('refuses other types, empty files, damaged files and files over 3 MB', () => {
+  it('refuses other types, empty files, damaged files and files over 8 MB', () => {
     assert.throws(() => cleanPhoto(Buffer.from('<svg/>')), PhotoError);
     assert.throws(() => cleanPhoto(Buffer.alloc(0)), PhotoError);
     assert.throws(() => cleanPhoto(JPEG.subarray(0, 300)), PhotoError);
     assert.throws(() => cleanPhoto(PNG.subarray(0, 40)), PhotoError);
     assert.throws(() => cleanPhoto(WEBP.subarray(0, 20)), PhotoError);
     const huge = Buffer.concat([JPEG, Buffer.alloc(PHOTO_MAX_BYTES)]);
-    assert.throws(() => cleanPhoto(huge), /larger than 3 MB/);
+    assert.throws(() => cleanPhoto(huge), /larger than 8 MB/);
   });
 
   it('keeps clean images byte for byte', () => {
@@ -155,6 +156,25 @@ describe('photo type detection and cleaning (server/photo.ts)', () => {
     assert.deepEqual(data, PNG);
   });
 
+  it('rewrites JFIF to its bare form (no thumbnail) and drops JFXX', () => {
+    const app0End = 4 + JPEG.readUInt16BE(4);
+    const jfifThumb = Buffer.concat([JPEG.subarray(6, 6 + 12), Buffer.from([1, 1, 9, 9, 9])]); // 1x1 thumbnail
+    const dirty = Buffer.concat([
+      JPEG.subarray(0, 2),
+      jpegSegment(0xe0, jfifThumb),
+      jpegSegment(0xe0, Buffer.from(`JFXX\0\x10${SECRET}`, 'latin1')),
+      JPEG.subarray(app0End),
+    ]);
+    const { data } = cleanPhoto(dirty);
+    assert.ok(!has(data, SECRET) && !has(data, 'JFXX'));
+    assert.deepEqual(data, JPEG, 'the same 16-byte JFIF header as the clean fixture');
+  });
+
+  it('keeps only allow-listed PNG chunks', () => {
+    const dirty = Buffer.concat([PNG.subarray(0, 33), pngChunk('prVt', Buffer.from(SECRET)), pngChunk('sPLT', Buffer.from(SECRET)), PNG.subarray(33)]);
+    assert.deepEqual(cleanPhoto(dirty).data, PNG);
+  });
+
   it('strips EXIF and XMP chunks from a WebP and clears their VP8X flags', () => {
     const vp8l = WEBP.subarray(12);
     const vp8x = Buffer.alloc(10);
@@ -166,6 +186,13 @@ describe('photo type detection and cleaning (server/photo.ts)', () => {
     assert.ok(!has(data, SECRET));
     assert.deepEqual(data, riff([webpChunk('VP8X', Buffer.alloc(10)), vp8l]));
     assert.equal(data.readUInt32LE(4), data.length - 8);
+    // unknown chunks go too; ICC, alpha and animation flags stay
+    const flags = Buffer.alloc(10);
+    flags[0] = 0x20 | 0x10 | 0x08 | 0x04 | 0x02 | 0x01 | 0xc0;
+    const odd = riff([webpChunk('VP8X', flags), webpChunk('ICCP', Buffer.from('icc')), vp8l, webpChunk('ZZZZ', Buffer.from(SECRET))]);
+    const keptFlags = Buffer.alloc(10);
+    keptFlags[0] = 0x20 | 0x10 | 0x02;
+    assert.deepEqual(cleanPhoto(odd).data, riff([webpChunk('VP8X', keptFlags), webpChunk('ICCP', Buffer.from('icc')), vp8l]));
   });
 });
 
@@ -192,6 +219,16 @@ describe('multipart parser (server/multipart.ts)', () => {
     assert.throws(() => parseMultipart(Buffer.from('--b\r\nContent-Disposition: form-data; name="x"\r\n\r\nno end'), 'b'), MultipartError);
     const many = Array.from({ length: 12 }, (_, i) => `--b\r\nContent-Disposition: form-data; name="f${i}"\r\n\r\nv\r\n`).join('') + '--b--';
     assert.throws(() => parseMultipart(Buffer.from(many), 'b'), /Too many/);
+  });
+});
+
+describe('rate limit key', () => {
+  it('keeps IPv4 and groups IPv6 by /64', () => {
+    assert.equal(rateKey('203.0.113.7'), '203.0.113.7');
+    assert.equal(rateKey('::ffff:203.0.113.7'), '203.0.113.7');
+    assert.equal(rateKey('2001:db8:aa:1:1234::1'), '2001:db8:aa:1::/64');
+    assert.equal(rateKey('2001:0db8:00aa:0001:ffff:ffff:ffff:ffff'), '2001:db8:aa:1::/64');
+    assert.equal(rateKey('2001:db8::1'), '2001:db8:0:0::/64');
   });
 });
 
@@ -468,7 +505,7 @@ describe('game API and admin edit flow on a running server', () => {
 
     const big = await upload(Buffer.concat([JPEG, Buffer.alloc(PHOTO_MAX_BYTES + 100 * 1024)]), 'big.jpg');
     assert.equal(big.status, 413);
-    assert.match(await big.text(), /larger than 3 MB/);
+    assert.match(await big.text(), /larger than 8 MB/);
 
     const res = await upload(jpegWithMetadata(), 'IMG_0001.HEIC.jpg');
     assert.equal(res.status, 303);
@@ -488,6 +525,7 @@ describe('game API and admin edit flow on a running server', () => {
     assert.equal(photo.headers['cache-control'], 'no-store');
     assert.equal(photo.headers['x-content-type-options'], 'nosniff');
     assert.deepEqual(photo.body, stored);
+    assert.equal(Number(photo.headers['content-length']), stored.length);
     assert.equal((await api('photo', { token: OTHER })).status, 404, 'another recipient does not get it');
 
     const admin = await fetch(`${base}/admin/recipients/${ID}/photo`, { headers: { Cookie: cookie } });
@@ -505,5 +543,22 @@ describe('game API and admin edit flow on a running server', () => {
     assert.deepEqual(json(await api('level', { token: TOKEN })).present, { message: 'Line 1\nLine 2 & <3', hasPhoto: false });
     assert.equal((await api('photo', { token: TOKEN })).status, 404);
     assert.equal(recipientsFile().recipients[0].photo, undefined);
+  });
+
+  // Last: it uses up the global ceiling of this server.
+  it('ignores a CF-Connecting-IP that is not an address, and has a global ceiling', async () => {
+    // a bogus header falls back to the socket address, it does not open a fresh bucket per value
+    const bogus = await api('level', { token: TOKEN }, { 'CF-Connecting-IP': 'not-an-ip' });
+    assert.equal(bogus.status, 200);
+    let status = 200;
+    let calls = 0;
+    for (let n = 0; n < 60 && status !== 429; n++) {
+      const ip = `203.0.113.${n}`;
+      for (let i = 0; i < 60 && status !== 429; i++, calls++) {
+        status = (await api('level', { token: 'AAAAAAAAAAAAAAAAAAAAAA' }, { 'CF-Connecting-IP': ip })).status;
+      }
+    }
+    assert.equal(status, 429);
+    assert.ok(calls > 2800 && calls <= 3001, String(calls));
   });
 });

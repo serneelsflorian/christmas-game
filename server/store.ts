@@ -199,6 +199,13 @@ export class RecipientStore {
   private data: RecipientsFile = { version: 1, recipients: [] };
   private queue: Promise<unknown> = Promise.resolve();
   private svgCache = new Map<string, string>();
+  /** SHA-256 of every recipient's token, in list order; rebuilt whenever the list is loaded or saved. */
+  private digests: { r: Recipient; digest: Buffer }[] = [];
+
+  private setData(next: RecipientsFile): void {
+    this.data = next;
+    this.digests = next.recipients.map((r) => ({ r, digest: tokenDigest(r.token) }));
+  }
 
   constructor(privateDir: string, siteUrl: string) {
     this.dir = privateDir;
@@ -221,7 +228,7 @@ export class RecipientStore {
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
     }
-    if (text !== null) this.data = parseRecipientsFile(text, this.file);
+    if (text !== null) this.setData(parseRecipientsFile(text, this.file));
     await this.writeOutputs();
   }
 
@@ -242,8 +249,8 @@ export class RecipientStore {
   findByToken(candidate: string): Recipient | undefined {
     const want = tokenDigest(candidate.slice(0, 256));
     let found: Recipient | undefined;
-    for (const r of this.data.recipients) {
-      if (timingSafeEqual(tokenDigest(r.token), want) && found === undefined) found = r;
+    for (const { r, digest } of this.digests) {
+      if (timingSafeEqual(digest, want) && found === undefined) found = r;
     }
     return found;
   }
@@ -392,7 +399,7 @@ export class RecipientStore {
 
   private async save(next: RecipientsFile): Promise<void> {
     await writeAtomic(this.file, JSON.stringify(next, null, 2) + '\n');
-    this.data = next;
+    this.setData(next);
     await this.writeOutputs();
   }
 

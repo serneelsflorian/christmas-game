@@ -8,13 +8,14 @@
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { isIP } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCard, fontFile } from './cards.ts';
 import { renderConfirmRemove, renderEdit, renderIndex, renderLogin, renderMessage } from './html.ts';
-import { GAME_PATH, isOffListInternetRequest } from './internet.ts';
+import { GAME_PATH, isOffListInternetRequest, rateKey } from './internet.ts';
 import { MultipartError, multipartBoundary, parseMultipart } from './multipart.ts';
 import { cleanPhoto, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
 import { createStaticHandler, notFound } from './static.ts';
@@ -41,6 +42,10 @@ const MAX_API_BODY_BYTES = 1024; // {"token":"..."}
 const API_WINDOW_MS = 10 * 60 * 1000;
 const API_MAX_PER_CLIENT = 60;
 const API_MAX_CLIENTS = 10_000;
+// All clients together: a ceiling against a flood from many addresses (far above a family's use).
+const API_MAX_GLOBAL = 3000;
+// Photo uploads in progress at once (each holds at most MAX_UPLOAD_BYTES in memory).
+const MAX_CONCURRENT_UPLOADS = 2;
 
 // ---------- configuration ----------
 
@@ -232,16 +237,21 @@ function recentHits(list: number[], now: number): number[] {
  * So the game API prefers CF-Connecting-IP when TRUST_PROXY is on, unlike the admin login.
  */
 function apiClientKey(req: IncomingMessage): string {
+  let ip = clientIp(req);
   if (TRUST_PROXY) {
     const cf = req.headers['cf-connecting-ip'];
-    if (typeof cf === 'string' && cf.trim()) return cf.trim();
+    if (typeof cf === 'string' && isIP(cf.trim()) !== 0) ip = cf.trim();
   }
-  return clientIp(req);
+  return rateKey(ip);
 }
+
+const apiGlobal: number[] = [];
 
 /** Counts one API call; returns the seconds to wait when over the limit, else 0. */
 function apiRateLimited(req: IncomingMessage): number {
   const now = Date.now();
+  recentHits(apiGlobal, now);
+  if (apiGlobal.length >= API_MAX_GLOBAL) return Math.max(1, Math.ceil((apiGlobal[0] + API_WINDOW_MS - now) / 1000));
   const key = apiClientKey(req);
   let list = apiHits.get(key);
   if (!list) {
@@ -252,7 +262,38 @@ function apiRateLimited(req: IncomingMessage): number {
   recentHits(list, now);
   if (list.length >= API_MAX_PER_CLIENT) return Math.max(1, Math.ceil((list[0] + API_WINDOW_MS - now) / 1000));
   list.push(now);
+  apiGlobal.push(now);
   return 0;
+}
+
+/** Streams a stored file (a photo) with its size from fstat; calls onMissing when it is not there. */
+async function streamFile(
+  req: IncomingMessage,
+  res: ServerResponse,
+  file: string,
+  headers: Record<string, string | number>,
+  onMissing: () => void,
+): Promise<void> {
+  let fh;
+  try {
+    fh = await open(file, 'r');
+  } catch {
+    return onMissing();
+  }
+  const info = await fh.stat().catch(() => null);
+  if (!info || !info.isFile()) {
+    await fh.close();
+    return onMissing();
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': info.size });
+  if (req.method === 'HEAD') {
+    await fh.close();
+    res.end();
+    return;
+  }
+  fh.createReadStream()
+    .on('error', () => res.destroy())
+    .pipe(res);
 }
 
 function parseCookies(req: IncomingMessage): Map<string, string> {
@@ -516,9 +557,8 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     if (!r) return text(404, 'Not found.');
     if (!m[2] && method === 'GET') {
       const photo = store.photoFor(r);
-      const data = photo ? await readFile(photo.file).catch(() => null) : null;
-      if (!photo || !data) return text(404, 'Not found.');
-      return send(200, data, photo.type);
+      if (!photo) return text(404, 'Not found.');
+      return streamFile(req, res, photo.file, { ...headers, 'Content-Type': photo.type }, () => text(404, 'Not found.'));
     }
     if (m[2] && form) {
       await store.removePhoto(r.id);
@@ -573,6 +613,9 @@ type AdminSend = {
   text: (status: number, message: string) => void;
 };
 
+let uploadsInFlight = 0;
+const PHOTO_MAX_MB = PHOTO_MAX_BYTES / (1024 * 1024);
+
 /** POST /admin/recipients/<id>/photo: multipart form with the CSRF field and one file "photo". */
 async function handlePhotoUpload(req: IncomingMessage, id: string, csrf: string, out: AdminSend): Promise<void> {
   const boundary = multipartBoundary(req.headers['content-type']);
@@ -584,9 +627,20 @@ async function handlePhotoUpload(req: IncomingMessage, id: string, csrf: string,
     await new Promise<void>((resolve, reject) => req.on('end', resolve).on('error', reject).resume());
     const r = store.get(id);
     if (!r) return out.send(404, renderMessage('Not found', 'No recipient with that id.'));
-    return out.send(413, renderEdit({ r, csrf, photo: store.photoFor(r), error: 'The photo is larger than 3 MB. Make it smaller and try again.' }));
+    return out.send(413, renderEdit({ r, csrf, photo: store.photoFor(r), error: `The photo is larger than ${PHOTO_MAX_MB} MB. Make it smaller and try again.` }));
   }
-  const body = await readBody(req, MAX_UPLOAD_BYTES, 'The photo is larger than 3 MB.');
+  // At most MAX_CONCURRENT_UPLOADS bodies (each <= MAX_UPLOAD_BYTES, plus its cleaned copy) in memory at once.
+  if (uploadsInFlight >= MAX_CONCURRENT_UPLOADS) throw new HttpError(429, 'Another photo is still uploading. Try again in a moment.');
+  uploadsInFlight++;
+  try {
+    return await storeUploadedPhoto(req, id, csrf, boundary, out);
+  } finally {
+    uploadsInFlight--;
+  }
+}
+
+async function storeUploadedPhoto(req: IncomingMessage, id: string, csrf: string, boundary: string, out: AdminSend): Promise<void> {
+  const body = await readBody(req, MAX_UPLOAD_BYTES, `The photo is larger than ${PHOTO_MAX_MB} MB.`);
   let form;
   try {
     form = parseMultipart(body, boundary);
@@ -676,12 +730,11 @@ async function handleGameApi(req: IncomingMessage, res: ServerResponse, endpoint
     return sendJson(req, res, 200, r ? { found: true, ...levelOf(r) } : { found: false });
   }
   const photo = r ? store.photoFor(r) : null;
-  const data = photo ? await readFile(photo.file).catch(() => null) : null;
-  if (!photo || !data) return sendJson(req, res, 404, { error: 'not_found' });
-  const headers: Record<string, string | number> = { ...API_HEADERS, 'Content-Type': photo.type, 'Content-Length': data.length };
+  const missing = () => sendJson(req, res, 404, { error: 'not_found' });
+  if (!photo) return missing();
+  const headers: Record<string, string | number> = { ...API_HEADERS, 'Content-Type': photo.type };
   if (isHttps(req)) headers['Strict-Transport-Security'] = 'max-age=15552000';
-  res.writeHead(200, headers);
-  res.end(data);
+  return streamFile(req, res, photo.file, headers, missing);
 }
 
 // GitHub Pages builds (default VITE_BASE) reference /christmas-game/...; that prefix is

@@ -222,7 +222,8 @@ the QR code and the token stay the same.</p>
     <input id="photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
     <button type="submit">Upload</button>
     <div class="hint">JPEG, PNG or WebP, at most ${mb} MB. Location and camera data (EXIF, XMP, comments) are removed
-    before it is stored; only the rotation is kept. Only this recipient's link can load it.</div>
+    before it is stored. A JPEG keeps its rotation; PNG and WebP keep none, so turn those upright before uploading.
+    Only this recipient's link can load it.</div>
   </form>
 </fieldset>`,
   );

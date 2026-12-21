@@ -35,7 +35,14 @@ async function start() {
   const ac = new AbortController();
   current = ac;
   root.classList.add('is-loading');
+  // A small note while the level loads (it fades in after 300 ms, so a fast answer shows nothing).
+  const note = document.createElement('p');
+  note.className = 'loading-note';
+  note.setAttribute('role', 'status');
+  note.textContent = 'Loading your card…';
+  document.body.append(note);
   const loaded: Loaded = await loadLevel(token, ac.signal);
+  note.remove();
   if (ac.signal.aborted) return; // a newer link took over
   root.classList.remove('is-loading');
   document.documentElement.dataset.level = loaded.kind === 'recipient' ? 'recipient' : `demo-${loaded.reason}`;

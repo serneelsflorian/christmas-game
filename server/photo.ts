@@ -3,14 +3,17 @@
 // Only JPEG, PNG and WebP are accepted, recognised by their first bytes (the browser's file name
 // and Content-Type are ignored). Before a photo is stored, everything that can carry personal
 // metadata is removed without re-encoding the image:
-//   JPEG  every APPn segment except JFIF (APP0), an ICC profile (APP2) and Adobe (APP14); comments;
-//         anything after the end-of-image marker (motion-photo videos, preview images). The EXIF
-//         orientation is kept in a fresh, minimal EXIF block so phone photos stay upright.
-//   PNG   tEXt, zTXt, iTXt, eXIf and tIME chunks, and anything after IEND.
-//   WebP  EXIF and XMP chunks (and their flags in VP8X).
+//   JPEG  every APPn segment except JFIF (APP0, rewritten to its bare 16-byte form without a
+//         thumbnail), an ICC profile (APP2) and Adobe (APP14); comments; anything after the
+//         end-of-image marker (motion-photo videos, preview images). The EXIF orientation is kept in
+//         a fresh, minimal EXIF block so phone photos stay upright.
+//   PNG   only an allow-list of image chunks is kept (PNG_KEEP); text, EXIF, time and any unknown or
+//         private chunk goes, and anything after IEND. Orientation metadata (eXIf) is dropped too.
+//   WebP  only an allow-list of chunks is kept (WEBP_KEEP): EXIF and XMP go, with their VP8X flags.
+//         Orientation metadata is dropped (browsers ignore it in WebP anyway).
 // A file that does not parse cleanly is refused.
 
-export const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
+export const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 
 export const PHOTO_TYPES = {
   jpg: 'image/jpeg',
@@ -37,7 +40,7 @@ export function detectPhotoType(buf: Uint8Array): PhotoExt | null {
 export function cleanPhoto(input: Uint8Array): { ext: PhotoExt; type: string; data: Buffer } {
   const buf = Buffer.from(input.buffer, input.byteOffset, input.byteLength);
   if (buf.length === 0) throw new PhotoError('Choose a photo first.');
-  if (buf.length > PHOTO_MAX_BYTES) throw new PhotoError('The photo is larger than 3 MB.');
+  if (buf.length > PHOTO_MAX_BYTES) throw new PhotoError(`The photo is larger than ${PHOTO_MAX_BYTES / (1024 * 1024)} MB.`);
   const ext = detectPhotoType(buf);
   if (!ext) throw new PhotoError('Only JPEG, PNG and WebP photos are accepted.');
   let data: Buffer;
@@ -99,8 +102,23 @@ function orientationSegment(orientation: number): Buffer {
   return Buffer.concat([head, payload]);
 }
 
-function keepJpegSegment(marker: number, payload: Buffer): boolean {
-  if (marker === 0xe0) return startsWith(payload, 0, 'JFIF\0') || startsWith(payload, 0, 'JFXX\0');
+/**
+ * The segment to keep for a marker, or null to drop it. JFIF APP0 is rewritten to its bare 16-byte
+ * form (version, units, density) with a 0 x 0 thumbnail; JFXX (thumbnail extension) is dropped.
+ */
+function keepJpegSegment(marker: number, segment: Buffer, payload: Buffer): Buffer | null {
+  if (marker === 0xe0) {
+    if (!startsWith(payload, 0, 'JFIF\0') || payload.length < 12) return null;
+    const app0 = Buffer.alloc(18);
+    app0.writeUInt16BE(0xffe0, 0);
+    app0.writeUInt16BE(16, 2);
+    payload.copy(app0, 4, 0, 12); // "JFIF\0", version (2), units (1), X and Y density (2 + 2)
+    return app0; // thumbnail width and height stay 0
+  }
+  return keepOtherSegment(marker, payload) ? segment : null;
+}
+
+function keepOtherSegment(marker: number, payload: Buffer): boolean {
   if (marker === 0xe2) return startsWith(payload, 0, 'ICC_PROFILE\0');
   if (marker === 0xee) return startsWith(payload, 0, 'Adobe');
   if (marker >= 0xe0 && marker <= 0xef) return false; // other APPn: EXIF, XMP, IPTC, MPF, maker data
@@ -151,7 +169,8 @@ function cleanJpeg(buf: Buffer): Buffer {
     if (len < 2 || i + 2 + len > buf.length) bad();
     const payload = buf.subarray(i + 4, i + 2 + len);
     if (marker === 0xe1 && orientation === 0) orientation = exifOrientation(payload);
-    if (keepJpegSegment(marker, payload)) out.push(buf.subarray(i, i + 2 + len));
+    const kept = keepJpegSegment(marker, buf.subarray(i, i + 2 + len), payload);
+    if (kept) out.push(kept);
     i += 2 + len;
     if (marker === 0xda) {
       inScan = true;
@@ -169,7 +188,10 @@ function cleanJpeg(buf: Buffer): Buffer {
 // ---------- PNG ----------
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const PNG_DROP = new Set(['tEXt', 'zTXt', 'iTXt', 'eXIf', 'tIME']);
+const PNG_KEEP = new Set([
+  'IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'iCCP', 'pHYs', 'sBIT', 'bKGD', 'cICP',
+  'acTL', 'fcTL', 'fdAT', // APNG
+]);
 
 function cleanPng(buf: Buffer): Buffer {
   const out: Buffer[] = [PNG_SIGNATURE];
@@ -184,7 +206,7 @@ function cleanPng(buf: Buffer): Buffer {
     first = false;
     const end = i + 12 + len;
     if (end > buf.length) bad();
-    if (!PNG_DROP.has(type)) out.push(buf.subarray(i, end));
+    if (PNG_KEEP.has(type)) out.push(buf.subarray(i, end));
     i = end;
     if (type === 'IEND') break; // drop anything after it
   }
@@ -192,6 +214,10 @@ function cleanPng(buf: Buffer): Buffer {
 }
 
 // ---------- WebP ----------
+
+const WEBP_KEEP = new Set(['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ANIM', 'ANMF', 'ICCP']);
+// VP8X flags that may stay set: ICC profile, alpha, animation (EXIF 0x08 and XMP 0x04 go).
+const VP8X_KEEP_FLAGS = 0x20 | 0x10 | 0x02;
 
 function cleanWebp(buf: Buffer): Buffer {
   const riffEnd = 8 + buf.readUInt32LE(4);
@@ -207,10 +233,10 @@ function cleanWebp(buf: Buffer): Buffer {
     const end = i + 8 + size + (size & 1);
     if (first && !['VP8 ', 'VP8L', 'VP8X'].includes(fourcc)) bad();
     first = false;
-    if (fourcc !== 'EXIF' && fourcc !== 'XMP ') {
+    if (WEBP_KEEP.has(fourcc)) {
       // header + data, then a zero pad byte for odd sizes (the original pad byte is not copied)
       const chunk = Buffer.concat([buf.subarray(i, i + 8 + size), Buffer.alloc(size & 1)]);
-      if (fourcc === 'VP8X' && size >= 1) chunk[8] &= ~(0x04 | 0x08); // clear the XMP and EXIF flags
+      if (fourcc === 'VP8X' && size >= 1) chunk[8] &= VP8X_KEEP_FLAGS;
       chunks.push(chunk);
     }
     i = end;

@@ -34,11 +34,15 @@ designed for 160, longer text scrolls) and an optional photo. Changes show the n
 the token and the QR code never change.
 
 **Photos:** JPEG, PNG or WebP only, recognised by the file's first bytes (name and type sent by the browser are
-ignored; SVG, GIF, HEIC and everything else are refused), at most 3 MB. Before it is stored, metadata is
-removed without re-encoding: JPEG keeps only JFIF, ICC profile and Adobe segments plus a fresh EXIF block with
-just the orientation (so phone photos stay upright); EXIF, XMP, IPTC, comments and anything after the image
-(motion-photo videos) go. PNG loses its text, `eXIf` and `tIME` chunks, WebP its EXIF and XMP chunks. The file
-is `photos/<id>.<ext>` in the data folder (mode 600). Replacing or removing it deletes the old file.
+ignored; SVG, GIF, HEIC and everything else are refused), at most 8 MB. Uploads are read into memory, at most two
+at a time. Before a photo is stored, metadata is removed without re-encoding: JPEG keeps only a bare JFIF header
+(no thumbnail), the ICC profile and Adobe segments, plus a fresh EXIF block with just the orientation (so phone
+photos stay upright); EXIF, XMP, IPTC, JFXX, comments and anything after the image (motion-photo videos) go.
+PNG and WebP keep only an allow-list of image chunks (PNG: `IHDR PLTE IDAT IEND tRNS gAMA cHRM sRGB iCCP pHYs
+sBIT bKGD cICP acTL fcTL fdAT`; WebP: `VP8 VP8L VP8X ALPH ANIM ANMF ICCP`), so their text, EXIF and XMP
+metadata go, **including any orientation tag**: upload PNG and WebP photos already upright. The file is
+`photos/<id>.<ext>` in the data folder (mode 600), streamed from disk when served. Replacing or removing it
+deletes the old file.
 
 **Game API** (public, under `/play/`, so on the internet name too). The game reads the token from the link's
 `#fragment` and sends it only in the body of a same-origin POST, never in a URL, so it never appears in the
@@ -52,9 +56,10 @@ tunnel's, the proxy's or the server's access logs, and is never stored in the br
 Unknown and malformed tokens get exactly the same answer after the same work: the server compares the SHA-256
 of the candidate with every recipient's in constant time and always walks the whole list. Every answer is
 `Cache-Control: no-store` with no CORS headers; requests with a foreign `Origin` or `Sec-Fetch-Site` are refused
-(403), other methods get 405, bodies over 1 KB 413. Each client may make 60 API calls per 10 minutes (429 with
-`Retry-After` after that); with `TRUST_PROXY=1` the client is `CF-Connecting-IP` (set by Cloudflare's tunnel),
-else the same address as for the login limit. The game shows the demo level (full room, a demo present and a
+(403), other methods get 405, bodies over 1 KB 413. Each client may make 60 API calls per 10 minutes, and all clients
+together 3000 (429 with `Retry-After` after that). With `TRUST_PROXY=1` the client is `CF-Connecting-IP` (set by
+Cloudflare's tunnel) when it is a valid IP address, else the same address as for the login limit; IPv6 clients
+are counted per /64. The game shows the demo level (full room, a demo present and a
 short note) when the link has no token, a malformed or unknown one, or when the server does not answer within
 5 seconds; on GitHub Pages (`*.github.io`, no server) it goes straight to the demo. Opening another link in the
 same tab (only the `#fragment` changes) loads that level.
