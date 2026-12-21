@@ -9,3 +9,12 @@ data
 .github
 testing
 *.log
+# Token-bearing files (same as .gitignore): never part of an image
+recipients*.json
+recipients*.csv
+secrets/
+qr/
+out/
+tokens*
+presents*
+*.pdf

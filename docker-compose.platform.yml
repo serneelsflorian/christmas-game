@@ -18,6 +18,10 @@ services:
       scaffoldes.app: christmas-game     # the nightly audit finds the owner by this label
     restart: unless-stopped
     mem_limit: 256m
+    pids_limit: 100
+    read_only: true                      # the app writes only to /data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     group_add:
       - "64010"                          # the group of /srv/fast/christmas-game/secrets; prepare.sh reads it here
     entrypoint: ["/bin/sh", "/app/scripts/env-from-files.sh"]
@@ -27,7 +31,7 @@ services:
       APP_BASE_URL: https://nestchristmas-admin.scaffoldes.be
       PUBLIC_HOST: nestchristmas.scaffoldes.be
       PUBLIC_BASE_URL: https://nestchristmas.scaffoldes.be/play/   # what the QR codes open
-      ALLOWED_HOSTS: nestchristmas-admin.scaffoldes.be,nestchristmas.scaffoldes.be,localhost:3000
+      ALLOWED_HOSTS: nestchristmas-admin.scaffoldes.be,nestchristmas.scaffoldes.be
       TRUST_PROXY: "1"
       HOST: 0.0.0.0
       PORT: "3000"

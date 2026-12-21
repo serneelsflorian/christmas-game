@@ -1,4 +1,4 @@
-// HTML pages of the local admin tool. Every user-provided value goes through esc().
+// HTML pages of the admin (/admin). Every user-provided value goes through esc().
 
 import type { Recipient } from './store.ts';
 
@@ -127,7 +127,8 @@ export function renderConfirmRemove(r: Recipient, csrf: string): string {
     'Remove recipient',
     `<h1>Remove ${esc(r.name)}?</h1>
 <p class="warn">This deletes the recipient and their token. If their QR code was already printed, it will stop
-working. Adding the same name again creates a new, different token. Other recipients are not affected.</p>
+working. Adding the same name again creates a new, different token. Other recipients are not affected.
+A copy of the removed record is kept in removed.json in the data folder.</p>
 <form method="post" action="/admin/recipients/${esc(r.id)}/remove">
   ${csrfField(csrf)}
   <button type="submit" class="danger">Yes, remove ${esc(r.name)}</button>

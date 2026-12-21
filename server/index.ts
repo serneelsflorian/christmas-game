@@ -53,7 +53,9 @@ if (PASSWORD.trim() === '') {
       '  Docker/Coolify: set the ADMIN_PASSWORD environment variable.',
   );
 }
-if (PASSWORD.length < 12) warn('ADMIN_PASSWORD is shorter than 12 characters. The admin can be reached from the internet: use a long random password.');
+if (PASSWORD.length < 12) {
+  warn('ADMIN_PASSWORD is shorter than 12 characters. The admin is reachable by anyone who can reach this server: use a long random password.');
+}
 
 const HOST = env.HOST || '127.0.0.1';
 const PORT = Number(env.PORT || 5174);
@@ -114,7 +116,7 @@ ALLOWED_HOSTS.add(new URL(PUBLIC_BASE_URL).host.toLowerCase());
 if (APP_HOST) ALLOWED_HOSTS.add(APP_HOST);
 if (PUBLIC_HOST) ALLOWED_HOSTS.add(PUBLIC_HOST);
 
-/** Origins allowed to POST: https for every allowed host, plus http for local hosts and an http PUBLIC_BASE_URL. */
+/** Origins allowed to POST: https for every allowed host, plus http for local hosts and an http PUBLIC_BASE_URL; never the public name. */
 const ALLOWED_ORIGINS = new Set<string>();
 for (const host of ALLOWED_HOSTS) {
   ALLOWED_ORIGINS.add(`https://${host}`);
@@ -122,6 +124,12 @@ for (const host of ALLOWED_HOSTS) {
   if (LOCAL_HOSTNAMES.has(hostname)) ALLOWED_ORIGINS.add(`http://${host}`);
 }
 if (PUBLIC_BASE_URL.startsWith('http:')) ALLOWED_ORIGINS.add(new URL(PUBLIC_BASE_URL).origin);
+// The public name only serves the game: no admin form is ever posted from it.
+if (PUBLIC_HOST) {
+  for (const origin of [...ALLOWED_ORIGINS]) {
+    if (new URL(origin).hostname === PUBLIC_HOST) ALLOWED_ORIGINS.delete(origin);
+  }
+}
 
 if (!existsSync(path.join(DIST_DIR, 'index.html'))) {
   warn('dist/index.html not found: the game is not built. Run `npm run build` first. The admin still works.');
@@ -258,8 +266,9 @@ function readForm(req: IncomingMessage): Promise<URLSearchParams> {
     req.on('data', (chunk: Buffer) => {
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
+        // The error handler answers 413 with Connection: close, then destroys the socket.
+        req.pause();
         reject(new HttpError(413, 'Request too large.'));
-        req.destroy();
         return;
       }
       chunks.push(chunk);
@@ -327,10 +336,16 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
         'Retry-After': String(waitMin * 60),
       });
     }
+    // Count this attempt as a failure before reading the body, so concurrent requests
+    // cannot all pass the check above. A correct password takes it back.
+    ipFails.push(now);
+    failsGlobal.push(now);
     const form = await readForm(req);
     const candidate = (form.get('password') ?? '').slice(0, 1024);
     if (passwordMatches(candidate)) {
-      failsByIp.delete(ip);
+      ipFails.length = 0;
+      const mine = failsGlobal.lastIndexOf(now);
+      if (mine !== -1) failsGlobal.splice(mine, 1);
       const old = parseCookies(req).get(SESSION_COOKIE);
       if (old) sessions.delete(old);
       while (sessions.size >= MAX_SESSIONS) sessions.delete(sessions.keys().next().value as string);
@@ -338,8 +353,6 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
       sessions.set(sid, { expires: now + SESSION_MAX_AGE_MS, idleUntil: now + SESSION_IDLE_MS, csrf: randomBytes(32).toString('base64url') });
       return redirect('/admin', { 'Set-Cookie': sessionCookie(req, sid, SESSION_MAX_AGE_MS / 1000) });
     }
-    ipFails.push(now);
-    failsGlobal.push(now);
     console.warn(`admin: failed login from ${ip}`);
     // Slow down guessing: 1 s per recent failure from this IP, up to 5 s.
     await new Promise((r) => setTimeout(r, Math.min(1000 * ipFails.length, 5000)));
@@ -477,10 +490,15 @@ try {
 const server = createServer((req, res) => {
   handle(req, res).catch((err: unknown) => {
     if (err instanceof HttpError) {
-      if (!res.headersSent) {
-        res.writeHead(err.status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-        res.end(err.message);
+      if (res.headersSent) return;
+      if (err.status === 413) {
+        // Do not read the rest of an oversized body: answer, then close the connection.
+        res.writeHead(413, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'close' });
+        res.end(err.message, () => req.destroy());
+        return;
       }
+      res.writeHead(err.status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(err.message);
       return;
     }
     console.error(err);

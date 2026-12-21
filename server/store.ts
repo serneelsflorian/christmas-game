@@ -2,7 +2,7 @@
 // Everything written here lives in the data folder (DATA_DIR, default private/): it holds tokens.
 
 import { randomBytes } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import QRCode from 'qrcode';
 import { isValidToken } from '../src/tokenFormat.ts';
@@ -78,6 +78,13 @@ async function writeAtomic(file: string, data: string | Uint8Array): Promise<voi
     await unlink(tmp).catch(() => {});
     throw err;
   }
+  // Make the rename itself durable (a power cut must not bring back the old file).
+  const dir = await open(path.dirname(file), 'r');
+  try {
+    await dir.sync();
+  } finally {
+    await dir.close();
+  }
 }
 
 function parseRecipientsFile(text: string, file: string): RecipientsFile {
@@ -116,6 +123,7 @@ export class RecipientStore {
   readonly file: string;
   readonly qrDir: string;
   readonly sheetFile: string;
+  readonly removedFile: string;
   readonly siteUrl: string;
   private data: RecipientsFile = { version: 1, recipients: [] };
   private queue: Promise<unknown> = Promise.resolve();
@@ -126,6 +134,7 @@ export class RecipientStore {
     this.file = path.join(privateDir, 'recipients.json');
     this.qrDir = path.join(privateDir, 'qr');
     this.sheetFile = path.join(privateDir, 'qr-sheet.html');
+    this.removedFile = path.join(privateDir, 'removed.json');
     this.siteUrl = siteUrl;
   }
 
@@ -202,9 +211,29 @@ export class RecipientStore {
     return this.serial(async () => {
       const recipient = this.get(id);
       if (!recipient) return undefined;
+      await this.recordRemoved(recipient);
       await this.save({ ...this.data, recipients: this.data.recipients.filter((r) => r.id !== id) });
       return recipient;
     });
+  }
+
+  /**
+   * Appends a removed recipient (token included) to removed.json, so a mistaken removal
+   * can be restored by hand: stop the server, move the record back into recipients.json.
+   */
+  private async recordRemoved(recipient: Recipient): Promise<void> {
+    let removed: unknown[] = [];
+    try {
+      const data = JSON.parse(await readFile(this.removedFile, 'utf8')) as { removed?: unknown };
+      if (!Array.isArray(data.removed)) throw new Error('no removed list');
+      removed = data.removed;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw new Error(`${this.removedFile} is not valid; fix or move it before removing recipients.`);
+      }
+    }
+    removed.push({ ...recipient, removedAt: new Date().toISOString() });
+    await writeAtomic(this.removedFile, JSON.stringify({ version: 1, removed }, null, 2) + '\n');
   }
 
   private serial<T>(fn: () => Promise<T>): Promise<T> {

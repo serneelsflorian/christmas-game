@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 
 // Base path the site is served from. Default: GitHub Pages at
 // https://serneelsflorian.github.io/christmas-game/. The self-hosted server
-// (Docker) builds with VITE_BASE=/ to serve the game at the domain root.
+// (Docker image, Scaffoldes platform) builds with VITE_BASE=/play/ to serve the game under /play/.
 function base(raw: string | undefined): string {
   const value = (raw ?? '').trim();
   if (value === '') return '/christmas-game/';

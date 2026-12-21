@@ -60,8 +60,11 @@ normal build works locally. `VITE_BASE=/play/ npm run build` builds exactly what
   Unknown extra fields are kept, so later features can add some.
 - `qr/<name>-<id>.svg` and `.png`: one QR code per recipient (error correction Q), pointing to `PUBLIC_BASE_URL#<token>`.
 - `qr-sheet.html`: the printable overview sheet.
+- `removed.json`: every removed recipient with its token and `removedAt`. To undo a mistaken removal, stop the
+  app and move the record (without `removedAt`) back into `recipients.json`.
 
-The QR files and the sheet are rebuilt on every change and at start-up.
+The QR files and the sheet are rebuilt on every change and at start-up. Stop the app before editing
+`recipients.json` by hand: a running app keeps its own copy in memory and overwrites the file on the next change.
 
 **Tokens never change once created.** Each token is 128 random bits, made once when the recipient is added.
 After the cards are printed, do not remove and re-add a recipient (that makes a new token, and the printed
@@ -118,24 +121,29 @@ entry point of the container: it exports each file in the secrets folder as its 
 Only root and group 64010 (named in `docker-compose.platform.yml`, given to the container with `group_add`) can
 read the folder. No secret is a variable in Coolify or in the compose file.
 
-1. On the server, run `sudo bash platform/prepare.sh`. It creates `/srv/fast/christmas-game/secrets` (root, group
+1. On the server, in a checkout of this repo, first check that group 64010 is not used by another app's secrets:
+   `stat -c '%g %n' /srv/fast/*/secrets` must not list 64010 for any other folder. If it does, pick another number
+   in `docker-compose.platform.yml` (`group_add`) before going on.
+2. Still in that checkout, run `sudo bash platform/prepare.sh`. It creates `/srv/fast/christmas-game/secrets` (root, group
    64010, mode 750) and `/srv/fast/christmas-game/state` (owned by uid 1000, the container's `node` user, mode 700),
    and generates `admin_password` (32 letters and digits) if it does not exist. It never overwrites a file that
    exists and never prints the password: read it with `sudo cat /srv/fast/christmas-game/secrets/admin_password`.
-2. Copy `scaffoldes.app.yaml` into the platform's registry as `christmas-game.yaml` and run the tunnel's
+3. Copy `scaffoldes.app.yaml` into the platform's registry as `christmas-game.yaml` and run the tunnel's
    `prepare.sh` from `scaffoldes-platform`, which creates the public name `nestchristmas.scaffoldes.be` and rewrites
-   the tunnel's and the proxy's routing files. Both names' DNS is handled by the platform.
-3. On the server run `sudo platformctl deploys apply`. It makes the Coolify application from `source` in the
+   the tunnel's and the proxy's routing files. The public name's DNS is made by that script. The private name
+   `nestchristmas-admin.scaffoldes.be` is assumed to resolve on the tailnet and get its certificate the same way as
+   `physio.scaffoldes.be` does (not verified from here).
+4. On the server run `sudo platformctl deploys apply`. It makes the Coolify application from `source` in the
    manifest: this repo, branch `main`, compose file `docker-compose.platform.yml`, both names on the `app` service,
    port 3000. Nothing is clicked in Coolify. If the repo is private, tick it in the repository list of the
    platform's GitHub App ("Scaffoldes platform"); for a public repo that is not needed.
-4. Open `https://nestchristmas-admin.scaffoldes.be/admin` from a device on the tailnet, log in, add recipients and
+5. Open `https://nestchristmas-admin.scaffoldes.be/admin` from a device on the tailnet, log in, add recipients and
    print the QR sheet.
 
 **Every commit on `main` deploys itself.** The platform looks every two minutes, builds the new commit and starts
 it. A build that fails leaves the running version in place. `platformctl deploys list` on the server shows the
 commit that runs. To go back, revert the commit on `main`. A commit that changes `scaffoldes.app.yaml` is not
-deployed until the new manifest is copied into the registry (step 2).
+deployed until the new manifest is copied into the registry (step 3).
 
 `platformctl check .` (from `scaffoldes-platform`) is the gate before merge: it fails on a published port, a named
 volume, a mount outside `/srv/fast/christmas-game`, a missing memory limit or a public path without a label.
