@@ -26,6 +26,39 @@ password-protected admin at `/admin`. In the admin you add and remove recipients
 game, max 40 characters; removing asks for confirmation), download each QR code as SVG or PNG, and open or
 download the printable A4 QR sheet (print at 100% scale). `/` redirects to `/admin`.
 
+**Level and present** (`/admin/recipients/<id>`, "Level and present…" in the list) sets, per recipient:
+the greeting on the start card (one paragraph, max 200 characters; empty = the standard text), the difficulty
+(normal: all 12 things; easy: 8 things, without the blue bauble, blue book, candy cane mug and green stocking;
+see `src/levelConfig.ts`), the present message (line breaks kept, max 600 characters; the reveal card is
+designed for 160, longer text scrolls) and an optional photo. Changes show the next time the link is opened;
+the token and the QR code never change.
+
+**Photos:** JPEG, PNG or WebP only, recognised by the file's first bytes (name and type sent by the browser are
+ignored; SVG, GIF, HEIC and everything else are refused), at most 3 MB. Before it is stored, metadata is
+removed without re-encoding: JPEG keeps only JFIF, ICC profile and Adobe segments plus a fresh EXIF block with
+just the orientation (so phone photos stay upright); EXIF, XMP, IPTC, comments and anything after the image
+(motion-photo videos) go. PNG loses its text, `eXIf` and `tIME` chunks, WebP its EXIF and XMP chunks. The file
+is `photos/<id>.<ext>` in the data folder (mode 600). Replacing or removing it deletes the old file.
+
+**Game API** (public, under `/play/`, so on the internet name too). The game reads the token from the link's
+`#fragment` and sends it only in the body of a same-origin POST, never in a URL, so it never appears in the
+tunnel's, the proxy's or the server's access logs, and is never stored in the browser:
+
+| Request | Answer |
+|---|---|
+| `POST /play/api/level` with `{"token":"..."}` (`Content-Type: application/json`, max 1 KB) | `200 {"found":true,"name","greeting","difficulty","present"?:{"message"?,"hasPhoto"}}`, or `200 {"found":false}` for an unknown or malformed token |
+| `POST /play/api/photo` with `{"token":"..."}` | `200` and the photo (`image/jpeg`, `image/png` or `image/webp`), or `404 {"error":"not_found"}` |
+
+Unknown and malformed tokens get exactly the same answer after the same work: the server compares the SHA-256
+of the candidate with every recipient's in constant time and always walks the whole list. Every answer is
+`Cache-Control: no-store` with no CORS headers; requests with a foreign `Origin` or `Sec-Fetch-Site` are refused
+(403), other methods get 405, bodies over 1 KB 413. Each client may make 60 API calls per 10 minutes (429 with
+`Retry-After` after that); with `TRUST_PROXY=1` the client is `CF-Connecting-IP` (set by Cloudflare's tunnel),
+else the same address as for the login limit. The game shows the demo level (full room, a demo present and a
+short note) when the link has no token, a malformed or unknown one, or when the server does not answer within
+5 seconds; on GitHub Pages (`*.github.io`, no server) it goes straight to the demo. Opening another link in the
+same tab (only the `#fragment` changes) loads that level.
+
 **Print cards** (`/admin/cards`) shows the approved christmas card (`docs/design/card.md`) for every recipient,
 4 per A4 sheet with cut marks, ready to print from Chrome (plain A4, scale 100 %, margins none, background
 graphics on; the page sets its own A4 size). The server fills in each name and a version 5, ECC M QR code
@@ -49,8 +82,10 @@ Requires Node.js 22.12+.
 `npm run build` uses the GitHub Pages base path `/christmas-game/`; the server also serves that prefix, so a
 normal build works locally. `VITE_BASE=/play/ npm run build` builds exactly what production serves.
 `npm test` checks the platform manifest against the app's internet guard, plus the guard and static path rules,
-and the print cards (name rule, QR settings, escaping, and against a running server: login, CSP, and a 404 on the
-public name).
+the print cards (name rule, QR settings, escaping, and against a running server: login, CSP, and a 404 on the
+public name), and the level and present feature (`server/level.test.ts`: photo checks and metadata stripping,
+the game API with known, unknown and malformed tokens, rate limit, body limit, the public name, and the admin
+edit and upload flow with CSRF).
 
 ### Environment variables
 
@@ -70,8 +105,12 @@ public name).
 
 ### Data folder
 
-- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt }] }`. Written atomically.
-  Unknown extra fields are kept, so later features can add some.
+- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, difficulty?, message?, photo? }] }`.
+  Written atomically. `greeting` and `message` are strings, `difficulty` is `"normal"` or `"easy"`, `photo` is
+  `{ ext, size, updatedAt }` (the file is `photos/<id>.<ext>`). A missing or malformed optional field counts as
+  not set. Unknown extra fields are kept, so later features can add some.
+- `photos/<id>.jpg|png|webp`: present photos, metadata removed (see above). Removing a recipient keeps the
+  photo file, so a restored record still has it; delete it by hand if the removal was meant.
 - `qr/<name>-<id>.svg` and `.png`: one QR code per recipient (error correction Q), pointing to `PUBLIC_BASE_URL#<token>`.
 - `qr-sheet.html`: the printable overview sheet.
 - `cards.html`: the print cards (all recipients, fonts embedded): the same file as "Download cards (HTML)". It

@@ -1,11 +1,20 @@
 // Recipient storage and generated files for the admin.
 // Everything written here lives in the data folder (DATA_DIR, default private/): it holds tokens.
 
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdir, open, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import QRCode from 'qrcode';
+import {
+  DEFAULT_DIFFICULTY,
+  GREETING_MAX_LENGTH,
+  isDifficulty,
+  MESSAGE_MAX_LENGTH,
+  type Difficulty,
+  type LevelData,
+} from '../src/levelConfig.ts';
 import { isValidToken } from '../src/tokenFormat.ts';
+import { isPhotoExt, PHOTO_TYPES, type PhotoExt } from './photo.ts';
 import { renderCards, type CardsPage } from './cards.ts';
 import { renderSheet } from './html.ts';
 
@@ -14,7 +23,11 @@ export interface Recipient {
   name: string;
   token: string;
   createdAt: string;
-  // Later features (difficulty, present, ...) add optional fields here.
+  // F6 (all optional; a missing or malformed value counts as "not set"):
+  greeting?: unknown; // string: start card text
+  difficulty?: unknown; // 'normal' | 'easy'
+  message?: unknown; // string: the present message
+  photo?: unknown; // { ext: 'jpg' | 'png' | 'webp', size, updatedAt }: the file is photos/<id>.<ext>
   // Unknown fields are kept as they are when the file is rewritten.
   [field: string]: unknown;
 }
@@ -51,6 +64,61 @@ export function validateName(input: string): string {
   }
   return name;
 }
+
+const BIDI_OR_CONTROL_EXCEPT_NEWLINE = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/u;
+
+/** Start card text: one paragraph, at most GREETING_MAX_LENGTH characters. Empty means the default copy. */
+export function validateGreeting(input: string): string {
+  const text = input.normalize('NFC').replace(/\s+/gu, ' ').trim();
+  if (/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(text)) throw new ValidationError('The greeting contains control characters.');
+  if ([...text].length > GREETING_MAX_LENGTH) {
+    throw new ValidationError(`The greeting is longer than ${GREETING_MAX_LENGTH} characters.`);
+  }
+  return text;
+}
+
+/** Present message: line breaks kept (at most one empty line in a row), at most MESSAGE_MAX_LENGTH characters. */
+export function validateMessage(input: string): string {
+  const text = input
+    .normalize('NFC')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\t/g, ' ')
+    .split('\n')
+    .map((line) => line.replace(/[^\S\n]+/gu, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  if (BIDI_OR_CONTROL_EXCEPT_NEWLINE.test(text)) throw new ValidationError('The message contains control characters.');
+  if ([...text].length > MESSAGE_MAX_LENGTH) {
+    throw new ValidationError(`The message is longer than ${MESSAGE_MAX_LENGTH} characters.`);
+  }
+  return text;
+}
+
+export function validateDifficulty(input: string): Difficulty {
+  if (!isDifficulty(input)) throw new ValidationError('Unknown difficulty.');
+  return input;
+}
+
+// Readers for the optional fields: whatever is in the file, they return a safe value.
+export const greetingOf = (r: Recipient): string => (typeof r.greeting === 'string' ? r.greeting : '');
+export const messageOf = (r: Recipient): string => (typeof r.message === 'string' ? r.message : '');
+export const difficultyOf = (r: Recipient): Difficulty => (isDifficulty(r.difficulty) ? r.difficulty : DEFAULT_DIFFICULTY);
+export function photoExtOf(r: Recipient): PhotoExt | null {
+  const p = r.photo as { ext?: unknown } | null | undefined;
+  return typeof p === 'object' && p !== null && isPhotoExt(p.ext) ? p.ext : null;
+}
+
+/** What the game gets for a recipient (POST <game>/api/level). */
+export function levelOf(r: Recipient): LevelData {
+  const message = messageOf(r);
+  const hasPhoto = photoExtOf(r) !== null;
+  const level: LevelData = { name: r.name, greeting: greetingOf(r), difficulty: difficultyOf(r) };
+  if (message || hasPhoto) level.present = { ...(message ? { message } : {}), hasPhoto };
+  return level;
+}
+
+const tokenDigest = (token: string): Buffer => createHash('sha256').update(token, 'utf8').digest();
 
 /** ASCII file-name part derived from a name ("Zoë & Jan" -> "zoe-jan"). */
 export function slugify(name: string): string {
@@ -126,6 +194,7 @@ export class RecipientStore {
   readonly sheetFile: string;
   readonly cardsFile: string;
   readonly removedFile: string;
+  readonly photoDir: string;
   readonly siteUrl: string;
   private data: RecipientsFile = { version: 1, recipients: [] };
   private queue: Promise<unknown> = Promise.resolve();
@@ -138,12 +207,14 @@ export class RecipientStore {
     this.sheetFile = path.join(privateDir, 'qr-sheet.html');
     this.cardsFile = path.join(privateDir, 'cards.html');
     this.removedFile = path.join(privateDir, 'removed.json');
+    this.photoDir = path.join(privateDir, 'photos');
     this.siteUrl = siteUrl;
   }
 
   /** Loads recipients.json (if any) and (re)writes all QR files and the sheet. */
   async init(): Promise<void> {
     await mkdir(this.qrDir, { recursive: true, mode: 0o700 });
+    await mkdir(this.photoDir, { recursive: true, mode: 0o700 });
     let text: string | null = null;
     try {
       text = await readFile(this.file, 'utf8');
@@ -160,6 +231,69 @@ export class RecipientStore {
 
   get(id: string): Recipient | undefined {
     return this.data.recipients.find((r) => r.id === id);
+  }
+
+  /**
+   * The recipient whose token matches, or undefined. Compares the SHA-256 of the candidate with
+   * every recipient's in constant time and always walks the whole list, so the answer time does
+   * not depend on whether, or where, the token matched. Any string is accepted (no format check
+   * before the comparison: a malformed token costs the same as an unknown one).
+   */
+  findByToken(candidate: string): Recipient | undefined {
+    const want = tokenDigest(candidate.slice(0, 256));
+    let found: Recipient | undefined;
+    for (const r of this.data.recipients) {
+      if (timingSafeEqual(tokenDigest(r.token), want) && found === undefined) found = r;
+    }
+    return found;
+  }
+
+  /** The stored photo of a recipient: its path and Content-Type, or null. */
+  photoFor(r: Recipient): { file: string; type: string; ext: PhotoExt } | null {
+    const ext = photoExtOf(r);
+    return ext ? { file: path.join(this.photoDir, `${r.id}.${ext}`), type: PHOTO_TYPES[ext], ext } : null;
+  }
+
+  /** Saves the start card text, difficulty and present message (already validated by the caller or not). */
+  updateLevel(id: string, input: { greeting: string; difficulty: string; message: string }): Promise<Recipient> {
+    return this.serial(async () => {
+      const current = this.get(id);
+      if (!current) throw new ValidationError('No recipient with that id.');
+      const next: Recipient = {
+        ...current,
+        greeting: validateGreeting(input.greeting),
+        difficulty: validateDifficulty(input.difficulty),
+        message: validateMessage(input.message),
+      };
+      await this.save({ ...this.data, recipients: this.data.recipients.map((r) => (r.id === id ? next : r)) });
+      return next;
+    });
+  }
+
+  /** Stores a cleaned photo (server/photo.ts cleanPhoto) as photos/<id>.<ext>, mode 600, replacing any older one. */
+  setPhoto(id: string, photo: { ext: PhotoExt; data: Buffer }): Promise<void> {
+    return this.serial(async () => {
+      const current = this.get(id);
+      if (!current) throw new ValidationError('No recipient with that id.');
+      const old = this.photoFor(current);
+      await mkdir(this.photoDir, { recursive: true, mode: 0o700 });
+      await writeAtomic(path.join(this.photoDir, `${id}.${photo.ext}`), photo.data);
+      const next: Recipient = { ...current, photo: { ext: photo.ext, size: photo.data.length, updatedAt: new Date().toISOString() } };
+      await this.save({ ...this.data, recipients: this.data.recipients.map((r) => (r.id === id ? next : r)) });
+      if (old && old.ext !== photo.ext) await unlink(old.file).catch(() => {});
+    });
+  }
+
+  removePhoto(id: string): Promise<void> {
+    return this.serial(async () => {
+      const current = this.get(id);
+      if (!current) return;
+      const old = this.photoFor(current);
+      const next: Recipient = { ...current };
+      delete next.photo;
+      await this.save({ ...this.data, recipients: this.data.recipients.map((r) => (r.id === id ? next : r)) });
+      if (old) await unlink(old.file).catch(() => {});
+    });
   }
 
   urlFor(r: Recipient): string {

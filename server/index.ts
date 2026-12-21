@@ -8,14 +8,17 @@
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCard, fontFile } from './cards.ts';
-import { renderConfirmRemove, renderIndex, renderLogin, renderMessage } from './html.ts';
+import { renderConfirmRemove, renderEdit, renderIndex, renderLogin, renderMessage } from './html.ts';
 import { GAME_PATH, isOffListInternetRequest } from './internet.ts';
+import { MultipartError, multipartBoundary, parseMultipart } from './multipart.ts';
+import { cleanPhoto, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
 import { createStaticHandler, notFound } from './static.ts';
-import { qrBaseName, RecipientStore, ValidationError } from './store.ts';
+import { levelOf, qrBaseName, RecipientStore, ValidationError } from './store.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST_DIR = path.join(ROOT, 'dist');
@@ -29,6 +32,15 @@ const FAIL_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILS_PER_IP = 10;
 const MAX_FAILS_GLOBAL = 100;
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_UPLOAD_BYTES = PHOTO_MAX_BYTES + 64 * 1024; // the photo plus the form around it
+const MAX_DRAINED_UPLOAD_BYTES = 32 * 1024 * 1024; // larger uploads are cut off with a bare 413
+const MAX_API_BODY_BYTES = 1024; // {"token":"..."}
+// The game API (POST <game>/api/level and /api/photo), per client: generous for a recipient who
+// reloads a few times, tight enough that nobody can hammer the server. Guessing a 128-bit token
+// is hopeless anyway; this limit is about load.
+const API_WINDOW_MS = 10 * 60 * 1000;
+const API_MAX_PER_CLIENT = 60;
+const API_MAX_CLIENTS = 10_000;
 
 // ---------- configuration ----------
 
@@ -201,7 +213,47 @@ setInterval(() => {
   const now = Date.now();
   for (const [ip, list] of failsByIp) if (recentFails(list, now).length === 0) failsByIp.delete(ip);
   for (const [sid, s] of sessions) if (s.expires < now || s.idleUntil < now) sessions.delete(sid);
+  for (const [key, list] of apiHits) if (recentHits(list, now).length === 0) apiHits.delete(key);
 }, 60_000).unref();
+
+// ---------- game API rate limit ----------
+
+const apiHits = new Map<string, number[]>();
+
+function recentHits(list: number[], now: number): number[] {
+  while (list.length > 0 && list[0] < now - API_WINDOW_MS) list.shift();
+  return list;
+}
+
+/**
+ * Who is calling the game API. Behind the platform the public name comes in through Cloudflare's
+ * tunnel, which sets CF-Connecting-IP to the visitor's address (and overwrites any value the
+ * visitor sent); the last X-Forwarded-For entry there is the tunnel itself, the same for everybody.
+ * So the game API prefers CF-Connecting-IP when TRUST_PROXY is on, unlike the admin login.
+ */
+function apiClientKey(req: IncomingMessage): string {
+  if (TRUST_PROXY) {
+    const cf = req.headers['cf-connecting-ip'];
+    if (typeof cf === 'string' && cf.trim()) return cf.trim();
+  }
+  return clientIp(req);
+}
+
+/** Counts one API call; returns the seconds to wait when over the limit, else 0. */
+function apiRateLimited(req: IncomingMessage): number {
+  const now = Date.now();
+  const key = apiClientKey(req);
+  let list = apiHits.get(key);
+  if (!list) {
+    if (apiHits.size >= API_MAX_CLIENTS) apiHits.delete(apiHits.keys().next().value as string);
+    list = [];
+    apiHits.set(key, list);
+  }
+  recentHits(list, now);
+  if (list.length >= API_MAX_PER_CLIENT) return Math.max(1, Math.ceil((list[0] + API_WINDOW_MS - now) / 1000));
+  list.push(now);
+  return 0;
+}
 
 function parseCookies(req: IncomingMessage): Map<string, string> {
   const out = new Map<string, string>();
@@ -261,28 +313,39 @@ class HttpError extends Error {
   }
 }
 
-function readForm(req: IncomingMessage): Promise<URLSearchParams> {
+/** Reads the whole body, refusing (413) more than maxBytes, by Content-Length or as it streams in. */
+function readBody(req: IncomingMessage, maxBytes: number, tooLarge = 'Request too large.'): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const type = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
-    if (type !== 'application/x-www-form-urlencoded') {
-      reject(new HttpError(415, 'Expected a form submission.'));
+    const declared = Number(req.headers['content-length']);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      reject(new HttpError(413, tooLarge));
       return;
     }
     const chunks: Buffer[] = [];
     let size = 0;
+    let failed = false;
     req.on('data', (chunk: Buffer) => {
+      if (failed) return;
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBytes) {
         // The error handler answers 413 with Connection: close, then destroys the socket.
+        failed = true;
         req.pause();
-        reject(new HttpError(413, 'Request too large.'));
+        reject(new HttpError(413, tooLarge));
         return;
       }
       chunks.push(chunk);
     });
-    req.on('end', () => resolve(new URLSearchParams(Buffer.concat(chunks).toString('utf8'))));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
+}
+
+const contentType = (req: IncomingMessage): string => (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+
+async function readForm(req: IncomingMessage): Promise<URLSearchParams> {
+  if (contentType(req) !== 'application/x-www-form-urlencoded') throw new HttpError(415, 'Expected a form submission.');
+  return new URLSearchParams((await readBody(req, MAX_BODY_BYTES)).toString('utf8'));
 }
 
 /** CSRF layer 1 (all POSTs): the request must come from one of our own origins. */
@@ -374,6 +437,10 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
   }
   const { sid, session } = current;
 
+  // The photo upload is multipart: it reads its own body and checks the same CSRF token itself.
+  const upload = method === 'POST' ? /^\/admin\/recipients\/([0-9a-f]{8})\/photo$/.exec(route) : null;
+  if (upload) return handlePhotoUpload(req, upload[1], session.csrf, { send, redirect, text });
+
   // CSRF layer 2 (logged-in POSTs): per-session token from a hidden form field.
   let form: URLSearchParams | null = null;
   if (method === 'POST') {
@@ -420,6 +487,45 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     }
   }
 
+  // Per-recipient level and present (F6): start card text, difficulty, message, photo.
+  m = /^\/admin\/recipients\/([0-9a-f]{8})$/.exec(route);
+  if (m) {
+    const r = store.get(m[1]);
+    if (!r) return send(404, renderMessage('Not found', 'No recipient with that id.'));
+    if (method === 'GET') {
+      const notice = url.searchParams.get('saved') === 'photo' ? 'Photo saved.' : url.searchParams.has('saved') ? 'Saved.' : undefined;
+      return send(200, renderEdit({ r, csrf: session.csrf, photo: store.photoFor(r), notice }));
+    }
+    if (form) {
+      const values = { greeting: form.get('greeting') ?? '', difficulty: form.get('difficulty') ?? '', message: form.get('message') ?? '' };
+      try {
+        await store.updateLevel(r.id, values);
+      } catch (err) {
+        if (err instanceof ValidationError) {
+          return send(400, renderEdit({ r, csrf: session.csrf, photo: store.photoFor(r), error: err.message, values }));
+        }
+        throw err;
+      }
+      return redirect(`/admin/recipients/${r.id}?saved=1`);
+    }
+  }
+
+  m = /^\/admin\/recipients\/([0-9a-f]{8})\/photo(\/remove)?$/.exec(route);
+  if (m) {
+    const r = store.get(m[1]);
+    if (!r) return text(404, 'Not found.');
+    if (!m[2] && method === 'GET') {
+      const photo = store.photoFor(r);
+      const data = photo ? await readFile(photo.file).catch(() => null) : null;
+      if (!photo || !data) return text(404, 'Not found.');
+      return send(200, data, photo.type);
+    }
+    if (m[2] && form) {
+      await store.removePhoto(r.id);
+      return redirect(`/admin/recipients/${r.id}?saved=1`);
+    }
+  }
+
   m = /^\/admin\/qr\/([0-9a-f]{8})\.(svg|png)$/.exec(route);
   if (m && method === 'GET') {
     const r = store.get(m[1]);
@@ -459,6 +565,123 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
   }
 
   send(404, renderMessage('Not found', 'There is nothing here.'));
+}
+
+type AdminSend = {
+  send: (status: number, body: string | Buffer, type?: string, extra?: Record<string, string>) => void;
+  redirect: (location: string, extra?: Record<string, string>) => void;
+  text: (status: number, message: string) => void;
+};
+
+/** POST /admin/recipients/<id>/photo: multipart form with the CSRF field and one file "photo". */
+async function handlePhotoUpload(req: IncomingMessage, id: string, csrf: string, out: AdminSend): Promise<void> {
+  const boundary = multipartBoundary(req.headers['content-type']);
+  if (!boundary) throw new HttpError(415, 'Expected a file upload form.');
+  // A photo that is a bit too large (a phone original): read and drop the body, then answer with
+  // the edit page, so the browser shows the message instead of a reset connection.
+  const declared = Number(req.headers['content-length']);
+  if (declared > MAX_UPLOAD_BYTES && declared <= MAX_DRAINED_UPLOAD_BYTES) {
+    await new Promise<void>((resolve, reject) => req.on('end', resolve).on('error', reject).resume());
+    const r = store.get(id);
+    if (!r) return out.send(404, renderMessage('Not found', 'No recipient with that id.'));
+    return out.send(413, renderEdit({ r, csrf, photo: store.photoFor(r), error: 'The photo is larger than 3 MB. Make it smaller and try again.' }));
+  }
+  const body = await readBody(req, MAX_UPLOAD_BYTES, 'The photo is larger than 3 MB.');
+  let form;
+  try {
+    form = parseMultipart(body, boundary);
+  } catch (err) {
+    if (err instanceof MultipartError) return out.text(400, err.message);
+    throw err;
+  }
+  if (!safeEqual(form.fields.get('csrf') ?? '', csrf)) return out.text(403, 'Invalid form token. Reload the page and try again.');
+  const r = store.get(id);
+  if (!r) return out.send(404, renderMessage('Not found', 'No recipient with that id.'));
+  try {
+    const photo = cleanPhoto(form.files.get('photo')?.data ?? Buffer.alloc(0));
+    await store.setPhoto(r.id, photo);
+  } catch (err) {
+    if (err instanceof PhotoError || err instanceof ValidationError) {
+      return out.send(400, renderEdit({ r, csrf, photo: store.photoFor(r), error: err.message }));
+    }
+    throw err;
+  }
+  return out.redirect(`/admin/recipients/${r.id}?saved=photo`);
+}
+
+// ---------- game API (public, under the game path) ----------
+//
+// POST <game>/api/level  body {"token":"..."}  -> 200 {"found":true, ...LevelData} | 200 {"found":false}
+// POST <game>/api/photo  body {"token":"..."}  -> 200 image bytes                   | 404 {"error":"not_found"}
+//
+// The token travels in the request body, never in the URL, so it does not end up in the access
+// logs of the tunnel, the proxy or this server. A malformed token and an unknown one get the
+// same answer after the same work (store.findByToken compares against every recipient in
+// constant time). An unknown token is a normal answer (200, so the browser logs no error); the
+// game shows its demo level for it and for any error.
+
+const API_HEADERS: Record<string, string> = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; sandbox",
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'X-Robots-Tag': 'noindex',
+};
+
+function sendJson(req: IncomingMessage, res: ServerResponse, status: number, value: unknown, extra: Record<string, string> = {}): void {
+  const body = JSON.stringify(value);
+  const headers: Record<string, string | number> = {
+    ...API_HEADERS,
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    ...extra,
+  };
+  if (isHttps(req)) headers['Strict-Transport-Security'] = 'max-age=15552000';
+  res.writeHead(status, headers);
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+/** Only the game page itself may call the API: no cross-site callers (and no CORS headers, ever). */
+function sameSiteGameRequest(req: IncomingMessage): boolean {
+  const site = req.headers['sec-fetch-site'];
+  if (typeof site === 'string' && site !== 'same-origin') return false;
+  const origin = req.headers.origin;
+  if (origin === undefined) return true;
+  try {
+    return new URL(origin).host.toLowerCase() === (req.headers.host ?? '').toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+async function handleGameApi(req: IncomingMessage, res: ServerResponse, endpoint: 'level' | 'photo'): Promise<void> {
+  if (req.method !== 'POST') return sendJson(req, res, 405, { error: 'method_not_allowed' }, { Allow: 'POST' });
+  if (!sameSiteGameRequest(req)) return sendJson(req, res, 403, { error: 'forbidden' });
+  const wait = apiRateLimited(req);
+  if (wait > 0) return sendJson(req, res, 429, { error: 'too_many_requests' }, { 'Retry-After': String(wait) });
+  if (contentType(req) !== 'application/json') return sendJson(req, res, 415, { error: 'expected_json' });
+  const body = await readBody(req, MAX_API_BODY_BYTES);
+  let token = '';
+  try {
+    const parsed: unknown = JSON.parse(body.toString('utf8'));
+    if (typeof parsed === 'object' && parsed !== null && typeof (parsed as { token?: unknown }).token === 'string') {
+      token = (parsed as { token: string }).token;
+    }
+  } catch {
+    return sendJson(req, res, 400, { error: 'bad_json' });
+  }
+  const r = store.findByToken(token);
+  if (endpoint === 'level') {
+    return sendJson(req, res, 200, r ? { found: true, ...levelOf(r) } : { found: false });
+  }
+  const photo = r ? store.photoFor(r) : null;
+  const data = photo ? await readFile(photo.file).catch(() => null) : null;
+  if (!photo || !data) return sendJson(req, res, 404, { error: 'not_found' });
+  const headers: Record<string, string | number> = { ...API_HEADERS, 'Content-Type': photo.type, 'Content-Length': data.length };
+  if (isHttps(req)) headers['Strict-Transport-Security'] = 'max-age=15552000';
+  res.writeHead(200, headers);
+  res.end(data);
 }
 
 // GitHub Pages builds (default VITE_BASE) reference /christmas-game/...; that prefix is
@@ -505,7 +728,12 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       res.writeHead(301, { 'Cache-Control': 'no-cache', Location: `${prefix}/` }).end();
       return;
     }
-    if (pathname.startsWith(`${prefix}/`)) return serveStatic(req, res, pathname.slice(prefix.length));
+    if (pathname.startsWith(`${prefix}/`)) {
+      const sub = pathname.slice(prefix.length);
+      if (sub === '/api/level') return handleGameApi(req, res, 'level');
+      if (sub === '/api/photo') return handleGameApi(req, res, 'photo');
+      return serveStatic(req, res, sub);
+    }
   }
   notFound(res);
 }

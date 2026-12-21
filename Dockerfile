@@ -23,7 +23,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY server ./server
-COPY src/tokenFormat.ts ./src/tokenFormat.ts
+COPY src/tokenFormat.ts src/levelConfig.ts ./src/
 # Entry on the Scaffoldes platform (docker-compose.platform.yml): secrets from files.
 COPY scripts/env-from-files.sh ./scripts/env-from-files.sh
 # The built-in "node" user (uid 1000) runs the server and owns /data.

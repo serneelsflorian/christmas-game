@@ -6,32 +6,58 @@ import '@fontsource/fredoka/latin-ext-500.css';
 import '@fontsource/fredoka/latin-ext-600.css';
 import './style.css';
 import { getToken } from './token.ts';
-import { createGame } from './game.ts';
-import { art, svg } from './assets.ts';
-
-// The token is parsed (for F6) but never shown.
-const token = getToken();
-document.documentElement.dataset.hasToken = token ? 'true' : 'false';
+import { createGame, type Game } from './game.ts';
+import { itemsFor, loadLevel, type Loaded } from './level.ts';
+import { showRevealPlaceholder, showStartCard } from './cards.ts';
 
 const root = document.getElementById('app');
-if (root) {
-  createGame(root, { onReveal: showRevealPlaceholder });
+
+let game: Game | null = null;
+let current: AbortController | null = null;
+let currentToken: string | null | undefined;
+let photoUrl: Promise<string | null> | null = null;
+
+function teardown() {
+  current?.abort();
+  game?.destroy();
+  game = null;
+  for (const layer of document.querySelectorAll('.start-layer, .reveal-layer')) layer.remove();
+  void photoUrl?.then((u) => u && URL.revokeObjectURL(u));
+  photoUrl = null;
 }
 
-// F7 replaces this with the real reveal card (it can also listen for the 'reveal' event on #app).
-function showRevealPlaceholder() {
-  if (document.querySelector('.reveal-layer')) return;
-  const layer = document.createElement('div');
-  layer.className = 'reveal-layer';
-  layer.innerHTML = `<section class="reveal-card" role="dialog" aria-modal="true" aria-labelledby="reveal-title">
-      ${svg(art.cardBow, 'class="card-bow" width="120" height="64"')}
-      <p class="eyebrow">You tidied it all</p>
-      <h2 id="reveal-title">Your present</h2>
-      <p class="body">It is still being wrapped. Check back soon.</p>
-      <button class="btn-secondary" type="button">Back to the room</button>
-    </section>`;
-  const btn = layer.querySelector('button')!;
-  btn.addEventListener('click', () => layer.remove());
-  document.body.append(layer);
-  btn.focus();
+async function start() {
+  if (!root) return;
+  const token = getToken();
+  if (token === currentToken) return;
+  currentToken = token;
+  teardown();
+  const ac = new AbortController();
+  current = ac;
+  root.classList.add('is-loading');
+  const loaded: Loaded = await loadLevel(token, ac.signal);
+  if (ac.signal.aborted) return; // a newer link took over
+  root.classList.remove('is-loading');
+  document.documentElement.dataset.level = loaded.kind === 'recipient' ? 'recipient' : `demo-${loaded.reason}`;
+
+  const level = loaded.level;
+  // Start loading the photo now, so the reveal does not wait for it.
+  photoUrl = loaded.kind === 'recipient' ? loaded.photo() : Promise.resolve(null);
+  const photo = photoUrl;
+  const items = itemsFor(level.difficulty);
+  root.classList.add('is-intro');
+  game = createGame(root, {
+    items,
+    intro: true,
+    onReveal: () => showRevealPlaceholder(level, photo),
+  });
+  const g = game;
+  showStartCard(level, loaded.kind === 'demo' ? loaded.reason : null, items.length, () => {
+    root.classList.remove('is-intro');
+    g.begin();
+  });
 }
+
+void start();
+// A new link opened in the same tab (only the #fragment changed): load that level instead.
+window.addEventListener('hashchange', () => void start());

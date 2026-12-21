@@ -15,5 +15,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["./*.ts", "../src/tokenFormat.ts"]
+  "include": ["./*.ts", "../src/tokenFormat.ts", "../src/levelConfig.ts"]
 }

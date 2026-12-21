@@ -11,6 +11,7 @@ secrets/
 .env.*
 private/
 qr/
+photos/
 out/
 tokens*
 presents*

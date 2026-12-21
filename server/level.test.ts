@@ -1,0 +1,509 @@
+// Run with `npm test`. F6: photo checks and metadata stripping, the multipart parser, and against a
+// real server process: the game API (POST <game>/api/level and /api/photo) and the admin edit flow.
+
+import assert from 'node:assert/strict';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { MultipartError, multipartBoundary, parseMultipart } from './multipart.ts';
+import { cleanPhoto, detectPhotoType, exifOrientation, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
+import { validateGreeting, validateMessage, ValidationError } from './store.ts';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// 2 x 2 pixel images (made with Pillow), the base of the metadata fixtures below.
+const JPEG = Buffer.from(
+  '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDxGiiitjI//9k=',
+  'base64',
+);
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGPkEpFjYGBgYmBgYGBgAAAC5gBAXKUgWwAAAABJRU5ErkJggg==', 'base64');
+const WEBP = Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAdQiirUo/+BiOh/AAA=', 'base64');
+
+const SECRET = 'SECRET-GPS-51.05N';
+
+function jpegSegment(marker: number, payload: Buffer): Buffer {
+  const head = Buffer.from([0xff, marker, 0, 0]);
+  head.writeUInt16BE(payload.length + 2, 2);
+  return Buffer.concat([head, payload]);
+}
+
+/** An EXIF APP1 payload (little-endian) with an orientation tag and a Make tag holding SECRET. */
+function exifPayload(orientation: number): Buffer {
+  const make = Buffer.from(`${SECRET}\0`, 'latin1');
+  const t = Buffer.alloc(8 + 2 + 2 * 12 + 4);
+  t.write('II', 0, 'latin1');
+  t.writeUInt16LE(42, 2);
+  t.writeUInt32LE(8, 4);
+  t.writeUInt16LE(2, 8);
+  // Make (0x010F), ASCII, count, offset to the string after the IFD
+  t.writeUInt16LE(0x010f, 10);
+  t.writeUInt16LE(2, 12);
+  t.writeUInt32LE(make.length, 14);
+  t.writeUInt32LE(t.length, 18);
+  // Orientation (0x0112), SHORT, 1, value
+  t.writeUInt16LE(0x0112, 22);
+  t.writeUInt16LE(3, 24);
+  t.writeUInt32LE(1, 26);
+  t.writeUInt16LE(orientation, 30);
+  return Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), t, make]);
+}
+
+/** The JPEG fixture with EXIF (orientation 6 + secret), a comment, XMP and a trailing "motion photo" video. */
+function jpegWithMetadata(): Buffer {
+  const app0End = 4 + JPEG.readUInt16BE(4); // SOI, then the JFIF APP0 segment
+  return Buffer.concat([
+    JPEG.subarray(0, app0End),
+    jpegSegment(0xe1, exifPayload(6)),
+    jpegSegment(0xfe, Buffer.from(SECRET, 'latin1')),
+    jpegSegment(0xe1, Buffer.from(`http://ns.adobe.com/xap/1.0/\0<x:xmpmeta>${SECRET}</x:xmpmeta>`, 'latin1')),
+    jpegSegment(0xed, Buffer.from(`Photoshop 3.0\0${SECRET}`, 'latin1')),
+    JPEG.subarray(app0End),
+    Buffer.from(`ftypmp42 ${SECRET} trailing video \xff\xd9`, 'latin1'),
+  ]);
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(data.length, 0);
+  head.write(type, 4, 'latin1');
+  return Buffer.concat([head, data, Buffer.alloc(4)]); // CRC not checked by the cleaner
+}
+
+function webpChunk(fourcc: string, data: Buffer): Buffer {
+  const head = Buffer.alloc(8);
+  head.write(fourcc, 0, 'latin1');
+  head.writeUInt32LE(data.length, 4);
+  return Buffer.concat([head, data, Buffer.alloc(data.length & 1)]);
+}
+
+function riff(chunks: Buffer[]): Buffer {
+  const body = Buffer.concat(chunks);
+  const head = Buffer.alloc(12);
+  head.write('RIFF', 0, 'latin1');
+  head.writeUInt32LE(4 + body.length, 4);
+  head.write('WEBP', 8, 'latin1');
+  return Buffer.concat([head, body]);
+}
+
+const has = (buf: Buffer, text: string) => buf.includes(Buffer.from(text, 'latin1'));
+
+describe('photo type detection and cleaning (server/photo.ts)', () => {
+  it('recognises JPEG, PNG and WebP by their first bytes only', () => {
+    assert.equal(detectPhotoType(JPEG), 'jpg');
+    assert.equal(detectPhotoType(PNG), 'png');
+    assert.equal(detectPhotoType(WEBP), 'webp');
+    for (const other of ['<svg xmlns="http://www.w3.org/2000/svg"/>', 'GIF89a......', '%PDF-1.4', '']) {
+      assert.equal(detectPhotoType(Buffer.from(other)), null, other);
+    }
+  });
+
+  it('refuses other types, empty files, damaged files and files over 3 MB', () => {
+    assert.throws(() => cleanPhoto(Buffer.from('<svg/>')), PhotoError);
+    assert.throws(() => cleanPhoto(Buffer.alloc(0)), PhotoError);
+    assert.throws(() => cleanPhoto(JPEG.subarray(0, 300)), PhotoError);
+    assert.throws(() => cleanPhoto(PNG.subarray(0, 40)), PhotoError);
+    assert.throws(() => cleanPhoto(WEBP.subarray(0, 20)), PhotoError);
+    const huge = Buffer.concat([JPEG, Buffer.alloc(PHOTO_MAX_BYTES)]);
+    assert.throws(() => cleanPhoto(huge), /larger than 3 MB/);
+  });
+
+  it('keeps clean images byte for byte', () => {
+    assert.deepEqual(cleanPhoto(JPEG).data, JPEG);
+    assert.deepEqual(cleanPhoto(PNG).data, PNG);
+    assert.deepEqual(cleanPhoto(WEBP).data, WEBP);
+  });
+
+  it('strips EXIF, comments and trailing data from a JPEG but keeps the orientation', () => {
+    const dirty = jpegWithMetadata();
+    assert.ok(has(dirty, SECRET));
+    assert.equal(exifOrientation(exifPayload(6)), 6);
+    const { ext, type, data } = cleanPhoto(dirty);
+    assert.equal(ext, 'jpg');
+    assert.equal(type, 'image/jpeg');
+    assert.ok(!has(data, SECRET), 'no metadata left');
+    assert.ok(!has(data, 'ftypmp42'), 'nothing after the end of the image');
+    assert.deepEqual(data.subarray(-2), Buffer.from([0xff, 0xd9]));
+    // a fresh minimal EXIF block with only the orientation, after the JFIF APP0
+    const app1 = data.indexOf(Buffer.from('Exif\0\0', 'latin1'));
+    assert.ok(app1 > 0);
+    assert.ok(data.indexOf(Buffer.from('JFIF', 'latin1')) < app1);
+    assert.equal(exifOrientation(data.subarray(app1, app1 + 32)), 6);
+    // the image data itself is untouched: the cleaned file without the new block is the original
+    const withoutExif = Buffer.concat([data.subarray(0, app1 - 4), data.subarray(app1 + 32)]);
+    assert.deepEqual(withoutExif, JPEG);
+  });
+
+  it('strips text, EXIF and time chunks and trailing data from a PNG', () => {
+    const iend = PNG.length - 12;
+    const dirty = Buffer.concat([
+      PNG.subarray(0, 33), // signature + IHDR
+      pngChunk('tEXt', Buffer.from(`Author\0${SECRET}`, 'latin1')),
+      pngChunk('eXIf', exifPayload(1).subarray(6)),
+      pngChunk('iTXt', Buffer.from(`XML:com.adobe.xmp\0\0\0\0\0${SECRET}`, 'latin1')),
+      PNG.subarray(33, iend),
+      pngChunk('tIME', Buffer.alloc(7)),
+      PNG.subarray(iend),
+      Buffer.from(SECRET),
+    ]);
+    const { data } = cleanPhoto(dirty);
+    assert.ok(!has(data, SECRET));
+    assert.deepEqual(data, PNG);
+  });
+
+  it('strips EXIF and XMP chunks from a WebP and clears their VP8X flags', () => {
+    const vp8l = WEBP.subarray(12);
+    const vp8x = Buffer.alloc(10);
+    vp8x[0] = 0x04 | 0x08; // XMP + EXIF
+    const dirty = riff([webpChunk('VP8X', vp8x), vp8l, webpChunk('EXIF', exifPayload(1)), webpChunk('XMP ', Buffer.from(SECRET))]);
+    assert.ok(has(dirty, SECRET));
+    const { ext, data } = cleanPhoto(dirty);
+    assert.equal(ext, 'webp');
+    assert.ok(!has(data, SECRET));
+    assert.deepEqual(data, riff([webpChunk('VP8X', Buffer.alloc(10)), vp8l]));
+    assert.equal(data.readUInt32LE(4), data.length - 8);
+  });
+});
+
+describe('multipart parser (server/multipart.ts)', () => {
+  it('reads fields and a file', () => {
+    const b = 'XyZ123';
+    assert.equal(multipartBoundary(`multipart/form-data; boundary=${b}`), b);
+    assert.equal(multipartBoundary('multipart/form-data; boundary="a b"'), 'a b');
+    assert.equal(multipartBoundary('application/x-www-form-urlencoded'), null);
+    const body = Buffer.concat([
+      Buffer.from(`--${b}\r\nContent-Disposition: form-data; name="csrf"\r\n\r\ntok\r\n`),
+      Buffer.from(`--${b}\r\nContent-Disposition: form-data; name="photo"; filename="a.jpg"\r\nContent-Type: image/jpeg\r\n\r\n`),
+      JPEG,
+      Buffer.from(`\r\n--${b}--\r\n`),
+    ]);
+    const form = parseMultipart(body, b);
+    assert.equal(form.fields.get('csrf'), 'tok');
+    assert.deepEqual(form.files.get('photo')?.data, JPEG);
+    assert.equal(form.files.get('photo')?.filename, 'a.jpg');
+  });
+
+  it('refuses malformed bodies and too many parts', () => {
+    assert.throws(() => parseMultipart(Buffer.from('garbage'), 'b'), MultipartError);
+    assert.throws(() => parseMultipart(Buffer.from('--b\r\nContent-Disposition: form-data; name="x"\r\n\r\nno end'), 'b'), MultipartError);
+    const many = Array.from({ length: 12 }, (_, i) => `--b\r\nContent-Disposition: form-data; name="f${i}"\r\n\r\nv\r\n`).join('') + '--b--';
+    assert.throws(() => parseMultipart(Buffer.from(many), 'b'), /Too many/);
+  });
+});
+
+describe('greeting and message rules', () => {
+  it('normalises whitespace and keeps line breaks only in the message', () => {
+    assert.equal(validateGreeting('  Hello \n  there  '), 'Hello there');
+    assert.equal(validateMessage(' Dear Anna,\r\n\r\n\r\n\r\nLove,\tFlorian  '), 'Dear Anna,\n\nLove, Florian');
+  });
+  it('refuses control characters, bidi overrides and over-long text', () => {
+    assert.throws(() => validateGreeting('a\u202Eb'), ValidationError);
+    assert.throws(() => validateMessage('a\u0007b'), ValidationError);
+    assert.throws(() => validateGreeting('x'.repeat(201)), ValidationError);
+    assert.throws(() => validateMessage('x'.repeat(601)), ValidationError);
+    assert.equal(validateMessage('🎄'.repeat(600)).length, 1200); // counted in characters, not UTF-16 units
+  });
+});
+
+// ---------- against a real server ----------
+
+const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const s = createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address() as { port: number };
+      s.close(() => resolve(port));
+    });
+    s.on('error', reject);
+  });
+
+interface Raw {
+  status: number;
+  headers: Record<string, string | string[] | undefined>;
+  body: Buffer;
+}
+
+describe('game API and admin edit flow on a running server', () => {
+  const PUBLIC = 'nestchristmas.example';
+  const password = 'test-password-for-levels-1234';
+  const TOKEN = 'q8KxZ0vR3mTfLw9JpYc2aA';
+  const OTHER = 'Zm9vYmFyYmF6cXV4MTIzNA';
+  const ID = '0a1b2c3d';
+  let child: ChildProcess;
+  let base: string;
+  let host: string;
+  let dataDir: string;
+  let cookie = '';
+  let csrf = '';
+  let ipCounter = 0;
+  /** A fresh client address for each test, so the per-client rate limit of one test does not leak into another. */
+  const nextIp = () => `198.51.100.${++ipCounter}`;
+
+  before(async () => {
+    dataDir = mkdtempSync(path.join(tmpdir(), 'level-test-'));
+    mkdirSync(dataDir, { recursive: true });
+    writeFileSync(
+      path.join(dataDir, 'recipients.json'),
+      JSON.stringify({
+        version: 1,
+        futureTopLevel: 'kept',
+        recipients: [
+          { id: ID, name: 'Anna <3', token: TOKEN, createdAt: '2026-12-20T10:00:00.000Z', futureField: { a: 1 } },
+          { id: 'ffff0000', name: 'Bram', token: OTHER, createdAt: '2026-12-20T10:00:00.000Z', difficulty: 'bogus', message: 42 },
+        ],
+      }),
+    );
+    const port = await freePort();
+    host = `127.0.0.1:${port}`;
+    base = `http://${host}`;
+    child = spawn(process.execPath, ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', 'server/index.ts'], {
+      cwd: ROOT,
+      env: {
+        PATH: process.env.PATH,
+        ADMIN_PASSWORD: password,
+        DATA_DIR: dataDir,
+        PORT: String(port),
+        HOST: '127.0.0.1',
+        PUBLIC_BASE_URL: `https://${PUBLIC}/play/`,
+        PUBLIC_HOST: PUBLIC,
+        TRUST_PROXY: '1',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    await new Promise<void>((resolve, reject) => {
+      let out = '';
+      child.stdout!.on('data', (d: Buffer) => {
+        out += d;
+        if (out.includes('listening')) resolve();
+      });
+      child.stderr!.on('data', (d: Buffer) => (out += d));
+      child.on('exit', (code) => reject(new Error(`server exited ${code}: ${out}`)));
+    });
+    const login = await fetch(`${base}/admin/login`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { Origin: base, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ password }),
+    });
+    assert.equal(login.status, 303);
+    cookie = login.headers.get('set-cookie')!.split(';')[0];
+    const index = await (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text();
+    csrf = /name="csrf" value="([^"]+)"/.exec(index)![1];
+  });
+
+  after(() => {
+    child?.kill('SIGTERM');
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+
+  // node:http, because fetch() can set neither Host nor a body on every method we test.
+  const raw = (method: string, p: string, headers: Record<string, string>, body?: string | Buffer): Promise<Raw> =>
+    new Promise((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port: new URL(base).port, method, path: p, headers: { Host: host, ...headers } }, (res) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (d: Buffer) => chunks.push(d));
+        res.on('end', () => resolve({ status: res.statusCode!, headers: res.headers, body: Buffer.concat(chunks) }));
+      });
+      req.on('error', reject);
+      req.end(body);
+    });
+
+  const api = (endpoint: 'level' | 'photo', body: unknown, headers: Record<string, string> = {}) =>
+    raw('POST', `/play/api/${endpoint}`, { 'Content-Type': 'application/json', 'CF-Connecting-IP': nextIp(), ...headers }, typeof body === 'string' ? body : JSON.stringify(body));
+
+  const json = (r: Raw) => JSON.parse(r.body.toString('utf8')) as Record<string, unknown>;
+
+  const recipientsFile = () => JSON.parse(readFileSync(path.join(dataDir, 'recipients.json'), 'utf8'));
+
+  it('answers a known token with the level, never cached, no CORS', async () => {
+    const r = await api('level', { token: TOKEN });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers['cache-control'], 'no-store');
+    assert.equal(r.headers['access-control-allow-origin'], undefined);
+    assert.match(String(r.headers['content-type']), /^application\/json/);
+    assert.deepEqual(json(r), { found: true, name: 'Anna <3', greeting: '', difficulty: 'normal' });
+  });
+
+  it('treats malformed stored fields as not set', async () => {
+    assert.deepEqual(json(await api('level', { token: OTHER })), { found: true, name: 'Bram', greeting: '', difficulty: 'normal' });
+  });
+
+  it('gives unknown, malformed and missing tokens the very same answer', async () => {
+    const answers = [];
+    for (const body of [{ token: 'AAAAAAAAAAAAAAAAAAAAAA' }, { token: 'short' }, { token: `${TOKEN} ` }, { token: 5 }, {}, { token: 'x'.repeat(500) }]) {
+      const r = await api('level', body);
+      answers.push([r.status, r.body.toString(), r.headers['content-type'], r.headers['cache-control']]);
+    }
+    for (const a of answers) assert.deepEqual(a, [200, '{"found":false}', 'application/json; charset=utf-8', 'no-store']);
+    const photo = await api('photo', { token: 'AAAAAAAAAAAAAAAAAAAAAA' });
+    assert.equal(photo.status, 404);
+    assert.equal(photo.body.toString(), '{"error":"not_found"}');
+  });
+
+  it('takes the token only from a JSON POST body', async () => {
+    const ip = nextIp();
+    const get = await raw('GET', `/play/api/level?token=${TOKEN}`, { 'CF-Connecting-IP': ip });
+    assert.equal(get.status, 405);
+    assert.equal(get.headers.allow, 'POST');
+    const form = await raw('POST', '/play/api/level', { 'Content-Type': 'application/x-www-form-urlencoded', 'CF-Connecting-IP': ip }, `token=${TOKEN}`);
+    assert.equal(form.status, 415);
+    assert.equal((await api('level', '{"token":')).status, 400);
+    assert.equal(json(await api('level', 'null')).found, false);
+  });
+
+  it('refuses bodies over 1 KB', async () => {
+    const r = await api('level', JSON.stringify({ token: TOKEN, pad: 'x'.repeat(2000) }));
+    assert.equal(r.status, 413);
+  });
+
+  it('refuses cross-site callers', async () => {
+    assert.equal((await api('level', { token: TOKEN }, { Origin: 'https://evil.example' })).status, 403);
+    assert.equal((await api('level', { token: TOKEN }, { 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+    assert.equal((await api('level', { token: TOKEN }, { Origin: base, 'Sec-Fetch-Site': 'same-origin' })).status, 200);
+  });
+
+  it('limits each client to 60 calls per 10 minutes, per client address', async () => {
+    const ip = nextIp();
+    for (let i = 0; i < 60; i++) {
+      assert.equal((await api('level', { token: 'AAAAAAAAAAAAAAAAAAAAAA' }, { 'CF-Connecting-IP': ip })).status, 200);
+    }
+    const limited = await api('level', { token: TOKEN }, { 'CF-Connecting-IP': ip });
+    assert.equal(limited.status, 429);
+    assert.ok(Number(limited.headers['retry-after']) > 0);
+    assert.equal(limited.headers['cache-control'], 'no-store');
+    assert.equal((await api('photo', { token: TOKEN }, { 'CF-Connecting-IP': ip })).status, 429);
+    assert.equal((await api('level', { token: TOKEN })).status, 200, 'another client is not affected');
+  });
+
+  it('is reachable on the public name, which still serves nothing outside /play', async () => {
+    const r = await raw('POST', '/play/api/level', { Host: PUBLIC, 'Content-Type': 'application/json', 'CF-Connecting-IP': nextIp() }, JSON.stringify({ token: TOKEN }));
+    assert.equal(r.status, 200);
+    assert.equal(json(r).name, 'Anna <3');
+    for (const p of ['/api/level', '/admin/recipients/0a1b2c3d', '/admin/recipients/0a1b2c3d/photo', '/healthz']) {
+      const off = await raw('POST', p, { Host: PUBLIC, 'Content-Type': 'application/json', Cookie: cookie }, JSON.stringify({ token: TOKEN }));
+      assert.equal(off.status, 404, p);
+      assert.equal(off.body.length, 0, p);
+    }
+  });
+
+  // ---------- admin ----------
+
+  const adminForm = (p: string, fields: Record<string, string>) =>
+    fetch(`${base}${p}`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { Origin: base, Cookie: cookie, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(fields),
+    });
+
+  const upload = (file: Buffer, name: string, withCsrf = true) => {
+    const fd = new FormData();
+    if (withCsrf) fd.set('csrf', csrf);
+    fd.set('photo', new Blob([file]), name);
+    return fetch(`${base}/admin/recipients/${ID}/photo`, { method: 'POST', redirect: 'manual', headers: { Origin: base, Cookie: cookie }, body: fd });
+  };
+
+  it('has an edit page per recipient, behind the login, with escaped values', async () => {
+    assert.equal((await fetch(`${base}/admin/recipients/${ID}`, { redirect: 'manual' })).status, 401);
+    const res = await fetch(`${base}/admin/recipients/${ID}`, { headers: { Cookie: cookie } });
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.match(html, /Anna &lt;3: level and present/);
+    assert.doesNotMatch(html, /Anna <3/);
+    assert.match(html, /enctype="multipart\/form-data"/);
+    assert.equal((await fetch(`${base}/admin/recipients/deadbeef`, { headers: { Cookie: cookie } })).status, 404);
+  });
+
+  it('refuses edits without the form token', async () => {
+    const res = await adminForm(`/admin/recipients/${ID}`, { greeting: 'x', difficulty: 'easy', message: 'y' });
+    assert.equal(res.status, 403);
+    assert.equal((await upload(JPEG, 'a.jpg', false)).status, 403);
+    const cross = await fetch(`${base}/admin/recipients/${ID}`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { Origin: 'https://evil.example', Cookie: cookie, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ csrf, greeting: 'x', difficulty: 'easy', message: '' }),
+    });
+    assert.equal(cross.status, 403);
+  });
+
+  it('saves greeting, difficulty and message, keeps unknown fields, and the game sees them', async () => {
+    const bad = await adminForm(`/admin/recipients/${ID}`, { csrf, greeting: 'x'.repeat(201), difficulty: 'easy', message: '<b>hi</b>' });
+    assert.equal(bad.status, 400);
+    const badHtml = await bad.text();
+    assert.match(badHtml, /longer than 200 characters/);
+    assert.match(badHtml, /&lt;b&gt;hi&lt;\/b&gt;/, 'the submitted message is shown again, escaped');
+    assert.equal((await adminForm(`/admin/recipients/${ID}`, { csrf, greeting: 'Hi', difficulty: 'hard', message: '' })).status, 400);
+
+    const ok = await adminForm(`/admin/recipients/${ID}`, { csrf, greeting: ' Hello <you> ', difficulty: 'easy', message: 'Line 1\r\nLine 2 & <3' });
+    assert.equal(ok.status, 303);
+    assert.equal(ok.headers.get('location'), `/admin/recipients/${ID}?saved=1`);
+    const file = recipientsFile();
+    assert.equal(file.futureTopLevel, 'kept');
+    const rec = file.recipients.find((r: { id: string }) => r.id === ID);
+    assert.deepEqual(rec.futureField, { a: 1 });
+    assert.equal(rec.token, TOKEN, 'the token never changes');
+    assert.equal(rec.greeting, 'Hello <you>');
+    assert.equal(rec.difficulty, 'easy');
+    assert.equal(rec.message, 'Line 1\nLine 2 & <3');
+    assert.deepEqual(json(await api('level', { token: TOKEN })), {
+      found: true,
+      name: 'Anna <3',
+      greeting: 'Hello <you>',
+      difficulty: 'easy',
+      present: { message: 'Line 1\nLine 2 & <3', hasPhoto: false },
+    });
+    const list = await (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text();
+    assert.match(list, /easy · message · no photo/);
+  });
+
+  it('accepts a photo only by its bytes, strips its metadata and stores it privately', async () => {
+    const svg = await upload(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'), 'evil.jpg');
+    assert.equal(svg.status, 400);
+    assert.match(await svg.text(), /Only JPEG, PNG and WebP/);
+
+    const big = await upload(Buffer.concat([JPEG, Buffer.alloc(PHOTO_MAX_BYTES + 100 * 1024)]), 'big.jpg');
+    assert.equal(big.status, 413);
+    assert.match(await big.text(), /larger than 3 MB/);
+
+    const res = await upload(jpegWithMetadata(), 'IMG_0001.HEIC.jpg');
+    assert.equal(res.status, 303);
+    assert.equal(res.headers.get('location'), `/admin/recipients/${ID}?saved=photo`);
+    const photoDir = path.join(dataDir, 'photos');
+    assert.deepEqual(readdirSync(photoDir), [`${ID}.jpg`]);
+    assert.equal(statSync(path.join(photoDir, `${ID}.jpg`)).mode & 0o777, 0o600);
+    assert.equal(statSync(photoDir).mode & 0o777, 0o700);
+    const stored = readFileSync(path.join(photoDir, `${ID}.jpg`));
+    assert.ok(!has(stored, SECRET));
+
+    const level = json(await api('level', { token: TOKEN }));
+    assert.deepEqual(level.present, { message: 'Line 1\nLine 2 & <3', hasPhoto: true });
+    const photo = await api('photo', { token: TOKEN });
+    assert.equal(photo.status, 200);
+    assert.equal(photo.headers['content-type'], 'image/jpeg');
+    assert.equal(photo.headers['cache-control'], 'no-store');
+    assert.equal(photo.headers['x-content-type-options'], 'nosniff');
+    assert.deepEqual(photo.body, stored);
+    assert.equal((await api('photo', { token: OTHER })).status, 404, 'another recipient does not get it');
+
+    const admin = await fetch(`${base}/admin/recipients/${ID}/photo`, { headers: { Cookie: cookie } });
+    assert.equal(admin.headers.get('content-type'), 'image/jpeg');
+    assert.equal((await fetch(`${base}/admin/recipients/${ID}/photo`)).status, 401);
+  });
+
+  it('replaces a photo of another type and removes it', async () => {
+    assert.equal((await upload(PNG, 'b.png')).status, 303);
+    assert.deepEqual(readdirSync(path.join(dataDir, 'photos')), [`${ID}.png`]);
+    assert.equal((await api('photo', { token: TOKEN })).headers['content-type'], 'image/png');
+    assert.equal((await adminForm(`/admin/recipients/${ID}/photo/remove`, {})).status, 403);
+    assert.equal((await adminForm(`/admin/recipients/${ID}/photo/remove`, { csrf })).status, 303);
+    assert.deepEqual(readdirSync(path.join(dataDir, 'photos')), []);
+    assert.deepEqual(json(await api('level', { token: TOKEN })).present, { message: 'Line 1\nLine 2 & <3', hasPhoto: false });
+    assert.equal((await api('photo', { token: TOKEN })).status, 404);
+    assert.equal(recipientsFile().recipients[0].photo, undefined);
+  });
+});

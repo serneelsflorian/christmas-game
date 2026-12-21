@@ -1,6 +1,14 @@
 // HTML pages of the admin (/admin). Every user-provided value goes through esc().
 
-import type { Recipient } from './store.ts';
+import {
+  DIFFICULTIES,
+  DIFFICULTY_LABELS,
+  GREETING_MAX_LENGTH,
+  MESSAGE_DESIGN_LENGTH,
+  MESSAGE_MAX_LENGTH,
+} from '../src/levelConfig.ts';
+import { PHOTO_MAX_BYTES } from './photo.ts';
+import { difficultyOf, greetingOf, messageOf, photoExtOf, type Recipient } from './store.ts';
 
 export function esc(value: unknown): string {
   return String(value)
@@ -30,6 +38,11 @@ const ADMIN_CSS = `
   input[type=text], input[type=password] { padding: .35rem; font-size: 15px; }
   button { padding: .35rem .8rem; font-size: 15px; cursor: pointer; }
   button.danger { color: #fff; background: #b3261e; border: 1px solid #8c1d17; }
+  textarea { font: inherit; padding: .35rem; width: 100%; max-width: 40rem; }
+  fieldset { border: 1px solid #ddd; margin: 1rem 0; max-width: 42rem; }
+  label.block { display: block; margin: .75rem 0 .25rem; font-weight: 600; }
+  img.photo { max-width: 240px; max-height: 240px; display: block; border: 1px solid #ccc; margin: .5rem 0; }
+  .hint { color: #555; font-size: 13px; }
 `;
 
 function page(title: string, body: string): string {
@@ -81,6 +94,8 @@ export function renderIndex(v: IndexView): string {
   <td>
     <a href="/admin/qr/${esc(r.id)}.svg?download=1">SVG</a> ·
     <a href="/admin/qr/${esc(r.id)}.png?download=1">PNG</a><br><br>
+    <a href="/admin/recipients/${esc(r.id)}"><strong>Level and present…</strong></a><br>
+    <small>${esc(levelSummary(r))}</small><br><br>
     <a href="/admin/recipients/${esc(r.id)}/remove">Remove…</a>
   </td>
 </tr>`,
@@ -123,12 +138,93 @@ ${
   v.recipients.length === 0
     ? '<p>No recipients yet.</p>'
     : `<table>
-<thead><tr><th>Name</th><th>QR code</th><th>Link</th><th>Download</th></tr></thead>
+<thead><tr><th>Name</th><th>QR code</th><th>Link</th><th>Actions</th></tr></thead>
 <tbody>
 ${rows}
 </tbody>
 </table>`
 }`,
+  );
+}
+
+/** One line for the list: difficulty and what the present holds so far. */
+export function levelSummary(r: Recipient): string {
+  const parts = [difficultyOf(r) === 'easy' ? 'easy' : 'normal'];
+  parts.push(messageOf(r) ? 'message' : 'no message');
+  parts.push(photoExtOf(r) ? 'photo' : 'no photo');
+  return parts.join(' · ');
+}
+
+export interface EditView {
+  r: Recipient;
+  csrf: string;
+  photo: { type: string } | null;
+  error?: string;
+  notice?: string;
+  /** The submitted values, shown again after a validation error. */
+  values?: { greeting: string; difficulty: string; message: string };
+}
+
+/** Per-recipient level and present: start card text, difficulty, present message and photo. */
+export function renderEdit(v: EditView): string {
+  const { r } = v;
+  const greeting = v.values?.greeting ?? greetingOf(r);
+  const difficulty = v.values?.difficulty ?? difficultyOf(r);
+  const message = v.values?.message ?? messageOf(r);
+  const options = DIFFICULTIES.map(
+    (d) => `<label><input type="radio" name="difficulty" value="${esc(d)}"${d === difficulty ? ' checked' : ''}> ${esc(DIFFICULTY_LABELS[d])}</label>`,
+  ).join('<br>\n    ');
+  const mb = PHOTO_MAX_BYTES / (1024 * 1024);
+  return page(
+    `${r.name}: level and present`,
+    `<p><a href="/admin">← All recipients</a></p>
+<h1>${esc(r.name)}: level and present</h1>
+${v.error ? `<p class="error">${esc(v.error)}</p>` : ''}
+${v.notice ? `<p class="notice">${esc(v.notice)}</p>` : ''}
+<p class="hint">The start card says "Merry Christmas, ${esc(r.name)}!". Changes here show the next time the link is opened;
+the QR code and the token stay the same.</p>
+
+<form method="post" action="/admin/recipients/${esc(r.id)}">
+  ${csrfField(v.csrf)}
+  <fieldset>
+    <legend>Start card and level</legend>
+    <label class="block" for="greeting">Greeting on the start card</label>
+    <textarea id="greeting" name="greeting" rows="3" maxlength="${GREETING_MAX_LENGTH}">${esc(greeting)}</textarea>
+    <div class="hint">At most ${GREETING_MAX_LENGTH} characters, one paragraph. Leave empty for the standard text
+    ("The party was lovely, but the living room is a mess. …").</div>
+    <p><strong>Difficulty</strong><br>
+    ${options}</p>
+  </fieldset>
+  <fieldset>
+    <legend>Present</legend>
+    <label class="block" for="message">Message on the present card</label>
+    <textarea id="message" name="message" rows="6" maxlength="${MESSAGE_MAX_LENGTH}">${esc(message)}</textarea>
+    <div class="hint">Line breaks are kept. The card is designed for up to ${MESSAGE_DESIGN_LENGTH} characters; longer
+    text (at most ${MESSAGE_MAX_LENGTH}) scrolls inside the card.</div>
+  </fieldset>
+  <button type="submit">Save</button>
+</form>
+
+<fieldset>
+  <legend>Photo (optional)</legend>
+  ${
+    v.photo
+      ? `<img class="photo" src="/admin/recipients/${esc(r.id)}/photo" alt="The present photo for ${esc(r.name)}">
+  <form method="post" action="/admin/recipients/${esc(r.id)}/photo/remove">
+    ${csrfField(v.csrf)}
+    <button type="submit" class="danger">Remove photo</button>
+  </form>`
+      : '<p>No photo yet.</p>'
+  }
+  <form method="post" action="/admin/recipients/${esc(r.id)}/photo" enctype="multipart/form-data">
+    ${csrfField(v.csrf)}
+    <label class="block" for="photo">${v.photo ? 'Replace the photo' : 'Add a photo'}</label>
+    <input id="photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
+    <button type="submit">Upload</button>
+    <div class="hint">JPEG, PNG or WebP, at most ${mb} MB. Location and camera data (EXIF, XMP, comments) are removed
+    before it is stored; only the rotation is kept. Only this recipient's link can load it.</div>
+  </form>
+</fieldset>`,
   );
 }
 
