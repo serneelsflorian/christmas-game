@@ -64,7 +64,10 @@ async function start() {
     intro: true,
     tagName: demo ? 'For you' : roomTagText(level.name),
     onReveal: () => reveal?.open(),
-    onRestart: () => restartToIntro?.(),
+    onRestart: () => {
+      reveal?.reset();
+      restartToIntro?.();
+    },
   });
   const g = game;
   reveal = createReveal(root, g, present);

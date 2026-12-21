@@ -120,6 +120,8 @@ export async function loadLevel(token: string | null, signal?: AbortSignal): Pro
           } catch {
             throw new PhotoError('network');
           }
+          // 404: the server has no photo for this token after all (removed since the level loaded): retrying won't help
+          if (r.status === 404) throw new PhotoError('broken');
           if (!r.ok) throw new PhotoError('network');
           const type = (r.headers.get('content-type') ?? '').split(';')[0].trim();
           if (!PHOTO_TYPES.has(type)) throw new PhotoError('broken');

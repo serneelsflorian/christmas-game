@@ -1176,6 +1176,11 @@ button {
   overflow: hidden;
 }
 
+/* the name is isolated, so a right-to-left name cannot reorder "With love," */
+.signature-name {
+  unicode-bidi: isolate;
+}
+
 /* 16 px gap: 12 px of clear space under the primary button's 4 px ledge */
 .reveal-actions {
   display: flex;

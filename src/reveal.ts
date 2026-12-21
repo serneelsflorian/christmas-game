@@ -45,6 +45,8 @@ type ErrKind = 'network' | 'broken';
 export interface Reveal {
   /** The finished present (or its bubble) was tapped. */
   open(): void;
+  /** The level restarted: the next finish plays the full opening again. */
+  reset(): void;
   destroy(): void;
 }
 
@@ -74,7 +76,8 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   const R = node('div', 'reveal');
   R.setAttribute('role', 'dialog');
   R.setAttribute('aria-modal', 'true');
-  R.setAttribute('aria-labelledby', 'reveal-title');
+  // named from the start: the title does not exist yet while the present loads or under an error card
+  R.setAttribute('aria-label', `Your present from ${present.text.from}`);
   R.hidden = true;
   const scrim = node('div', 'scrim scrim-snow reveal-scrim');
   const rays = node('div', 'reveal-rays');
@@ -165,7 +168,10 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       messageBox.append(scroll);
       c.append(messageBox);
     }
-    c.append(node('p', 'signature', signature(p.from)));
+    // "With love, " then the name in its own bidi-isolated span (signature() keeps the non-breaking space)
+    const sig = node('p', 'signature', signature(''));
+    sig.append(node('span', 'signature-name', p.from));
+    c.append(sig);
     const actions = node('div', 'reveal-actions');
     const closeBtn = button('btn btn-primary', 'close', T.close);
     againBtn = button('btn-text', 'again', T.again, svg(art.iconRestart, 'width="20" height="20"'));
@@ -474,9 +480,9 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
 
   // ---------- gate, loading, pop (sections 3 and 6) ----------
   /** At the gate: pop now, or wait (loading state), or fail. tRef = the tap (or "Try again" tap) the 5 s / 10 s count from. */
-  function gate(myAttempt: number, tRef: number, labelAfter: number, earliest: number) {
+  function gate(myAttempt: number, tRef: number, labelAfter: number, earliest: number, pending?: Promise<Present>) {
     if (myAttempt !== attempt) return;
-    const load = present.load();
+    const load = pending ?? present.load();
     if (present.ready) {
       void load.then((p) => go(myAttempt, p, earliest));
       return;
@@ -665,10 +671,10 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
         if (card) an(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: P });
       };
     }
-    present.reload(); // a fresh fetch, counted from this tap
+    const fresh = present.reload(); // a fresh fetch, counted from this tap; the gate waits on this one
     // once the present is back on the stage: the gate again, the pill at once, 5 s / 10 s from this tap
     const wait = reduce() ? 0 : 420;
-    later(wait, () => gate(myAttempt, t1, 0, wait));
+    later(wait, () => gate(myAttempt, t1, 0, wait, fresh));
   }
 
   // ---------- close, reopen, play again (section 5) ----------
@@ -791,15 +797,14 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       (el) => !(el as HTMLButtonElement).disabled && el.offsetParent !== null,
     );
     if (!stops.length) return e.preventDefault();
-    const first = stops[0];
-    const last = stops[stops.length - 1];
-    const a = document.activeElement;
-    if (e.shiftKey && (a === first || !scope.contains(a))) {
+    // the focused title (tabindex -1) is not a stop: from it, Shift+Tab goes to the last stop, Tab to the first
+    const i = stops.indexOf(document.activeElement as HTMLElement);
+    if (e.shiftKey && i <= 0) {
       e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && (a === last || !scope.contains(a))) {
+      stops[stops.length - 1].focus();
+    } else if (!e.shiftKey && (i === -1 || i === stops.length - 1)) {
       e.preventDefault();
-      first.focus();
+      stops[0].focus();
     }
   }
 
@@ -856,7 +861,12 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       if (opened) reopen();
       else play();
     },
+    reset() {
+      opened = false;
+      disarmAgain();
+    },
     destroy() {
+      attempt++; // a pending load or timer of this overlay must not act on it any more
       ac.abort();
       resetOverlay();
       window.clearTimeout(armTimer);

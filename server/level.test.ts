@@ -260,6 +260,10 @@ describe('"from" (signature name) rules', () => {
     assert.throws(() => validateFrom('x'.repeat(41)), /longer than 40/);
     assert.throws(() => validateFrom('Flo\u0007rian'), ValidationError);
     assert.throws(() => validateFrom('Flo\u202Erian'), ValidationError);
+    assert.throws(() => validateFrom('Flo\u200Brian'), ValidationError); // zero-width space
+    assert.throws(() => validateFrom('Flo\u200Frian'), ValidationError); // right-to-left mark
+    assert.throws(() => validateFrom('Flo\u00ADrian'), ValidationError); // soft hyphen
+    assert.equal(validateFrom('Papa \u{1F468}\u200D\u{1F467}'), 'Papa \u{1F468}\u200D\u{1F467}'); // ZWJ emoji are fine
   });
   it('is in the level only when set, and a malformed stored value counts as not set', () => {
     const r: Recipient = { id: '0a1b2c3d', name: 'Anna', token: 'q8KxZ0vR3mTfLw9JpYc2aA', createdAt: '' };
@@ -526,7 +530,7 @@ describe('game API and admin edit flow on a running server', () => {
 
   it('saves a "from" name, validates it on the server, and only that token gets it', async () => {
     const page = await (await fetch(`${base}/admin/recipients/${ID}`, { headers: { Cookie: cookie } })).text();
-    assert.match(page, /<input id="from" name="from" type="text" maxlength="40" value="" placeholder="Florian"/);
+    assert.match(page, /<input id="from" name="from" type="text" maxlength="80" value="" placeholder="Florian"/);
     const fields = { csrf, greeting: 'Hello <you>', difficulty: 'easy', message: 'Line 1\nLine 2 & <3' };
 
     const long = await adminForm(`/admin/recipients/${ID}`, { ...fields, from: '<i>' + 'x'.repeat(38) });

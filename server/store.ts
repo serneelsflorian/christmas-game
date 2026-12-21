@@ -107,7 +107,10 @@ export function validateMessage(input: string): string {
 /** Signature name on the reveal card: one line, at most FROM_MAX_LENGTH characters. Empty means the default ("Florian"). */
 export function validateFrom(input: string): string {
   const text = input.normalize('NFC').replace(/\s+/gu, ' ').trim();
-  if (/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(text)) throw new ValidationError('The "from" name contains control characters.');
+  // Format characters (bidi marks, zero-width spaces, ...) are refused too, except the zero-width joiner that emoji need.
+  if (/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(text) || /(?!\u200D)\p{Cf}/u.test(text)) {
+    throw new ValidationError('The "from" name contains control characters.');
+  }
   if ([...text].length > FROM_MAX_LENGTH) {
     throw new ValidationError(`The "from" name is longer than ${FROM_MAX_LENGTH} characters.`);
   }

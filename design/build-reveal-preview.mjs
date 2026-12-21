@@ -623,8 +623,9 @@ function closePhoto(screen,silent){var R=screen.querySelector('.reveal'),V=R.que
 // focus stays inside the active part of the dialog
 function trap(R,e){var scope=R.querySelector('.photo-viewer:not([hidden])')||R.querySelector('.card-layer.is-on:not([inert])');if(!scope){e.preventDefault();return;}
   var f=[].slice.call(scope.querySelectorAll('button,[tabindex="0"]')).filter(function(el){return !el.disabled&&el.offsetParent!==null;});if(!f.length){e.preventDefault();return;}
-  var first=f[0],last=f[f.length-1],a=document.activeElement;
-  if(e.shiftKey&&(a===first||!scope.contains(a))){e.preventDefault();last.focus();}else if(!e.shiftKey&&(a===last||!scope.contains(a))){e.preventDefault();first.focus();}}
+  // the focused title (tabindex -1) is not a stop: from it, Shift+Tab goes to the last stop and Tab to the first
+  var i=f.indexOf(document.activeElement);
+  if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&(i===-1||i===f.length-1)){e.preventDefault();f[0].focus();}}
 
 function wireLive(screen){var R=screen.querySelector('.reveal');var g=screen.querySelector('.scene [data-id="gift-final"]');
   var art=g&&g.querySelector('.art svg');if(art)art._closed=art.innerHTML;

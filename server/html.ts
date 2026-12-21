@@ -205,7 +205,7 @@ the QR code and the token stay the same.</p>
     <div class="hint">Plain text, at most ${MESSAGE_MAX_LENGTH} characters and ${MESSAGE_MAX_LINE_BREAKS} line breaks
     (${MESSAGE_MAX_LINE_BREAKS + 1} lines). Line breaks are kept.</div>
     <label class="block" for="from">Signed by</label>
-    <input id="from" name="from" type="text" maxlength="${FROM_MAX_LENGTH}" value="${esc(from)}" placeholder="${esc(DEFAULT_FROM)}" autocomplete="off">
+    <input id="from" name="from" type="text" maxlength="${FROM_MAX_LENGTH * 2}" value="${esc(from)}" placeholder="${esc(DEFAULT_FROM)}" autocomplete="off">
     <div class="hint">The card ends with "With love, ${esc(from || DEFAULT_FROM)}". At most ${FROM_MAX_LENGTH} characters.
     Leave empty for "${esc(DEFAULT_FROM)}".</div>
   </fieldset>
