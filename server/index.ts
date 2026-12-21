@@ -236,6 +236,8 @@ const ADMIN_CSP =
   "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 /** The print cards page: the admin policy plus the self-hosted card font (no script, nothing external). */
 const CARDS_CSP = `${ADMIN_CSP}; font-src 'self'`;
+/** The saved copy (download): fonts embedded as data: URLs, nothing else. */
+const CARDS_SAVED_CSP = `${ADMIN_CSP}; font-src data:`;
 
 function adminHeaders(req: IncomingMessage): Record<string, string> {
   const headers: Record<string, string> = {
@@ -442,12 +444,14 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     if (url.searchParams.has('download')) {
       return send(200, store.cards('embed').html, 'text/html; charset=utf-8', {
         'Content-Disposition': 'attachment; filename="cards.html"',
+        'Content-Security-Policy': CARDS_SAVED_CSP,
       });
     }
     return send(200, store.cards('link').html, 'text/html; charset=utf-8', { 'Content-Security-Policy': CARDS_CSP });
   }
 
-  m = /^\/admin\/fonts\/([a-z0-9-]+\.woff2)$/.exec(route);
+  // Matched on the raw path, not `route` (which drops trailing slashes): only the exact file name.
+  m = /^\/admin\/fonts\/([a-z0-9-]+\.woff2)$/.exec(url.pathname);
   if (m && method === 'GET') {
     const font = fontFile(m[1]);
     if (!font) return text(404, 'Not found.');

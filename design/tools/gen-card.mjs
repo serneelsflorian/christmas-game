@@ -233,6 +233,7 @@ const SHEET_CSS = `  @page { size: A4 portrait; margin: 0; }
   .warn { background: #FBE3DF; border-color: ${C.berryDeep}; color: ${C.berryDeep}; }
   .warn[hidden] { display: none; }
   .warn ul { margin: 4px 0 0; padding-left: 20px; }
+  .help ol { margin: 4px 0; padding-left: 22px; }
   .sheet { position: relative; width: 210mm; height: 297mm; margin: 16px auto; background: #FFFFFF; overflow: hidden; box-shadow: 0 6px 24px rgba(59,42,47,.25); break-after: page; }
   .sheet:last-child { break-after: auto; }
   .card { position: absolute; width: ${L.card.w}mm; height: ${L.card.h}mm; display: block; }
@@ -243,7 +244,12 @@ const SHEET_CSS = `  @page { size: A4 portrait; margin: 0; }
     .sheet { margin: 0; box-shadow: none; }
   }
 `;
-const HELP_HTML = `<div class="help"><b>Print:</b> Chrome, paper size plain <b>A4</b> (not "A4 borderless"), portrait, scale <b>100 %</b> (not "fit to page"), margins none, background graphics on. Test on plain paper first. Cut in the order of docs/design/card.md section 9 (9 cuts with a paper trimmer).`;
+// Print, test-print and cutting steps (card.md section 9) inline, so the page is enough on its own.
+const HELP_HTML = `<div class="help"><b>Print:</b> Chrome, paper size plain <b>A4</b> (not "A4 borderless"), portrait, scale <b>100 %</b> (not "fit to page"), margins none, background graphics on.<br>
+<b>Test print one sheet on plain paper first</b> and check: all four frame outlines complete; all <b>11 grey marks</b> visible (4 at the top, 4 at the bottom, 3 in the middle gap); the QR outline (outer edge of the dark rounded square) measures <b>46.1 mm ± 0.5</b> on a top card and a bottom card (bigger: borderless or expansion is on; smaller: "fit to page" is on).<br>
+<b>Cut</b> with a paper trimmer, 9 cuts, ± 0.5 mm each:
+<ol><li>Left: blade on the two marks at the left edge, cut off the strip.</li><li>Right: the same with the two marks at the right edge.</li><li>Top: a cut side against the fence, blade on the mark in the middle gap at the top of the cards.</li><li>Bottom: the same with the mark at the bottom of the cards.</li><li>Middle: the mark halfway down; the sheet falls into a top and a bottom strip.</li><li>to 9. The gap between the columns has no marks: set the trimmer's ruler or stop to <b>96 mm</b>, put a strip's cut outer edge against it and cut; turn the strip round for the other card. The 5 mm gap strip falls out.</li></ol>
+Each card is 96 × 137.5 mm with an even 4 mm white border.`;
 const sheetHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>

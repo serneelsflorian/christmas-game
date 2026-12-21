@@ -10,10 +10,20 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { cardQr, fitName, renderCards } from './cards.ts';
+import { cardQr, fitName, NAME_FIT_MARGIN_MM, renderCards } from './cards.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const URL64 = 'https://nestchristmas.scaffoldes.be/play/#q8KxZ0vR3mTfLw9JpYc2aA';
+
+describe('runtime dependencies', () => {
+  it('has @fontsource/fredoka in dependencies, not devDependencies (the runner image omits dev deps)', () => {
+    const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as Record<string, Record<string, string> | undefined>;
+    assert.ok(pkg.dependencies?.['@fontsource/fredoka'], 'in dependencies');
+    assert.equal(pkg.devDependencies?.['@fontsource/fredoka'], undefined, 'not in devDependencies');
+    const lock = JSON.parse(readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')) as { packages: Record<string, { dev?: boolean }> };
+    assert.notEqual(lock.packages['node_modules/@fontsource/fredoka']?.dev, true, 'lockfile does not mark it dev');
+  });
+});
 
 describe('card name rule (docs/design/card.md section 5)', () => {
   it('keeps short and accented names at 24 pt on the design baseline', () => {
@@ -28,7 +38,7 @@ describe('card name rule (docs/design/card.md section 5)', () => {
   it('shrinks a wide name to 79 mm and moves it up, as measured in the design', () => {
     const fit = fitName('Charlotte Vandenberg');
     assert.ok(fit.pt > 18.9 && fit.pt < 19.5, String(fit.pt)); // design: 19.3 pt
-    assert.ok(Math.abs((fit.width24 * fit.pt) / 24 - 79) < 1e-6);
+    assert.ok(Math.abs((fit.width24 * fit.pt) / 24 - (79 - NAME_FIT_MARGIN_MM)) < 1e-6); // 0.2 mm safety margin
     assert.ok(fit.y < 59.6 && fit.y > 58.9, String(fit.y)); // design: 59.05
     assert.equal(fit.squeezed, false);
     assert.deepEqual(fit.problems, []);
@@ -215,11 +225,14 @@ describe('print route on a running server', () => {
     assert.equal(font.headers.get('content-type'), 'font/woff2');
     const bad = await fetch(`${base}/admin/fonts/..%2fpackage.json`, { headers: { Cookie: cookie } });
     assert.equal(bad.status, 404);
+    const slash = await fetch(`${base}/admin/fonts/fredoka-latin-600-normal.woff2/`, { headers: { Cookie: cookie } });
+    assert.equal(slash.status, 404);
   });
 
   it('offers the self-contained copy as a download and keeps it in DATA_DIR', async () => {
     const res = await fetch(`${base}/admin/cards?download=1`, { headers: { Cookie: cookie } });
     assert.equal(res.headers.get('content-disposition'), 'attachment; filename="cards.html"');
+    assert.match(res.headers.get('content-security-policy')!, /default-src 'none'.*font-src data:/);
     const body = await res.text();
     assert.match(body, /data:font\/woff2;base64,/);
     assert.equal(readFileSync(path.join(dataDir, 'cards.html'), 'utf8'), body);

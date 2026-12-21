@@ -102,13 +102,20 @@ export interface NameFit {
   problems: string[];
 }
 
+/**
+ * Safety margin under the 79 mm max width. The measurement matches Chrome closely but not exactly
+ * (e.g. an "fi" pair came out 0.03 mm wider in Chrome), so names are fitted to 78.8 mm.
+ */
+export const NAME_FIT_MARGIN_MM = 0.2;
+
 export function fitName(name: string): NameFit {
   const prefix = family(500).measure(`${COPY_EN.for} `);
   const value = family(600).measure(name);
   const width24 = (prefix.em + value.em) * NAME_RULE.pt * PT_MM;
+  const target = NAME_RULE.maxW - NAME_FIT_MARGIN_MM;
   let pt: number = NAME_RULE.pt;
-  if (width24 > NAME_RULE.maxW) pt = Math.max(NAME_RULE.minPt, (NAME_RULE.pt * NAME_RULE.maxW) / width24);
-  const squeezed = (width24 * pt) / NAME_RULE.pt > NAME_RULE.maxW + 1e-6;
+  if (width24 > target) pt = Math.max(NAME_RULE.minPt, (NAME_RULE.pt * target) / width24);
+  const squeezed = (width24 * pt) / NAME_RULE.pt > target + 1e-6;
   const y = NAME_RULE.y - ((NAME_RULE.pt - pt) * PT_MM * NAME_RULE.capEm) / 2;
   const chars = [...name].length;
   const missing = [...new Set(value.missing)];
