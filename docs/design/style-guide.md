@@ -223,7 +223,7 @@ All values are tokens in `tokens.css`.
 | Done | Counter turns to "All tidy!" with the check icon on gold-light, "Tap to open" bubble pops in (scale 0.8 → 1, 280 ms spring) and the present does a slow sway every 2 s |
 | Cards | Scrim fades in 200 ms; card rises 24 px and fades in, 420 ms `--ease-out`. The bow on the reveal card pops last (100 ms delay) |
 | Toast | Fades in and slides 8 px up from the bottom, 200 ms. First hint auto-hides after 4 s, other toasts after 3 s (the locked-present toast 2.5 s). Every toast hides at once on any grab |
-| Restart | First tap arms the button (berry fill, cream icon) and shows the toast "Tap again to start over" for 3 s. A second tap within those 3 s glides every placed item back to its start spot and rotation (360 ms `--ease-in-out`), relocks the present and fades `--progress` to 0. No start card. After 3 s it disarms. Disabled (50 %) while 0 items are placed |
+| Restart | First tap arms the button (berry fill, cream icon) and shows the toast "Tap again to start over" for 3 s. A second tap within those 3 s glides every placed item back to its start spot and rotation (360 ms `--ease-in-out`), relocks the present and fades `--progress` to 0, then the start card shows again (name and greeting, as on a first visit; changed after Florian's iPhone test, 21 Dec). After 3 s it disarms. Disabled (50 %) while 0 items are placed |
 
 Sparkles, sizes in room units, centres relative to the target box (x, y, w, h): 16 at (x − 2, y + 0.25 h), 13 at (x + w + 2, y + 0.45 h), 11 at (x + 0.6 w, y + h + 4); delays 0 / 120 / 240 ms. They are drawn above items and ignore pointer events.
 

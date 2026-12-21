@@ -6,24 +6,31 @@ import '@fontsource/fredoka/latin-ext-500.css';
 import '@fontsource/fredoka/latin-ext-600.css';
 import './style.css';
 import { getToken } from './token.ts';
-import { createGame, type Game } from './game.ts';
+import { createGame, roomTagText, type Game } from './game.ts';
 import { itemsFor, loadLevel, type Loaded } from './level.ts';
-import { showRevealPlaceholder, showStartCard } from './cards.ts';
+import { showStartCard } from './cards.ts';
+import { createPresent, type PresentSource } from './present.ts';
+import { createReveal, type Reveal } from './reveal.ts';
 
 const root = document.getElementById('app');
 
 let game: Game | null = null;
 let current: AbortController | null = null;
 let currentToken: string | null | undefined;
-let photoUrl: Promise<string | null> | null = null;
+let present: PresentSource | null = null;
+let reveal: Reveal | null = null;
+let restartToIntro: (() => void) | null = null;
 
 function teardown() {
   current?.abort();
+  reveal?.destroy();
+  reveal = null;
   game?.destroy();
   game = null;
-  for (const layer of document.querySelectorAll('.start-layer, .reveal-layer')) layer.remove();
-  void photoUrl?.then((u) => u && URL.revokeObjectURL(u));
-  photoUrl = null;
+  for (const layer of document.querySelectorAll('.start-layer')) layer.remove();
+  present?.dispose(); // revokes the photo's blob: URL
+  present = null;
+  restartToIntro = null;
 }
 
 async function start() {
@@ -48,21 +55,30 @@ async function start() {
   document.documentElement.dataset.level = loaded.kind === 'recipient' ? 'recipient' : `demo-${loaded.reason}`;
 
   const level = loaded.level;
-  // Start loading the photo now, so the reveal does not wait for it.
-  photoUrl = loaded.kind === 'recipient' ? loaded.photo() : Promise.resolve(null);
-  const photo = photoUrl;
+  const demo = loaded.kind === 'demo';
+  // Start loading the present (photo fetched and decoded) now, with the level: never on the tap.
+  present = createPresent(level, loaded.kind === 'recipient' ? loaded.fetchPhoto : null, demo);
   const items = itemsFor(level.difficulty);
-  root.classList.add('is-intro');
   game = createGame(root, {
     items,
     intro: true,
-    onReveal: () => showRevealPlaceholder(level, photo),
+    tagName: demo ? 'For you' : roomTagText(level.name),
+    onReveal: () => reveal?.open(),
+    onRestart: () => restartToIntro?.(),
   });
   const g = game;
-  showStartCard(level, loaded.kind === 'demo' ? loaded.reason : null, items.length, () => {
-    root.classList.remove('is-intro');
-    g.begin();
-  });
+  reveal = createReveal(root, g, present);
+  // The start card shows on the first visit and again after every restart (same level, same
+  // preloaded present: no new API call).
+  const intro = () => {
+    root.classList.add('is-intro');
+    showStartCard(level, loaded.kind === 'demo' ? loaded.reason : null, items.length, () => {
+      root.classList.remove('is-intro');
+      g.begin();
+    });
+  };
+  restartToIntro = intro;
+  intro();
 }
 
 void start();

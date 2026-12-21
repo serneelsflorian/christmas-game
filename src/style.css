@@ -202,9 +202,13 @@ button {
 }
 
 .item[data-state='dragging'] {
-  z-index: 3;
+  z-index: 4; /* above the name tags (z 3) while it is held */
   cursor: grabbing;
   will-change: translate;
+}
+
+.item[data-id='gift-final'][data-state='dragging'] {
+  z-index: 3; /* the present stays under its own tag (same z, earlier in the tree) */
 }
 
 .item[data-state='dragging'] .art {
@@ -258,6 +262,165 @@ button {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* ---------- F5: name tag (style guide 13.4) ---------- */
+.stage > .tags {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.room-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.name-tag {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+  filter: drop-shadow(0 2px 0 rgba(59, 42, 47, 0.18));
+}
+
+.name-tag-body {
+  display: block;
+  background: var(--c-ink);
+  border-radius: 0 6px 6px 0;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+}
+
+.name-tag-text {
+  display: block;
+  margin: 2px;
+  background: var(--c-tag);
+  border-radius: 0 4px 4px 0;
+  color: var(--c-ink);
+  font-weight: var(--fw-semibold);
+  clip-path: polygon(9.2px 0, 100% 0, 100% 100%, 9.2px 100%, 0 calc(100% - 9.2px), 0 9.2px);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* eyelet */
+.name-tag::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 8px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--c-cream);
+  box-shadow: 0 0 0 1.5px var(--c-ink);
+}
+
+/* card size: eyelet 8 px at left 9, text 11 px clear of it, no string, 2 lines at most */
+.name-tag--card .name-tag-text {
+  font-size: 17px;
+  line-height: 20px;
+  padding: 4px 14px 4px 28px;
+  max-width: 260px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.name-tag--card::before {
+  left: 9px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+}
+
+/* room size: mirrored (cut corners and eyelet on the right), one line, first name only */
+.name-tag--room {
+  transform: rotate(var(--tag-tilt-room));
+  transform-origin: calc(100% - 9px) 50%;
+}
+
+.name-tag--room .name-tag-body {
+  border-radius: 5px 0 0 5px;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+
+.name-tag--room .name-tag-text {
+  font-size: 12px;
+  line-height: 14px;
+  padding: 2px 16px 2px 6px;
+  max-width: calc(var(--tag-room-max) + 22px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 3px 0 0 3px;
+  clip-path: polygon(0 0, calc(100% - 8.2px) 0, 100% 8.2px, 100% calc(100% - 8.2px), calc(100% - 8.2px) 100%, 0 100%);
+}
+
+.name-tag--room::before {
+  left: auto;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+}
+
+/* string: a short loop from the eyelet up to the knot on the lid */
+.name-tag--room::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  bottom: 50%;
+  width: 13px;
+  height: 9px;
+  border: 2px solid var(--c-ink);
+  border-left: 0;
+  border-bottom: 0;
+  border-radius: 0 10px 0 0;
+}
+
+.name-tag--room.is-swing {
+  animation: tag-swing var(--dur-tag-swing) var(--ease-out) both;
+}
+
+@keyframes tag-swing {
+  0% {
+    transform: rotate(-8deg);
+  }
+  30% {
+    transform: rotate(22deg);
+  }
+  55% {
+    transform: rotate(8deg);
+  }
+  78% {
+    transform: rotate(15deg);
+  }
+  100% {
+    transform: rotate(var(--tag-tilt-room));
+  }
+}
+
+/* F5 finale: one warm glow pulse over the tree when the present lands (13.3) */
+.finale-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--gx, 27%) var(--gy, 50%),
+    rgba(255, 241, 196, 0.95) 0,
+    rgba(255, 241, 196, 0.45) 22%,
+    rgba(255, 241, 196, 0) 55%
+  );
 }
 
 /* ---------- HUD (CSS px, does not scale with the room) ---------- */
@@ -447,6 +610,7 @@ button {
   content: '';
   position: absolute;
   left: calc(50% + var(--s-2) - 7px);
+  margin-left: var(--tail-shift, 0px); /* the pill is clamped inside the screen; the tail stays on the anchor */
   bottom: -8px;
   width: 14px;
   height: 14px;
@@ -507,88 +671,6 @@ button {
   .toast {
     visibility: hidden;
   }
-}
-
-/* ---------- reveal placeholder (F7 replaces this) ---------- */
-.reveal-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: calc(var(--safe-top) + var(--s-4) + var(--bow-overhang)) var(--s-6) calc(var(--safe-bottom) + var(--s-4));
-  background: var(--c-scrim);
-  touch-action: none;
-}
-
-.reveal-card {
-  position: relative;
-  width: 100%;
-  max-width: var(--card-max);
-  padding: var(--s-10) var(--s-6) var(--s-6);
-  background: var(--c-cream);
-  border: 2px solid var(--c-ink);
-  border-radius: var(--r-xl);
-  box-shadow: var(--shadow-card);
-  text-align: center;
-  animation: card-in var(--dur-card) var(--ease-out) both;
-}
-
-.reveal-card .card-bow {
-  position: absolute;
-  left: 50%;
-  top: calc(-1 * var(--bow-overhang));
-  margin-left: -60px;
-}
-
-.reveal-card .eyebrow {
-  margin: 0 0 var(--s-1);
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
-  font-weight: var(--fw-medium);
-  color: var(--c-ink-soft);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.reveal-card h2 {
-  margin: 0 0 var(--s-3);
-  font-size: var(--fs-display);
-  line-height: var(--lh-display);
-  font-weight: var(--fw-semibold);
-}
-
-.reveal-card p.body {
-  margin: 0 0 var(--s-5);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-}
-
-.btn-secondary {
-  width: 100%;
-  height: var(--btn-height);
-  border: 2px solid var(--c-ink);
-  border-radius: var(--r-pill);
-  background: var(--c-cream);
-  box-shadow: var(--shadow-btn-secondary);
-  font-size: var(--fs-button);
-  line-height: var(--lh-button);
-  font-weight: var(--fw-semibold);
-  cursor: pointer;
-  transition:
-    transform var(--dur-press) var(--ease-out),
-    box-shadow var(--dur-press) var(--ease-out);
-}
-
-.btn-secondary:active {
-  transform: translateY(3px);
-  box-shadow: var(--shadow-btn-secondary-pressed);
-}
-
-.btn-secondary:focus-visible {
-  outline: none;
-  box-shadow: var(--shadow-btn-secondary), var(--focus-ring);
 }
 
 @keyframes card-in {
@@ -779,47 +861,447 @@ button {
   box-shadow: var(--shadow-btn-primary), var(--focus-ring);
 }
 
-/* reveal placeholder additions (F7 replaces these) */
-.reveal-card .reveal-for {
-  margin: calc(-1 * var(--s-2)) 0 var(--s-3);
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- F7: present reveal (docs/design/reveal.md) ---------- */
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--c-scrim);
+}
+
+.scrim-snow {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 248, 238, 0.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 9%, rgba(255, 248, 238, 0.8) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 88% 64%, rgba(255, 248, 238, 0.8) 0 2px, transparent 3px),
+    radial-gradient(circle at 8% 82%, rgba(255, 248, 238, 0.8) 0 3px, transparent 4px),
+    radial-gradient(circle at 46% 94%, rgba(255, 248, 238, 0.7) 0 2px, transparent 3px),
+    radial-gradient(circle at 64% 4%, rgba(255, 248, 238, 0.7) 0 2px, transparent 3px),
+    var(--c-scrim);
+}
+
+/* above the HUD and bubble (5), under the landscape note (9) */
+.reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  --photo-min: clamp(120px, 24dvh, 160px);
+}
+
+.reveal[hidden] {
+  display: none;
+}
+
+.reveal-scrim {
+  z-index: 6;
+  opacity: 0;
+}
+
+.reveal-rays {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  top: 42%;
+  width: 560px;
+  height: 560px;
+  margin: -280px 0 0 -280px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reveal-rays svg {
+  display: block;
+  animation: rays-spin var(--dur-rays-spin) linear infinite;
+}
+
+@keyframes rays-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.confetti svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+
+.stage-gift {
+  position: absolute;
+  z-index: 7;
+  left: 0;
+  top: 0;
+  width: 72px;
+  height: 64px;
+  transform-origin: 50% 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage-gift svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.stage-lid {
+  transform-origin: 36px 22px;
+}
+
+.reveal-status {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  top: 0;
+  margin: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  white-space: nowrap;
+  padding: var(--s-3) var(--s-5);
+  border-radius: var(--r-pill);
+  background: var(--c-cream);
+  box-shadow: var(--shadow-chip);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-medium);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reveal-status[hidden] {
+  display: none;
+}
+
+.reveal-status span {
+  margin-right: var(--s-1);
+}
+
+.reveal-status i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--c-gold-deep);
+  animation: dot 1.2s var(--ease-in-out) infinite;
+}
+
+.reveal-status i:nth-of-type(2) {
+  animation-delay: 0.15s;
+}
+
+.reveal-status i:nth-of-type(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* the F3 card layer, minus its own scrim and entrance (the reveal animates them) */
+.reveal .card-layer {
+  position: absolute;
+  z-index: 8;
+  background: none;
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden; /* plus the inert attribute: never focusable or announced while off */
+}
+
+.reveal .card-layer.is-on {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.reveal.is-busy .card-layer {
+  pointer-events: none;
+}
+
+.reveal .card {
+  animation: none;
+}
+
+.reveal-card {
+  padding: var(--s-10) var(--s-6) var(--s-2);
+  container-type: inline-size;
+  align-items: stretch;
+}
+
+.reveal-tag {
+  margin: 0 0 var(--s-3);
+  line-height: 0;
+}
+
+.reveal-tag .name-tag {
+  transform-origin: 13px 50%; /* swing pivots on the eyelet */
+}
+
+.card-title.display {
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+}
+
+.reveal-card .card-title.display {
+  margin: 0 0 var(--s-4);
+}
+
+.card-title[tabindex='-1']:focus {
+  outline: none;
+}
+
+.reveal-card > .photo-slot {
+  flex: 0 1000 auto;
+  min-height: var(--photo-min);
+  height: min(38dvh, calc(100cqw / var(--ratio)), 300px);
+  display: flex;
+  justify-content: center;
+  margin: 0 0 var(--s-4);
+}
+
+.photo-frame {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: var(--ratio);
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  cursor: zoom-in;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--c-frost-light);
+  transform: rotate(-1.5deg);
+  box-shadow: 0 3px 0 rgba(59, 42, 47, 0.14);
+}
+
+.photo-frame:focus-visible {
+  outline: none;
+  box-shadow:
+    0 3px 0 rgba(59, 42, 47, 0.14),
+    var(--focus-ring);
+}
+
+.photo-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* message: the outer box is the flex item and carries the focus ring; the inner box scrolls and carries the fade */
+.reveal-card > .message {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--s-3);
+  border-radius: var(--r-sm);
+}
+
+.message-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  border-radius: inherit;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  white-space: pre-line;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.reveal-card > .message.is-scrollable {
+  min-height: calc(2 * var(--lh-body));
+}
+
+.message.is-scrollable .message-scroll {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
+
+.message.is-scrollable.is-end .message-scroll {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.message-scroll:focus-visible {
+  outline: none;
+}
+
+.message:has(.message-scroll:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+/* "With love, {from}": a 40-character name wraps to 2 lines at most */
+.signature {
+  margin: 0 0 var(--s-5);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   font-weight: var(--fw-medium);
   color: var(--c-pine-deep);
-}
-
-.reveal-card .photo {
-  margin: 0 0 var(--s-4);
-  aspect-ratio: 4 / 3;
-  max-height: 38dvh;
-  border-radius: var(--r-lg);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  border: 2px solid var(--c-ink);
-  background: var(--c-frost-light);
 }
 
-.reveal-card .photo[hidden] {
+/* 16 px gap: 12 px of clear space under the primary button's 4 px ledge */
+.reveal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.reveal-actions .btn {
+  flex: none;
+}
+
+.btn-text {
+  height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  border: 0;
+  padding: 0;
+  background: none;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  color: var(--c-ink-soft);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+}
+
+.btn-text svg,
+.btn-text svg * {
+  stroke: currentColor;
+}
+
+.btn-text:active {
+  color: var(--c-ink);
+  background: rgba(235, 220, 194, 0.6);
+}
+
+.btn-text:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* "Play again" armed (first tap): berry label and icon for 3 s */
+.btn-text.is-armed {
+  color: var(--c-berry);
+}
+
+/* error card: same frame, no bow; the stuck present rests on its top edge */
+.reveal .error-layer {
+  padding-top: calc(var(--safe-top) + var(--s-4) + 112px);
+}
+
+.error-card {
+  padding: 60px var(--s-6) var(--s-2);
+}
+
+.error-card.no-gift {
+  padding-top: var(--s-8);
+}
+
+.reveal .error-layer.no-gift {
+  padding-top: calc(var(--safe-top) + var(--s-4) + var(--bow-overhang));
+}
+
+.error-card .card-title {
+  margin: 0 0 var(--s-2);
+}
+
+.error-card .card-body {
+  margin: 0 0 var(--s-5);
+}
+
+/* photo full screen: its own darker scrim above the card, contained, close button top right */
+.photo-viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 18, 26, 0.88);
+  padding: calc(var(--safe-top) + 76px) var(--s-4) calc(var(--safe-bottom) + var(--s-6));
+}
+
+.photo-viewer[hidden] {
   display: none;
 }
 
-.reveal-card .photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.photo-viewer img {
   display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-lg);
+  background: var(--c-frost-light);
 }
 
-.reveal-card p.message {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  max-height: 30dvh;
-  overflow-y: auto;
-  touch-action: pan-y;
+.photo-close {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--s-4));
+  right: var(--s-4);
 }
 
-@keyframes scrim-in {
-  from {
-    opacity: 0;
+/* compact: short screens. Spacing gives way before the photo and the message do */
+@media (max-height: 700px) {
+  .reveal-card {
+    padding-top: var(--s-8);
+  }
+  .reveal-tag {
+    margin-bottom: var(--s-2);
+  }
+  .reveal-card .card-title.display {
+    font-size: var(--fs-title);
+    line-height: var(--lh-title);
+    margin-bottom: var(--s-3);
+  }
+  .reveal-card > .photo-slot {
+    margin-bottom: var(--s-3);
+  }
+  .reveal-card .signature {
+    margin-bottom: var(--s-3);
+  }
+  .reveal-actions {
+    gap: var(--s-3);
   }
 }
 
@@ -831,7 +1313,10 @@ button {
   .ghost.is-active,
   .ghost.is-calling,
   .game.is-done .item.is-openable .art,
-  .bubble {
+  .bubble,
+  .reveal-status i,
+  .reveal-rays svg,
+  .name-tag--room.is-swing {
     animation: none;
   }
 }

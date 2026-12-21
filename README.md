@@ -30,8 +30,18 @@ download the printable A4 QR sheet (print at 100% scale). `/` redirects to `/adm
 the greeting on the start card (one paragraph, max 200 characters; empty = the standard text), the difficulty
 (normal: all 12 things; easy: 8 things, without the blue bauble, blue book, candy cane mug and green stocking;
 see `src/levelConfig.ts`), the present message (plain text, max 280 characters and 4 line breaks, which
-the admin enforces; line breaks are kept) and an optional photo. Changes show the next time the link is opened;
-the token and the QR code never change.
+the admin enforces; line breaks are kept), who the present is from ("Signed by": the card ends with
+"With love, {from}"; max 40 characters, empty = "Florian") and an optional photo. Changes show the next time
+the link is opened; the token and the QR code never change.
+
+**In the game** (F5, F7): the big present carries a name tag with the recipient's first name. When the last
+item is placed the room glows once and the "Tap to open" bubble appears; tapping it plays the reveal
+(`src/reveal.ts`, spec `docs/design/reveal.md`): the present flies to the middle, the lid pops and the card shows
+"For {name}", the photo (tap for full screen), the message and the signature. The photo is fetched and decoded
+when the level loads, never on the tap; if it is still on its way the present waits ("Almost there…" after 5 s)
+and after 10 s an error card offers "Try again". "Back to the room" leaves the present open (tap it to see the
+card again). "Play again" (two taps) and the in-game restart go back to the start card, as on a first visit, with
+the level and photo already in memory (no new request).
 
 **Photos:** JPEG, PNG or WebP only, recognised by the file's first bytes (name and type sent by the browser are
 ignored; SVG, GIF, HEIC and everything else are refused), at most 8 MB. Uploads are read into memory, at most two
@@ -50,7 +60,7 @@ tunnel's, the proxy's or the server's access logs, and is never stored in the br
 
 | Request | Answer |
 |---|---|
-| `POST /play/api/level` with `{"token":"..."}` (`Content-Type: application/json`, max 1 KB) | `200 {"found":true,"name","greeting","difficulty","present"?:{"message"?,"hasPhoto"}}`, or `200 {"found":false}` for an unknown or malformed token |
+| `POST /play/api/level` with `{"token":"..."}` (`Content-Type: application/json`, max 1 KB) | `200 {"found":true,"name","greeting","difficulty","present"?:{"message"?,"hasPhoto"},"from"?}` (`from` only when set for that recipient), or `200 {"found":false}` for an unknown or malformed token |
 | `POST /play/api/photo` with `{"token":"..."}` | `200` and the photo (`image/jpeg`, `image/png` or `image/webp`), or `404 {"error":"not_found"}` |
 
 Unknown and malformed tokens get exactly the same answer after the same work: the server compares the SHA-256
@@ -110,8 +120,8 @@ edit and upload flow with CSRF).
 
 ### Data folder
 
-- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, difficulty?, message?, photo? }] }`.
-  Written atomically. `greeting` and `message` are strings, `difficulty` is `"normal"` or `"easy"`, `photo` is
+- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, difficulty?, message?, from?, photo? }] }`.
+  Written atomically. `greeting`, `message` and `from` are strings, `difficulty` is `"normal"` or `"easy"`, `photo` is
   `{ ext, size, updatedAt }` (the file is `photos/<id>.<ext>`). A missing or malformed optional field counts as
   not set. Unknown extra fields are kept, so later features can add some.
 - `photos/<id>.jpg|png|webp`: present photos, metadata removed (see above). Removing a recipient keeps the
