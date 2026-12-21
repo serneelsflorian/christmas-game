@@ -4,8 +4,8 @@ import {
   DIFFICULTIES,
   DIFFICULTY_LABELS,
   GREETING_MAX_LENGTH,
-  MESSAGE_DESIGN_LENGTH,
   MESSAGE_MAX_LENGTH,
+  MESSAGE_MAX_LINE_BREAKS,
 } from '../src/levelConfig.ts';
 import { PHOTO_MAX_BYTES } from './photo.ts';
 import { difficultyOf, greetingOf, messageOf, photoExtOf, type Recipient } from './store.ts';
@@ -199,8 +199,8 @@ the QR code and the token stay the same.</p>
     <legend>Present</legend>
     <label class="block" for="message">Message on the present card</label>
     <textarea id="message" name="message" rows="6" maxlength="${MESSAGE_MAX_LENGTH}">${esc(message)}</textarea>
-    <div class="hint">Line breaks are kept. The card is designed for up to ${MESSAGE_DESIGN_LENGTH} characters; longer
-    text (at most ${MESSAGE_MAX_LENGTH}) scrolls inside the card.</div>
+    <div class="hint">Plain text, at most ${MESSAGE_MAX_LENGTH} characters and ${MESSAGE_MAX_LINE_BREAKS} line breaks
+    (${MESSAGE_MAX_LINE_BREAKS + 1} lines). Line breaks are kept.</div>
   </fieldset>
   <button type="submit">Save</button>
 </form>

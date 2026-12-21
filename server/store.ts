@@ -10,6 +10,7 @@ import {
   GREETING_MAX_LENGTH,
   isDifficulty,
   MESSAGE_MAX_LENGTH,
+  MESSAGE_MAX_LINE_BREAKS,
   type Difficulty,
   type LevelData,
 } from '../src/levelConfig.ts';
@@ -77,7 +78,10 @@ export function validateGreeting(input: string): string {
   return text;
 }
 
-/** Present message: line breaks kept (at most one empty line in a row), at most MESSAGE_MAX_LENGTH characters. */
+/**
+ * Present message, plain text: line breaks kept (at most one empty line in a row, at most
+ * MESSAGE_MAX_LINE_BREAKS in all), at most MESSAGE_MAX_LENGTH characters.
+ */
 export function validateMessage(input: string): string {
   const text = input
     .normalize('NFC')
@@ -91,6 +95,9 @@ export function validateMessage(input: string): string {
   if (BIDI_OR_CONTROL_EXCEPT_NEWLINE.test(text)) throw new ValidationError('The message contains control characters.');
   if ([...text].length > MESSAGE_MAX_LENGTH) {
     throw new ValidationError(`The message is longer than ${MESSAGE_MAX_LENGTH} characters.`);
+  }
+  if ((text.match(/\n/g) ?? []).length > MESSAGE_MAX_LINE_BREAKS) {
+    throw new ValidationError(`The message has more than ${MESSAGE_MAX_LINE_BREAKS} line breaks (at most ${MESSAGE_MAX_LINE_BREAKS + 1} lines).`);
   }
   return text;
 }

@@ -28,9 +28,11 @@ export function isDifficulty(value: unknown): value is Difficulty {
 
 /** Text limits, in characters (code points). */
 export const GREETING_MAX_LENGTH = 200;
-export const MESSAGE_MAX_LENGTH = 600;
-/** The reveal card is designed for messages up to this length; longer ones scroll inside the card. */
-export const MESSAGE_DESIGN_LENGTH = 160;
+export const MESSAGE_MAX_LENGTH = 280;
+/** The reveal card is designed for messages up to this length (design review: the same as the limit). */
+export const MESSAGE_DESIGN_LENGTH = 280;
+/** Line breaks allowed in the present message (so at most 5 lines). */
+export const MESSAGE_MAX_LINE_BREAKS = 4;
 
 /** What POST <game>/api/level answers for a known token (plus "found": true; an unknown token gets {"found": false}). */
 export interface LevelData {

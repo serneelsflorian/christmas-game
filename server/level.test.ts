@@ -241,8 +241,11 @@ describe('greeting and message rules', () => {
     assert.throws(() => validateGreeting('a\u202Eb'), ValidationError);
     assert.throws(() => validateMessage('a\u0007b'), ValidationError);
     assert.throws(() => validateGreeting('x'.repeat(201)), ValidationError);
-    assert.throws(() => validateMessage('x'.repeat(601)), ValidationError);
-    assert.equal(validateMessage('🎄'.repeat(600)).length, 1200); // counted in characters, not UTF-16 units
+    assert.throws(() => validateMessage('x'.repeat(281)), /longer than 280/);
+    assert.equal(validateMessage('🎄'.repeat(280)).length, 560); // counted in characters, not UTF-16 units
+    assert.equal(validateMessage('1\n2\n3\n4\n5'), '1\n2\n3\n4\n5'); // 4 line breaks
+    assert.throws(() => validateMessage('1\n2\n3\n4\n5\n6'), /more than 4 line breaks/);
+    assert.throws(() => validateMessage('1\n\n2\n\n3\n'.repeat(1) + '\n4'), /line breaks/);
   });
 });
 
