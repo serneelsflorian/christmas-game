@@ -1,0 +1,285 @@
+{
+  "_doc": "Coordinates are in room.svg viewBox units (0 0 390 844). target and start are the item box: x/y is the TOP-LEFT corner, plus width/height, unrotated. Snap when the distance between the dragged item centre and a free target centre of the same group is <= snapRadius. rotation is degrees around the item centre. gift-final is locked until all other items are placed; placing it ends the level. Placed and loose items always render above all room art. Run node design/tools/check-layout.mjs after any change (start boxes keep >= 8 units clear of each other and of every target).",
+  "viewBox": [
+    0,
+    0,
+    390,
+    844
+  ],
+  "safePlayRect": {
+    "x": 0,
+    "y": 112,
+    "width": 390,
+    "height": 698,
+    "_doc": "Room units. Targets and start positions stay inside this rect. Room y 0-112 holds decor only; the header itself is sized in CSS px (safe-top + 60 px, see style guide section 6). Below room y 810 nothing is interactive. Starts use only y 584-808."
+  },
+  "order": "any; group items accept any free spot of their group; present is always last",
+  "items": [
+    {
+      "id": "bauble-red",
+      "group": "bauble",
+      "art": "assets/items/bauble-red.svg",
+      "ghost": "assets/targets/ghost-bauble.svg",
+      "width": 34,
+      "height": 40,
+      "target": {
+        "spot": "tree-1",
+        "x": 70,
+        "y": 380,
+        "width": 34,
+        "height": 40
+      },
+      "snapRadius": 36,
+      "start": {
+        "x": 222,
+        "y": 672,
+        "rotation": 8
+      }
+    },
+    {
+      "id": "bauble-gold",
+      "group": "bauble",
+      "art": "assets/items/bauble-gold.svg",
+      "ghost": "assets/targets/ghost-bauble.svg",
+      "width": 34,
+      "height": 40,
+      "target": {
+        "spot": "tree-2",
+        "x": 118,
+        "y": 428,
+        "width": 34,
+        "height": 40
+      },
+      "snapRadius": 36,
+      "start": {
+        "x": 17,
+        "y": 674,
+        "rotation": -15
+      }
+    },
+    {
+      "id": "bauble-frost",
+      "group": "bauble",
+      "art": "assets/items/bauble-frost.svg",
+      "ghost": "assets/targets/ghost-bauble.svg",
+      "width": 34,
+      "height": 40,
+      "target": {
+        "spot": "tree-3",
+        "x": 60,
+        "y": 470,
+        "width": 34,
+        "height": 40
+      },
+      "snapRadius": 36,
+      "start": {
+        "x": 283,
+        "y": 748,
+        "rotation": 12
+      }
+    },
+    {
+      "id": "book-red",
+      "group": "book",
+      "art": "assets/items/book-red.svg",
+      "ghost": "assets/targets/ghost-book.svg",
+      "width": 24,
+      "height": 54,
+      "target": {
+        "spot": "shelf-top",
+        "x": 274,
+        "y": 156,
+        "width": 24,
+        "height": 54
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 14,
+        "y": 587,
+        "rotation": -8
+      }
+    },
+    {
+      "id": "book-green",
+      "group": "book",
+      "art": "assets/items/book-green.svg",
+      "ghost": "assets/targets/ghost-book.svg",
+      "width": 24,
+      "height": 54,
+      "target": {
+        "spot": "shelf-bottom-1",
+        "x": 276,
+        "y": 228,
+        "width": 24,
+        "height": 54
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 284,
+        "y": 673,
+        "rotation": 64
+      }
+    },
+    {
+      "id": "book-blue",
+      "group": "book",
+      "art": "assets/items/book-blue.svg",
+      "ghost": "assets/targets/ghost-book.svg",
+      "width": 24,
+      "height": 54,
+      "target": {
+        "spot": "shelf-bottom-2",
+        "x": 304,
+        "y": 228,
+        "width": 24,
+        "height": 54
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 104,
+        "y": 743,
+        "rotation": -12
+      }
+    },
+    {
+      "id": "mug-cocoa",
+      "group": "mug",
+      "art": "assets/items/mug-cocoa.svg",
+      "ghost": "assets/targets/ghost-mug.svg",
+      "width": 42,
+      "height": 38,
+      "target": {
+        "spot": "table-left",
+        "x": 132,
+        "y": 615,
+        "width": 42,
+        "height": 38
+      },
+      "snapRadius": 36,
+      "start": {
+        "x": 79,
+        "y": 681,
+        "rotation": 14
+      }
+    },
+    {
+      "id": "mug-candy",
+      "group": "mug",
+      "art": "assets/items/mug-candy.svg",
+      "ghost": "assets/targets/ghost-mug.svg",
+      "width": 42,
+      "height": 38,
+      "target": {
+        "spot": "table-right",
+        "x": 228,
+        "y": 615,
+        "width": 42,
+        "height": 38
+      },
+      "snapRadius": 36,
+      "start": {
+        "x": 337,
+        "y": 685,
+        "rotation": -100
+      }
+    },
+    {
+      "id": "stocking-red",
+      "group": "stocking",
+      "art": "assets/items/stocking-red.svg",
+      "ghost": "assets/targets/ghost-stocking.svg",
+      "width": 40,
+      "height": 60,
+      "target": {
+        "spot": "mantel-left",
+        "x": 238,
+        "y": 335,
+        "width": 40,
+        "height": 60
+      },
+      "snapRadius": 40,
+      "start": {
+        "x": 184,
+        "y": 746,
+        "rotation": 80
+      }
+    },
+    {
+      "id": "stocking-green",
+      "group": "stocking",
+      "art": "assets/items/stocking-green.svg",
+      "ghost": "assets/targets/ghost-stocking.svg",
+      "width": 40,
+      "height": 60,
+      "target": {
+        "spot": "mantel-right",
+        "x": 322,
+        "y": 335,
+        "width": 40,
+        "height": 60
+      },
+      "snapRadius": 40,
+      "start": {
+        "x": 154,
+        "y": 674,
+        "rotation": -62
+      }
+    },
+    {
+      "id": "gift-small",
+      "group": "gift",
+      "art": "assets/items/gift-small.svg",
+      "ghost": "assets/targets/ghost-gift-small.svg",
+      "width": 48,
+      "height": 44,
+      "target": {
+        "spot": "under-tree-right",
+        "x": 142,
+        "y": 552,
+        "width": 48,
+        "height": 44
+      },
+      "snapRadius": 44,
+      "start": {
+        "x": 24,
+        "y": 750,
+        "rotation": -6
+      }
+    },
+    {
+      "id": "gift-final",
+      "group": "present",
+      "art": "assets/items/gift-final.svg",
+      "ghost": "assets/targets/ghost-gift-final.svg",
+      "width": 72,
+      "height": 64,
+      "target": {
+        "spot": "under-tree-center",
+        "x": 52,
+        "y": 566,
+        "width": 72,
+        "height": 64
+      },
+      "snapRadius": 52,
+      "start": {
+        "x": 298,
+        "y": 590,
+        "rotation": 4
+      },
+      "locked": true,
+      "last": true,
+      "bubble": {
+        "x": 88,
+        "y": 564,
+        "tail": "down",
+        "_doc": "'Tap to open' bubble anchor: the tail tip, in room units (centre-top of the placed present minus 2). Convert to CSS px with the room transform; the bubble is an HTML overlay sized in CSS px that sits above the tip, its centre 8 px left of the tip. Clear of the table (y652+) and both mug targets."
+      },
+      "lockBadge": {
+        "x": 62,
+        "y": -6,
+        "size": 20,
+        "_doc": "Lock badge on the locked present, in the item's own units (top-left of a 20x20 badge relative to the item box). Rotates with the item, is not desaturated, pops away (scale 1 -> 0, 200 ms) on unlock."
+      }
+    }
+  ]
+}
