@@ -1,0 +1,20 @@
+# Example: copy to docker-compose.yml, create .env with ADMIN_PASSWORD, then `docker compose up -d --build`.
+services:
+  christmas-game:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 5174
+      DATA_DIR: /data
+      PUBLIC_BASE_URL: https://nestchristmas.scaffoldes.be/
+      ALLOWED_HOSTS: nestchristmas.scaffoldes.be,localhost:5174,127.0.0.1:5174
+      TRUST_PROXY: "1"
+    ports:
+      - "127.0.0.1:5174:5174"
+    volumes:
+      - christmas-data:/data
+
+volumes:
+  christmas-data:

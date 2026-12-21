@@ -11,6 +11,10 @@ export function esc(value: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
+function csrfField(token: string): string {
+  return `<input type="hidden" name="csrf" value="${esc(token)}">`;
+}
+
 const ADMIN_CSS = `
   body { font: 15px/1.4 system-ui, sans-serif; margin: 2rem auto; max-width: 980px; padding: 0 1rem; color: #222; }
   h1 { font-size: 1.4rem; }
@@ -49,7 +53,7 @@ export function renderLogin(error?: string): string {
     'Admin login',
     `<h1>Christmas game admin</h1>
 ${error ? `<p class="error">${esc(error)}</p>` : ''}
-<form method="post" action="/login">
+<form method="post" action="/admin/login">
   <label>Password <input type="password" name="password" autocomplete="current-password" autofocus required></label>
   <button type="submit">Log in</button>
 </form>`,
@@ -59,6 +63,7 @@ ${error ? `<p class="error">${esc(error)}</p>` : ''}
 export interface IndexView {
   recipients: readonly { r: Recipient; url: string; svg: string; file: string }[];
   privateDir: string;
+  csrf: string;
   error?: string;
   notice?: string;
   nameValue?: string;
@@ -70,11 +75,11 @@ export function renderIndex(v: IndexView): string {
       ({ r, url, svg, file }) => `<tr>
   <td><strong>${esc(r.name)}</strong><br><small>added ${esc(r.createdAt)}</small></td>
   <td class="qr">${svg}</td>
-  <td><code>${esc(url)}</code><br><small>file: private/qr/${esc(file)}.svg</small></td>
+  <td><code>${esc(url)}</code><br><small>file: qr/${esc(file)}.svg</small></td>
   <td>
-    <a href="/qr/${esc(r.id)}.svg?download=1">SVG</a> ·
-    <a href="/qr/${esc(r.id)}.png?download=1">PNG</a><br><br>
-    <a href="/recipients/${esc(r.id)}/remove">Remove…</a>
+    <a href="/admin/qr/${esc(r.id)}.svg?download=1">SVG</a> ·
+    <a href="/admin/qr/${esc(r.id)}.png?download=1">PNG</a><br><br>
+    <a href="/admin/recipients/${esc(r.id)}/remove">Remove…</a>
   </td>
 </tr>`,
     )
@@ -84,7 +89,7 @@ export function renderIndex(v: IndexView): string {
     'Christmas game admin',
     `<div class="bar">
   <h1>Christmas game admin</h1>
-  <form class="inline" method="post" action="/logout"><button type="submit">Log out</button></form>
+  <form class="inline" method="post" action="/admin/logout">${csrfField(v.csrf)}<button type="submit">Log out</button></form>
 </div>
 ${v.error ? `<p class="error">${esc(v.error)}</p>` : ''}
 ${v.notice ? `<p class="notice">${esc(v.notice)}</p>` : ''}
@@ -92,17 +97,18 @@ ${v.notice ? `<p class="notice">${esc(v.notice)}</p>` : ''}
 recipient: that creates a new token and the printed QR code stops working.</p>
 
 <h2>Add recipient</h2>
-<form method="post" action="/recipients">
+<form method="post" action="/admin/recipients">
+  ${csrfField(v.csrf)}
   <label>Display name (shown in the game) <input type="text" name="name" maxlength="40" required value="${esc(v.nameValue ?? '')}"></label>
   <button type="submit">Add</button>
 </form>
 
 <h2>Recipients (${v.recipients.length})</h2>
 <p class="bar">
-  <a href="/sheet">Open printable QR sheet</a>
-  <a href="/sheet?download=1">Download QR sheet (HTML)</a>
+  <a href="/admin/sheet">Open printable QR sheet</a>
+  <a href="/admin/sheet?download=1">Download QR sheet (HTML)</a>
 </p>
-<p><small>Files on disk: ${esc(v.privateDir)}/recipients.json, ${esc(v.privateDir)}/qr/, ${esc(v.privateDir)}/qr-sheet.html</small></p>
+<p><small>Data folder (DATA_DIR): ${esc(v.privateDir)} (recipients.json, qr/, qr-sheet.html)</small></p>
 ${
   v.recipients.length === 0
     ? '<p>No recipients yet.</p>'
@@ -116,21 +122,22 @@ ${rows}
   );
 }
 
-export function renderConfirmRemove(r: Recipient): string {
+export function renderConfirmRemove(r: Recipient, csrf: string): string {
   return page(
     'Remove recipient',
     `<h1>Remove ${esc(r.name)}?</h1>
 <p class="warn">This deletes the recipient and their token. If their QR code was already printed, it will stop
 working. Adding the same name again creates a new, different token. Other recipients are not affected.</p>
-<form method="post" action="/recipients/${esc(r.id)}/remove">
+<form method="post" action="/admin/recipients/${esc(r.id)}/remove">
+  ${csrfField(csrf)}
   <button type="submit" class="danger">Yes, remove ${esc(r.name)}</button>
-  <a href="/">Cancel</a>
+  <a href="/admin">Cancel</a>
 </form>`,
   );
 }
 
 export function renderMessage(title: string, message: string): string {
-  return page(title, `<h1>${esc(title)}</h1><p>${esc(message)}</p><p><a href="/">Back</a></p>`);
+  return page(title, `<h1>${esc(title)}</h1><p>${esc(message)}</p><p><a href="/admin">Back</a></p>`);
 }
 
 /** Printable A4 sheet: a grid of name + QR + link. Self-contained (no external resources). */

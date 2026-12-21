@@ -1,5 +1,5 @@
-// Recipient storage and generated files for the local admin tool.
-// Everything written here lives under private/ (git-ignored): it holds tokens.
+// Recipient storage and generated files for the admin.
+// Everything written here lives in the data folder (DATA_DIR, default private/): it holds tokens.
 
 import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';

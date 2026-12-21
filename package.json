@@ -5,15 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && tsc --noEmit -p admin && vite build",
+    "build": "tsc --noEmit && tsc --noEmit -p server && vite build",
     "preview": "vite preview",
-    "admin": "node --experimental-strip-types --disable-warning=ExperimentalWarning admin/server.ts"
+    "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/index.ts",
+    "admin": "npm start"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@types/qrcode": "^1.5.6",
-    "qrcode": "^1.5.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
   }
 }

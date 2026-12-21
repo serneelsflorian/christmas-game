@@ -1,5 +1,5 @@
 {
-  // Type-checks the local admin tool (Node, not the browser). Not part of the Vite build.
+  // Type-checks the game server and admin (Node, not the browser). Not part of the Vite build.
   "compilerOptions": {
     "target": "ES2022",
     "module": "NodeNext",
