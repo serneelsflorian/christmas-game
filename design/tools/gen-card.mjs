@@ -1,4 +1,4 @@
-// Generates design/card/card.svg (one A6 card template) and design/card/sheet.html (A4 print sheet, 4 cards).
+// Generates design/card/sheet.html (A4 print sheet, 4 cards, the only print route) and design/card/card.svg (one card, visual reference).
 // Edit this file, not the two outputs, then run:  node design/tools/gen-card.mjs
 // Spec: docs/design/card.md. Art follows docs/design/style-guide.md (same palette, outlines, light from the top-left).
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -17,25 +17,41 @@ const C = {
 const f = (n) => +n.toFixed(2);
 const PT = 25.4 / 72; // 1 pt in mm
 
-// ---------- layout (mm, card coordinates, origin top-left of the A6 card) ----------
+// ---------- layout (mm, card coordinates, origin top-left of the trimmed card) ----------
+// Card 96 x 137.5 mm (fits a C6 envelope, 114 x 162). Even 4 mm white border on all four (cut) sides.
+// Vertical stack, measured on Fredoka ink (see card.md section 2): art line bottom 49.8 -> name cap top 4.1 ->
+// name -> message 3.6 (2.9 below a descender) -> message -> QR outline 3.0 -> outline ->
+// instruction 2.9 -> instruction -> signature 2.7 -> signature descender -> frame line 4.1 (balances the 4.1 at the top).
 export const L = {
-  card: { w: 105, h: 148 },
-  safe: 3,                                   // nothing important closer than this to the trim
-  frame: { x: 6, y: 6, w: 93, h: 136, r: 5, stroke: 0.5 },
-  art: { x: 6, y: 6, w: 93, h: 48, unit: 0.25 }, // art drawn in units of 0.25 mm: 372 x 192
-  name: { y: 65.5, maxW: 81, pt: 24, minPt: 14 },
-  message: { y: 71.6, pt: 10 },
-  qr: { size: 45.1, y: 77 },                 // white box incl. 4-module quiet zone; x is centred
-  qrFrame: { gap: 1.4, r: 3, stroke: 0.45 }, // decorative outline, fully outside the quiet zone
-  instruction: { y: 130.2, pt: 10.5 },
-  signature: { y: 137.4, pt: 11 },
+  card: { w: 96, h: 137.5 },
+  frame: { x: 4, y: 4, w: 88, h: 129.5, r: 4.5, stroke: 0.5 },
+  art: { x: 4, y: 4, w: 88 },                // art drawn in 372 x 192 units, scaled to the frame width
+  name: { y: 59.6, maxW: 79, pt: 24, minPt: 14, capEm: 0.673 }, // y = baseline at 24 pt
+  message: { y: 66.0, pt: 10 },
+  qr: { size: 43.2, y: 71.28 },              // white box incl. 4-module quiet zone; x is centred. v5: module 0.96, code 35.52
+  qrFrame: { gap: 1.25, r: 3, stroke: 0.45 }, // decorative outline, fully outside the quiet zone
+  instruction: { y: 121.9, pt: 11.5 },
+  signature: { y: 128.15, pt: 10.5 },
 };
+L.art.unit = L.art.w / 372;
+L.art.h = f(192 * L.art.unit);
 L.qr.x = f((L.card.w - L.qr.size) / 2);
+L.cx = L.card.w / 2;
+
+// ---------- A4 sheet (mm): 2 x 2 cards, every cut line >= 6 mm from the paper edge ----------
+// Columns 6.5 | 96 | 5 gutter | 96 | 6.5. Rows 11 | 137.5 | 137.5 | 11 (rows butt at y 148.5).
+export const SHEET = {
+  w: 210, h: 297,
+  pos: [[6.5, 11], [107.5, 11], [6.5, 148.5], [107.5, 148.5]],
+  xs: [6.5, 102.5, 107.5, 203.5],            // vertical cut lines
+  ys: [11, 148.5, 286],                      // horizontal cut lines
+  mark: { colour: '#B8ADA8', stroke: 0.2, top: [6.5, 10.5], bottom: [286.5, 290.5], gutter: [103, 107] },
+};
 
 const FONT = "Fredoka, ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 export const COPY = {
-  en: { for: 'For', message: 'The party is over and the room is a mess.', instruction: 'Scan me to tidy up and find your present', signature: 'Merry Christmas, Florian' },
-  nl: { for: 'Voor', message: 'Het feest is voorbij en de kamer is een rommeltje.', instruction: 'Scan me, ruim op en vind je cadeau', signature: 'Zalig kerstfeest, Florian' },
+  en: { for: 'For', message: 'The party is over and the room is a mess.', instruction: 'Scan me to tidy up and find your present!', signature: 'Merry Christmas, Florian' },
+  nl: { for: 'Voor', message: 'Het feest is voorbij en de kamer is een rommeltje.', instruction: 'Scan me, ruim op en vind je cadeau!', signature: 'Zalig kerstfeest, Florian' },
 };
 
 // ---------- art helpers ----------
@@ -141,7 +157,7 @@ ${put('book-red', 276, 178, 82, 0.85)}
 ${put('bauble-gold', 340, 172, 24, 0.8)}
 </g>`;
 
-// art clip: the frame's rounded top corners, square bottom, in art units (radius 5 mm = 20 units)
+// art clip: the frame's rounded top corners, square bottom, in art units
 const R = L.frame.r / L.art.unit;
 const defs = `<defs>
   <pattern id="card-wallpaper" width="28" height="36" patternUnits="userSpaceOnUse">
@@ -169,48 +185,47 @@ function cardBody({ ids }) {
 </g>
 <rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" rx="${F.r}" fill="none" stroke="${C.ink}" stroke-width="${F.stroke}"/>
 
-<!-- name: font-size 24 pt (8.47 mm), shrinks to fit ${L.name.maxW} mm, see card.md -->
-<text ${id('name')} x="52.5" y="${L.name.y}" text-anchor="middle" font-family="${FONT}" font-size="${f(L.name.pt * PT)}" font-weight="600" fill="${C.ink}"><tspan ${id('name-for')} font-weight="500" fill="${C.inkSoft}">${t.for} </tspan><tspan ${id('name-value')}>Anna</tspan></text>
-<text ${id('message')} x="52.5" y="${L.message.y}" text-anchor="middle" font-family="${FONT}" font-size="${f(L.message.pt * PT)}" font-weight="400" fill="${C.inkSoft}">${t.message}</text>
+<!-- name: font-size 24 pt (8.47 mm), shrinks to fit ${L.name.maxW} mm and moves up to stay optically centred, see card.md -->
+<text ${id('name')} x="${L.cx}" y="${L.name.y}" text-anchor="middle" font-family="${FONT}" font-size="${f(L.name.pt * PT)}" font-weight="600" fill="${C.ink}"><tspan ${id('name-for')} font-weight="500" fill="${C.inkSoft}">${t.for} </tspan><tspan ${id('name-value')}>Anna</tspan></text>
+<text ${id('message')} x="${L.cx}" y="${L.message.y}" text-anchor="middle" font-family="${FONT}" font-size="${f(L.message.pt * PT)}" font-weight="400" fill="${C.inkSoft}">${t.message}</text>
 
 <!-- QR: outline sits ${QF.gap} mm outside the white quiet zone -->
 <rect x="${qf.x}" y="${qf.y}" width="${qf.s}" height="${qf.s}" rx="${QF.r}" fill="${C.white}" stroke="${C.ink}" stroke-width="${QF.stroke}"/>
 ${sparkle(qf.x - 4.2, qf.y + 7, 5.2)}${sparkle(qf.x - 2.4, qf.y + 13.2, 3.2)}${sparkle(qf.x + qf.s + 3.6, qf.y + qf.s - 8, 4.4)}
-<!-- QR box ${Q.size} x ${Q.size} mm at (${Q.x}, ${Q.y}), quiet zone included. Fill: set viewBox="0 0 N+8 N+8" (N = module count),
-     put a white rect over the whole viewBox and the dark modules as one path offset by 4 modules. -->
-<svg ${id('qr')} x="${Q.x}" y="${Q.y}" width="${Q.size}" height="${Q.size}" viewBox="0 0 41 41" shape-rendering="crispEdges"><rect width="41" height="41" fill="#FFFFFF"/></svg>
+<!-- QR box ${Q.size} x ${Q.size} mm at (${Q.x}, ${Q.y}), quiet zone included; sheet.html fills it (viewBox 0 0 N+8 N+8). -->
+<svg ${id('qr')} x="${Q.x}" y="${Q.y}" width="${Q.size}" height="${Q.size}" viewBox="0 0 45 45" shape-rendering="crispEdges"><rect width="45" height="45" fill="#FFFFFF"/></svg>
 
-<text ${id('instruction')} x="52.5" y="${L.instruction.y}" text-anchor="middle" font-family="${FONT}" font-size="${f(L.instruction.pt * PT)}" font-weight="500" fill="${C.ink}">${t.instruction}</text>
-<text ${id('signature')} x="52.5" y="${L.signature.y}" text-anchor="middle" font-family="${FONT}" font-size="${f(L.signature.pt * PT)}" font-weight="500" fill="${C.pineDeep}">${t.signature}</text>`;
+<text ${id('instruction')} x="${L.cx}" y="${L.instruction.y}" text-anchor="middle" font-family="${FONT}" font-size="${f(L.instruction.pt * PT)}" font-weight="600" fill="${C.ink}">${t.instruction}</text>
+<text ${id('signature')} x="${L.cx}" y="${L.signature.y}" text-anchor="middle" font-family="${FONT}" font-size="${f(L.signature.pt * PT)}" font-weight="500" fill="${C.pineDeep}">${t.signature}</text>`;
 }
 
-// ---------- card.svg ----------
-const cardSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="105mm" height="148mm" viewBox="0 0 105 148">
-<title>Christmas card, A6 (105 x 148 mm). Template: fill #name-value, #signature and #qr (see docs/design/card.md)</title>
+// ---------- card.svg (visual reference only: blank QR box, sample name; print from sheet.html) ----------
+const cardSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${L.card.w}mm" height="${L.card.h}mm" viewBox="0 0 ${L.card.w} ${L.card.h}">
+<title>Christmas card, ${L.card.w} x ${L.card.h} mm, design reference only. Print the real cards from sheet.html (see docs/design/card.md)</title>
 <style>@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&amp;display=block');</style>
 ${DEFS}
-<rect width="105" height="148" fill="#FFFFFF"/>
+<rect width="${L.card.w}" height="${L.card.h}" fill="#FFFFFF"/>
 ${cardBody({ ids: true })}
 </svg>
 `;
 writeFileSync(`${ROOT}card/card.svg`, cardSvg);
 
 // ---------- sheet.html ----------
+// Built-in samples: fake tokens, only used when recipients.local.js is missing. Never put real names or tokens here.
 const sample = [
-  { name: 'Anna', url: 'https://nestchristmas.scaffoldes.be/#q8KxZ0vR3mTfLw9JpYc2aA' },
-  { name: 'Lotte & Bram', url: 'https://nestchristmas.scaffoldes.be/#H3n_7uQe5sVb1kXoGd8r-w' },
-  { name: 'Mémé Ghislaine', url: 'https://nestchristmas.scaffoldes.be/#Zt0mWc4yPa-9LhE2NqRfUg' },
-  { name: 'Charlotte Vandenberg', url: 'https://nestchristmas.scaffoldes.be/#bR6s_Kv1JxOe8Yq3TzMi0Q' },
+  { name: 'Anna', url: 'https://nestchristmas.scaffoldes.be/play/#q8KxZ0vR3mTfLw9JpYc2aA' },
+  { name: 'Lotte & Bram', url: 'https://nestchristmas.scaffoldes.be/play/#H3n_7uQe5sVb1kXoGd8r-w' },
+  { name: 'Mémé Ghislaine', url: 'https://nestchristmas.scaffoldes.be/play/#Zt0mWc4yPa-9LhE2NqRfUg' },
+  { name: 'Charlotte Vandenberg', url: 'https://nestchristmas.scaffoldes.be/play/#bR6s_Kv1JxOe8Yq3TzMi0Q' },
 ];
-// crop marks (sheet mm): cards butt together, cut once at x=105 and once at y=148.5
-const cm = { len: 5, stroke: 0.2, colour: C.ink };
+const M = SHEET.mark;
 const sheetHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Christmas cards, print sheet (A4, 4 x A6)</title>
-<!-- Generated by design/tools/gen-card.mjs. Spec: docs/design/card.md -->
+<title>Christmas cards, print sheet (A4, 4 cards of ${L.card.w} x ${L.card.h} mm)</title>
+<!-- Generated by design/tools/gen-card.mjs. Spec: docs/design/card.md. Do not put recipients in this file: use recipients.local.js -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=block" rel="stylesheet">
@@ -219,40 +234,51 @@ const sheetHtml = `<!DOCTYPE html>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body { background: #E7D7C1; font-family: ${FONT}; color: ${C.ink}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .help { max-width: 210mm; margin: 16px auto 0; padding: 12px 16px; background: ${C.cream}; border: 2px solid ${C.ink}; border-radius: 12px; font-size: 15px; line-height: 20px; }
-  .help b { font-weight: 600; }
+  .help, .warn { max-width: 210mm; margin: 16px auto 0; padding: 12px 16px; border: 2px solid ${C.ink}; border-radius: 12px; font-size: 15px; line-height: 20px; }
+  .help { background: ${C.cream}; }
+  .help b, .warn b { font-weight: 600; }
+  .warn { background: #FBE3DF; border-color: ${C.berryDeep}; color: ${C.berryDeep}; }
+  .warn[hidden] { display: none; }
+  .warn ul { margin: 4px 0 0; padding-left: 20px; }
   .sheet { position: relative; width: 210mm; height: 297mm; margin: 16px auto; background: #FFFFFF; overflow: hidden; box-shadow: 0 6px 24px rgba(59,42,47,.25); break-after: page; }
   .sheet:last-child { break-after: auto; }
-  .card { position: absolute; width: 105mm; height: 148mm; display: block; }
+  .card { position: absolute; width: ${L.card.w}mm; height: ${L.card.h}mm; display: block; }
   .marks { position: absolute; inset: 0; width: 210mm; height: 297mm; pointer-events: none; }
   @media print {
     body { background: #FFFFFF; }
-    .help { display: none; }
+    .help, .warn { display: none !important; }
     .sheet { margin: 0; box-shadow: none; }
   }
 </style>
 </head>
 <body>
-<div class="help"><b>Print:</b> A4 portrait, scale 100 % (actual size, no "fit to page"), margins none, background graphics on. Cut along the marks: once down the middle, once across. Full instructions: docs/design/card.md.</div>
+<div class="help"><b>Print:</b> Chrome, paper size plain <b>A4</b> (not "A4 borderless"), portrait, scale <b>100 %</b> (not "fit to page"), margins none, background graphics on. Test on plain paper first. Cut in the order of docs/design/card.md section 9 (9 cuts with a paper trimmer). Recipients come from <b>recipients.local.js</b> next to this file (never commit or upload it).</div>
+<div class="warn" id="warn" hidden><b>Do not print yet:</b><ul id="warn-list"></ul></div>
 <div id="sheets"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">${DEFS}</svg>
-<template id="card-tpl"><svg class="card" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 105 148">${cardBody({ ids: false })}
+<template id="card-tpl"><svg class="card" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.card.w} ${L.card.h}">${cardBody({ ids: false })}
 </svg></template>
 
 <script src="qr.js"></script>
+<!-- Optional, gitignored, next to this file: window.RECIPIENTS = [{ name, url, signature? }, ...]; window.SENDER_LINE = '...'; -->
+<script src="recipients.local.js"></script>
 <script>
-// ---- recipients: replace with the real list (F1 output). name: max 20 characters. ----
-const SENDER_LINE = ${JSON.stringify(COPY.en.signature)};
-const RECIPIENTS = ${JSON.stringify(sample, null, 2)};
+// Samples are fake. Real recipients live only in recipients.local.js (see docs/design/card.md section 7).
+const SAMPLE_SENDER_LINE = ${JSON.stringify(COPY.en.signature)};
+const SAMPLE_RECIPIENTS = ${JSON.stringify(sample, null, 2)};
+const USING_SAMPLES = !Array.isArray(window.RECIPIENTS);
+const RECIPIENTS = USING_SAMPLES ? SAMPLE_RECIPIENTS : window.RECIPIENTS;
+const SENDER_LINE = typeof window.SENDER_LINE === 'string' ? window.SENDER_LINE : SAMPLE_SENDER_LINE;
 
-const NAME = { maxW: ${L.name.maxW}, pt: ${L.name.pt}, minPt: ${L.name.minPt} };
+const NAME = { maxW: ${L.name.maxW}, pt: ${L.name.pt}, minPt: ${L.name.minPt}, y: ${L.name.y}, capEm: ${L.name.capEm}, maxChars: 20 };
 const PT = 25.4 / 72;
-const POS = [[0, 0.5], [105, 0.5], [0, 148.5], [105, 148.5]]; // card top-left on the sheet, mm
+const POS = ${JSON.stringify(SHEET.pos)}; // card top-left on the sheet, mm
 const NS = 'http://www.w3.org/2000/svg';
+const warnings = [];
 
 function qrPath(url) {
-  const q = qrcode(0, 'M'); // auto version (v4 for this URL length), ECC level M
+  const q = qrcode(0, 'M'); // auto version (v5 for the 64-character URL), ECC level M
   q.addData(url, 'Byte');
   q.make();
   const n = q.getModuleCount();
@@ -278,39 +304,57 @@ function fillQr(svg, url) {
 }
 
 // Name rule: one line, 24 pt; shrink to fit ${L.name.maxW} mm, never below 14 pt; if still too wide, squeeze to ${L.name.maxW} mm.
+// When it shrinks, the baseline moves up by half the lost cap height, so the name stays optically centred
+// between the art and the message (the message does not move, so the gap below only grows).
+function setNamePt(text, pt) {
+  text.setAttribute('font-size', (pt * PT).toFixed(3));
+  text.setAttribute('y', (NAME.y - (NAME.pt - pt) * PT * NAME.capEm / 2).toFixed(3));
+}
 function fitName(text) {
   text.removeAttribute('textLength');
   text.removeAttribute('lengthAdjust');
-  text.setAttribute('font-size', (NAME.pt * PT).toFixed(3));
+  setNamePt(text, NAME.pt);
   const w = text.getComputedTextLength();
   if (w <= NAME.maxW) return;
-  const pt = Math.max(NAME.minPt, NAME.pt * NAME.maxW / w);
-  text.setAttribute('font-size', (pt * PT).toFixed(3));
+  setNamePt(text, Math.max(NAME.minPt, NAME.pt * NAME.maxW / w));
   if (text.getComputedTextLength() > NAME.maxW) {
     text.setAttribute('textLength', NAME.maxW);
     text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
   }
 }
 
+// Cut marks (sheet mm), light grey, only in waste: never on a card.
 function marks() {
-  const s = ${cm.stroke}, k = '${cm.colour}', L = ${cm.len};
+  const s = ${M.stroke}, k = '${M.colour}';
   const line = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + k + '" stroke-width="' + s + '"/>';
-  return '<svg class="marks" viewBox="0 0 210 297" xmlns="' + NS + '">' +
-    line(105, 0, 105, 0.5 + L) + line(105, 296.5 - L, 105, 297) +        // vertical cut, top and bottom paper edge
-    line(0, 148.5, L, 148.5) + line(210 - L, 148.5, 210, 148.5) +        // horizontal cut, left and right paper edge
-    line(105, 148.5 - L, 105, 148.5 + L) + line(105 - L, 148.5, 105 + L, 148.5) + // centre cross
-    '</svg>';
+  let out = '';
+  for (const x of ${JSON.stringify(SHEET.xs)}) out += line(x, ${M.top[0]}, x, ${M.top[1]}) + line(x, ${M.bottom[0]}, x, ${M.bottom[1]}); // vertical cuts: top and bottom waste
+  for (const y of ${JSON.stringify(SHEET.ys)}) out += line(${M.gutter[0]}, y, ${M.gutter[1]}, y); // horizontal cuts: in the centre gutter
+  return '<svg class="marks" viewBox="0 0 210 297" xmlns="' + NS + '">' + out + '</svg>';
+}
+
+function fredokaLoaded() {
+  const face = [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'Fredoka' && f.weight === '600' && f.status === 'loaded');
+  return face && document.fonts.check('600 10px Fredoka');
+}
+
+function showWarnings() {
+  if (!warnings.length) return;
+  const list = document.getElementById('warn-list');
+  warnings.forEach((w) => { const li = document.createElement('li'); li.textContent = w; list.appendChild(li); });
+  document.getElementById('warn').hidden = false;
 }
 
 async function render() {
   await document.fonts.ready;
+  if (!fredokaLoaded()) warnings.push('The Fredoka font did not load (no internet?). Names would be measured and printed in the wrong font. Connect to the internet and reload.');
+  if (USING_SAMPLES) warnings.push('recipients.local.js was not found next to this file, so these are the SAMPLE cards with fake links.');
   const tpl = document.getElementById('card-tpl');
   const root = document.getElementById('sheets');
   for (let p = 0; p < RECIPIENTS.length; p += 4) {
     const sheet = document.createElement('div');
     sheet.className = 'sheet';
     RECIPIENTS.slice(p, p + 4).forEach((r, i) => {
-      if ([...r.name].length > 20) console.warn('Name over 20 characters:', r.name);
       const card = tpl.content.firstElementChild.cloneNode(true);
       card.style.left = POS[i][0] + 'mm';
       card.style.top = POS[i][1] + 'mm';
@@ -318,13 +362,19 @@ async function render() {
       card.querySelector('[data-slot="signature"]').textContent = r.signature || SENDER_LINE;
       fillQr(card.querySelector('[data-slot="qr"]'), r.url);
       card.dataset.url = r.url;
+      if ([...r.name].length > NAME.maxChars) {
+        card.dataset.flag = 'name-too-long';
+        warnings.push('Card ' + (p + i + 1) + ' (sheet ' + (p / 4 + 1) + '): name "' + r.name + '" has ' + [...r.name].length + ' characters, the limit is ' + NAME.maxChars + '. Shorten it in recipients.local.js.');
+      }
       sheet.appendChild(card);
     });
     sheet.insertAdjacentHTML('beforeend', marks());
     root.appendChild(sheet);
     sheet.querySelectorAll('[data-slot="name"]').forEach(fitName); // measure once in the document
   }
+  showWarnings();
   document.body.dataset.ready = '1';
+  document.body.dataset.warnings = warnings.length;
 }
 render();
 </script>
