@@ -538,7 +538,7 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
       return send(200, renderEdit({ r, csrf: session.csrf, photo: store.photoFor(r), notice }));
     }
     if (form) {
-      const values = { greeting: form.get('greeting') ?? '', difficulty: form.get('difficulty') ?? '', message: form.get('message') ?? '' };
+      const values = { greeting: form.get('greeting') ?? '', difficulty: form.get('difficulty') ?? '', message: form.get('message') ?? '', from: form.get('from') ?? '' };
       try {
         await store.updateLevel(r.id, values);
       } catch (err) {

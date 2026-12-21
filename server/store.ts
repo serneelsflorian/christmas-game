@@ -7,6 +7,7 @@ import path from 'node:path';
 import QRCode from 'qrcode';
 import {
   DEFAULT_DIFFICULTY,
+  FROM_MAX_LENGTH,
   GREETING_MAX_LENGTH,
   isDifficulty,
   MESSAGE_MAX_LENGTH,
@@ -28,6 +29,7 @@ export interface Recipient {
   greeting?: unknown; // string: start card text
   difficulty?: unknown; // 'normal' | 'easy'
   message?: unknown; // string: the present message
+  from?: unknown; // string: signature name on the reveal card (F7); empty or missing means "Florian"
   photo?: unknown; // { ext: 'jpg' | 'png' | 'webp', size, updatedAt }: the file is photos/<id>.<ext>
   // Unknown fields are kept as they are when the file is rewritten.
   [field: string]: unknown;
@@ -102,6 +104,16 @@ export function validateMessage(input: string): string {
   return text;
 }
 
+/** Signature name on the reveal card: one line, at most FROM_MAX_LENGTH characters. Empty means the default ("Florian"). */
+export function validateFrom(input: string): string {
+  const text = input.normalize('NFC').replace(/\s+/gu, ' ').trim();
+  if (/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(text)) throw new ValidationError('The "from" name contains control characters.');
+  if ([...text].length > FROM_MAX_LENGTH) {
+    throw new ValidationError(`The "from" name is longer than ${FROM_MAX_LENGTH} characters.`);
+  }
+  return text;
+}
+
 export function validateDifficulty(input: string): Difficulty {
   if (!isDifficulty(input)) throw new ValidationError('Unknown difficulty.');
   return input;
@@ -110,6 +122,7 @@ export function validateDifficulty(input: string): Difficulty {
 // Readers for the optional fields: whatever is in the file, they return a safe value.
 export const greetingOf = (r: Recipient): string => (typeof r.greeting === 'string' ? r.greeting : '');
 export const messageOf = (r: Recipient): string => (typeof r.message === 'string' ? r.message : '');
+export const fromOf = (r: Recipient): string => (typeof r.from === 'string' ? r.from : '');
 export const difficultyOf = (r: Recipient): Difficulty => (isDifficulty(r.difficulty) ? r.difficulty : DEFAULT_DIFFICULTY);
 export function photoExtOf(r: Recipient): PhotoExt | null {
   const p = r.photo as { ext?: unknown } | null | undefined;
@@ -122,6 +135,8 @@ export function levelOf(r: Recipient): LevelData {
   const hasPhoto = photoExtOf(r) !== null;
   const level: LevelData = { name: r.name, greeting: greetingOf(r), difficulty: difficultyOf(r) };
   if (message || hasPhoto) level.present = { ...(message ? { message } : {}), hasPhoto };
+  const from = fromOf(r);
+  if (from) level.from = from;
   return level;
 }
 
@@ -268,8 +283,8 @@ export class RecipientStore {
     return ext ? { file: path.join(this.photoDir, `${r.id}.${ext}`), type: PHOTO_TYPES[ext], ext } : null;
   }
 
-  /** Saves the start card text, difficulty and present message (already validated by the caller or not). */
-  updateLevel(id: string, input: { greeting: string; difficulty: string; message: string }): Promise<Recipient> {
+  /** Saves the start card text, difficulty, present message and signature name (already validated by the caller or not). */
+  updateLevel(id: string, input: { greeting: string; difficulty: string; message: string; from: string }): Promise<Recipient> {
     return this.serial(async () => {
       const current = this.get(id);
       if (!current) throw new ValidationError('No recipient with that id.');
@@ -278,6 +293,7 @@ export class RecipientStore {
         greeting: validateGreeting(input.greeting),
         difficulty: validateDifficulty(input.difficulty),
         message: validateMessage(input.message),
+        from: validateFrom(input.from),
       };
       await this.save({ ...this.data, recipients: this.data.recipients.map((r) => (r.id === id ? next : r)) });
       return next;

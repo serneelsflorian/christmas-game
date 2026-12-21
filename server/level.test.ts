@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { MultipartError, multipartBoundary, parseMultipart } from './multipart.ts';
 import { cleanPhoto, detectPhotoType, exifOrientation, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
 import { rateKey } from './internet.ts';
-import { validateGreeting, validateMessage, ValidationError } from './store.ts';
+import { levelOf, validateFrom, validateGreeting, validateMessage, ValidationError, type Recipient } from './store.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -249,6 +249,27 @@ describe('greeting and message rules', () => {
   });
 });
 
+describe('"from" (signature name) rules', () => {
+  it('trims and collapses whitespace; empty means the default', () => {
+    assert.equal(validateFrom('  Florian \n en  Sofie '), 'Florian en Sofie');
+    assert.equal(validateFrom('   '), '');
+  });
+  it('allows 40 characters (code points), refuses more, control characters and bidi overrides', () => {
+    assert.equal(validateFrom('x'.repeat(40)), 'x'.repeat(40));
+    assert.equal(validateFrom('🎄'.repeat(40)).length, 80);
+    assert.throws(() => validateFrom('x'.repeat(41)), /longer than 40/);
+    assert.throws(() => validateFrom('Flo\u0007rian'), ValidationError);
+    assert.throws(() => validateFrom('Flo\u202Erian'), ValidationError);
+  });
+  it('is in the level only when set, and a malformed stored value counts as not set', () => {
+    const r: Recipient = { id: '0a1b2c3d', name: 'Anna', token: 'q8KxZ0vR3mTfLw9JpYc2aA', createdAt: '' };
+    assert.equal('from' in levelOf(r), false);
+    assert.equal('from' in levelOf({ ...r, from: '' }), false);
+    assert.equal('from' in levelOf({ ...r, from: 42 }), false);
+    assert.equal(levelOf({ ...r, from: 'Papa' }).from, 'Papa');
+  });
+});
+
 // ---------- against a real server ----------
 
 const freePort = (): Promise<number> =>
@@ -459,16 +480,18 @@ describe('game API and admin edit flow on a running server', () => {
   });
 
   it('refuses edits without the form token', async () => {
-    const res = await adminForm(`/admin/recipients/${ID}`, { greeting: 'x', difficulty: 'easy', message: 'y' });
+    const res = await adminForm(`/admin/recipients/${ID}`, { greeting: 'x', difficulty: 'easy', message: 'y', from: 'Mallory' });
     assert.equal(res.status, 403);
+    assert.equal(recipientsFile().recipients[0].from, undefined, 'nothing was saved');
     assert.equal((await upload(JPEG, 'a.jpg', false)).status, 403);
     const cross = await fetch(`${base}/admin/recipients/${ID}`, {
       method: 'POST',
       redirect: 'manual',
       headers: { Origin: 'https://evil.example', Cookie: cookie, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ csrf, greeting: 'x', difficulty: 'easy', message: '' }),
+      body: new URLSearchParams({ csrf, greeting: 'x', difficulty: 'easy', message: '', from: 'Mallory' }),
     });
     assert.equal(cross.status, 403);
+    assert.equal(recipientsFile().recipients[0].from, undefined, 'nothing was saved');
   });
 
   it('saves greeting, difficulty and message, keeps unknown fields, and the game sees them', async () => {
@@ -499,6 +522,35 @@ describe('game API and admin edit flow on a running server', () => {
     });
     const list = await (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text();
     assert.match(list, /easy · message · no photo/);
+  });
+
+  it('saves a "from" name, validates it on the server, and only that token gets it', async () => {
+    const page = await (await fetch(`${base}/admin/recipients/${ID}`, { headers: { Cookie: cookie } })).text();
+    assert.match(page, /<input id="from" name="from" type="text" maxlength="40" value="" placeholder="Florian"/);
+    const fields = { csrf, greeting: 'Hello <you>', difficulty: 'easy', message: 'Line 1\nLine 2 & <3' };
+
+    const long = await adminForm(`/admin/recipients/${ID}`, { ...fields, from: '<i>' + 'x'.repeat(38) });
+    assert.equal(long.status, 400);
+    const longHtml = await long.text();
+    assert.match(longHtml, /longer than 40 characters/);
+    assert.match(longHtml, /value="&lt;i&gt;x{38}"/, 'the submitted name is shown again, escaped');
+    assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, from: 'Flo\u202Erian' })).status, 400);
+    assert.equal(recipientsFile().recipients[0].from, '', 'a refused name is not saved');
+
+    const ok = await adminForm(`/admin/recipients/${ID}`, { ...fields, from: '  Papa & <Mama>  ' });
+    assert.equal(ok.status, 303);
+    assert.equal(recipientsFile().recipients[0].from, 'Papa & <Mama>');
+    assert.equal(recipientsFile().recipients[0].token, TOKEN, 'the token never changes');
+    assert.match(await (await fetch(`${base}/admin/recipients/${ID}`, { headers: { Cookie: cookie } })).text(), /value="Papa &amp; &lt;Mama&gt;"/);
+
+    assert.equal(json(await api('level', { token: TOKEN })).from, 'Papa & <Mama>');
+    assert.equal('from' in json(await api('level', { token: OTHER })), false, 'another recipient does not get it');
+    assert.equal((await api('level', { token: 'AAAAAAAAAAAAAAAAAAAAAA' })).body.toString(), '{"found":false}');
+
+    // empty again: back to the default, and the field leaves the API answer
+    assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, from: ' ' })).status, 303);
+    assert.equal('from' in json(await api('level', { token: TOKEN })), false);
+    assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, from: 'Papa' })).status, 303);
   });
 
   it('accepts a photo only by its bytes, strips its metadata and stores it privately', async () => {

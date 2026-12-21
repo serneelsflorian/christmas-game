@@ -2,13 +2,15 @@
 
 import {
   DIFFICULTIES,
+  DEFAULT_FROM,
   DIFFICULTY_LABELS,
+  FROM_MAX_LENGTH,
   GREETING_MAX_LENGTH,
   MESSAGE_MAX_LENGTH,
   MESSAGE_MAX_LINE_BREAKS,
 } from '../src/levelConfig.ts';
 import { PHOTO_MAX_BYTES } from './photo.ts';
-import { difficultyOf, greetingOf, messageOf, photoExtOf, type Recipient } from './store.ts';
+import { difficultyOf, fromOf, greetingOf, messageOf, photoExtOf, type Recipient } from './store.ts';
 
 export function esc(value: unknown): string {
   return String(value)
@@ -162,7 +164,7 @@ export interface EditView {
   error?: string;
   notice?: string;
   /** The submitted values, shown again after a validation error. */
-  values?: { greeting: string; difficulty: string; message: string };
+  values?: { greeting: string; difficulty: string; message: string; from: string };
 }
 
 /** Per-recipient level and present: start card text, difficulty, present message and photo. */
@@ -171,6 +173,7 @@ export function renderEdit(v: EditView): string {
   const greeting = v.values?.greeting ?? greetingOf(r);
   const difficulty = v.values?.difficulty ?? difficultyOf(r);
   const message = v.values?.message ?? messageOf(r);
+  const from = v.values?.from ?? fromOf(r);
   const options = DIFFICULTIES.map(
     (d) => `<label><input type="radio" name="difficulty" value="${esc(d)}"${d === difficulty ? ' checked' : ''}> ${esc(DIFFICULTY_LABELS[d])}</label>`,
   ).join('<br>\n    ');
@@ -201,6 +204,10 @@ the QR code and the token stay the same.</p>
     <textarea id="message" name="message" rows="6" maxlength="${MESSAGE_MAX_LENGTH}">${esc(message)}</textarea>
     <div class="hint">Plain text, at most ${MESSAGE_MAX_LENGTH} characters and ${MESSAGE_MAX_LINE_BREAKS} line breaks
     (${MESSAGE_MAX_LINE_BREAKS + 1} lines). Line breaks are kept.</div>
+    <label class="block" for="from">Signed by</label>
+    <input id="from" name="from" type="text" maxlength="${FROM_MAX_LENGTH}" value="${esc(from)}" placeholder="${esc(DEFAULT_FROM)}" autocomplete="off">
+    <div class="hint">The card ends with "With love, ${esc(from || DEFAULT_FROM)}". At most ${FROM_MAX_LENGTH} characters.
+    Leave empty for "${esc(DEFAULT_FROM)}".</div>
   </fieldset>
   <button type="submit">Save</button>
 </form>
