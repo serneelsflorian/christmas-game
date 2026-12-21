@@ -8,6 +8,14 @@ import iconCheckRaw from '../design/assets/ui/icon-check.svg?raw';
 import iconRestartRaw from '../design/assets/ui/icon-restart.svg?raw';
 import iconPhoneRaw from '../design/assets/ui/icon-phone-upright.svg?raw';
 import cardBowRaw from '../design/assets/ui/card-bow.svg?raw';
+import iconCloseRaw from '../design/assets/ui/icon-close.svg?raw';
+// F7 reveal
+import raysRaw from '../design/assets/reveal/burst-rays.svg?raw';
+import giftBodyRaw from '../design/assets/reveal/gift-final-body.svg?raw';
+import giftLidRaw from '../design/assets/reveal/gift-final-lid.svg?raw';
+import confettiSquareRaw from '../design/assets/reveal/confetti-square.svg?raw';
+import confettiDotRaw from '../design/assets/reveal/confetti-dot.svg?raw';
+import confettiCurlRaw from '../design/assets/reveal/confetti-curl.svg?raw';
 
 const items = import.meta.glob('../design/assets/items/*.svg', {
   query: '?raw',
@@ -47,4 +55,20 @@ export const art = {
   iconRestart: iconRestartRaw,
   iconPhone: iconPhoneRaw,
   cardBow: cardBowRaw,
+  iconClose: iconCloseRaw,
+  rays: raysRaw,
+  giftBody: giftBodyRaw,
+  giftLid: giftLidRaw,
+  confetti: { square: confettiSquareRaw, dot: confettiDotRaw, curl: confettiCurlRaw, star: sparkleRaw },
 };
+
+/** viewBox and inner markup of an SVG file (to build an <svg> element with createElementNS). */
+export function svgParts(raw: string): { viewBox: string; inner: string } {
+  const open = /<svg[^>]*>/.exec(raw)?.[0] ?? '<svg>';
+  const viewBox = /viewBox="([^"]+)"/.exec(open)?.[1] ?? '0 0 24 24';
+  const inner = raw
+    .slice(raw.indexOf(open) + open.length, raw.lastIndexOf('</svg>'))
+    .replace(/<title>[\s\S]*?<\/title>/, '')
+    .trim();
+  return { viewBox, inner };
+}

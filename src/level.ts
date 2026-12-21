@@ -2,15 +2,23 @@
 //
 // The token comes from the URL fragment (never sent with the page request) and is only ever
 // sent in the body of a same-origin POST: never in a URL, never stored, never logged.
-import { DEFAULT_DIFFICULTY, DROPPED_ITEMS, isDifficulty, type Difficulty, type LevelData } from './levelConfig.ts';
+import { DEFAULT_DIFFICULTY, DROPPED_ITEMS, FROM_MAX_LENGTH, isDifficulty, type Difficulty, type LevelData } from './levelConfig.ts';
 import { isValidToken } from './tokenFormat.ts';
 import level from '../design/targets.json';
 
 /** Why the demo is shown: no token in the link, a malformed one, an unknown one, or no server answer. */
 export type DemoReason = 'none' | 'invalid' | 'unknown' | 'unavailable';
 
+/** Why the present photo did not arrive: "network" can be retried, "broken" cannot (reveal.md section 7). */
+export class PhotoError extends Error {
+  constructor(readonly kind: 'network' | 'broken') {
+    super(`photo ${kind}`);
+  }
+}
+
 export type Loaded =
-  | { kind: 'recipient'; level: LevelData; photo: () => Promise<string | null> }
+  /** `fetchPhoto` is null without a photo; each call fetches it again (throws PhotoError). */
+  | { kind: 'recipient'; level: LevelData; fetchPhoto: (() => Promise<Blob>) | null }
   | { kind: 'demo'; reason: DemoReason; level: LevelData };
 
 export const DEMO_LEVEL: LevelData = {
@@ -74,6 +82,7 @@ export function parseLevel(value: unknown): LevelData | null {
     const message = typeof p.message === 'string' && p.message.trim() !== '' ? p.message.slice(0, 1000) : undefined;
     out.present = { ...(message ? { message } : {}), hasPhoto: p.hasPhoto === true };
   }
+  if (typeof v.from === 'string' && v.from.trim() !== '') out.from = [...v.from.trim()].slice(0, FROM_MAX_LENGTH).join('');
   return out;
 }
 
@@ -102,18 +111,23 @@ export async function loadLevel(token: string | null, signal?: AbortSignal): Pro
   return {
     kind: 'recipient',
     level: data,
-    // The photo is fetched once, on demand, into a blob: URL (the page CSP allows img-src blob:).
-    photo: async () => {
-      if (!hasPhoto) return null;
-      try {
-        const r = await post('photo', token, PHOTO_TIMEOUT_MS, signal);
-        const type = (r.headers.get('content-type') ?? '').split(';')[0].trim();
-        if (!r.ok || !PHOTO_TYPES.has(type)) return null;
-        return URL.createObjectURL(await r.blob());
-      } catch {
-        return null;
-      }
-    },
+    // The photo comes as a blob (the reveal shows it through a blob: URL; the page CSP allows img-src blob:).
+    fetchPhoto: hasPhoto
+      ? async () => {
+          let r: Response;
+          try {
+            r = await post('photo', token, PHOTO_TIMEOUT_MS, signal);
+          } catch {
+            throw new PhotoError('network');
+          }
+          // 404: the server has no photo for this token after all (removed since the level loaded): retrying won't help
+          if (r.status === 404) throw new PhotoError('broken');
+          if (!r.ok) throw new PhotoError('network');
+          const type = (r.headers.get('content-type') ?? '').split(';')[0].trim();
+          if (!PHOTO_TYPES.has(type)) throw new PhotoError('broken');
+          return r.blob();
+        }
+      : null,
   };
 }
 

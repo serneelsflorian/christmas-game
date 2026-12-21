@@ -10,7 +10,7 @@ Rebuild the preview with `node design/build-reveal-preview.mjs`. It reuses the F
 2. They tap the present or the bubble. The present flies to the middle of the screen, wiggles, and the lid pops off with a light burst and confetti. The reveal card rises out of the box.
 3. The card shows a tag "For {name}", the title "Your present", an optional photo (tap it to see it full screen), the message, "With love, Florian", a primary button "Back to the room" and a quiet "Play again" text button.
 4. "Back to the room" closes the card. The room is still lit, and the present under the tree is now drawn open (lid off, tissue and a little note sticking out). The bubble now says "See your present". Tapping the present or the bubble opens the card again, with a short animation.
-5. "Play again" needs two taps, like the HUD restart (the first arms it). Then the level starts over (no start card).
+5. "Play again" needs two taps, like the HUD restart (the first arms it). Then the level starts over from the start card, as on a first visit.
 
 ## 2. Data
 
@@ -126,7 +126,7 @@ The buttons are on screen at every size. The worst case on 375 × 548 (an iPhone
 |---|---|
 | **Back to the room** (primary) | Card fades and drops 16 px; scrim, rays, confetti fade. 200 ms `--ease-in`. Then: HUD fades in, the room present shows `items/gift-final-open.svg`, its name tag swings once, the bubble pops in with "See your present". Focus goes to the bubble. |
 | Tap on the scrim outside the card, or Escape | Same as "Back to the room", **but only once the card is interactive** (P + 1000, reduced motion 400 ms). During the opening, the loading state and the error card's entrance, scrim taps and Escape are ignored. With the photo viewer open, Escape closes the viewer only. |
-| **Play again** (text button) | **Two taps**, like the HUD restart (style guide section 9). First tap arms it: label "Tap again to start over", berry label and icon, for 3 s, then it disarms. A second tap within 3 s: close as above, then the F3 restart: items glide back to their starts (360 ms), the present closes and relocks, `--progress` fades to 0, the toast "Put everything back where it belongs" shows. No start card. Focus goes to the counter (`tabindex="-1"`, it reads "0 of 12 tidied"), because the HUD restart is disabled at 0 placed and the bubble is gone. Why the arm: a slip of the thumb would otherwise relock the present, and the only way back to it is tidying all 12 items again. The decrypted present stays in memory, so the next finish never fetches again. |
+| **Play again** (text button) | **Two taps**, like the HUD restart (style guide section 9). First tap arms it: label "Tap again to start over", berry label and icon, for 3 s, then it disarms. A second tap within 3 s: close as above, then the F3 restart: items glide back to their starts (360 ms), the present closes and relocks, `--progress` fades to 0, and the start card shows again with the recipient's name and greeting, as on a first visit (focus on the start card; "Start tidying" brings the toast "Put everything back where it belongs"). Changed after Florian's iPhone test (21 Dec): the start card used to be skipped. Why the arm: a slip of the thumb would otherwise relock the present, and the only way back to it is tidying all 12 items again. The decrypted present stays in memory, so the next finish never fetches again. |
 | Tap the open present or "See your present" | Reopen: scrim fades in (200 ms), rays fade to .45, card rises 24 px and fades in (`--dur-card` 420 ms `--ease-out`), bow pops 100 ms later. No fly, no confetti. Input is ignored for those 420 ms, then focus goes to the title. |
 | HUD restart (two taps) after closing | As F3. The present closes again. |
 
@@ -195,7 +195,7 @@ After "Back to the room" from an error, the room keeps the closed present and th
 - The reveal is a `role="dialog"` with `aria-modal="true"` and `aria-labelledby` the title. The room, HUD and bubble behind it get `inert` while it is open.
 - **Inactive layers are out of reach.** Whichever of `.reveal-layer` / `.error-layer` / `.photo-viewer` is not showing has `inert` (plus `visibility: hidden`, or `hidden` if you don't need to measure it); the status pill is `hidden` when idle. Nothing invisible is ever in the tab order or the accessibility tree (round 1 found Tab reaching the hidden error card's "Try again").
 - **Focus trap**: Tab and Shift+Tab cycle inside the active part only (the reveal card, the error card, or the photo viewer). On top of `inert` on everything else, handle Tab at the dialog: from the last stop go to the first, and back.
-- Focus: to the title when the card is interactive (P + 1000; reduced motion 400 ms; reopen 420 ms); to the error title when the error card is in; to the close button when the photo viewer opens and back to the photo button when it closes; to the bubble after "Back to the room" (from the card or from an error); to the counter (`tabindex="-1"`) after "Play again".
+- Focus: to the title when the card is interactive (P + 1000; reduced motion 400 ms; reopen 420 ms); to the error title when the error card is in; to the close button when the photo viewer opens and back to the photo button when it closes; to the bubble after "Back to the room" (from the card or from an error); to the start card after "Play again".
 - Every programmatically focused title (reveal and error card) has `tabindex="-1"` and `.card-title[tabindex="-1"]:focus { outline: none }`: no browser focus rectangle around a heading.
 - Escape: ignored while input is blocked (opening, loading, the error card's entrance, retry); with the photo viewer open it closes the viewer; otherwise it equals "Back to the room".
 - The message keeps body size (17 px) and ink on cream (12.8 : 1). Tag: ink on gold-light 9.6 : 1. Text button: ink-soft on cream 6.4 : 1; armed berry on cream 4.8 : 1 (AA for 15 px semibold).
@@ -264,7 +264,7 @@ For the tester, on a phone and in Chrome device mode at 360 × 740, 390 × 844, 
 9. Photo frame at least about 160 px tall (131 at 548 tall); tapping it opens it full screen; the close button, a tap on the dark area and Escape close it; focus goes to the close button and back to the photo.
 10. A one-line message has no blank line under it. A long message that scrolls shows the bottom fade, is a tab stop, and its focus ring is fully visible; a message that fits is not a tab stop.
 11. Tab and Shift+Tab stay inside the card (no invisible "Try again").
-12. "Play again": the first tap shows "Tap again to start over" (berry) for 3 s and nothing else happens; a second tap restarts. Focus goes to the counter.
+12. "Play again": the first tap shows "Tap again to start over" (berry) for 3 s and nothing else happens; a second tap restarts and shows the start card with the name and greeting.
 13. "Back to the room" (and scrim tap, Escape): room shows the open present, bubble "See your present", focus on the bubble; the bubble stays 8 px inside both screen edges. Reopen works.
 
 **Loading and errors** (preview: `?delay=3000`, `?delay=7000`, `?delay=20000`, `?fail=network&delay=1500`, `?fail=broken`)

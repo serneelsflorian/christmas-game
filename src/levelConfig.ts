@@ -33,6 +33,9 @@ export const MESSAGE_MAX_LENGTH = 280;
 export const MESSAGE_DESIGN_LENGTH = 280;
 /** Line breaks allowed in the present message (so at most 5 lines). */
 export const MESSAGE_MAX_LINE_BREAKS = 4;
+/** Signature name on the reveal card ("With love, {from}"); empty means DEFAULT_FROM. */
+export const FROM_MAX_LENGTH = 40;
+export const DEFAULT_FROM = 'Florian';
 
 /** What POST <game>/api/level answers for a known token (plus "found": true; an unknown token gets {"found": false}). */
 export interface LevelData {
@@ -42,4 +45,6 @@ export interface LevelData {
   difficulty: Difficulty;
   /** Absent when the recipient has neither a message nor a photo yet. */
   present?: { message?: string; hasPhoto: boolean };
+  /** Signature name, only when the admin set one for this recipient (the game then uses DEFAULT_FROM). */
+  from?: string;
 }
