@@ -1,0 +1,18 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+
+# Recipient data and secrets: never commit
+recipients*.json
+recipients*.csv
+secrets/
+.env
+.env.*
+private/
+qr/
+out/
+tokens*
+presents*
+*.pdf
+!.env.example

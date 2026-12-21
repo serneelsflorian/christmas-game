@@ -1,0 +1,132 @@
+:root {
+  --bg-top: #1f3a34;
+  --bg-bottom: #12241f;
+  --text: #fdf6e9;
+  --muted: #cfe3d6;
+  --accent: #f4d35e;
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  line-height: 1.4;
+  overflow-x: hidden;
+}
+
+.card {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+  text-align: center;
+  overflow: hidden;
+}
+
+.gift {
+  width: min(60vw, 240px);
+  height: auto;
+  margin-bottom: 0.5rem;
+  animation: wobble 3.2s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+h1 {
+  margin: 0;
+  max-width: 20ch;
+  font-size: clamp(1.5rem, 6.5vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+p {
+  margin: 0;
+  max-width: 28ch;
+  font-size: clamp(1.05rem, 4.5vw, 1.25rem);
+  color: var(--muted);
+}
+
+strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.small {
+  margin-top: 0.75rem;
+  font-size: 0.95rem;
+  opacity: 0.8;
+}
+
+.snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.snow span {
+  position: absolute;
+  top: -10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.7;
+  animation: fall 9s linear infinite;
+}
+
+.snow span:nth-child(1) { left: 6%; animation-delay: 0s; animation-duration: 10s; }
+.snow span:nth-child(2) { left: 18%; animation-delay: 3s; width: 4px; height: 4px; }
+.snow span:nth-child(3) { left: 29%; animation-delay: 6s; animation-duration: 12s; }
+.snow span:nth-child(4) { left: 41%; animation-delay: 1.5s; width: 5px; height: 5px; }
+.snow span:nth-child(5) { left: 53%; animation-delay: 4.5s; animation-duration: 11s; }
+.snow span:nth-child(6) { left: 64%; animation-delay: 7s; width: 4px; height: 4px; }
+.snow span:nth-child(7) { left: 75%; animation-delay: 2s; animation-duration: 13s; }
+.snow span:nth-child(8) { left: 85%; animation-delay: 5s; width: 5px; height: 5px; }
+.snow span:nth-child(9) { left: 93%; animation-delay: 8s; animation-duration: 10s; }
+.snow span:nth-child(10) { left: 47%; animation-delay: 9.5s; width: 3px; height: 3px; }
+
+@keyframes fall {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(12px, 110vh, 0); }
+}
+
+@keyframes wobble {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(0deg); }
+  50% { transform: rotate(-3deg); }
+  55% { transform: rotate(3deg); }
+  60% { transform: rotate(-2deg); }
+  65% { transform: rotate(0deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift,
+  .snow span {
+    animation: none;
+  }
+  .snow {
+    display: none;
+  }
+}
