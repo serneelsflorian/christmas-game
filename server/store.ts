@@ -6,6 +6,7 @@ import { mkdir, open, readdir, readFile, rename, unlink, writeFile } from 'node:
 import path from 'node:path';
 import QRCode from 'qrcode';
 import { isValidToken } from '../src/tokenFormat.ts';
+import { renderCards, type CardsPage } from './cards.ts';
 import { renderSheet } from './html.ts';
 
 export interface Recipient {
@@ -123,6 +124,7 @@ export class RecipientStore {
   readonly file: string;
   readonly qrDir: string;
   readonly sheetFile: string;
+  readonly cardsFile: string;
   readonly removedFile: string;
   readonly siteUrl: string;
   private data: RecipientsFile = { version: 1, recipients: [] };
@@ -134,6 +136,7 @@ export class RecipientStore {
     this.file = path.join(privateDir, 'recipients.json');
     this.qrDir = path.join(privateDir, 'qr');
     this.sheetFile = path.join(privateDir, 'qr-sheet.html');
+    this.cardsFile = path.join(privateDir, 'cards.html');
     this.removedFile = path.join(privateDir, 'removed.json');
     this.siteUrl = siteUrl;
   }
@@ -183,6 +186,17 @@ export class RecipientStore {
       items.push({ name: r.name, url: this.urlFor(r), svg: await this.svgFor(r) });
     }
     return renderSheet(items, this.siteUrl);
+  }
+
+  /**
+   * The printable christmas cards (server/cards.ts). `fonts: 'link'` for the admin route,
+   * `'embed'` for the self-contained copy (download and cards.html in the data folder).
+   */
+  cards(fonts: 'link' | 'embed'): CardsPage {
+    return renderCards(
+      this.data.recipients.map((r) => ({ name: r.name, url: this.urlFor(r) })),
+      { fonts },
+    );
   }
 
   /** Adds a recipient with a fresh 128-bit token. The token never changes afterwards. */
@@ -264,5 +278,6 @@ export class RecipientStore {
       }
     }
     await writeAtomic(this.sheetFile, await this.sheetHtml());
+    await writeAtomic(this.cardsFile, this.cards('embed').html);
   }
 }

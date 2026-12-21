@@ -16,3 +16,6 @@ tokens*
 presents*
 *.pdf
 !.env.example
+
+# Print-card recipients (real names + token URLs): local only, never commit or deploy
+design/card/recipients.local.js

@@ -9,16 +9,16 @@
     "preview": "vite preview",
     "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/index.ts",
     "admin": "npm start",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test server/exposure.test.ts"
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test server/exposure.test.ts server/cards.test.ts"
   },
   "devDependencies": {
-    "@fontsource/fredoka": "^5.3.1",
     "@types/node": "^22.20.8",
     "@types/qrcode": "^1.5.6",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"
   },
   "dependencies": {
+    "@fontsource/fredoka": "5.3.1",
     "qrcode": "^1.5.4"
   }
 }
