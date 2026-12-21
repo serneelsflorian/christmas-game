@@ -1,0 +1,57 @@
+[
+ {
+  "n": "1 Photo but no message: photo shown, no message block, no wrapping placeholder",
+  "p": true,
+  "d": "For Photo Only Your present With love, Florian Back to the room Play again; photo true (300 px); message block false; errors none"
+ },
+ {
+  "n": "2 No message, no photo: \"Your present is still being wrapped. Come back soon!\"",
+  "p": true,
+  "d": "For Empty Your present Your present is still being wrapped. Come back soon! With love, Florian Back to the room Play again"
+ },
+ {
+  "n": "3a Early photo load still pending at the tap, fails on the network 2.5 s later: the waiting reveal fetches once more and shows the photo",
+  "p": true,
+  "d": "photo requests at -12062, 2507 ms from the tap; photo shown true; error card \"\"; console: Failed to load resource: net::ERR_FAILED"
+ },
+ {
+  "n": "3b Early photo load already failed before the tap: fetched again on the tap and shown",
+  "p": true,
+  "d": "photo requests at -12044, 1243 ms from the tap; photo shown true"
+ },
+ {
+  "n": "3c Both the early and the fresh fetch fail: error card, only one extra fetch",
+  "p": true,
+  "d": "photo requests at -12106, 1245 ms; error \"The ribbon is stuck Your present didn’t open just now. Check your internet and try again. Try again Back to the room\""
+ },
+ {
+  "n": "4 Message + photo at 390x844",
+  "p": true,
+  "d": "photo 218 px, message shown true, card inside true, buttons on screen true"
+ },
+ {
+  "n": "4 Message only at 390x844",
+  "p": true,
+  "d": "For Message Only Your present Your present is a cinema voucher. Enjoy the film! With love,; card inside true, buttons true"
+ },
+ {
+  "n": "4 Message + photo at 430x932",
+  "p": true,
+  "d": "photo 218 px, message shown true, card inside true, buttons on screen true"
+ },
+ {
+  "n": "4 Message only at 430x932",
+  "p": true,
+  "d": "For Message Only Your present Your present is a cinema voucher. Enjoy the film! With love,; card inside true, buttons true"
+ },
+ {
+  "n": "4 Message + photo at 360x600",
+  "p": true,
+  "d": "photo 194 px, message shown true, card inside true, buttons on screen true"
+ },
+ {
+  "n": "4 Message only at 360x600",
+  "p": true,
+  "d": "For Message Only Your present Your present is a cinema voucher. Enjoy the film! With love,; card inside true, buttons true"
+ }
+]
