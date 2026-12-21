@@ -1,0 +1,32 @@
+# What this app needs from the Scaffoldes platform. `platformctl check .` (the
+# platform's gate) fails when the compose file below uses anything not declared here.
+name: christmas-game
+owner: christmas-game
+url: nestchristmas-admin.scaffoldes.be   # the whole app (admin), on your own devices only
+exposure:
+  level: public-paths
+  public_host: nestchristmas.scaffoldes.be   # the name on the QR codes
+  # Keep in step with INTERNET_PATHS in server/internet.ts:
+  # server/exposure.test.ts (npm test) fails when the two differ.
+  public_paths:
+    - /play
+  anonymous:                                 # the game: opened by recipients, no login
+    - /play
+  sign_in: []
+compose: docker-compose.platform.yml
+storage:
+  fast:
+    secrets: { budget_gb: 1, backup: true }
+    state: { budget_gb: 1, backup: true }    # recipients.json (the tokens), QR codes, the QR sheet
+  bulk: {}
+database:
+  kind: none
+memory:
+  app: 256m
+gpu: none
+health: /healthz
+# Every commit on this branch is built and started by the platform, nobody deploys by hand.
+source:
+  repo: serneelsflorian/christmas-game
+  branch: main
+  web: { service: app, port: 3000 }          # the service that answers both names

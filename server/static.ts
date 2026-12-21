@@ -40,11 +40,7 @@ export const GAME_HEADERS: Record<string, string> = {
     "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 
-// GitHub Pages builds (default VITE_BASE) reference /christmas-game/...; accept that
-// prefix too, so `npm run build && npm start` works without a special build.
-const PAGES_PREFIX = '/christmas-game/';
-
-function notFound(res: ServerResponse): void {
+export function notFound(res: ServerResponse): void {
   const body = 'Not found.';
   res.writeHead(404, {
     ...GAME_HEADERS,
@@ -55,7 +51,10 @@ function notFound(res: ServerResponse): void {
   res.end(body);
 }
 
-/** Maps a URL path to a file inside distDir, or null. Rejects traversal, dotfiles and odd encodings. */
+/**
+ * Maps a path below the game's prefix (e.g. "/assets/x.js" for "/play/assets/x.js") to a
+ * file inside distDir, or null. Rejects traversal, dotfiles and odd encodings.
+ */
 export function resolveStaticPath(distDir: string, urlPath: string): string | null {
   let decoded: string;
   try {
@@ -64,7 +63,6 @@ export function resolveStaticPath(distDir: string, urlPath: string): string | nu
     return null;
   }
   if (decoded.includes('\0') || decoded.includes('\\')) return null;
-  if (decoded.startsWith(PAGES_PREFIX)) decoded = decoded.slice(PAGES_PREFIX.length - 1);
   const segments = decoded.split('/').filter((s) => s !== '');
   // No "..", "." or hidden files at any level.
   if (segments.some((s) => s.startsWith('.'))) return null;
@@ -76,15 +74,11 @@ export function resolveStaticPath(distDir: string, urlPath: string): string | nu
 
 export function createStaticHandler(distDirInput: string) {
   const distDir = path.resolve(distDirInput);
+  /** urlPath is the request path with the game prefix (/play or /christmas-game) removed. */
   return async function serveStatic(req: IncomingMessage, res: ServerResponse, urlPath: string): Promise<void> {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { ...GAME_HEADERS, Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Method not allowed.');
-      return;
-    }
-    if (urlPath === PAGES_PREFIX.slice(0, -1)) {
-      res.writeHead(301, { ...GAME_HEADERS, Location: PAGES_PREFIX });
-      res.end();
       return;
     }
     const file = resolveStaticPath(distDir, urlPath);

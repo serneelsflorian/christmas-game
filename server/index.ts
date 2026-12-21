@@ -1,7 +1,8 @@
-// The game server: serves the built game (dist/) at / and a password-protected
+// The game server: serves the built game (dist/) under /play/ and a password-protected
 // admin under /admin to add/remove recipients and get their tokens and QR codes.
 //
-// Run with `npm run build && npm start` (or `npm run admin`), or in Docker.
+// Run with `npm run build && npm start` (or `npm run admin`), or in Docker / on the
+// Scaffoldes platform (docker-compose.platform.yml).
 // Plain node:http on purpose: a handful of routes, no framework to audit.
 // Nothing in src/ imports this folder, so it is never part of the Vite bundle.
 
@@ -11,7 +12,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderConfirmRemove, renderIndex, renderLogin, renderMessage } from './html.ts';
-import { createStaticHandler } from './static.ts';
+import { GAME_PATH, isOffListInternetRequest } from './internet.ts';
+import { createStaticHandler, notFound } from './static.ts';
 import { qrBaseName, RecipientStore, ValidationError } from './store.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -73,13 +75,31 @@ function parsePublicBaseUrl(raw: string): string {
   if (url.hash || url.search) die('PUBLIC_BASE_URL must not contain a # fragment or ? query.');
   return url.href;
 }
+const LOCAL_GAME_URL = `http://localhost:${PORT}${GAME_PATH}`;
 if (!env.PUBLIC_BASE_URL) {
   warn(
-    `PUBLIC_BASE_URL is not set. QR codes will point to http://localhost:${PORT}/ and will NOT work on phones.\n` +
-      '! Set PUBLIC_BASE_URL (e.g. https://nestchristmas.scaffoldes.be/) before printing anything.',
+    `PUBLIC_BASE_URL is not set. QR codes will point to ${LOCAL_GAME_URL} and will NOT work on phones.\n` +
+      `! Set PUBLIC_BASE_URL (e.g. https://nestchristmas.scaffoldes.be${GAME_PATH}) before printing anything.`,
   );
 }
-const PUBLIC_BASE_URL = parsePublicBaseUrl(env.PUBLIC_BASE_URL || `http://localhost:${PORT}/`);
+const PUBLIC_BASE_URL = parsePublicBaseUrl(env.PUBLIC_BASE_URL || LOCAL_GAME_URL);
+if (!new URL(PUBLIC_BASE_URL).pathname.startsWith(GAME_PATH)) {
+  warn(`PUBLIC_BASE_URL should end in ${GAME_PATH}: the game is served there.`);
+}
+
+function hostOf(raw: string | undefined, name: string): string | null {
+  if (!raw) return null;
+  try {
+    return new URL(raw).host.toLowerCase();
+  } catch {
+    return die(`${name} "${raw}" is not a valid URL.`);
+  }
+}
+// The private name (whole app) and the public name (only /play). When both are set and
+// differ, requests on the public name are limited to the public paths (server/internet.ts).
+const APP_HOST = hostOf(env.APP_BASE_URL, 'APP_BASE_URL');
+const PUBLIC_HOST_RAW = (env.PUBLIC_HOST ?? '').trim().toLowerCase().replace(/\.$/, '');
+const PUBLIC_HOST = PUBLIC_HOST_RAW !== '' && PUBLIC_HOST_RAW !== APP_HOST ? PUBLIC_HOST_RAW : null;
 
 const TRUST_PROXY = flag(env.TRUST_PROXY);
 const COOKIE_SECURE = (env.COOKIE_SECURE ?? '').trim(); // "1" always, "0" never, empty: auto (HTTPS via proxy)
@@ -91,6 +111,8 @@ const ALLOWED_HOSTS = new Set(
     .filter((h) => h !== ''),
 );
 ALLOWED_HOSTS.add(new URL(PUBLIC_BASE_URL).host.toLowerCase());
+if (APP_HOST) ALLOWED_HOSTS.add(APP_HOST);
+if (PUBLIC_HOST) ALLOWED_HOSTS.add(PUBLIC_HOST);
 
 /** Origins allowed to POST: https for every allowed host, plus http for local hosts and an http PUBLIC_BASE_URL. */
 const ALLOWED_ORIGINS = new Set<string>();
@@ -104,17 +126,19 @@ if (PUBLIC_BASE_URL.startsWith('http:')) ALLOWED_ORIGINS.add(new URL(PUBLIC_BASE
 if (!existsSync(path.join(DIST_DIR, 'index.html'))) {
   warn('dist/index.html not found: the game is not built. Run `npm run build` first. The admin still works.');
 } else if (readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8').includes('/christmas-game/assets/')) {
-  console.log('note: dist/ was built for GitHub Pages (base /christmas-game/); served at / via the /christmas-game/ alias.');
+  console.log(`note: dist/ was built for GitHub Pages (base /christmas-game/); its assets load via the /christmas-game/ alias.`);
 }
 
 // ---------- request facts ----------
 
 function clientIp(req: IncomingMessage): string {
   if (TRUST_PROXY) {
+    // The last X-Forwarded-For entry is the one our own proxy added; earlier ones can be
+    // forged by the client. CF-Connecting-IP only when there is no X-Forwarded-For.
+    const xff = req.headers['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) return xff.split(',').at(-1)!.trim();
     const cf = req.headers['cf-connecting-ip'];
     if (typeof cf === 'string' && cf.trim()) return cf.trim();
-    const xff = req.headers['x-forwarded-for'];
-    if (typeof xff === 'string' && xff.trim()) return xff.split(',')[0].trim();
   }
   return req.socket.remoteAddress ?? 'unknown';
 }
@@ -395,9 +419,28 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
   send(404, renderMessage('Not found', 'There is nothing here.'));
 }
 
+// GitHub Pages builds (default VITE_BASE) reference /christmas-game/...; that prefix is
+// accepted too on the private name, so a plain `npm run build && npm start` works.
+const GAME_PREFIXES = [GAME_PATH.slice(0, -1), '/christmas-game'];
+
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const rawPath = (req.url ?? '/').split('?')[0];
-  if (rawPath === '/healthz') {
+  let url: URL;
+  try {
+    // Parsing removes dot segments, so the guard below judges the path that is routed.
+    url = new URL(req.url ?? '/', 'http://localhost');
+  } catch {
+    res.writeHead(400, { 'Cache-Control': 'no-store' }).end();
+    return;
+  }
+  const pathname = url.pathname;
+
+  // Third lock: on the public name only /play exists. Empty 404, nothing logged.
+  if (isOffListInternetRequest(pathname, req.headers, PUBLIC_HOST)) {
+    res.writeHead(404, { 'Cache-Control': 'no-store', 'Content-Length': 0 }).end();
+    return;
+  }
+
+  if (pathname === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('ok');
     return;
@@ -409,15 +452,20 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     res.end('Unknown host. Add it to ALLOWED_HOSTS if this is intended.');
     return;
   }
-  let url: URL;
-  try {
-    url = new URL(req.url ?? '/', 'http://localhost');
-  } catch {
-    res.writeHead(400).end();
+
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return handleAdmin(req, res, url);
+  if (pathname === '/') {
+    res.writeHead(302, { 'Cache-Control': 'no-store', Location: '/admin' }).end();
     return;
   }
-  if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return handleAdmin(req, res, url);
-  return serveStatic(req, res, url.pathname);
+  for (const prefix of GAME_PREFIXES) {
+    if (pathname === prefix) {
+      res.writeHead(301, { 'Cache-Control': 'no-cache', Location: `${prefix}/` }).end();
+      return;
+    }
+    if (pathname.startsWith(`${prefix}/`)) return serveStatic(req, res, pathname.slice(prefix.length));
+  }
+  notFound(res);
 }
 
 try {
@@ -451,11 +499,12 @@ server.on('error', (err: NodeJS.ErrnoException) => {
 server.listen(PORT, HOST, () => {
   const shown = HOST === '0.0.0.0' || HOST === '::' ? 'localhost' : HOST;
   console.log(`Christmas game server listening on ${HOST}:${PORT}`);
-  console.log(`  game:  http://${shown}:${PORT}/`);
+  console.log(`  game:  http://${shown}:${PORT}${GAME_PATH}`);
   console.log(`  admin: http://${shown}:${PORT}/admin`);
   console.log(`Data folder (tokens, QR codes): ${DATA_DIR}`);
   console.log(`QR codes point to: ${PUBLIC_BASE_URL}#<token>`);
   console.log(`Allowed hosts: ${[...ALLOWED_HOSTS].join(', ')}${TRUST_PROXY ? ' (behind proxy: TRUST_PROXY=1)' : ''}`);
+  if (PUBLIC_HOST) console.log(`Public name ${PUBLIC_HOST}: only ${GAME_PATH} is served there.`);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

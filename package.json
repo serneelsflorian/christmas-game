@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && tsc --noEmit -p server && vite build",
     "preview": "vite preview",
     "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/index.ts",
-    "admin": "npm start"
+    "admin": "npm start",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test server/exposure.test.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

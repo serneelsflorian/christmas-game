@@ -1,18 +1,21 @@
-# Example: copy to docker-compose.yml, create .env with ADMIN_PASSWORD, then `docker compose up -d --build`.
+# Plain Docker example (not the Scaffoldes platform: that is docker-compose.platform.yml).
+# Copy to docker-compose.yml, create .env with ADMIN_PASSWORD, then `docker compose up -d --build`.
+# Game: http://localhost:3000/play/  Admin: http://localhost:3000/admin
 services:
   christmas-game:
-    build: .
+    build:
+      context: .
+      target: runner
     restart: unless-stopped
     env_file: .env
     environment:
       HOST: 0.0.0.0
-      PORT: 5174
+      PORT: "3000"
       DATA_DIR: /data
-      PUBLIC_BASE_URL: https://nestchristmas.scaffoldes.be/
-      ALLOWED_HOSTS: nestchristmas.scaffoldes.be,localhost:5174,127.0.0.1:5174
-      TRUST_PROXY: "1"
+      PUBLIC_BASE_URL: http://localhost:3000/play/   # set your real public game URL before printing
+      ALLOWED_HOSTS: localhost:3000,127.0.0.1:3000
     ports:
-      - "127.0.0.1:5174:5174"
+      - "127.0.0.1:3000:3000"
     volumes:
       - christmas-data:/data
 

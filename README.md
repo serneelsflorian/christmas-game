@@ -15,41 +15,44 @@ npm run build   # type-check + production build into dist/
 npm run preview # serve dist/ at http://localhost:4173/christmas-game/
 ```
 
-Recipient links look like `<PUBLIC_BASE_URL>#<token>`, in production `https://nestchristmas.scaffoldes.be/#<token>`.
+Recipient links look like `<PUBLIC_BASE_URL>#<token>`, in production `https://nestchristmas.scaffoldes.be/play/#<token>`.
 Anything token-bearing (recipients, tokens, QR codes, presents, print files) lives in the data folder
 (`DATA_DIR`, default `private/`), which is git-ignored and must never be committed.
 
 ## Game server and admin
 
-One small Node server (`server/`, plain `node:http`) serves the built game (`dist/`) at `/` and a
+One small Node server (`server/`, plain `node:http`) serves the built game (`dist/`) under `/play/` and a
 password-protected admin at `/admin`. In the admin you add and remove recipients (display name shown in the
 game, max 40 characters; removing asks for confirmation), download each QR code as SVG or PNG, and open or
-download the printable A4 QR sheet (print at 100% scale).
+download the printable A4 QR sheet (print at 100% scale). `/` redirects to `/admin`.
 
 ### Run locally
 
 Requires Node.js 22.12+.
 
-1. Copy `.env.example` to `.env` (git-ignored) and set `ADMIN_PASSWORD` (and `PUBLIC_BASE_URL` before printing).
+1. Copy `.env.example` to `.env` (git-ignored) and set `ADMIN_PASSWORD`.
 2. `npm run build && npm start` (`npm run admin` is the same as `npm start`).
-3. Open <http://127.0.0.1:5174/admin> and log in. The game is at <http://127.0.0.1:5174/>.
+3. Open <http://127.0.0.1:5174/admin> and log in. The game is at <http://127.0.0.1:5174/play/>.
 
-`npm run build` uses the GitHub Pages base path `/christmas-game/`; the server accepts that prefix too, so a
-normal build works locally. Set `VITE_BASE=/` to build for the domain root, like the Docker image does.
+`npm run build` uses the GitHub Pages base path `/christmas-game/`; the server also serves that prefix, so a
+normal build works locally. `VITE_BASE=/play/ npm run build` builds exactly what production serves.
+`npm test` checks the platform manifest against the app's internet guard, plus the guard and static path rules.
 
 ### Environment variables
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ADMIN_PASSWORD` | (required) | Password for `/admin`. The server refuses to start without it. Use a long random password: the admin is internet-facing in production. |
-| `PUBLIC_BASE_URL` | `http://localhost:PORT/` (with a warning) | URL the QR codes point to, e.g. `https://nestchristmas.scaffoldes.be/`. Never change it after printing. |
+| `ADMIN_PASSWORD` | (required) | Password for `/admin`. The server refuses to start without it. On the platform it comes from the secret file `admin_password`. |
+| `PUBLIC_BASE_URL` | `http://localhost:PORT/play/` (with a warning) | URL the QR codes point to. Production: `https://nestchristmas.scaffoldes.be/play/`. Never change it after printing. |
+| `PUBLIC_HOST` | unset | The public name. Requests on it may only reach `/play` and below; everything else (also `/admin`, `/healthz`) gets an empty 404. |
+| `APP_BASE_URL` | unset | The private name of the whole app, e.g. `https://nestchristmas-admin.scaffoldes.be`. |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Bind address. |
-| `PORT` | `5174` | Port. |
+| `PORT` | `5174` (`3000` in Docker) | Port. |
 | `DATA_DIR` | `./private` (`/data` in Docker) | Folder for `recipients.json`, `qr/` and `qr-sheet.html`. Never served as static files. |
-| `ALLOWED_HOSTS` | `localhost:PORT,127.0.0.1:PORT` | Comma list of `Host` values the server answers to (others get 421). The host of `PUBLIC_BASE_URL` is always added. |
-| `TRUST_PROXY` | off | Set to `1` behind Cloudflare / a reverse proxy: honours `X-Forwarded-Proto` / `CF-Visitor` (HTTPS, Secure cookie) and `CF-Connecting-IP` / `X-Forwarded-For` (per-IP login limits). Only enable it when the server is reachable only through the proxy. |
+| `ALLOWED_HOSTS` | `localhost:PORT,127.0.0.1:PORT` | Comma list of `Host` values the server answers to (others get 421). The hosts of `PUBLIC_BASE_URL`, `APP_BASE_URL` and `PUBLIC_HOST` are always added. |
+| `TRUST_PROXY` | off | Set to `1` behind a reverse proxy: honours `X-Forwarded-Proto` / `CF-Visitor` (HTTPS, Secure cookie, HSTS) and the last `X-Forwarded-For` entry, else `CF-Connecting-IP` (per-IP login limits). Only when the server is reachable only through the proxy. |
 | `COOKIE_SECURE` | auto | `1` always sets the Secure flag on the admin cookie, `0` never. Auto: Secure when the request came over HTTPS via a trusted proxy. |
-| `VITE_BASE` | `/christmas-game/` | Build time only: base path of the game build. Docker builds with `/`. |
+| `VITE_BASE` | `/christmas-game/` | Build time only: base path of the game build. The Docker image builds with `/play/`. |
 
 ### Data folder
 
@@ -75,24 +78,69 @@ Keep a backup copy of `recipients.json` somewhere safe (not in git).
 - Admin responses: strict CSP, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Cache-Control: no-store`.
 - Static files come only from `dist/` (no `..`, no dotfiles, no symlinks out). Hashed `assets/` are cached for a
   year, everything else is `no-cache`. Game pages send a CSP that only allows the site's own scripts.
-  Cloudflare features that inject scripts (Rocket Loader, email obfuscation) would be blocked by it.
 
-### Docker
+### Docker (outside the platform)
 
 ```sh
 docker build -t christmas-game .
-docker run -d --name christmas-game -p 127.0.0.1:5174:5174 \
+docker run -d --name christmas-game -p 127.0.0.1:3000:3000 \
   -e ADMIN_PASSWORD='long-random-password' \
-  -e PUBLIC_BASE_URL=https://nestchristmas.scaffoldes.be/ \
-  -e ALLOWED_HOSTS=nestchristmas.scaffoldes.be,localhost:5174,127.0.0.1:5174 \
-  -e TRUST_PROXY=1 \
+  -e PUBLIC_BASE_URL=http://localhost:3000/play/ \
+  -e ALLOWED_HOSTS=localhost:3000,127.0.0.1:3000 \
   -v christmas-data:/data christmas-game
 ```
 
-The image builds the game with `VITE_BASE=/`, runs as the non-root `node` user (uid 1000), keeps data in the
-`/data` volume (`DATA_DIR=/data`) and has a `HEALTHCHECK` on `/healthz`. If you bind-mount a host folder to
-`/data` instead of a named volume, make it writable for uid 1000 (`sudo chown 1000:1000 <folder>`).
+The image (target `runner`) builds the game with `VITE_BASE=/play/`, listens on port 3000, runs as the non-root
+`node` user (uid 1000), keeps data in `/data` (`DATA_DIR=/data`) and has a `HEALTHCHECK` on `/healthz`.
+A host folder mounted on `/data` must be writable for uid 1000 (`sudo chown 1000:1000 <folder>`).
 See `docker-compose.example.yml` for a compose setup.
+
+### Deploying on the Scaffoldes platform
+
+The app runs on the home server as an app of the Scaffoldes platform (repo `scaffoldes-platform`, rules in its
+`docs/conventions.md`). The platform reads `scaffoldes.app.yaml` in the root of this repo and deploys
+`docker-compose.platform.yml`.
+
+What the manifest declares:
+
+- **On your own devices (Tailscale):** the whole app at `https://nestchristmas-admin.scaffoldes.be`. The admin is
+  at `/admin` there; log in with the admin password.
+- **From the internet:** only `/play` and below, on `https://nestchristmas.scaffoldes.be`: the game the QR codes
+  open (`https://nestchristmas.scaffoldes.be/play/#<token>`). The platform's tunnel answers "not found" for every
+  other path on that name, its proxy refuses them a second time, and the app itself answers an empty 404 to any
+  request on the public name outside `/play` (`server/internet.ts`), including `/admin` and `/healthz`.
+- **Data:** everything under `/srv/fast/christmas-game`: `secrets` (the admin password) and `state` (mounted on
+  `/data`: `recipients.json` with the tokens, the QR codes, the QR sheet). Both are backed up nightly. No port is
+  published and there is no Docker volume.
+
+The one secret is a file: `/srv/fast/christmas-game/secrets/admin_password`. `scripts/env-from-files.sh` is the
+entry point of the container: it exports each file in the secrets folder as its variable (file name in upper case).
+Only root and group 64010 (named in `docker-compose.platform.yml`, given to the container with `group_add`) can
+read the folder. No secret is a variable in Coolify or in the compose file.
+
+1. On the server, run `sudo bash platform/prepare.sh`. It creates `/srv/fast/christmas-game/secrets` (root, group
+   64010, mode 750) and `/srv/fast/christmas-game/state` (owned by uid 1000, the container's `node` user, mode 700),
+   and generates `admin_password` (32 letters and digits) if it does not exist. It never overwrites a file that
+   exists and never prints the password: read it with `sudo cat /srv/fast/christmas-game/secrets/admin_password`.
+2. Copy `scaffoldes.app.yaml` into the platform's registry as `christmas-game.yaml` and run the tunnel's
+   `prepare.sh` from `scaffoldes-platform`, which creates the public name `nestchristmas.scaffoldes.be` and rewrites
+   the tunnel's and the proxy's routing files. Both names' DNS is handled by the platform.
+3. On the server run `sudo platformctl deploys apply`. It makes the Coolify application from `source` in the
+   manifest: this repo, branch `main`, compose file `docker-compose.platform.yml`, both names on the `app` service,
+   port 3000. Nothing is clicked in Coolify. If the repo is private, tick it in the repository list of the
+   platform's GitHub App ("Scaffoldes platform"); for a public repo that is not needed.
+4. Open `https://nestchristmas-admin.scaffoldes.be/admin` from a device on the tailnet, log in, add recipients and
+   print the QR sheet.
+
+**Every commit on `main` deploys itself.** The platform looks every two minutes, builds the new commit and starts
+it. A build that fails leaves the running version in place. `platformctl deploys list` on the server shows the
+commit that runs. To go back, revert the commit on `main`. A commit that changes `scaffoldes.app.yaml` is not
+deployed until the new manifest is copied into the registry (step 2).
+
+`platformctl check .` (from `scaffoldes-platform`) is the gate before merge: it fails on a published port, a named
+volume, a mount outside `/srv/fast/christmas-game`, a missing memory limit or a public path without a label.
+`npm test` fails when the manifest's public paths and the app's own list (`INTERNET_PATHS` in `server/internet.ts`)
+differ.
 
 ## Deploy (GitHub Pages preview)
 

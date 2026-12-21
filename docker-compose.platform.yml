@@ -1,0 +1,50 @@
+# The compose file the Scaffoldes platform deploys (named in scaffoldes.app.yaml).
+# Local development: `npm run build && npm start`; plain Docker: docker-compose.example.yml.
+#
+# The platform's proxy is the only way in: no port is published here. The proxy sends
+#   nestchristmas-admin.scaffoldes.be  (your own devices)  -> app:3000, the whole app (/admin)
+#   nestchristmas.scaffoldes.be        (the internet)      -> app:3000, /play only
+#
+# The one secret (admin_password) is a file in /srv/fast/christmas-game/secrets, made by
+# platform/prepare.sh. Recipients, tokens and QR codes live in /srv/fast/christmas-game/state.
+services:
+  app:
+    build:
+      context: .
+      target: runner
+      args:
+        VITE_BASE: /play/                # the game is served under /play/, the only public path
+    labels:
+      scaffoldes.app: christmas-game     # the nightly audit finds the owner by this label
+    restart: unless-stopped
+    mem_limit: 256m
+    group_add:
+      - "64010"                          # the group of /srv/fast/christmas-game/secrets; prepare.sh reads it here
+    entrypoint: ["/bin/sh", "/app/scripts/env-from-files.sh"]
+    command: ["node", "--experimental-strip-types", "--disable-warning=ExperimentalWarning", "server/index.ts"]
+    environment:
+      # The two names of this app. Not secrets, and the same on every deploy.
+      APP_BASE_URL: https://nestchristmas-admin.scaffoldes.be
+      PUBLIC_HOST: nestchristmas.scaffoldes.be
+      PUBLIC_BASE_URL: https://nestchristmas.scaffoldes.be/play/   # what the QR codes open
+      ALLOWED_HOSTS: nestchristmas-admin.scaffoldes.be,nestchristmas.scaffoldes.be,localhost:3000
+      TRUST_PROXY: "1"
+      HOST: 0.0.0.0
+      PORT: "3000"
+      DATA_DIR: /data
+    expose:
+      - "3000"
+    volumes:
+      - /srv/fast/christmas-game/secrets:/run/christmas-game-secrets:ro
+      - /srv/fast/christmas-game/state:/data
+    healthcheck:
+      # Node 22 global fetch, exit 0 only on a 2xx.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
