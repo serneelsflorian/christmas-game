@@ -1,0 +1,22 @@
+[
+ {
+  "n": "4b form caps at 40",
+  "p": true,
+  "d": "maxlength=40; typing 45 keeps 40"
+ },
+ {
+  "n": "4a server still caps at 40",
+  "p": true,
+  "d": "41 -> 400; 40 typed -> 200, stored \"Florian, Sofie, Lotte, Bram and grandma!\""
+ },
+ {
+  "n": "Smoke: token loads, level completes, reveal shows name, message and signature",
+  "p": true,
+  "d": "start \"A CHRISTMAS CARD FOR Merry Christmas, Anna! The party was lo\"; All tidy!; card \"For Anna Your present Smoke test present. With love, Florian, Sofie, Lotte, Bram and grandma! Back to the room Play again\"; signature 2 lines"
+ },
+ {
+  "n": "Smoke: no console errors",
+  "p": true,
+  "d": "none"
+ }
+]

@@ -96,3 +96,19 @@ Names, tokens and photos are throwaway test data. The raw run output is [results
 - **WebKit / Safari still untested.** This container only has Chromium. Safari remains the open risk: a real iPhone run is needed.
 - On a hanging network, the photo fetch that started with the level times out 15 s after the level loaded. If the player takes more than 5 s to tidy, which is always, that fetch has already failed by the tap. `load()` then starts a fresh fetch on the tap, and the 10 s reveal timeout applies to that one. I tested the 5 s and 10 s states that way: the first photo request fails, the second is held.
 - At 375x548 the 280-character message shows about 1.5 lines above the fade before scrolling. That matches the spec (the photo keeps its minimum), but it's tight.
+
+## Retest on `12b8a1a` (2026-12-21, 18:15 CET)
+
+The builder fixed 4b. I re-checked 4b and ran a smoke test ([f7smoke.cjs](f7smoke.cjs), [retest-12b8a1a.json](retest-12b8a1a.json)). `npm test` 56/56.
+
+| Check | Result | Evidence |
+|---|---|---|
+| 4b Form caps "Signed by" at 40 | **Pass** | `maxlength=40`; typing 45 letters keeps 40 |
+| 4a Server still caps at 40 | Pass | 41 gives 400; a typed 40-character value is stored |
+| Smoke: token loads the start card, the level completes with touch at 390x844, the reveal shows "For Anna", the message and "With love, Florian, Sofie, Lotte, Bram and grandma!" on 2 lines | Pass | screenshot 20 |
+| No console errors | Pass | |
+
+**F7 + F5 overall: PASS at `12b8a1a`** (WebKit / real iPhone still open).
+
+![Signed by capped at 40](19-signed-by-form-40.png)
+![Smoke reveal on 12b8a1a](20-smoke-reveal-12b8a1a.png)
