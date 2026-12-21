@@ -305,7 +305,7 @@ const css = `${f3Css}
 .message.is-scrollable.is-end .message-scroll{-webkit-mask-image:none;mask-image:none}
 .message-scroll:focus-visible{outline:none}
 .message:has(.message-scroll:focus-visible){box-shadow:var(--focus-ring)}
-.reveal-card .signature{margin:0 0 var(--s-5)}
+.reveal-card .signature{margin:0 0 var(--s-5);text-wrap:balance;overflow-wrap:anywhere}
 /* 16 px gap: 12 px of clear space under the primary button's 4 px ledge */
 .reveal-actions{display:flex;flex-direction:column;gap:var(--s-4)}
 .reveal-actions .btn{flex:none}
