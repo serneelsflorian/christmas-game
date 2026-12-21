@@ -4,7 +4,7 @@
 // Recipient text only ever goes in through textContent.
 import { art, svg, svgParts } from './assets.ts';
 import type { Game } from './game.ts';
-import { PhotoError } from './level.ts';
+import { PhotoError } from './photoError.ts';
 import { signature, type Present, type PresentSource } from './present.ts';
 
 const T = {

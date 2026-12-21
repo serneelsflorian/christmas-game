@@ -5,16 +5,13 @@
 import { DEFAULT_DIFFICULTY, DROPPED_ITEMS, FROM_MAX_LENGTH, isDifficulty, type Difficulty, type LevelData } from './levelConfig.ts';
 import { isValidToken } from './tokenFormat.ts';
 import level from '../design/targets.json';
+import { PhotoError } from './photoError.ts';
+
+export { PhotoError };
 
 /** Why the demo is shown: no token in the link, a malformed one, an unknown one, or no server answer. */
 export type DemoReason = 'none' | 'invalid' | 'unknown' | 'unavailable';
 
-/** Why the present photo did not arrive: "network" can be retried, "broken" cannot (reveal.md section 7). */
-export class PhotoError extends Error {
-  constructor(readonly kind: 'network' | 'broken') {
-    super(`photo ${kind}`);
-  }
-}
 
 export type Loaded =
   /** `fetchPhoto` is null without a photo; each call fetches it again (throws PhotoError). */

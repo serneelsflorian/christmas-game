@@ -1,7 +1,7 @@
 // F7: the present behind the big box: the card text and the photo, loaded as soon as the level
 // starts (never on the tap) and kept in memory for the session, so reopen and replay never fetch again.
 import { DEFAULT_FROM, MESSAGE_MAX_LINE_BREAKS, type LevelData } from './levelConfig.ts';
-import { PhotoError } from './level.ts';
+import { PhotoError } from './photoError.ts';
 
 export interface PresentPhoto {
   /** The decoded image (blob: URL), ready to be put in the card. */
@@ -54,10 +54,13 @@ export function cardTag(name: string): string {
   return name.trim() ? `For${NBSP}${name.trim()}` : `For${NBSP}you`;
 }
 
+export const WRAPPING_MESSAGE = 'Your present is still being wrapped. Come back soon!';
+
 export function createPresent(level: LevelData, fetchPhoto: (() => Promise<Blob>) | null, demo: boolean): PresentSource {
   const text = {
     tag: cardTag(demo ? '' : level.name),
-    message: cleanMessage(level.present?.message ?? (demo ? '' : 'It is still being wrapped. Check back soon.')),
+    // A present with only a photo has no message key: that hides the block. The placeholder is only for no present at all.
+    message: cleanMessage(level.present ? (level.present.message ?? '') : demo ? '' : WRAPPING_MESSAGE),
     from: level.from?.trim() || DEFAULT_FROM,
   };
   let url: string | null = null;
@@ -111,6 +114,15 @@ export function createPresent(level: LevelData, fetchPhoto: (() => Promise<Blob>
   }
 
   function load(): Promise<Present> {
+    if (current && state === 'loading') {
+      // The early load's timeout counts from level load, so it can fail during the reveal's wait:
+      // on a network error, give the waiting reveal one fresh fetch instead of failing at once.
+      const inflight = current;
+      return inflight.catch((err: unknown) => {
+        if (disposed || !(err instanceof PhotoError) || err.kind !== 'network') throw err;
+        return current && current !== inflight ? current : start(); // a second waiter shares the one fresh fetch
+      });
+    }
     return current && state !== 'failed' ? current : start();
   }
 
