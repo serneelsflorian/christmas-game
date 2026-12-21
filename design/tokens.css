@@ -134,7 +134,9 @@
   /* ---------- F5: progress finale + name tag ---------- */
   --dur-finale: 900ms;       /* warm glow pulse over the room when the present lands (12 / 12) */
   --dur-tag-swing: 900ms;    /* name tag swings and settles (damped, see style guide section 13) */
-  --tag-tilt: -6deg;         /* resting tilt of the name tag (room and reveal card) */
+  --tag-tilt: -6deg;         /* (F5 v1, unused since F7 round 1: the card tag rests level, the room tag uses --tag-tilt-room) */
+  --tag-tilt-room: 14deg;    /* room tag rests outward-left of the bow, far end tilted up (style guide 13.4) */
+  --tag-room-max: 76px;      /* room tag text width cap (first name, 10 chars max, ellipsis) */
   --c-tag: #F6D78A;          /* name tag fill = gold-light (ink on it 9.6:1) */
 
   /* ---------- F7: present reveal (docs/design/reveal.md) ---------- */
@@ -150,11 +152,13 @@
   --dur-fade: 200ms;         /* content fade-ins, close, HUD in/out */
   --dur-rays-spin: 40s;      /* slow turn of the rays behind the card */
   --stage-scale: 2.25;       /* present on the stage: 72 x 64 -> 162 x 144 CSS px */
-  --reveal-wait-label: 600ms;/* show "Unwrapping..." only after this much extra waiting */
-  --reveal-timeout: 10s;     /* give up and show the error state */
+  --reveal-wait-label: 600ms;/* show "Unwrapping..." only after this much extra waiting past the gate (tap + 1770 ms) */
+  --reveal-timeout: 10s;     /* from the tap (or the "Try again" tap): give up and show the error state */
   --photo-max: 38dvh;        /* tallest the photo frame gets (F3) */
-  --photo-min: 96px;         /* photo shrinks to this before the message starts to scroll (F3) */
-  --message-max-chars: 280;  /* admin limit (doc only; CSS ignores it) */
+  --photo-min: clamp(120px, 24dvh, 160px); /* photo shrinks to this before the message starts to scroll: 160 on most phones, 131 at 548 tall */
+  --message-max-chars: 280;  /* admin limit, at most 4 line breaks (doc only; CSS ignores it) */
+  --reveal-busy: 1000ms;     /* after P: input (buttons, scrim, Escape) is ignored until the card is interactive */
+  --reveal-slow-label: 5s;   /* from the tap: "Almost there..." replaces "Unwrapping your present..." */
 
   /* ---------- Room lighting (set --progress 0..1 from JS) ---------- */
   --progress: 0;
