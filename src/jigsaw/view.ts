@@ -22,6 +22,7 @@ import { GUIDE, GUIDE_TEXT, coachKey } from '../guide/config.ts';
 import { createGuide, type Tip } from '../guide/guide.ts';
 import { createCoachTracker, type CoachMemory } from '../guide/coach.ts';
 import { jigArea, trayScrollFor, type Circle } from '../guide/geometry.ts';
+import { dimLayer, narrowLayer, releaseCanvases } from '../guide/spotlight.ts';
 import { announce, buildBubble, buildCoach, counterGroup, panelText, placeBySlot } from '../guide/dom.ts';
 
 export interface JigsawImage {
@@ -188,7 +189,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   full.src = image.url;
   const glint = el('div', 'jig-glint');
   glint.setAttribute('aria-hidden', 'true');
-  // F18: one more SVG in board units for the tip dim, the edge-slot glow and the gold slot (guide.md section 6)
+  // F18: one more SVG in board units for the edge-slot glow (guide.md section 6); the tip light is its own layer (.g-board-light)
   const gBoard = svgEl('svg', { class: 'g-board', viewBox: `0 0 ${BW} ${f(BH)}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
   board.append(slotsSvg, placedLayer, full, glint, gBoard);
   frame.append(board);
@@ -298,6 +299,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     const rr = root.getBoundingClientRect();
     origin = { x: rr.left, y: rr.top };
     for (const p of pieces) if (p.placed) placeOnBoard(p);
+    paintLight(); // the tip's dim is in CSS px: paint it again for the new board size (no-op without a tip)
     updateFade();
   }
   function placeOnBoard(p: Piece) {
@@ -315,7 +317,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     else {
       counterText.append(el('b', '', String(placedCount)), document.createTextNode(` / ${total}`));
     }
-    counterBar.style.width = `${(placedCount / total) * 100}%`;
+    counterBar.style.transform = `translateX(${(placedCount / total - 1) * 100}%)`;
     counterSr.textContent = solved ? JIGSAW_TEXT.solvedLive : JIGSAW_TEXT.progress(placedCount, total);
     // F18: with the help chip, the bump animates the whole pill
     if (bump && !reduced) (pill?.group ?? counter).animate([{ scale: 1 }, { scale: 1.12, offset: 0.4 }, { scale: 1 }], { duration: 300, easing: SPR });
@@ -877,30 +879,51 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   }
 
   // ---------- tips: gold cell, board light, gold slot ----------
-  let tipSvg: SVGGElement | null = null;
+  // The light is HTML over the board (src/guide/spotlight.ts): a dim painted once per tip into a canvas (no SVG
+  // mask), and an SVG in board units for the area's dashed edge and the gold slot. Dim-in, the narrowing and the
+  // fade at the tip's end move or fade layers already painted, so the compositor runs them (F18 lag fix).
+  let tipLight: HTMLElement | null = null;
+  let tipDim: HTMLElement | null = null;
+  let tipSvg: SVGSVGElement | null = null;
+  /** The light's hole in board units, to paint the dim again after a resize. */
+  let tipHole: Circle | null = null;
   let tipCell: HTMLElement | null = null;
+  const boardView = () => ({ left: 0, top: 0, right: BW * k, bottom: BH * k });
+  const boardPx = (c: Circle): Circle => ({ cx: c.cx * k, cy: c.cy * k, r: c.r * k });
+  function paintLight() {
+    if (!tipDim || !tipHole) return;
+    releaseCanvases(tipDim);
+    tipDim.replaceChildren(dimLayer('g-dim-canvas', boardView(), [boardPx(tipHole)]));
+  }
   function clearTip(fade: boolean) {
     tipCell?.classList.remove('is-tip');
     tipCell = null;
-    const g = tipSvg;
+    const g = tipLight;
+    tipLight = null;
+    tipDim = null;
     tipSvg = null;
+    tipHole = null;
     if (!g) return;
-    if (!fade || reduced) return g.remove();
+    const gone = () => {
+      g.remove();
+      releaseCanvases(g);
+    };
+    if (!fade || reduced) return gone();
     const a = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
-    a.onfinish = () => g.remove();
-    a.oncancel = () => g.remove();
+    a.onfinish = gone;
+    a.oncancel = gone;
   }
-  function lightMarkup(holes: Circle, area: boolean) {
-    const g = gNode('g', { class: 'g-tip-light' }) as SVGGElement;
-    const W = BW;
-    const H = BH;
-    g.innerHTML =
-      `<defs><radialGradient id="jg${id}-soft"><stop offset="0.7" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>` +
-      `<mask id="jg${id}-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${f(W)}" height="${f(H)}"><rect width="${f(W)}" height="${f(H)}" fill="#fff"/>` +
-      `<g class="g-place"><circle class="g-place-hole" cx="${f(holes.cx)}" cy="${f(holes.cy)}" r="${f(holes.r)}" fill="url(#jg${id}-soft)"/></g></mask></defs>` +
-      `<rect class="g-dim" width="${f(W)}" height="${f(H)}" mask="url(#jg${id}-mask)"/>` +
-      (area ? `<circle class="g-area-edge" cx="${f(holes.cx)}" cy="${f(holes.cy)}" r="${f(holes.r * 0.86)}" vector-effect="non-scaling-stroke"/>` : '');
-    return g;
+  function buildLight(hole: Circle, area: boolean) {
+    const box = el('div', 'g-board-light');
+    box.setAttribute('aria-hidden', 'true');
+    tipDim = el('div', 'g-dim-box');
+    tipHole = hole;
+    paintLight();
+    tipSvg = svgEl('svg', { class: 'g-board', viewBox: `0 0 ${BW} ${f(BH)}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' }) as SVGSVGElement;
+    if (area) tipSvg.append(gNode('circle', { class: 'g-area-edge', cx: f(hole.cx), cy: f(hole.cy), r: f(hole.r * 0.86), 'vector-effect': 'non-scaling-stroke' }));
+    box.append(tipDim, tipSvg);
+    tipLight = box;
+    return box;
   }
   function renderTip(tip: Tip | null, prev: Tip | null) {
     if (!tip) {
@@ -911,24 +934,26 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     const p = pieces[Number(tip.thing)];
     if (!p) return;
     const sc = slotCentreBoard(p);
-    if (tip.level === 2 && prev?.level === 1 && prev.thing === tip.thing && tipSvg) {
+    if (tip.level === 2 && prev?.level === 1 && prev.thing === tip.thing && tipLight && tipDim) {
       // the light narrows onto the slot (420 ms; reduced motion: a jump), the slot is drawn gold-dashed
       const area = jigArea(p.i, sc.x, sc.y, cellSide);
-      const r = GUIDE.jigSpotCells * cellSide;
-      const hole = tipSvg.querySelector('.g-place-hole');
-      hole?.setAttribute('cx', f(sc.x));
-      hole?.setAttribute('cy', f(sc.y));
-      hole?.setAttribute('r', f(r));
-      tipSvg.querySelector('.g-area-edge')?.remove();
+      const spot = { cx: sc.x, cy: sc.y, r: GUIDE.jigSpotCells * cellSide };
+      tipHole = spot;
+      tipSvg?.querySelector('.g-area-edge')?.remove();
       if (!reduced) {
-        const k = area.r / r;
-        tipSvg.querySelector('.g-place')?.animate([{ transform: `translate(${area.cx - k * sc.x}px, ${area.cy - k * sc.y}px) scale(${k})` }, { transform: 'none' }], { duration: 420, easing: EIO });
-      }
+        const n = narrowLayer(boardView(), boardPx(area), boardPx(spot), 420, EIO);
+        releaseCanvases(tipDim);
+        tipDim.replaceChildren(n.el);
+        // at rest, the one board-sized canvas again (the moving one is larger than the board)
+        const box = tipDim;
+        n.anim?.finished.then(() => {
+          if (tipDim === box && tipHole === spot) paintLight();
+        }, () => {});
+      } else paintLight();
     } else {
       clearTip(false);
       const hole = tip.level === 1 ? jigArea(p.i, sc.x, sc.y, cellSide) : { cx: sc.x, cy: sc.y, r: GUIDE.jigSpotCells * cellSide };
-      tipSvg = lightMarkup(hole, tip.level === 1);
-      gBoard.append(tipSvg);
+      board.append(buildLight(hole, tip.level === 1));
     }
     if (tip.level === 2 && tipSvg && !tipSvg.querySelector('.g-slot-dash')) {
       tipSvg.append(gNode('path', { class: 'g-slot-edge', d: paths[p.i] }), gNode('path', { class: 'g-slot-dash', d: paths[p.i] }));
