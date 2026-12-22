@@ -1,0 +1,316 @@
+/* F18 how-to-play guide and tip system (docs/design/guide.md). Reference CSS for the builder: copy the
+   "game" part into src/style.css. It uses the F3 tokens and the F3 .hud / .counter / .toast / .icon-btn classes.
+   Everything in room units (rings, spotlight, spot ring) is SVG inside the scaled stage; everything else is CSS px. */
+
+/* ======================= game ======================= */
+
+/* tokens: the F18 block in design/tokens.css (--c-guide-dim, --dur-ring-*, --dur-guide-in, --dur-spot-move, --dur-nudge) */
+
+/* ---------- header: counter + help chip, one pill, centred ---------- */
+.counter-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--hud-height);
+  padding-right: var(--s-1);
+  border-radius: var(--r-pill);
+  background: var(--c-cream);
+  box-shadow: var(--shadow-chip);
+}
+.counter-group > .counter {
+  background: none;
+  box-shadow: none;
+  min-width: 128px;
+  padding-right: var(--s-3);
+}
+.help-chip {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-oat);
+  color: var(--c-ink);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out), background-color 200ms;
+}
+/* tap area: the pill's whole right end, 48 x 52 (4 px past the pill's edge, 8 px into the counter) */
+.help-chip::after {
+  content: '';
+  position: absolute;
+  inset: -4px -4px -4px -8px;
+}
+.help-chip svg { display: block; }
+.help-chip .ic-lit { display: none; }
+.help-chip:active { transform: translateY(1px) scale(0.94); }
+.help-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+/* open: the help bubble hangs from it */
+.help-chip[aria-expanded='true'] {
+  background: var(--c-gold-light);
+  box-shadow: inset 0 0 0 2px var(--c-ink);
+}
+/* nudge: lit bulb, gold-light chip, a warm ring that swells and fades every 2.4 s */
+.help-chip.is-nudge { background: var(--c-gold-light); }
+.help-chip.is-nudge .ic-off { display: none; }
+.help-chip.is-nudge .ic-lit { display: block; animation: nudge-bulb var(--dur-nudge) var(--ease-in-out) infinite; }
+.help-chip.is-nudge::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 3px solid var(--c-gold-deep);
+  animation: nudge-ring var(--dur-nudge) var(--ease-out) infinite;
+  pointer-events: none;
+}
+@keyframes nudge-ring {
+  0% { transform: scale(1); opacity: 0.95; }
+  45%, 100% { transform: scale(1.45); opacity: 0; }
+}
+@keyframes nudge-bulb {
+  0%, 30%, 100% { transform: none; }
+  10% { transform: scale(1.14) rotate(-8deg); }
+  20% { transform: scale(1.08) rotate(6deg); }
+}
+/* all tidy / solved: the chip goes, the pill is the plain counter again */
+.counter-group.is-done { padding-right: 0; }
+.counter-group.is-done .help-chip { display: none; }
+.counter-group.is-done > .counter { padding-right: var(--s-4); background: var(--c-gold-light); }
+.counter-group.is-done { background: var(--c-gold-light); }
+
+/* ---------- top panels: coach ("how to play") and help bubble, in the toast slot ---------- */
+.guide-panel {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--header-zone) + 10px);
+  left: 50%;
+  width: min(342px, calc(100% - 32px));
+  margin: 0;
+  padding: var(--s-3) var(--s-4) 14px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-lg);
+  background: var(--c-cream);
+  box-shadow: var(--shadow-card);
+  color: var(--c-ink);
+  translate: -50% 0;
+  animation: guide-in var(--dur-guide-in) var(--ease-out) both;
+}
+/* the tail points up at the help chip; --tail-x = chip centre - panel left (set on layout) */
+.guide-panel::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: calc(var(--tail-x, 50%) - 8px);
+  width: 14px;
+  height: 14px;
+  background: var(--c-cream);
+  border: 2px solid var(--c-ink);
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: 3px;
+  transform: rotate(45deg);
+}
+@keyframes guide-in {
+  from { opacity: 0; translate: -50% -8px; }
+}
+.guide-panel.is-leaving { animation: guide-out 200ms var(--ease-in, ease-in) both; }
+@keyframes guide-out {
+  to { opacity: 0; translate: -50% -8px; }
+}
+
+/* coach: tap-through, closes on the first action */
+.coach { pointer-events: none; }
+.coach-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.coach-row {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  align-items: center;
+  column-gap: var(--s-3);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-medium);
+  text-wrap: pretty;
+}
+.coach-ic {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--c-oat);
+}
+.coach-ic svg { display: block; }
+.coach-row.is-help { font-weight: var(--fw-semibold); }
+.coach-row.is-help .coach-ic { background: var(--c-gold-light); }
+
+/* help bubble: what's left + two choices */
+.help-bubble { width: min(296px, calc(100% - 32px)); padding: var(--s-3) var(--s-3) var(--s-3); }
+.help-title {
+  margin: 0 var(--s-1) var(--s-3);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+  text-align: center;
+}
+.help-title small { display: block; font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: var(--fw-medium); color: var(--c-ink-soft); }
+.help-actions { display: grid; gap: var(--s-2); }
+.guide-btn {
+  width: 100%;
+  height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--s-4) 0 10px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-pill);
+  background: var(--c-cream);
+  color: var(--c-ink);
+  box-shadow: 0 3px 0 var(--c-oat-deeper);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out);
+}
+.guide-btn svg { flex: none; display: block; }
+.guide-btn.is-main { background: var(--c-gold-light); box-shadow: 0 3px 0 var(--c-gold-deep); }
+.guide-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--c-oat-deeper); }
+.guide-btn.is-main:active { box-shadow: 0 1px 0 var(--c-gold-deep); }
+.guide-btn:focus-visible { outline: none; box-shadow: 0 3px 0 var(--c-oat-deeper), var(--focus-ring); }
+
+/* toasts: the game's top toast (style guide section 6) */
+.toast.toast--top { top: calc(var(--header-zone) + 8px); bottom: auto; }
+.toast .toast-ic { display: inline-block; vertical-align: -5px; margin-right: 6px; }
+
+/* ---------- lock note: a bubble on the locked present (CSS px, anchored like "Tap to open") ---------- */
+.lock-note {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: var(--bubble-height);
+  padding: 0 var(--s-4) 0 10px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-pill);
+  background: var(--c-cream);
+  box-shadow: var(--shadow-chip);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 8px));
+  animation: lock-note-in 280ms var(--ease-spring) both;
+}
+.lock-note svg { flex: none; display: block; }
+.lock-note::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 7px + var(--tail-dx, 0px));
+  bottom: -8px;
+  width: 14px;
+  height: 14px;
+  background: var(--c-cream);
+  border: 2px solid var(--c-ink);
+  border-top: 0;
+  border-left: 0;
+  border-bottom-right-radius: 3px;
+  transform: translateY(-1px) rotate(45deg);
+}
+@keyframes lock-note-in {
+  from { opacity: 0; transform: translate(-50%, calc(-100% - 8px)) scale(0.8); }
+}
+
+/* ---------- room units (inside the scene SVG / the scaled stage) ---------- */
+/* item ring ("needs tidying"): a soft gold halo, a dark edge and a cream core, plus one sparkle */
+.g-ring { transform-box: fill-box; transform-origin: center; animation: ring-pop var(--dur-ring-pop) var(--ease-spring) both, ring-breathe var(--dur-ring-breathe) var(--ease-in-out) var(--dur-ring-pop) 2; }
+.g-ring .halo { fill: none; stroke: #F6D78A; stroke-opacity: 0.6; stroke-width: 9; }
+.g-ring .edge { fill: none; stroke: #3B2A2F; stroke-opacity: 0.85; stroke-width: 5; }
+.g-ring .core { fill: none; stroke: #FFF8EE; stroke-width: 2.5; }
+.g-ring .spark { transform-box: fill-box; transform-origin: center; animation: spark-twinkle 1600ms var(--ease-in-out) infinite; }
+/* the tip's thing: gold core, slightly thicker, wobbling art */
+.g-ring.is-tip .core { stroke: #E9B44C; stroke-width: 3.5; }
+.g-ring.is-tip .halo { stroke-opacity: 0.85; stroke-width: 11; }
+@keyframes ring-pop { from { transform: scale(0.5); opacity: 0; } }
+@keyframes ring-breathe { 50% { transform: scale(1.07); } }
+@keyframes spark-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(0.7) rotate(20deg); } }
+.g-ring.is-leaving { animation: ring-out 300ms var(--ease-in-out) both; }
+@keyframes ring-out { to { opacity: 0; transform: scale(0.9); } }
+
+/* locked present during "show what's left": no ring, its lock badge hops */
+.lock-badge.is-hop { transform-box: fill-box; transform-origin: center; animation: badge-hop 520ms var(--ease-spring) 2; }
+@keyframes badge-hop { 40% { transform: scale(1.35); } }
+
+/* spot ring (tip level 2): the F12 hint ring, held (pulsing until the thing is dropped) */
+.g-spot .edge { fill: none; stroke: #3B2A2F; stroke-width: 5.5; stroke-opacity: 0.85; }
+.g-spot .dash { fill: #F6D78A; fill-opacity: 0.35; stroke: #C28A2A; stroke-width: 2.5; stroke-dasharray: 6 5; }
+.g-spot { transform-box: fill-box; transform-origin: center; animation: spot-pulse 800ms var(--ease-in-out) infinite alternate; }
+@keyframes spot-pulse { from { transform: scale(0.96); } to { transform: scale(1.04); } }
+
+/* spotlight (tips): the room outside the light dims; the holes are soft-edged circles in a mask */
+.g-dim { fill: #2B1C24; opacity: 0.5; /* = --c-guide-dim */ animation: dim-in 300ms var(--ease-out) both; }
+@keyframes dim-in { from { opacity: 0; } }
+.g-area-edge { fill: none; stroke: #FFF8EE; stroke-opacity: 0.9; stroke-width: 2.5; stroke-dasharray: 2 7; }
+
+
+/* ---------- jigsaw ---------- */
+.jig-cell.is-tip { position: relative; }
+.jig-cell.is-tip::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: var(--r-md);
+  box-shadow: 0 0 0 3.5px #E9B44C, 0 0 0 6.5px rgba(59, 42, 47, 0.85), 0 0 0 12px rgba(246, 215, 138, 0.55);
+  pointer-events: none;
+  z-index: 0;
+  animation: ring-breathe var(--dur-ring-breathe) var(--ease-in-out) infinite;
+}
+.g-board { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+.g-board .g-edge-slots path { fill: none; stroke: #E9B44C; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.g-board .g-edge-slots-under path { fill: none; stroke: #3B2A2F; stroke-opacity: 0.8; stroke-width: 5.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.g-board .g-edge-slots, .g-board .g-edge-slots-under { animation: edge-glow 1200ms var(--ease-in-out) 2 alternate both; }
+@keyframes edge-glow { from { opacity: 0.25; } }
+.g-board .g-slot-edge { fill: none; stroke: #3B2A2F; stroke-opacity: 0.85; stroke-width: 6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.g-board .g-slot-dash { fill: #F6D78A; fill-opacity: 0.4; stroke: #C28A2A; stroke-width: 3; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+
+/* ---------- reduced motion: no pop, breathe, twinkle, pulse or wobble; fades only ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .g-ring, .g-ring .spark, .g-spot, .lock-badge.is-hop, .jig-cell.is-tip::before,
+  .g-board .g-edge-slots, .g-board .g-edge-slots-under { animation: none; }
+  .g-ring { animation: dim-in 150ms linear both; }
+  .help-chip.is-nudge .ic-lit, .help-chip.is-nudge::before { animation: none; }
+  .help-chip.is-nudge::before { transform: scale(1.18); opacity: 1; }
+  .guide-panel, .lock-note { animation-name: dim-in; animation-duration: 150ms; }
+}
+
+/* ======================= preview page only ======================= */
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+.jig .toast:not(.is-shown) { opacity: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+body { overflow: hidden; background: var(--c-oat); }
+body.gallery { overflow: auto; background: #EFE4D2; }
+.screen { position: fixed; inset: 0; overflow: hidden; background: var(--c-oat); }
+.screen > .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.screen .item.is-loose, .screen .item.is-placed { filter: var(--shadow-item-rest); }
+.screen .item.is-locked .art { filter: saturate(var(--lock-saturate)); }
+.jig-host { position: absolute; inset: 0; z-index: 6; }
+.g { padding: 24px; max-width: 2600px; }
+.g h1 { font-size: 28px; margin: 0 0 8px; }
+.g h2 { font-size: 20px; margin: 36px 0 12px; }
+.g p { max-width: 980px; line-height: 1.5; margin: 0 0 8px; }
+.g .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.g figure { margin: 0; }
+.g figcaption { font-size: 13px; line-height: 18px; color: var(--c-ink-soft); margin-top: 6px; max-width: 390px; }
+.g figcaption a { color: var(--c-berry-deep); font-weight: 600; }
+.g iframe { border: 0; border-radius: 18px; box-shadow: 0 6px 24px rgba(59, 42, 47, 0.25); background: var(--c-oat); display: block; }
+.g .chips { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; background: var(--c-oat); padding: 20px; border-radius: 20px; }
+.g .chips figure { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.g .icons { display: flex; flex-wrap: wrap; gap: 16px; }
+.g .icons figure { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px; text-align: center; }
+.g .icons .sw { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 12px; background: var(--c-cream); }
+.g code { font-size: 13px; }

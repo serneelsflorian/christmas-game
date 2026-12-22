@@ -35,11 +35,13 @@ Seconds for a first-time adult, per item, by kind. **The calibration is an estim
 | Present | 4 | 6 | unlock, drop, tap |
 | Opening scan | 15 | 25 | once |
 
-Normal, living room: 14 look-alikes × 9 = 126, 5 unique × 6 = 30, 4 decoys × 7 + 8 = 36, 5 hidden × 6 = 30, present 4, scan 15 → **≈ 241 s ≈ 4 min**; a quick player ≈ 2.5 min. Worst case: 196 + 45 + 61 + 60 + 6 + 25 ≈ 393 s ≈ 6.5 min, cut down by the stuck help (every 25 s idle shows one spot). Easy: 8 items × 4.5 + 10 s scan ≈ **46 s** (worst ≈ 80 s).
+Normal, living room: 14 look-alikes × 9 = 126, 5 unique × 6 = 30, 4 decoys × 7 + 8 = 36, 5 hidden × 6 = 30, present 4, scan 15 → **≈ 241 s ≈ 4 min**; a quick player ≈ 2.5 min. Worst case: 196 + 45 + 61 + 60 + 6 + 25 ≈ 393 s ≈ 6.5 min, cut down by the stuck help (every 25 s idle shows one spot; *F18: help is now on request, the bulb glows after 30 s, guide.md*). Easy: 8 items × 4.5 + 10 s scan ≈ **46 s** (worst ≈ 80 s).
 
-Tuning knobs if Florian's playtest says otherwise: too hard → turn on the first stuck help earlier (25 → 15 s), drop one decoy or one `start.under`; too easy → one more hidden start (max 6), idle help later (25 → 40 s).
+Tuning knobs if Florian's playtest says otherwise: too hard → turn on the first stuck help earlier (25 → 15 s), drop one decoy or one `start.under`; too easy → one more hidden start (max 6), idle help later (25 → 40 s). *(F18: the idle knob is now the bulb nudge, `nudgeMs` in `src/guide/config.ts`, 30 s normal / 20 s easy; guide.md section 5.)*
 
 ## 3. Help system (normal)
+
+> **F18, superseded:** items 1 (stuck help after `idleMs`, repeat every `repeatMs`) and 2 (ring on lift after two wrong drops) are replaced by the player-triggered help of `docs/design/guide.md`: a bulb on the counter, rings on what is left, tips that light the area and then the spot (the ring below is the tip's spot ring), a nudge after 30 s, a coach on the first play. Item 3: the start toast and the decoy toast are replaced (coach row; basket note on the basket). Item 4: see guide.md section 9. `help.order` and `help.ring` are reused; `idleMs`, `repeatMs`, `wrongDropsForRing` are no longer read. Easy now gets help too.
 
 No ghosts at all in normal (`ghosts: "never"`), and **no ghost or highlight when an item is lifted** (in v1 the matching ghosts light up on grab; in normal that would give the answer away). Help is automatic, never a penalty:
 
@@ -124,7 +126,7 @@ Per item, new or changed:
 | `decoy` | `true` for basket items; their `target` is the basket box (`spot: "basket"`), the drawn place is a `basket.slots[]` entry (section 5) |
 | `start.layer` | `"back"`: starts behind `room-front.svg` (normal only) until first grabbed |
 | `start.under` | this start may overlap that item's start and is drawn below it; the named item comes later in `items[]` (section 6) |
-| `start.hidden` | `true` when the start is ≤ 80 % visible (behind furniture or under another item); stuck help prefers items without it |
+| `start.hidden` | `true` when the start is ≤ 80 % visible (behind furniture or under another item); stuck help prefers items without it (F18: tips follow `help.order`, which lists hidden starts late) |
 | `easy.start` | start used in easy (the 8 easy items); normal uses `start` |
 | `easy.snapRadius` | snap radius used in easy: the v1 radius of the item's group (baubles 36, books 32, mugs 36, stockings 40, small gift 44, present 52; PR 36 review); normal uses `snapRadius`. Easy snaps to the nearest free spot of the item's own group within it |
 | `easy.decor` | `true` on every normal-only, non-decoy item: in easy it is drawn **placed at its target as fixed decor** (above the room, below loose items; not counted, not draggable, no ghost, no pointer events). Decoys are not drawn in easy |
@@ -138,7 +140,7 @@ Unchanged: box convention (top-left + size, rotation around the centre), `snapRa
 Builder checklist:
 
 - filter items by `modes`; easy uses `easy.start`; in easy draw every `easy.decor` item placed at its target (not interactive, not counted, no ghost) and leave decoys out;
-- match by key in normal; `ghosts: "never"` = no ghosts in normal, hint ring + stuck help instead (order from `help.order`, ring = rounded rect target + 4 with the ink edge; for decoys the whole basket box);
+- match by key in normal; `ghosts: "never"` = no ghosts in normal, hint ring + stuck help instead (order from `help.order`, ring = rounded rect target + 4 with the ink edge; for decoys the whole basket box) *(F18: the stuck help becomes the guide of `docs/design/guide.md`)*;
 - mount `room-front.svg` between back and top items with the brightness filter;
 - basket: first free slot in `basket.slots[]` order, centred on the slot, back layer;
 - `target.lit`: show that `room-lit.svg` group only when the item is placed (or is easy decor);
@@ -205,7 +207,7 @@ Applied in `design/scenes/kitchen/`, notes in `docs/design/scenes/kitchen.md`: 2
 
 ## 12. Open questions
 
-1. Florian: is about 3.5 minutes right for the oldest normal-mode recipients, or should the stuck help start at 15 s?
+1. Florian: is about 3.5 minutes right for the oldest normal-mode recipients, or should the stuck help start at 15 s? *(F18: superseded by guide.md open question 1, the nudge time.)*
 2. Keep the easy set at the v1 eight (proposed), or add one decoy so easy players also meet the basket?
 3. (Resolved in round 1: the armchair arm is now a low rolled arm, 56 × 46.)
 4. Scenes 2 to 5 need their own `targets.json` (one file per scene, e.g. `design/scenes/<id>/targets.json`) once the builder supports scenes; this file stays the living room.

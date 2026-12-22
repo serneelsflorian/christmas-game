@@ -74,7 +74,7 @@ At the gate, check the cases in order:
 | S + 420 + n × 18 | **Spill.** Each tray piece that is on screen (n counts them, about 4 to 15) flies from the board centre to its tray cell, starting turned ±20 to 80°. The flight runs in the full-screen drag layer **above the tray** (`flyIn()`), so the tray never clips it; the piece moves into its cell when it lands. Pieces off screen just wait in the tray. | `--dur-jig-spill` 360 `--ease-out`, opacity 0 → 1 over the first 20 %. Stagger `--dur-jig-stagger` 18. |
 | S + 420 to 620 | Jigsaw HUD fades in | 200 |
 | S + 420 | Pieces that have landed can be grabbed (a piece in flight is not in its cell yet). | |
-| end of spill (about S + 1070) | Hint toast "Drag the pieces into the frame." for 4 s, in the tray-edge pill slot (section 4). One line. It hides on the first grab. | F3 toast, 36 px pill |
+| end of spill (about S + 1070) | Hint toast "Drag the pieces into the frame." for 4 s, in the tray-edge pill slot (section 4). One line. It hides on the first grab. *(F18: on the first jigsaw per device the coach and the edge-slot glow show instead; `docs/design/guide.md` section 3.2.)* | F3 toast, 36 px pill |
 
 Focus goes to the first tray piece at the end of the spill (`focus({ preventScroll: true })`).
 
@@ -131,7 +131,7 @@ The jigsaw is one full-screen layer above the room and under the landscape note:
 └────────────────────────────────────┘
 ```
 
-- **HUD:** the F3 `.hud`, unchanged. Left: the Peek icon button (`icon-peek`). Centre: the counter pill, with `icon-piece` and "**n** / total" (the count in berry) plus the progress track. Right: the music toggle (F15, style guide section 14), in the same spot as in the room. The room HUD's restart button is not shown during the jigsaw.
+- **HUD:** the F3 `.hud`, unchanged. Left: the Peek icon button (`icon-peek`). Centre: the counter pill, with `icon-piece` and "**n** / total" (the count in berry) plus the progress track *(F18: plus the help chip on its right end, guide.md 2.1)*. Right: the music toggle (F15, style guide section 14), in the same spot as in the room. The room HUD's restart button is not shown during the jigsaw.
 - **Board area:** x = safe-left + 16 to W − safe-right − 16. y = safe-top + 72 (12 below the HUD row) to tray top − 24.
 - **Board:** the frame is cream with a 2 px ink border, radius `--r-md` 12, `--shadow-card`, and padding `--jig-mat` 6. Inside sits the photo board at the cropped photo ratio, contained in (area − 16 px) and centred in the area. Board background `--c-jig-board` (oat-deep). On it: every slot outline (the real piece shapes, ink at 24 %, 1.5 px, dash 4 / 4, non-scaling). In easy mode, also a ghost of the photo at `--jig-ghost-opacity` .3.
 - **Tray cell:** fluid, `clamp(88, (W − 20) / 3.55 − 4, 104)` px, so about 3.5 columns show and the cut-off next column says "this scrolls". The right edge also fades (36 px) while there is more to scroll, the left edge (28 px) once scrolled. The fades are two gradient overlay elements, not a mask.
@@ -291,6 +291,7 @@ There is no "back to the room" button inside the jigsaw: the present can only be
 | puzzle card body | Your present is locked with a puzzle. Put the photo back together to open it. | Je cadeau zit op slot met een puzzel. Leg de foto weer in elkaar om het te openen. |
 | puzzle card button | Solve the puzzle | Los de puzzel op |
 | hint toast (one line) | Drag the pieces into the frame. | Sleep de stukjes in de lijst. |
+| F18 coach, bubble, tips | see `docs/design/guide.md` section 8 (EN) | |
 | counter (visible) | **{n}** / {total} | **{n}** / {total} |
 | counter (live text) | {n} of {total} pieces placed | {n} van {total} stukjes gelegd |
 | counter solved | Solved! | Opgelost! |
@@ -311,7 +312,7 @@ One exclamation per screen at most (F3 copy tone). "Solved!" is the jigsaw's one
 - **The jigsaw layer** is `role="dialog"`, `aria-modal="true"`, `aria-label` "Puzzle" ("Puzzel", copy key "jigsaw dialog label"), set by `createJigsaw`. Tab and Shift+Tab are trapped inside it. The room, the room HUD and the bubble are `inert` behind it, as in F7.
 - **Focus:** at the end of the spill, on the first tray piece. After each keyboard placement, on the next tray piece. On solved, on the counter (`tabindex="-1"`, its live text says "Puzzle solved!"). After the hand-over, on F7's card.
 - **The puzzle can be finished without dragging.** Every tray piece is a focusable `role="button"` with a label ("Piece 3 of 35, edge. Press Enter to place it."). **Enter or Space places it**: it glides to its slot with the normal snap. Focus then moves to the next tray piece. Keyboard, switch-access and screen-reader players can all finish it this way, step by step, and still see the photo come together. Placed pieces leave the tab order.
-- **Tab order** (DOM order): Peek, music toggle, the tray pieces, "Solve it for me" (when shown). The focus ring on pieces is a 3 px gold-deep outline 2 px out, radius 8. On buttons it is `--focus-ring`.
+- **Tab order** (DOM order): Peek, music toggle, the tray pieces, "Solve it for me" (when shown). *(F18: Peek, Help, music, then the tray pieces; the built skip link stays first.)* The focus ring on pieces is a 3 px gold-deep outline 2 px out, radius 8. On buttons it is `--focus-ring`.
 - **Counter:** `role="status"` (polite), with the live text from section 9, updated on each placement and on solved.
 - **"Solve it for me"** after 60 s, for anyone who finds dragging hard.
 - **Touch targets:** piece bodies ≥ 44 px on the board (section 5, in practice ≥ 52). Tray cells are 88 to 104 px. Every button is ≥ 44 px.
