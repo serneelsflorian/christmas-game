@@ -5,16 +5,19 @@
 // are in CSS px. F11: the room, its items and their texts come from the scene (src/scenes.ts).
 //
 // F12 (docs/design/difficulty.md): the level's rules come from src/rules.ts (levelPlan): normal matches by
-// key (one spot per item) with no ghosts, a stuck-help hint ring and decoys that go in a basket; easy is
+// key (one spot per item) with no ghosts and decoys that go in a basket (help: the F18 guide below); easy is
 // v1 (group matching, ghosts) with the other items drawn as fixed decor. Layers, bottom to top: room, dim,
-// lit, ghosts, back items, front furniture, easy decor, hint ring, items, name tags, sparkles, HUD.
-import { art, svg } from './assets.ts';
+// lit, ghosts, back items, front furniture, easy decor, rings, items, spotlight, name tags, sparkles, HUD.
+//
+// F18 (docs/design/guide.md): no automatic hint ring any more. Help comes when the player asks: the bulb
+// chip in the counter pill rings what is left and opens a help bubble (a tip, or how to play); tips light
+// the area of one thing's spot, then the spot; the bulb nudges after a quiet spell; the first play per
+// device and mode starts with a tap-through coach. The rules live in src/guide/guide.ts (pure).
+import { art, svg, svgParts } from './assets.ts';
 import { artFor, planFor, sceneFor, type Box, type ItemDef, type Scene } from './scenes.ts';
 import {
   accepts,
   centre,
-  createStuckHelp,
-  createWrongDrops,
   findSpot,
   frontOccluders,
   isFree,
@@ -28,6 +31,13 @@ import {
   type PlayDef,
   type SpotState,
 } from './rules.ts';
+import { GUIDE, GUIDE_TEXT, coachKey } from './guide/config.ts';
+import { createGuide, type Tip } from './guide/guide.ts';
+import { coachForced, createCoachMemory, createCoachTracker, type CoachMemory } from './guide/coach.ts';
+import { boxRect, circleRect, ringRadius, rotatedBox, spotHole, tipArea, type Circle, type Rect } from './guide/geometry.ts';
+import { buildBubble, buildCoach, checkGuideCover, counterGroup, panelText, placeBySlot, type SlotFrame } from './guide/dom.ts';
+import { readSafe } from './jigsaw/view.ts';
+import { deviceStore } from './storage.ts';
 
 type ItemState = 'loose' | 'locked' | 'dragging' | 'moving' | 'placed';
 
@@ -99,6 +109,11 @@ export interface GameOptions {
   onRestart?: () => void;
   /** F15: the HUD's right slot (the music toggle); default an empty spacer. */
   hudEnd?: HTMLElement;
+  /**
+   * F18: "the coach has been seen", once per device per mode, shared with the jigsaw (src/guide/coach.ts).
+   * Default: this device's storage, with the ?coach flag of the page's URL.
+   */
+  coach?: CoachMemory;
 }
 
 /** Screen box (CSS px, relative to the game root) of something in the room. */
@@ -149,14 +164,11 @@ const TAG_EYE = 9;
 const LOCKED_LABEL = 'Big present, locked until everything else is tidied';
 
 const startCentre = (p: PlayDef) => ({ x: p.start.x + p.def.width / 2, y: p.start.y + p.def.height / 2 });
-/** Hint ring (difficulty.md section 3): 3 pulses over 2.4 s, then a 200 ms fade. */
-const RING_PULSE_MS = 800;
-const RING_PULSES = 3;
-const RING_FADE_MS = 200;
-// One line (designer, PR 36). Game toasts show at the top, under the HUD (.toast--top).
-const TOAST_START_KEY = 'Every thing has its own spot.';
-const TOAST_START_GROUP = 'Put everything back where it belongs';
-const TOAST_DECOY = 'Things without a spot go in the basket';
+const SVG_NS = 'http://www.w3.org/2000/svg';
+let gameIds = 0;
+
+/** Top toasts in one slot, highest first (guide.md 2.7): restart, events (unlock, music, lock, basket), tip text, stuck. */
+type ToastKind = 'restart' | 'event' | 'music' | 'lock' | 'basket' | 'stuck' | 'tip';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, html = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -197,7 +209,6 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const PLAYS = plan.items;
   const DEFS = PLAYS.map((p) => p.def);
   const TOTAL = DEFS.length;
-  const startToast = plan.matching === 'key' ? TOAST_START_KEY : TOAST_START_GROUP;
   const OCCLUDERS = frontOccluders(scene.layout);
 
   const ac = new AbortController();
@@ -229,7 +240,15 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   );
   const decorLayer = el('div', 'decor');
   const ringLayer = el('div', 'rings');
+  // F18: one SVG in room units for the item rings, the tip's gold ring and the spot / basket rings (guide.md 2.2)
+  const ringSvg = document.createElementNS(SVG_NS, 'svg');
+  ringSvg.setAttribute('class', 'g-rings');
+  ringSvg.setAttribute('viewBox', `0 0 ${ROOM_W} ${ROOM_H}`);
+  ringSvg.setAttribute('aria-hidden', 'true');
+  ringLayer.append(ringSvg);
   const itemLayer = el('div', 'items');
+  // F18: the tip spotlight, right after the items in the tree (z 2): above resting items, below tags and held things (2.3)
+  const spotLayer = el('div', 'spotlight');
   const fxLayer = el('div', 'fx');
   // F5: name tags live above every item (the dragged item goes above them), in CSS px (counter-scaled).
   const tagLayer = el('div', 'tags');
@@ -244,7 +263,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   tag.append(tagShape);
   tagLayer.append(tag);
   backStage.append(roomLayer);
-  stage.append(lit, ghostLayer, backLayer, frontLayer, decorLayer, ringLayer, itemLayer, tagLayer, fxLayer);
+  stage.append(lit, ghostLayer, backLayer, frontLayer, decorLayer, ringLayer, itemLayer, spotLayer, tagLayer, fxLayer);
   // F5 finale: one warm glow pulse over the tree when the present lands (above the room, under the HUD).
   const finaleGlow = el('div', 'finale-glow');
   finaleGlow.setAttribute('aria-hidden', 'true');
@@ -265,6 +284,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const counterSr = el('span', 'sr-only');
   counter.append(counterRow, counterBar, counterSr);
   hud.append(restartBtn, counter, opts.hudEnd ?? el('span', 'hud-spacer'));
+  // F18: the counter and the help chip share one pill (guide.md 2.1)
+  const guideIcons = { hint: svg(art.iconHint, 'width="24" height="24"'), hintLit: svg(art.iconHintLit, 'width="24" height="24"'), how: svg(art.iconHow, 'width="24" height="24"') };
+  const { group: counterPill, chip } = counterGroup(counter, guideIcons);
 
   // every game toast at the top, under the HUD (room y 0 to 112 is decor only in every scene)
   const toast = el('p', 'toast toast--top');
@@ -281,7 +303,12 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     `<div class="turn-note">${svg(art.iconPhone, 'width="32" height="32"')}<span>Turn your phone upright</span></div>`,
   );
 
-  root.append(backStage, dim, stage, finaleGlow, hud, bubble, toast, turnNote);
+  // F18: the guide's own polite status region (coach and bubble texts are announced once through it)
+  const guideLive = el('p', 'sr-only');
+  guideLive.setAttribute('role', 'status');
+  guideLive.setAttribute('aria-live', 'polite');
+
+  root.append(backStage, dim, stage, finaleGlow, hud, bubble, toast, guideLive, turnNote);
 
   // ---------- spots, decor and items ----------
   const spots: Spot[] = spotsFor(plan).map((s) => {
@@ -302,7 +329,6 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   });
   /** The spot that takes an item under this level's matching (key: its own spot; group: the first of its group). */
   const ownSpot = (it: Item) => spots.find((s) => accepts(plan.matching, { key: it.play.key, group: it.def.group }, s)) ?? null;
-  const freeSpotFor = (it: Item) => spots.find((s) => isFree(s) && accepts(plan.matching, { key: it.play.key, group: it.def.group }, s)) ?? null;
 
   // Easy: the items the mode leaves out are drawn placed, as fixed decor (not counted, no pointer events).
   for (const d of plan.decor) {
@@ -370,6 +396,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   let offY = 0;
   let rootLeft = 0;
   let rootTop = 0;
+  /** Safe-area insets (CSS px), read on every layout (the placement rule needs them). */
+  let safe = { top: 0, right: 0, bottom: 0, left: 0 };
 
   function layout() {
     const w = root.clientWidth;
@@ -400,6 +428,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     finaleGlow.style.setProperty('--gx', `${offX + GLOW.x * scale}px`);
     finaleGlow.style.setProperty('--gy', `${offY + GLOW.y * scale}px`);
     syncTag();
+    safe = readSafe(root);
+    relayoutGuide();
     if (import.meta.env.DEV) checkHeaderZone();
   }
 
@@ -443,6 +473,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     'change',
     () => {
       if (drag) cancelDrag();
+      // F18: the idle clock is stopped while the turn note shows, and starts again after it
+      if (landscape.matches) guide.pause();
+      else if (!document.hidden) guide.resume();
     },
     { signal },
   );
@@ -506,6 +539,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const n = placedCount();
     const all = n === TOTAL;
     counter.classList.toggle('is-done', all);
+    counterPill.classList.toggle('is-done', all); // F18: the chip goes, the pill is the plain counter again
     counterIcon.innerHTML = svg(all ? art.iconCheck : art.iconGift, 'width="24" height="24"');
     counterText.innerHTML = all ? 'All tidy!' : `<b>${n}</b>&thinsp;/&thinsp;${TOTAL}`;
     counterSr.textContent = all ? 'All tidy! Tap the present to open it.' : `${n} of ${TOTAL} tidied`;
@@ -513,7 +547,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       counterRow.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: ease('--ease-out', 'ease-out') });
     }
     if (bump && !reducedMotion.matches) {
-      counter.animate([{ scale: 1 }, { scale: 1.12, offset: 0.4 }, { scale: 1 }], {
+      // F18: the bump animates the whole pill (counter + chip)
+      counterPill.animate([{ scale: 1 }, { scale: 1.12, offset: 0.4 }, { scale: 1 }], {
         duration: ms('--dur-bump', 300),
         easing: ease('--ease-spring', 'ease-out'),
       });
@@ -585,17 +620,65 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     tagShape.classList.add('is-swing');
   }
 
-  // ---------- toast ----------
+  // ---------- toast: one slot under the header, by priority (guide.md 2.7), placed by the rule of 2.8 ----------
   let toastTimer = 0;
-  function showToast(text: string, holdMs: number) {
+  /** What the slot shows now (null: nothing). */
+  let toastKind: ToastKind | null = null;
+  /** The current tip's text: it shows whenever no higher toast, bubble or coach-free slot rule says otherwise. */
+  let tipText: (string | { b: string })[] | null = null;
+  /** "♪ Now playing" that came while the help bubble was open: it shows once the bubble closes. */
+  let pendingMusic: { text: string; ms: number } | null = null;
+
+  function fillToast(parts: (string | { b: string })[]) {
+    toast.replaceChildren(...parts.map((p) => (typeof p === 'string' ? document.createTextNode(p) : Object.assign(document.createElement('b'), { textContent: p.b }))));
+  }
+  /** An event toast (restart, unlock, music, lock, basket, stuck) for `holdMs`, then the tip text comes back. */
+  function showToast(text: string, holdMs: number, kind: Exclude<ToastKind, 'tip'> = 'event') {
+    if (helpOpen && kind !== 'restart') {
+      // the bubble owns the slot: "♪ Now playing" waits for it, every other toast is dropped
+      if (kind === 'music') pendingMusic = { text, ms: holdMs };
+      return;
+    }
     window.clearTimeout(toastTimer);
-    toast.textContent = text;
+    toast.classList.remove('toast--tip');
+    fillToast([text]);
+    toastKind = kind;
     toast.classList.add('is-shown');
+    relayoutGuide();
     toastTimer = window.setTimeout(hideToast, holdMs);
   }
+  /** The event toast goes (timer, a grab); the tip text, if any, takes the slot again. */
   function hideToast() {
     window.clearTimeout(toastTimer);
-    toast.classList.remove('is-shown');
+    toastKind = null;
+    if (tipText && !helpOpen) {
+      showTipText();
+      return;
+    }
+    toast.classList.remove('is-shown', 'toast--tip');
+    relayoutGuide();
+  }
+  function showTipText() {
+    if (!tipText) return;
+    toast.classList.add('toast--tip');
+    fillToast(tipText);
+    toastKind = 'tip';
+    toast.classList.add('is-shown');
+    relayoutGuide();
+  }
+  /** The tip's text changes (null: the tip ended). An event toast showing now keeps the slot until it goes. */
+  function setTipText(parts: (string | { b: string })[] | null) {
+    tipText = parts;
+    if (toastKind !== null && toastKind !== 'tip') return;
+    if (parts && !helpOpen) showTipText();
+    else if (toastKind === 'tip') {
+      toastKind = null;
+      toast.classList.remove('is-shown', 'toast--tip');
+    }
+  }
+  /** A grab hides every event toast at once (style guide section 6); a tip text stays with its tip. */
+  function hideEventToast() {
+    if (toastKind !== null && toastKind !== 'tip') hideToast();
   }
 
   // ---------- sparkles ----------
@@ -623,7 +706,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     }
   }
 
-  // ---------- F12: hint ring (difficulty.md sections 3 and 7) ----------
+  // ---------- F12: the "not here" shake on a look-alike spot (difficulty.md section 7) ----------
   const RING = plan.help?.ring ?? { shape: 'rounded-rect', pad: 4, rx: 8 };
   function ringEl(b: Box, cls: string): HTMLElement {
     const pad = RING.pad;
@@ -638,33 +721,6 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     );
     Object.assign(r.style, { left: `${b.x - pad}px`, top: `${b.y - pad}px`, width: `${w}px`, height: `${h}px` });
     return r;
-  }
-  let ring: HTMLElement | null = null;
-  function hideRing() {
-    ring?.remove();
-    ring = null;
-  }
-  /** Shows the ring around a box: 3 pulses then a fade ("pulse"), or pulsing until hideRing ("hold"). */
-  function showRing(b: Box, how: 'pulse' | 'hold') {
-    hideRing();
-    const r = ringEl(b, 'hint-ring');
-    ring = r;
-    ringLayer.append(r);
-    const pulses = how === 'hold' ? Infinity : RING_PULSES;
-    if (reducedMotion.matches) {
-      // static ring for the pulses' length, no fade
-      if (how === 'pulse') later(RING_PULSE_MS * RING_PULSES, () => ring === r && hideRing());
-      return;
-    }
-    r.animate([{ scale: 0.94 }, { scale: 1.04 }, { scale: 0.94 }], { duration: RING_PULSE_MS, iterations: pulses, easing: 'ease-in-out' });
-    if (how === 'pulse') {
-      const fade = r.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: RING_FADE_MS,
-        delay: RING_PULSE_MS * RING_PULSES,
-        fill: 'forwards',
-      });
-      fade.onfinish = () => ring === r && hideRing();
-    }
   }
   /** Section 7: a "not here" shake on a look-alike spot that is not the item's own. */
   function shakeSpot(b: Box) {
@@ -686,26 +742,478 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     a.oncancel = () => r.remove();
   }
 
-  // ---------- F12: stuck help and wrong drops (normal) ----------
-  const wrongDrops = createWrongDrops(plan.help?.wrongDropsForRing ?? 0);
-  /** The basket toast shows once per play. */
-  let decoyToastShown = false;
-  const help = plan.help
-    ? createStuckHelp(plan.help, {
-        scheduler: { set: (fn, delay) => window.setTimeout(fn, delay), clear: (t) => window.clearTimeout(t as number) },
-        dragging: () => drag !== null,
-        eligible: (id) => {
-          const it = items.find((i) => i.def.id === id);
-          return !!it && it.state === 'loose' && !it.def.locked && !!freeSpotFor(it);
-        },
-        show: (id) => {
-          const it = items.find((i) => i.def.id === id);
-          if (!it) return;
-          wobble(it, 6, 3, 300);
-          showRing(it.def.target, 'pulse');
-        },
-      })
-    : null;
+  // ---------- F18: the how-to-play guide (docs/design/guide.md) ----------
+  const MODE = plan.difficulty;
+  const gid = `g${++gameIds}`;
+  const byId = (id: string) => items.find((i) => i.def.id === id) ?? null;
+  const label = (id: string) => {
+    const l = LABELS[id] ?? id;
+    return l.charAt(0).toLowerCase() + l.slice(1);
+  };
+  // 4.1 rule 3: help.order (easy: the normal order filtered to its things); a layout without one goes by items[]
+  const normalOrder = scene.layout.modes?.normal.help?.order ?? [];
+  const ORDER = normalOrder.length ? normalOrder.filter((id) => items.some((i) => i.def.id === id && !i.def.locked)) : items.filter((i) => !i.def.locked).map((i) => i.def.id);
+  const basketWord = GUIDE.basketWord[scene.id] ?? 'basket';
+  const scheduler = { set: (fn: () => void, delay: number) => window.setTimeout(fn, delay), clear: (h: unknown) => window.clearTimeout(h as number) };
+  const coachMemory = opts.coach ?? createCoachMemory(deviceStore(), coachForced(window.location.search));
+  const COACH_KEY = coachKey('tidy', MODE);
+  const coachTracker = createCoachTracker({ scheduler, seenMs: GUIDE.coachSeenMs, memory: coachMemory, key: COACH_KEY });
+  const sparkle = svgParts(art.sparkle);
+
+  /** Is this thing still to be tidied and free to move (the locked present is not)? */
+  const isLoose = (it: Item) => it.state !== 'placed' && !(it.def.locked && !othersDone());
+  /** Where a thing goes: its spot, or the whole basket for a decoy (F12 rule). */
+  const placeOf = (it: Item): Box => (it.def.decoy && plan.basket ? plan.basket : it.def.target);
+  /** The ring around a thing where it lies (its start: a wrong drop glides it back there), room units. */
+  const ringOf = (it: Item): Circle => {
+    const c = startCentre(it.play);
+    return { cx: c.x, cy: c.y, r: ringRadius(it.def.width, it.def.height) };
+  };
+
+  const guide = createGuide({
+    scheduler,
+    nudgeMs: GUIDE.nudgeMs[MODE],
+    stuckToast: true,
+    twoLevels: MODE === 'normal',
+    order: () => ORDER,
+    loose: (id) => {
+      const it = byId(id);
+      return !!it && isLoose(it);
+    },
+    present: () => (present && present.state !== 'placed' && othersDone() ? present.def.id : null),
+    slotFree: () => !coachEl && !helpOpen && toastKind === null,
+    onNudge: (on) => chip.classList.toggle('is-nudge', on),
+    onTip: (tip, prev) => renderTip(tip, prev),
+    onStuck: () => showToast(GUIDE_TEXT.stuck, 3000, 'stuck'),
+  });
+
+  // ---------- room units -> CSS px (relative to the game root) ----------
+  const toScreen = (r: Rect): Rect => ({ left: offX + r.left * scale, top: offY + r.top * scale, right: offX + r.right * scale, bottom: offY + r.bottom * scale });
+  /** Art box of a thing where it is drawn (rotated), CSS px. */
+  const artRect = (it: Item) => toScreen(boxRect(rotatedBox(it.x, it.y, it.def.width * it.scale, it.def.height * it.scale, it.rot)));
+
+  // ---------- item rings (2.2) ----------
+  /** The rings on screen, by item id (their rest circles, for the placement rule). */
+  const ringsShown = new Map<string, Circle>();
+  let ringsGroup: SVGGElement | null = null;
+  let ringsTimer = 0;
+  function ringMarkup(c: Circle, cls: string, delay: number) {
+    const k = Math.SQRT1_2;
+    const ss = 13;
+    const sx = c.cx + c.r * k - ss / 2;
+    const sy = c.cy - c.r * k - ss / 2;
+    const at = `cx="${c.cx}" cy="${c.cy}" r="${c.r}"`;
+    return (
+      `<g class="g-ring${cls ? ` ${cls}` : ''}" style="animation-delay:${delay}ms,${delay + ms('--dur-ring-pop', 280)}ms">` +
+      `<circle class="halo" ${at}/><circle class="edge" ${at}/><circle class="core" ${at}/>` +
+      `<g class="spark"><svg x="${sx}" y="${sy}" width="${ss}" height="${ss}" viewBox="${sparkle.viewBox}" overflow="visible">${sparkle.inner}</svg></g></g>`
+    );
+  }
+  function svgGroup(cls: string, html: string): SVGGElement {
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', cls);
+    g.innerHTML = html; // generated markup: numbers and the static sparkle asset only
+    return g;
+  }
+  /** Rings on every thing still to tidy (decoys too), top to bottom; the locked present's badge hops instead. */
+  function showRings() {
+    window.clearTimeout(ringsTimer);
+    removeRings(true);
+    const list = items.filter(isLoose).map((it) => ({ it, c: ringOf(it) }));
+    list.sort((a, b) => a.c.cy - b.c.cy || a.c.cx - b.c.cx);
+    const stagger = ms('--ring-stagger', 25);
+    ringsGroup = svgGroup('g-ring-set', list.map(({ c }, i) => ringMarkup(c, '', i * stagger)).join(''));
+    ringSvg.prepend(ringsGroup);
+    for (const { it, c } of list) ringsShown.set(it.def.id, c);
+    if (present && present.state === 'locked') hopBadge();
+    relayoutGuide();
+  }
+  /** The rings fade (300 ms) after `afterMs`, or now. */
+  function releaseRings(afterMs: number) {
+    window.clearTimeout(ringsTimer);
+    ringsTimer = window.setTimeout(() => removeRings(false), afterMs);
+  }
+  function removeRings(instant: boolean) {
+    window.clearTimeout(ringsTimer);
+    const g = ringsGroup;
+    ringsGroup = null;
+    if (ringsShown.size) {
+      ringsShown.clear();
+      relayoutGuide();
+    }
+    if (!g) return;
+    if (instant) return g.remove();
+    for (const r of g.querySelectorAll('.g-ring')) r.classList.add('is-leaving');
+    window.setTimeout(() => g.remove(), ms('--dur-ring-out', 300));
+  }
+  function hopBadge() {
+    const b = present?.el.querySelector('.badge');
+    if (!b || reducedMotion.matches) return;
+    b.classList.remove('is-hop');
+    void (b as HTMLElement).offsetWidth;
+    b.classList.add('is-hop');
+  }
+
+  // ---------- spot ring (tip 2) and basket ring (B1): the F12 hint ring in room units (2.4.2) ----------
+  const SPOT_RING = plan.help?.ring ?? scene.layout.modes?.normal.help?.ring ?? { shape: 'rounded-rect' as const, pad: 4, rx: 8 };
+  function spotRingG(b: Box): SVGGElement {
+    const p = SPOT_RING.pad;
+    const at = `x="${b.x - p}" y="${b.y - p}" width="${b.width + 2 * p}" height="${b.height + 2 * p}" rx="${SPOT_RING.rx}"`;
+    return svgGroup('g-spot', `<rect class="edge" ${at}/><rect class="dash" ${at}/>`);
+  }
+  const spotRingRect = (b: Box) => toScreen(boxRect({ x: b.x - SPOT_RING.pad, y: b.y - SPOT_RING.pad, width: b.width + 2 * SPOT_RING.pad, height: b.height + 2 * SPOT_RING.pad }));
+  let basketRing: SVGGElement | null = null;
+  let basketTimer = 0;
+  function hideBasketRing() {
+    window.clearTimeout(basketTimer);
+    basketRing?.remove();
+    basketRing = null;
+  }
+
+  // ---------- tips: gold ring, spotlight, spot ring, text (2.3, 2.4, 4.1) ----------
+  let tipRing: SVGGElement | null = null;
+  let tipSpot: SVGGElement | null = null;
+  let spotSvg: SVGSVGElement | null = null;
+  /** The tip's thing is held: its gold ring and its hole are faded out. */
+  let tipHeld = false;
+  /** The tip's place on screen for the tip text's placement: the area's clear part or the spot ring. */
+  let tipPlace: Rect | null = null;
+
+  function buildSpotlight(holes: { thing: Circle | null; place: Circle; area: boolean }): SVGSVGElement {
+    const s = document.createElementNS(SVG_NS, 'svg');
+    s.setAttribute('class', 'g-spotlight');
+    s.setAttribute('viewBox', `0 0 ${ROOM_W} ${ROOM_H}`);
+    s.setAttribute('aria-hidden', 'true');
+    const big = `x="-400" y="-400" width="${ROOM_W + 800}" height="${ROOM_H + 800}"`;
+    const circle = (c: Circle, cls: string) => `<circle class="${cls}" cx="${c.cx}" cy="${c.cy}" r="${c.r}" fill="url(#${gid}-soft)"/>`;
+    s.innerHTML =
+      `<defs><radialGradient id="${gid}-soft"><stop offset="0.7" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>` +
+      `<mask id="${gid}-mask" maskUnits="userSpaceOnUse" ${big}><rect ${big} fill="#fff"/>` +
+      (holes.thing ? circle(holes.thing, 'g-thing-hole') : '') +
+      `<g class="g-place">${circle(holes.place, 'g-place-hole')}</g></mask></defs>` +
+      `<rect class="g-dim" ${big} mask="url(#${gid}-mask)"/>` +
+      (holes.area ? `<circle class="g-area-edge" cx="${holes.place.cx}" cy="${holes.place.cy}" r="${holes.place.r * 0.86}"/>` : '');
+    return s;
+  }
+  function dropSpotlight(fade: boolean) {
+    const s = spotSvg;
+    spotSvg = null;
+    if (!s) return;
+    if (!fade || reducedMotion.matches) return s.remove();
+    const a = s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+    a.onfinish = () => s.remove();
+    a.oncancel = () => s.remove();
+  }
+  function clearTipMarks(fade: boolean) {
+    tipRing?.remove();
+    tipRing = null;
+    tipSpot?.remove();
+    tipSpot = null;
+    tipPlace = null;
+    tipHeld = false;
+    dropSpotlight(fade);
+  }
+
+  function renderTip(tip: Tip | null, prev: Tip | null) {
+    if (!tip) {
+      clearTipMarks(true);
+      setTipText(null);
+      return;
+    }
+    const it = byId(tip.thing);
+    if (!it) return;
+    const ring = ringOf(it);
+    const place = placeOf(it);
+    const thingHole: Circle = { ...ring, r: ring.r + GUIDE.thingHolePad };
+    const narrowing = tip.level === 2 && prev?.level === 1 && prev.thing === tip.thing && !!spotSvg;
+    if (narrowing && spotSvg) {
+      // tip 1 -> tip 2: the place hole moves and shrinks from the area onto the spot (420 ms; reduced motion: a jump)
+      const area = tipArea(it.def.id, place);
+      const spot = spotHole(place);
+      const hole = spotSvg.querySelector<SVGCircleElement>('.g-place-hole');
+      hole?.setAttribute('cx', String(spot.cx));
+      hole?.setAttribute('cy', String(spot.cy));
+      hole?.setAttribute('r', String(spot.r));
+      const edge = spotSvg.querySelector<SVGCircleElement>('.g-area-edge');
+      const dur = ms('--dur-spot-move', 420);
+      if (!reducedMotion.matches && dur > 0) {
+        const k = area.r / spot.r;
+        spotSvg.querySelector('.g-place')?.animate(
+          [{ transform: `translate(${area.cx - k * spot.cx}px, ${area.cy - k * spot.cy}px) scale(${k})` }, { transform: 'none' }],
+          { duration: dur, easing: ease('--ease-in-out', 'ease-in-out') },
+        );
+        if (edge) {
+          const a = edge.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+          a.onfinish = () => edge.remove();
+        }
+      } else edge?.remove();
+    } else {
+      clearTipMarks(false);
+      const placeHole = tip.level === 1 ? tipArea(it.def.id, place) : spotHole(place);
+      spotSvg = buildSpotlight({ thing: thingHole, place: placeHole, area: tip.level === 1 });
+      spotLayer.append(spotSvg);
+      tipRing = svgGroup('g-tip', ringMarkup(ring, 'is-tip', 0));
+      ringSvg.append(tipRing);
+    }
+    if (tip.level === 2) {
+      tipSpot?.remove();
+      tipSpot = spotRingG(place);
+      ringSvg.append(tipSpot);
+      tipPlace = spotRingRect(place);
+    } else {
+      const a = tipArea(it.def.id, place);
+      tipPlace = toScreen(circleRect({ ...a, r: a.r * GUIDE.areaClear }));
+    }
+    setTipHeld(drag?.item === it);
+    wobble(it, 6, 3, 300);
+    // tip.one names the thing; the bulb's tip 2 says "here"; a decoy's spot is the basket (guide.md 8)
+    const decoy = !!it.def.decoy;
+    if (tip.level === 2 && (tip.via === 'bulb' || decoy) && MODE === 'normal') setTipText([decoy ? GUIDE_TEXT.tipTwoDecoy : GUIDE_TEXT.tipTwo]);
+    else setTipText([GUIDE_TEXT.tipOne[0], { b: label(it.def.id) }, GUIDE_TEXT.tipOne[1]]);
+  }
+  /** While the tip's thing is held, its gold ring and its hole fade (200 ms); put down, they come back where it lies. */
+  function setTipHeld(on: boolean) {
+    tipHeld = on;
+    tipRing?.classList.toggle('is-held', on);
+    spotSvg?.querySelector('.g-thing-hole')?.classList.toggle('is-held', on);
+  }
+
+  // ---------- help bubble (2.5) ----------
+  const helpBubble = buildBubble(guideIcons);
+  let helpOpen = false;
+  let helpByKeyboard = false;
+  function thingsLeftTitle() {
+    const n = items.filter(isLoose).length;
+    const locked = !!present && present.state === 'locked';
+    return GUIDE_TEXT.thingsLeft(n, locked);
+  }
+  function openHelp(byKeyboard: boolean) {
+    helpOpen = true;
+    helpByKeyboard = byKeyboard;
+    chip.setAttribute('aria-expanded', 'true');
+    helpBubble.setTitle(thingsLeftTitle());
+    helpBubble.el.classList.remove('is-leaving');
+    for (const a of helpBubble.el.getAnimations()) a.cancel();
+    root.append(helpBubble.el);
+    // while open, no toast shows (2.7): the restart confirmation closes the bubble first
+    window.clearTimeout(toastTimer);
+    if (toastKind !== null) {
+      toastKind = null;
+      toast.classList.remove('is-shown', 'toast--tip');
+    }
+    showRings();
+    guideLive.textContent = helpBubble.el.querySelector('.help-title')?.textContent ?? '';
+    relayoutGuide();
+    if (byKeyboard) helpBubble.tipBtn.focus({ preventScroll: true });
+  }
+  /** Closes the bubble. `rings`: hold the rings 4 s more (else they stay as they are for the caller). */
+  function closeHelp(opts2: { rings: 'hold' | 'keep' | 'drop'; focusChip?: boolean } = { rings: 'hold' }) {
+    if (!helpOpen) return;
+    helpOpen = false;
+    chip.setAttribute('aria-expanded', 'false');
+    leavePanel(helpBubble.el, false);
+    if (opts2.rings === 'hold') releaseRings(GUIDE.bubbleRingsAfterMs);
+    else if (opts2.rings === 'drop') removeRings(false);
+    if (opts2.focusChip || (helpByKeyboard && helpBubble.el.contains(document.activeElement))) chip.focus({ preventScroll: true });
+    if (pendingMusic) {
+      const m = pendingMusic;
+      pendingMusic = null;
+      showToast(m.text, m.ms, 'music');
+    } else if (tipText && toastKind === null) showTipText();
+  }
+  /** A panel fades out (200 ms; reduced motion 150 ms) and leaves the DOM. */
+  function leavePanel(p: HTMLElement, removeOnly: boolean) {
+    if (removeOnly || !p.isConnected) return p.remove();
+    p.classList.add('is-leaving');
+    window.setTimeout(() => {
+      if (p.classList.contains('is-leaving')) p.remove();
+    }, reducedMotion.matches ? 150 : 200);
+  }
+  helpBubble.tipBtn.addEventListener(
+    'click',
+    () => {
+      const kb = helpByKeyboard;
+      closeHelp({ rings: 'drop', focusChip: kb });
+      guide.giveTip();
+    },
+    { signal },
+  );
+  helpBubble.howBtn.addEventListener(
+    'click',
+    () => {
+      const kb = helpByKeyboard;
+      closeHelp({ rings: 'keep', focusChip: kb });
+      showCoach(false);
+    },
+    { signal },
+  );
+  helpBubble.el.addEventListener(
+    'keydown',
+    (ev) => {
+      // Tab past the last button closes it and returns focus to the chip (guide.md section 10)
+      if (ev.key === 'Tab' && !ev.shiftKey && document.activeElement === helpBubble.howBtn) {
+        ev.preventDefault();
+        closeHelp({ rings: 'hold', focusChip: true });
+      }
+    },
+    { signal },
+  );
+
+  // ---------- coach (2.6) ----------
+  let coachEl: HTMLElement | null = null;
+  let coachAuto = false;
+  let coachTimer = 0;
+  function showCoach(auto: boolean) {
+    window.clearTimeout(coachTimer);
+    coachTimer = 0;
+    if (coachEl) coachEl.remove();
+    coachAuto = auto;
+    const icon = (raw: string) => svg(raw, 'width="22" height="22"');
+    coachEl = buildCoach([
+      { icon: icon(art.iconGlow), text: MODE === 'easy' ? GUIDE_TEXT.coachGlowEasy : GUIDE_TEXT.coachGlow },
+      { icon: icon(art.iconHint), text: GUIDE_TEXT.coachHelp, help: true },
+    ]);
+    root.append(coachEl);
+    if (!ringsGroup) showRings();
+    else window.clearTimeout(ringsTimer); // the rings hold for as long as the coach shows
+    guideLive.textContent = panelText(coachEl);
+    relayoutGuide();
+    if (auto) coachTracker.shown();
+  }
+  /** The coach closes (a grab, the bulb, a HUD button, Escape): panel and rings fade, the idle clock starts. */
+  function closeCoach(keepRings = false) {
+    if (coachTimer) {
+      // a grab before the panel appeared: it never shows in this play
+      window.clearTimeout(coachTimer);
+      coachTimer = 0;
+      if (!guide.running) guide.begin();
+    }
+    if (!coachEl) return;
+    const p = coachEl;
+    coachEl = null;
+    leavePanel(p, false);
+    if (coachAuto) coachTracker.hidden();
+    if (!keepRings) removeRings(false);
+    if (!guide.running) guide.begin();
+    relayoutGuide();
+  }
+
+  // ---------- the bulb ----------
+  chip.addEventListener(
+    'click',
+    (ev) => {
+      const byKeyboard = ev.detail === 0;
+      if (helpOpen) {
+        closeHelp({ rings: 'hold' });
+        return;
+      }
+      closeCoach(true);
+      if (!guide.running) guide.begin();
+      if (guide.bulb() === 'tip2') {
+        removeRings(true);
+        return;
+      }
+      openHelp(byKeyboard);
+    },
+    { signal },
+  );
+  // any other HUD press (restart, music) closes the coach and the bubble first, so it is never swallowed (2.7)
+  hud.addEventListener(
+    'click',
+    (ev) => {
+      const b = (ev.target as Element | null)?.closest?.('button');
+      if (!b || b === chip) return;
+      closeCoach();
+      closeHelp({ rings: 'hold' });
+    },
+    { capture: true, signal },
+  );
+  document.addEventListener(
+    'keydown',
+    (ev) => {
+      if (ev.key !== 'Escape' || root.inert || stage.inert) return;
+      if (helpOpen) {
+        ev.preventDefault();
+        closeHelp({ rings: 'hold', focusChip: true });
+      } else if (coachEl) {
+        ev.preventDefault();
+        closeCoach();
+      }
+    },
+    { signal },
+  );
+  /** A press outside the bubble closes it (a press on a thing also picks it up, in onRoomPointerDown). */
+  function onGuidePointerDown(ev: PointerEvent) {
+    if (!helpOpen) return;
+    const t = ev.target as Node | null;
+    if (t && (helpBubble.el.contains(t) || chip.contains(t) || hud.contains(t))) return;
+    closeHelp({ rings: 'hold' });
+  }
+
+  // ---------- placement rule (2.8) for the toast, the coach and the bubble ----------
+  /** What a coach, the bubble or a room toast must leave visible: every ring (rest size) and every loose thing. */
+  function roomBoxes(): Rect[] {
+    const out: Rect[] = [];
+    for (const c of ringsShown.values()) out.push(toScreen(circleRect(c)));
+    for (const it of items) if (it.state === 'loose' || it.state === 'locked' || it.state === 'moving') out.push(artRect(it));
+    return out;
+  }
+  /** What the tip text must leave visible: the gold ring, the place, the held thing. */
+  function tipBoxes(): Rect[] {
+    const tip = guide.tip;
+    const it = tip ? byId(tip.thing) : null;
+    if (!it) return [];
+    const out: Rect[] = [];
+    if (!tipHeld) out.push(toScreen(circleRect(ringOf(it))));
+    if (tipPlace) out.push(tipPlace);
+    if (drag?.item === it) out.push(artRect(it));
+    return out;
+  }
+  function slotFrame(): SlotFrame {
+    return { safeTop: safe.top, safeBottom: safe.bottom, height: root.clientHeight, width: root.clientWidth };
+  }
+  function relayoutGuide() {
+    if (!root.clientWidth || signal.aborted) return;
+    const f = slotFrame();
+    let toastRect: Rect | null = null;
+    if (toastKind !== null) {
+      const boxes = toastKind === 'tip' ? tipBoxes() : [...roomBoxes(), ...(toastKind === 'basket' && plan.basket ? [spotRingRect(plan.basket)] : [])];
+      const r = placeBySlot(toast, f, boxes, 'toast');
+      if (import.meta.env.DEV) checkGuideCover(`toast "${toast.textContent}"`, r);
+      const w = toast.offsetWidth;
+      toastRect = { left: f.width / 2 - w / 2, top: r.y, right: f.width / 2 + w / 2, bottom: r.y + toast.offsetHeight };
+    }
+    for (const p of [coachEl, helpOpen ? helpBubble.el : null]) {
+      if (!p) continue;
+      const r = placeBySlot(p, f, [...roomBoxes(), ...(toastRect ? [toastRect] : [])], 'panel', chip);
+      if (import.meta.env.DEV) checkGuideCover(p === coachEl ? 'coach' : 'help bubble', r);
+    }
+  }
+  // fonts change the panels' and toast's sizes: place them again once they are in
+  void document.fonts?.ready.then(() => {
+    if (!signal.aborted) relayoutGuide();
+  });
+
+  /** Everything the guide shows goes at once (restart, destroy). */
+  function resetGuide() {
+    guide.reset();
+    coachTracker.reset();
+    window.clearTimeout(coachTimer);
+    coachTimer = 0;
+    if (coachEl) coachEl.remove();
+    coachEl = null;
+    if (helpOpen) {
+      helpOpen = false;
+      helpBubble.el.remove();
+      chip.setAttribute('aria-expanded', 'false');
+    }
+    pendingMusic = null;
+    removeRings(true);
+    clearTipMarks(false);
+    tipText = null;
+    hideBasketRing();
+    chip.classList.remove('is-nudge');
+  }
 
   // ---------- drag ----------
   let drag: Drag | null = null;
@@ -765,11 +1273,18 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     if (it.state === 'placed') return; // placed items are fixed (the opened present handles click)
     ev.preventDefault();
     if (drag || landscape.matches) return;
-    hideToast();
+    hideEventToast();
     disarmRestart();
+    // F18: a press on a thing closes the coach and the bubble (and picks the thing up); rings never show while held
+    closeCoach();
+    closeHelp({ rings: 'drop' });
+    removeRings(false);
+    hideBasketRing();
     if (it.state === 'locked') {
+      // L1 (guide.md 3.1): wobble, the badge hops, the lock text
       wobble(it, 6, 3, 300);
-      showToast('Save the big present for last', 2500);
+      hopBadge();
+      showToast(GUIDE_TEXT.lock, GUIDE.lockTextMs, 'lock');
       return;
     }
     if (it.state === 'moving') {
@@ -804,10 +1319,11 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       gy: p.y,
     };
     setState(it, 'dragging');
-    // Easy: the ghosts that take this item light up. Normal: no ghost; the ring only after repeated wrong drops.
+    // Easy: the ghosts that take this item light up. Normal: no ghost, nothing lights up on grab.
     for (const s of spots) s.ghost?.classList.toggle('is-active', isFree(s) && accepts(plan.matching, { key: it.play.key, group: it.def.group }, s));
-    hideRing();
-    if (help && wrongDrops.ringOnLift(it.def.id)) showRing(it.def.target, 'hold');
+    // F18 (4.1): a grab of another thing ends the tip; a grab of the tip's thing fades its gold ring and hole
+    guide.grab(it.def.id);
+    if (guide.tip?.thing === it.def.id) setTipHeld(true);
 
     const from = frame(it);
     it.rot = 0;
@@ -880,25 +1396,32 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     cancelAnimationFrame(raf);
     if (it.el.hasPointerCapture(pointerId)) it.el.releasePointerCapture(pointerId);
     for (const s of spots) s.ghost?.classList.remove('is-active');
-    hideRing();
     const ref = { key: it.play.key, group: it.def.group, snapRadius: it.play.snapRadius };
     const spot = allowSnap ? (findSpot(plan.matching, ref, it, spots) as Spot | null) : null;
     if (spot) {
       snapTo(it, spot);
-      help?.correctDrop();
+      guide.correctDrop(it.def.id);
+      coachTracker.progress();
       return;
     }
     if (allowSnap && isWrongDrop({ x: gx, y: gy }, { x: px, y: py }, false)) {
-      wrongDrops.record(it.def.id);
       const near = wrongSpotNear(plan.matching, ref, it, spots);
       if (near) shakeSpot(near.box);
-      if (it.def.decoy && !decoyToastShown) {
-        decoyToastShown = true;
-        showToast(TOAST_DECOY, 3000);
+      // N2 and B1 (guide.md 3.1): the first wrong drop of any thing (normal) rings the basket with its text
+      if (guide.wrongDrop(it.def.id).first && MODE === 'normal' && plan.basket) {
+        hideBasketRing();
+        basketRing = spotRingG(plan.basket);
+        ringSvg.append(basketRing);
+        basketTimer = window.setTimeout(hideBasketRing, GUIDE.basketTextMs);
+        showToast(GUIDE_TEXT.basket(basketWord), GUIDE.basketTextMs, 'basket');
       }
     }
     glideBack(it);
-    help?.dragEnded();
+    // the tip's thing put down anywhere but its spot: its gold ring and hole come back where it lies
+    if (guide.tip?.thing === it.def.id) {
+      setTipHeld(false);
+      relayoutGuide();
+    }
   }
 
   function snapTo(it: Item, spot: Spot) {
@@ -1015,7 +1538,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
         ownSpot(it)?.ghost?.classList.add('is-calling');
       }
     }
-    showToast(`The big present goes ${scene.config.presentPlace}`, 3000);
+    showToast(`The big present goes ${scene.config.presentPlace}`, 3000, 'event');
   }
 
   /**
@@ -1023,7 +1546,12 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
    * (200 ms), the tag swing at `settled` (480 ms), the bubble and the sway 200 ms later (680 ms).
    */
   function finish(glide: number, settled: number) {
-    help?.stop(); // all tidy: nothing left to hint (a restart starts it again)
+    // F18: all tidy: the chip goes, the nudge stops, any tip ends (a restart starts it again)
+    guide.done();
+    closeCoach();
+    closeHelp({ rings: 'drop' });
+    removeRings(false);
+    hideBasketRing();
     for (const s of spots) s.ghost?.classList.remove('is-calling');
     later(glide, () => {
       const peak = reducedMotion.matches ? 0.35 : 0.6;
@@ -1098,7 +1626,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     }
     restartBtn.classList.add('is-armed');
     restartBtn.setAttribute('aria-label', 'Tap again to start over');
-    showToast('Tap again to start over', 3000);
+    showToast('Tap again to start over', 3000, 'restart');
     armTimer = window.setTimeout(disarmRestart, 3000);
   }, { signal });
 
@@ -1112,10 +1640,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     root.classList.remove('is-done');
     bubble.hidden = true;
     bubble.textContent = 'Tap to open';
-    help?.stop();
-    hideRing();
-    wrongDrops.reset();
-    decoyToastShown = false;
+    resetGuide();
+    hideToast();
     for (const s of spots) {
       s.filled = 0;
       s.ghost?.classList.remove('is-filled', 'is-active', 'is-calling');
@@ -1143,11 +1669,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     updateHud();
     syncLit();
     kickTag();
-    if (opts.intro) begun = false; // the start card comes back; its button calls begin() again
-    else {
-      showToast(startToast, 4000);
-      help?.start();
-    }
+    begun = false;
+    if (!opts.intro) begin(); // else the start card comes back; its button calls begin() again
     opts.onRestart?.();
   }
 
@@ -1187,6 +1710,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
   bubble.addEventListener('click', reveal, { signal });
   // F12: every press in the room picks its item here (section 6), and sets or clears pressOnOpenable.
+  root.addEventListener('pointerdown', onGuidePointerDown, { capture: true, signal });
   root.addEventListener('pointerdown', onRoomPointerDown, { capture: true, signal });
 
   // iOS / Android: no scroll, pinch, callout or selection while playing.
@@ -1209,6 +1733,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     'visibilitychange',
     () => {
       if (document.hidden) cancelDrag();
+      // F18: the idle clock restarts when the page becomes visible again
+      if (document.hidden) guide.pause();
+      else if (!landscape.matches) guide.resume();
     },
     { signal },
   );
@@ -1230,17 +1757,30 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     if (!signal.aborted) syncTag();
   });
   let begun = false;
+  /**
+   * After "Start tidying" (guide.md 3.1): the rings pop on every thing to tidy (+200 ms). First play on this
+   * device in this mode: the coach panel follows (+300 ms) and the idle clock starts when it closes. Later
+   * plays: no coach, the rings fade after 4 s (or at the first grab), the idle clock starts now.
+   */
   function begin() {
     if (begun) return;
     begun = true;
-    showToast(startToast, 4000);
-    help?.start();
+    const first = coachMemory.shouldShow(COACH_KEY);
+    later(GUIDE.ringsInMs, () => {
+      showRings();
+      if (!first) releaseRings(GUIDE.startRingsMs);
+    });
+    if (first) coachTimer = window.setTimeout(() => showCoach(true), GUIDE.coachInMs);
+    else guide.begin();
   }
   if (!opts.intro) begin();
 
   function destroy() {
     cancelDrag();
-    help?.stop();
+    resetGuide();
+    guide.destroy();
+    coachTracker.destroy();
+    window.clearTimeout(ringsTimer);
     ac.abort();
     ro.disconnect();
     window.clearTimeout(toastTimer);
@@ -1272,6 +1812,6 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     setInert,
     showOpened,
     focusBubble: () => bubble.focus({ preventScroll: true }),
-    toast: showToast,
+    toast: (text, holdMs) => showToast(text, holdMs, 'music'),
   };
 }

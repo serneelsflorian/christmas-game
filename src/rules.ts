@@ -49,9 +49,11 @@ export interface ItemDef {
 }
 
 export interface HelpConfig {
+  /** F12; no longer read since F18 (guide.md section 5): the bulb nudge times are in src/guide/config.ts. */
   idleMs: number;
   repeatMs: number;
   wrongDropsForRing: number;
+  /** The order tips go through (guide.md 4.1 rule 3); the ring is the tip's spot ring and the basket ring. */
   order: string[];
   ring: { shape: 'rounded-rect'; pad: number; rx: number };
 }
@@ -262,26 +264,11 @@ export function isWrongDrop(from: { x: number; y: number }, to: { x: number; y: 
   return !snapped && Math.hypot(to.x - from.x, to.y - from.y) >= WRONG_DROP_MIN_MOVE;
 }
 
-/** Section 3.2: wrong drops per item; from `threshold` on, lifting the item shows its spot's hint ring. */
-export function createWrongDrops(threshold: number) {
-  const counts = new Map<string, number>();
-  return {
-    record(id: string): number {
-      const n = (counts.get(id) ?? 0) + 1;
-      counts.set(id, n);
-      return n;
-    },
-    count: (id: string) => counts.get(id) ?? 0,
-    ringOnLift: (id: string) => threshold > 0 && (counts.get(id) ?? 0) >= threshold,
-    reset: () => counts.clear(),
-  };
-}
-
-// ---------- stuck help (section 3.1) ----------
+// ---------- help order (F18: guide.md 4.1 rule 3 picks the tip's thing with after = -1) ----------
 
 /**
- * Next item to hint: the first id in `order` after index `after` (wrapping around) that is eligible
- * (loose, unlocked, its spot free). Null when none is.
+ * The first id in `order` after index `after` (wrapping around) that is eligible. Null when none is.
+ * The F12 automatic stuck help (createStuckHelp, createWrongDrops) is gone: src/guide/guide.ts replaces it.
  */
 export function pickHelpItem(order: readonly string[], eligible: (id: string) => boolean, after = -1): { id: string; index: number } | null {
   const n = order.length;
@@ -290,79 +277,6 @@ export function pickHelpItem(order: readonly string[], eligible: (id: string) =>
     if (eligible(order[index])) return { id: order[index], index };
   }
   return null;
-}
-
-export interface Scheduler {
-  set(fn: () => void, ms: number): unknown;
-  clear(handle: unknown): void;
-}
-
-/** Delay between a wrong drop and a stuck hint that came due during the drag (the item glides back first). */
-export const HINT_AFTER_DROP_MS = 700;
-
-/**
- * The stuck-help timer: `idleMs` after begin or after the last correct drop, show a hint; then every
- * `repeatMs` the next item while still stuck. A hint that comes due during a drag waits for its end.
- */
-export function createStuckHelp(
-  cfg: { idleMs: number; repeatMs: number; order: readonly string[] },
-  deps: { scheduler: Scheduler; eligible: (id: string) => boolean; dragging: () => boolean; show: (id: string) => void },
-) {
-  let timer: unknown = null;
-  let last = -1;
-  let pending = false;
-  let running = false;
-  const arm = (ms: number) => {
-    if (timer !== null) deps.scheduler.clear(timer);
-    timer = deps.scheduler.set(fire, ms);
-  };
-  function fire() {
-    timer = null;
-    if (!running) return;
-    if (deps.dragging()) {
-      pending = true;
-      return;
-    }
-    hint();
-  }
-  function hint() {
-    const next = pickHelpItem(cfg.order, deps.eligible, last);
-    if (next) {
-      last = next.index;
-      deps.show(next.id);
-    }
-    arm(cfg.repeatMs);
-  }
-  return {
-    start() {
-      running = true;
-      last = -1;
-      pending = false;
-      arm(cfg.idleMs);
-    },
-    stop() {
-      running = false;
-      pending = false;
-      if (timer !== null) deps.scheduler.clear(timer);
-      timer = null;
-    },
-    /** Any correct drop resets the timer (and the hint order starts over). */
-    correctDrop() {
-      if (!running) return;
-      last = -1;
-      pending = false;
-      arm(cfg.idleMs);
-    },
-    /** A drag ended without a correct drop: a hint that came due meanwhile shows shortly. */
-    dragEnded() {
-      if (!running || !pending) return;
-      pending = false;
-      arm(HINT_AFTER_DROP_MS);
-    },
-    get running() {
-      return running;
-    },
-  };
 }
 
 // ---------- hit testing (section 6) ----------

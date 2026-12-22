@@ -13,6 +13,12 @@ import iconPeekRaw from '../design/assets/ui/icon-peek.svg?raw';
 import iconPieceRaw from '../design/assets/ui/icon-piece.svg?raw';
 import iconMusicOnRaw from '../design/assets/ui/icon-music-on.svg?raw';
 import iconMusicOffRaw from '../design/assets/ui/icon-music-off.svg?raw';
+// F18 how-to-play guide
+import iconHintRaw from '../design/assets/ui/icon-hint.svg?raw';
+import iconHintLitRaw from '../design/assets/ui/icon-hint-lit.svg?raw';
+import iconHowRaw from '../design/assets/ui/icon-how.svg?raw';
+import iconGlowRaw from '../design/assets/ui/icon-glow.svg?raw';
+import iconEdgeRaw from '../design/assets/ui/icon-edge.svg?raw';
 // F7 reveal
 import raysRaw from '../design/assets/reveal/burst-rays.svg?raw';
 import giftBodyRaw from '../design/assets/reveal/gift-final-body.svg?raw';
@@ -43,6 +49,11 @@ export const art = {
   iconPiece: iconPieceRaw,
   iconMusicOn: iconMusicOnRaw,
   iconMusicOff: iconMusicOffRaw,
+  iconHint: iconHintRaw,
+  iconHintLit: iconHintLitRaw,
+  iconHow: iconHowRaw,
+  iconGlow: iconGlowRaw,
+  iconEdge: iconEdgeRaw,
   rays: raysRaw,
   giftBody: giftBodyRaw,
   giftLid: giftLidRaw,
