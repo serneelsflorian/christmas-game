@@ -45,4 +45,3 @@ The B16 and H checks assumed music starts off. With `MUSIC_DEFAULT_ON=1` they ex
 
 - **Real iPhone:** a first visit should now play music on "Start tidying" even with the silent switch on, using the F17 playback session. A podcast that is playing will pause.
 - **People who never touched the toggle:** they now get music on every visit, unless they turn it off once.
-EOF
