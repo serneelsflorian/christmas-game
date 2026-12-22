@@ -1,0 +1,47 @@
+[
+ {
+  "n": "2a Kitchen normal: 24 items (0 / 24), 4 decoys, 5 partly hidden starts (3 on the back layer), front layer drawn, no ghosts, opening toast",
+  "p": true,
+  "d": "{\"items\":24,\"back\":[\"bowl-medium\",\"cutter-tree\",\"jar-cloves\"],\"ghosts\":0,\"decor\":0,\"toast\":\"Every thing has its own spot.\",\"front\":true}; counter 0 / 24; decoys ribbon-offcut,egg-carton,baking-paper,paper-crown; hidden bowl-medium,cutter-tree,jar-cloves,recipe-card,ribbon-offcut; caption \"Takes about 3 minutes.\""
+ },
+ {
+  "n": "2b Key matching per look-alike group: cinnamon jar on the ginger slot, spoon on the whisk hook, small bowl on the large mat all glide back (with the \"not here\" shake)",
+  "p": true,
+  "d": "jar loose, spoon moving, bowl moving, shake seen true"
+ },
+ {
+  "n": "2c Decoys: a decoy on a spot glides back with \"Things without a spot go in the basket\"; mitts in the crate glide back; the paper crown in the crate is placed on the back layer and counts",
+  "p": true,
+  "d": "toast \"Things without a spot go in the basket\"; crown loose; mitts moving; crown in crate {\"state\":\"placed\",\"back\":true}; counter 1 / 24"
+ },
+ {
+  "n": "2d Kitchen normal completed with touch at 390x844 to the reveal",
+  "p": true,
+  "d": "counter \"All tidy!\"; not placed none; reveal true; pointercancel 0; console none; 29 s"
+ },
+ {
+  "n": "2e Captions and copy: normal without jigsaw \"Takes about 3 minutes.\"",
+  "p": true,
+  "d": "\"Takes about 3 minutes.\"; card \"A CHRISTMAS CARD FOR Merry Christmas, Koen! The cookies are baked, but the kitchen is a mess. Put everything back in its place and your present will be waiting on the table. Start tidying Takes about 3 minutes.\""
+ },
+ {
+  "n": "2f Kitchen normal with a jigsaw: tidy 24 by touch, puzzle card, jigsaw, reveal; caption \"Takes about 5 minutes.\"",
+  "p": true,
+  "d": "counter All tidy!; puzzle true; reveal true; caption \"Takes about 5 minutes.\"; console none"
+ },
+ {
+  "n": "3a Kitchen easy: 8 items with 8 ghosts, no decoys, the other 12 drawn as decor",
+  "p": true,
+  "d": "items jar-cinnamon,bowl-large,cutter-star,spoon,mitts,rolling-pin,baking-tray,gift-final; ghosts 8; decor 12 (bowl-medium,cutter-tree,jar-cloves,recipe-card,tea-towel,jar-ginger,bowl-small,cutter-bell,spatula,whisk,tin-lid,candy-jar)"
+ },
+ {
+  "n": "3b Easy snap radii: r - 4 off the spot snaps, r + 6 glides back (jar 32 vs normal 24, mitts 40, rolling pin 36)",
+  "p": true,
+  "d": "{\"jar-cinnamon\":{\"r\":32,\"normal\":24,\"far\":\"moving\",\"near\":\"placed\"},\"mitts\":{\"r\":40,\"normal\":32,\"far\":\"moving\",\"near\":\"placed\"},\"rolling-pin\":{\"r\":36,\"normal\":36,\"far\":\"moving\",\"near\":\"placed\"}}"
+ },
+ {
+  "n": "3c Kitchen easy completed by touch to the reveal; caption \"Takes about a minute.\"",
+  "p": true,
+  "d": "counter All tidy!; reveal true; caption \"Takes about a minute.\"; 8 s scripted"
+ }
+]
