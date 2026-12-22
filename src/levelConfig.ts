@@ -5,7 +5,7 @@
  *
  * Difficulty picks the level's items and rules (F12, docs/design/difficulty.md): per scene, the layout's
  * per-item "modes" (design/targets.json version 2; src/rules.ts levelPlan). Normal: every item, one spot
- * each, no ghosts, stuck help; easy: a few items with ghosts. The big present is always in.
+ * each, no ghosts (help: the F18 guide, src/guide/); easy: a few items with ghosts. The big present is always in.
  */
 import type { SceneId } from './sceneList.ts';
 

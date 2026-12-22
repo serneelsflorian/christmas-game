@@ -211,6 +211,22 @@ test('it dims while a piece is lifted, and solving removes it (also before 60 s)
   assert.equal(early.shown(), false, 'solved before 60 s: the timer does not bring it back');
 });
 
+test('F18: once due it reports so (onDue once), even while a toast hides it, so a guide tip text gives way', () => {
+  let due = 0;
+  const p = createHelpPill({ afterMs: 60_000, solvedBefore: false, onChange: () => {}, onDue: () => due++ });
+  p.setToast(true); // a tip text in the slot
+  mock.timers.tick(59_999);
+  assert.equal(p.due, false);
+  mock.timers.tick(1);
+  assert.equal(p.due, true, 'due although the toast still hides it');
+  assert.equal(due, 1);
+  assert.equal(p.state.shown, false);
+  p.offer();
+  assert.equal(due, 1, 'reported once');
+  p.done();
+  assert.equal(p.due, false, 'used or solved: no longer due');
+});
+
 // ---------- "solved before on this device" ----------
 
 test('the solved flag is keyed by a hash of the token, never the token itself', async () => {

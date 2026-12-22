@@ -15,6 +15,7 @@ import { createReveal, type Reveal } from './reveal.ts';
 import { createJigsawSource, createJigsawStep, type JigsawSource, type JigsawStep } from './jigsaw/step.ts';
 import { createMusic } from './music/music.ts';
 import { deviceStore } from './storage.ts';
+import { coachForced, createCoachMemory } from './guide/coach.ts';
 import { art, svg } from './assets.ts';
 
 const root = document.getElementById('app');
@@ -37,6 +38,11 @@ const music = createMusic({
     if (!jigsaw?.toast(text, ms)) game?.toast(text, ms);
   },
 });
+
+// F18: the first-play coach shows once per device per mode, for the room and the jigsaw alike; the page's
+// ?coach flag (/play/?coach#<token>) shows it again as on a fresh device. One memory for the whole page, so
+// "Play again" and a new link in the tab remember it even when storage is blocked (src/guide/coach.ts).
+const coach = createCoachMemory(deviceStore(), coachForced(window.location.search));
 
 function teardown() {
   current?.abort();
@@ -92,6 +98,7 @@ async function start() {
     intro: true,
     tagName: demo ? 'For you' : roomTagText(level.name),
     hudEnd: music.button('hud'),
+    coach,
     onReveal: () => reveal?.open(),
     onRestart: () => {
       reveal?.reset();
@@ -111,7 +118,12 @@ async function start() {
         check: svg(art.iconCheck, 'width="24" height="24"'),
         sparkle: svg(art.sparkle, 'width="100%" height="100%"'),
         lock: svg(art.badgeLock, 'width="20" height="20"'),
+        hint: svg(art.iconHint, 'width="24" height="24"'),
+        hintLit: svg(art.iconHintLit, 'width="24" height="24"'),
+        how: svg(art.iconHow, 'width="24" height="24"'),
+        edge: svg(art.iconEdge, 'width="24" height="24"'),
       },
+      coach,
     });
   const step = jigsaw;
   reveal = createReveal(root, g, present, step ? { interlude: (ctx) => step.interlude(ctx) } : {});

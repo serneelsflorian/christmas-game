@@ -11,6 +11,7 @@ import { JIGSAW_LAYOUT, JIGSAW_PLAY, JIGSAW_TEXT } from './config.ts';
 import { cropRect } from './geometry.ts';
 import { markSolved, solvedKey, wasSolved } from './solved.ts';
 import { createJigsawView, type JigsawImage, type JigsawView } from './view.ts';
+import type { CoachMemory } from '../guide/coach.ts';
 
 export interface JigsawSource {
   /** The cropped image, or null when there is none or it failed. Never rejects. */
@@ -121,8 +122,10 @@ export interface JigsawStepOptions {
   token: string | null;
   /** The F15 music toggle for the jigsaw HUD (a new button each time, kept in step by its owner). */
   musicButton?: () => HTMLElement;
-  /** Inline SVG markup (src/assets.ts; passed in so this module runs under node). */
-  icons: { peek: string; piece: string; check: string; sparkle: string; lock: string };
+  /** Inline SVG markup (src/assets.ts; passed in so this module runs under node). F18: the guide's icons too. */
+  icons: { peek: string; piece: string; check: string; sparkle: string; lock: string; hint?: string; hintLit?: string; how?: string; edge?: string };
+  /** F18: "the coach has been seen", shared with the room (once per device per mode). */
+  coach?: CoachMemory | null;
 }
 
 const EO = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -268,6 +271,7 @@ export function createJigsawStep(source: JigsawSource, opts: JigsawStepOptions):
             solvedBefore: solvedThisSession || wasSolved(store, key),
             musicButton: opts.musicButton?.() ?? null,
             icons: opts.icons,
+            coach: opts.coach ?? null,
             onSolved: () => handOver(),
           });
           const v = view;

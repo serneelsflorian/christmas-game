@@ -1,16 +1,13 @@
 // F12: the level rules (src/rules.ts) against the real living-room layout (design/targets.json v2) and
-// small hand-made cases: items per difficulty, key vs group matching, the basket, wrong drops, the stuck
-// help timer and hit testing. Run with `npm test`.
+// small hand-made cases: items per difficulty, key vs group matching, the basket, wrong drops, the help
+// order and hit testing (F18: the stuck-help timer is gone; the guide's rules are tested in src/guide/guide.test.ts). Run with `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   accepts,
-  createStuckHelp,
-  createWrongDrops,
   findSpot,
   frontOccluders,
-  HINT_AFTER_DROP_MS,
   hitBox,
   isWrongDrop,
   itemIdsFor,
@@ -20,11 +17,11 @@ import {
   placeBox,
   spotsFor,
   timeCaption,
+  tipSpotFor,
   wrongSpotNear,
   type HitCandidate,
   type ItemDef,
   type SceneLayout,
-  type Scheduler,
   type SpotState,
 } from './rules.ts';
 
@@ -161,21 +158,30 @@ test('decoys: anywhere within the snap radius of the basket centre, first free s
   assert.equal(findSpot('key', { key: teddy.key!, group: teddy.group, snapRadius: teddy.snapRadius }, c, spots), null);
 });
 
-test('wrong drop: a real move without a snap counts, a tap does not; two make the ring show on lift', () => {
+test('wrong drop: a real move without a snap counts, a tap does not (F18: no ring on lift any more)', () => {
   assert.equal(isWrongDrop({ x: 0, y: 0 }, { x: 40, y: 0 }, false), true);
   assert.equal(isWrongDrop({ x: 0, y: 0 }, { x: 5, y: 5 }, false), false);
   assert.equal(isWrongDrop({ x: 0, y: 0 }, { x: 200, y: 0 }, true), false);
-  const w = createWrongDrops(2);
-  assert.equal(w.ringOnLift('book-red'), false);
-  w.record('book-red');
-  assert.equal(w.ringOnLift('book-red'), false);
-  w.record('book-green');
-  assert.equal(w.ringOnLift('book-red'), false, 'counted per item');
-  w.record('book-red');
-  assert.equal(w.ringOnLift('book-red'), true);
-  w.reset();
-  assert.equal(w.ringOnLift('book-red'), false, 'a restart forgets');
-  assert.equal(createWrongDrops(0).ringOnLift('x'), false, 'no help config: never');
+});
+
+test('F18 tip spot: the own spot while free; easy: a free look-alike spot once a look-alike took it (review round 1)', () => {
+  const easy = levelPlan(layout, undefined, 'easy');
+  const spots = spotsFor(easy);
+  const red = byId('bauble-red');
+  const ref = { key: easy.items.find((p) => p.def.id === 'bauble-red')!.key, group: red.group, spot: red.target.spot };
+  assert.equal(tipSpotFor('group', ref, spots)?.id, 'tree-1', 'its own spot while free');
+  // the gold bauble dropped on tree-1 (group matching takes it there)
+  spots.find((s) => s.id === 'tree-1')!.filled = 1;
+  assert.equal(tipSpotFor('group', ref, spots)?.id, 'tree-2', 'never the taken spot: the free one of its group');
+  spots.find((s) => s.id === 'tree-2')!.filled = 1;
+  assert.equal(tipSpotFor('group', ref, spots), null, 'no free spot takes it');
+  // normal: key matching, decoys go to the basket
+  const normal = levelPlan(layout, undefined, 'normal');
+  const ns = spotsFor(normal);
+  const decoy = normal.items.find((p) => p.def.decoy)!;
+  assert.equal(tipSpotFor('key', { key: decoy.key, group: decoy.def.group, spot: decoy.def.target.spot }, ns)?.id, 'basket');
+  const book = normal.items.find((p) => p.def.id === 'book-red')!;
+  assert.equal(tipSpotFor('key', { key: book.key, group: book.def.group, spot: book.def.target.spot }, ns)?.id, 'shelf-top');
 });
 
 test('"not here" shake: a look-alike spot within 1.5 x the snap radius, normal only', () => {
@@ -204,84 +210,9 @@ test('help order: first eligible after the last hinted one, wrapping; none when 
   assert.equal(pickHelpItem(order, () => false), null);
 });
 
-/** A fake clock: set/clear like setTimeout, advance(ms) runs what comes due. */
-function fakeClock() {
-  let now = 0;
-  let id = 0;
-  const due = new Map<number, { at: number; fn: () => void }>();
-  const scheduler: Scheduler = {
-    set: (fn, ms) => {
-      due.set(++id, { at: now + ms, fn });
-      return id;
-    },
-    clear: (h) => void due.delete(h as number),
-  };
-  function advance(ms: number) {
-    const end = now + ms;
-    for (;;) {
-      const next = [...due.entries()].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
-      if (!next) break;
-      due.delete(next[0]);
-      now = next[1].at;
-      next[1].fn();
-    }
-    now = end;
-  }
-  return { scheduler, advance };
-}
-
-test('stuck help: a hint after 25 s idle, the next one every 20 s, reset by a correct drop', () => {
-  const clock = fakeClock();
-  const shown: string[] = [];
-  const placed = new Set<string>();
-  const help = createStuckHelp(
-    { idleMs: 25000, repeatMs: 20000, order: ['a', 'b', 'c'] },
-    { scheduler: clock.scheduler, eligible: (id) => !placed.has(id), dragging: () => false, show: (id) => shown.push(id) },
-  );
-  help.start();
-  clock.advance(24999);
-  assert.deepEqual(shown, []);
-  clock.advance(1);
-  assert.deepEqual(shown, ['a']);
-  clock.advance(20000);
-  assert.deepEqual(shown, ['a', 'b'], 'still stuck: the next item');
-  clock.advance(10000);
-  placed.add('a');
-  help.correctDrop(); // resets the timer and the order
-  clock.advance(24999);
-  assert.deepEqual(shown, ['a', 'b']);
-  clock.advance(1);
-  assert.deepEqual(shown, ['a', 'b', 'b'], 'first eligible again (a is placed)');
-  help.stop();
-  clock.advance(100000);
-  assert.equal(shown.length, 3, 'stopped (restart, destroy)');
-});
-
-test('stuck help: no hint during a drag; it shows shortly after a wrong drop instead', () => {
-  const clock = fakeClock();
-  const shown: string[] = [];
-  let dragging = false;
-  const help = createStuckHelp(
-    { idleMs: 25000, repeatMs: 20000, order: ['a'] },
-    { scheduler: clock.scheduler, eligible: () => true, dragging: () => dragging, show: (id) => shown.push(id) },
-  );
-  help.start();
-  clock.advance(20000);
-  dragging = true;
-  clock.advance(10000);
-  assert.deepEqual(shown, [], 'due at 25 s but a drag is in progress');
-  dragging = false;
-  help.dragEnded();
-  clock.advance(HINT_AFTER_DROP_MS - 1);
-  assert.deepEqual(shown, []);
-  clock.advance(1);
-  assert.deepEqual(shown, ['a']);
-  // a drag that ends with nothing due changes nothing
-  help.dragEnded();
-  clock.advance(19999);
-  assert.deepEqual(shown, ['a']);
-  clock.advance(1);
-  assert.deepEqual(shown, ['a', 'a']);
+test('F18: the automatic stuck help is gone from the rules (no idle ring, no repeat, no ring on lift)', async () => {
+  const rules = await import('./rules.ts');
+  for (const gone of ['createStuckHelp', 'createWrongDrops', 'HINT_AFTER_DROP_MS']) assert.equal(gone in rules, false, gone);
 });
 
 test('hit testing: AABB of the rotated art padded to the minimum; visible art wins, then the nearest art', () => {

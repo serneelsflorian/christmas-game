@@ -9,10 +9,20 @@
 // browser's own pan-x. A dropped piece snaps into its own slot or glides back to its cell.
 //
 // Every colour, stroke, shadow and motion is a ".jig..." rule in src/style.css; sizes in ./config.ts.
+//
+// F18 (docs/design/guide.md 3.2): the help chip joins the counter; the first jigsaw per device and mode
+// shows a three-row coach over the board's middle rows (normal: the edge slots glow) instead of the hint
+// toast; the bulb opens "{n} pieces left" with a tip (tray scrolls to the piece, its cell rings, the board
+// dims outside an area; then the slot) and "How to play". "Solve it for me" keeps winning its pill slot.
 import { JIGSAW_LAYOUT, JIGSAW_PLAY, JIGSAW_TEXT } from './config.ts';
 import { cutGrid, jigsawLayout, makeCut, makeRng, piecePath, snapRadius, snaps, tabReach, trayOrder, trayScaleFor, type CutGrid, type JigsawLayout, type Safe } from './geometry.ts';
 import { createHelpPill } from './help.ts';
 import type { Difficulty } from '../levelConfig.ts';
+import { GUIDE, GUIDE_TEXT, coachKey } from '../guide/config.ts';
+import { createGuide, type Tip } from '../guide/guide.ts';
+import { createCoachTracker, type CoachMemory } from '../guide/coach.ts';
+import { jigArea, trayScrollFor, type Circle } from '../guide/geometry.ts';
+import { announce, buildBubble, buildCoach, counterGroup, panelText, placeBySlot } from '../guide/dom.ts';
 
 export interface JigsawImage {
   /** A blob: URL of the photo already cropped to the board's shape (the page CSP allows img-src blob:). */
@@ -32,8 +42,10 @@ export interface JigsawViewOptions {
   solvedBefore: boolean;
   /** The music toggle for the HUD's right slot (F15), or null for a spacer. */
   musicButton: HTMLElement | null;
-  /** Inline SVG markup of the HUD icons. */
-  icons: { peek: string; piece: string; check: string; sparkle: string };
+  /** Inline SVG markup of the HUD icons (F18: the guide's bulb, "how to play" and edge icons too). */
+  icons: { peek: string; piece: string; check: string; sparkle: string; hint?: string; hintLit?: string; how?: string; edge?: string };
+  /** F18: "the coach has been seen" (once per device per mode); null or absent: no guide (tests, previews). */
+  coach?: CoachMemory | null;
   /** The counter said "Solved!" and the hold is over: hand over to the present. */
   onSolved: () => void;
   /** Overrides JIGSAW_PLAY.helpAfterMs (tests). */
@@ -108,6 +120,8 @@ export function readSafe(host: HTMLElement): Safe {
 export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): JigsawView {
   const C = JIGSAW_PLAY;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** The landscape turn note (style.css) shows: the F18 idle clock pauses. */
+  const landscape = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
   const LIFT = reduced ? C.liftReduced : C.lift;
   const id = ++instances;
   const { image } = opts;
@@ -157,6 +171,10 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   const counterSr = el('span', 'sr-only');
   counter.append(counterRow, counterBarWrap, counterSr);
   hud.append(peekBtn, counter, opts.musicButton ?? el('span', 'hud-spacer'));
+  // F18: the help chip on the counter pill's right end; Tab order Peek, Help, music (guide.md section 10)
+  const guideOn = !!opts.coach && !!opts.icons.hint && !!opts.icons.hintLit && !!opts.icons.how;
+  const guideIcons = { hint: opts.icons.hint ?? '', hintLit: opts.icons.hintLit ?? '', how: opts.icons.how ?? '' };
+  const pill = guideOn ? counterGroup(counter, guideIcons) : null;
 
   const frame = el('div', 'jig-frame');
   const board = el('div', 'jig-board');
@@ -170,7 +188,9 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   full.src = image.url;
   const glint = el('div', 'jig-glint');
   glint.setAttribute('aria-hidden', 'true');
-  board.append(slotsSvg, placedLayer, full, glint);
+  // F18: one more SVG in board units for the tip dim, the edge-slot glow and the gold slot (guide.md section 6)
+  const gBoard = svgEl('svg', { class: 'g-board', viewBox: `0 0 ${BW} ${f(BH)}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  board.append(slotsSvg, placedLayer, full, glint, gBoard);
   frame.append(board);
 
   const tray = el('section', 'jig-tray');
@@ -215,10 +235,13 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   slotsSvg.append(ghost, slotLines);
 
   const pieces: Piece[] = [];
+  /** Each piece's outline path (board units), for the guide's edge glow and gold slot. */
+  const paths: string[] = [];
   for (let r = 0; r < grid.rows; r++) {
     for (let c = 0; c < grid.cols; c++) {
       const i = r * grid.cols + c;
       const d = piecePath(cut, r, c, cw, ch);
+      paths.push(d);
       slotLines.append(svgEl('path', { d }));
       const box = { x0: c * cw - pad, y0: r * ch - pad, w: cw + 2 * pad, h: ch + 2 * pad };
       const pe = el('div', 'piece');
@@ -294,7 +317,8 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     }
     counterBar.style.width = `${(placedCount / total) * 100}%`;
     counterSr.textContent = solved ? JIGSAW_TEXT.solvedLive : JIGSAW_TEXT.progress(placedCount, total);
-    if (bump && !reduced) counter.animate([{ scale: 1 }, { scale: 1.12, offset: 0.4 }, { scale: 1 }], { duration: 300, easing: SPR });
+    // F18: with the help chip, the bump animates the whole pill
+    if (bump && !reduced) (pill?.group ?? counter).animate([{ scale: 1 }, { scale: 1.12, offset: 0.4 }, { scale: 1 }], { duration: 300, easing: SPR });
   }
   function updateFade() {
     tray.classList.toggle('has-more', scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2);
@@ -310,10 +334,17 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
       helpBtn.classList.toggle('is-sr', !s.shown);
       helpBtn.classList.toggle('is-hidden', s.dimmed);
     },
+    // F18: once due, "Solve it for me" wins the slot: a tip text that is showing gives way at once
+    onDue: () => {
+      if (toastIsTip) hideToast();
+    },
   });
   let toastTimer = 0;
+  /** The pill slot shows a guide tip text (it gives way to "Solve it for me"). */
+  let toastIsTip = false;
   function showToast(text: string, ms: number) {
     if (solved) return;
+    toastIsTip = false;
     toast.textContent = text;
     toast.classList.add('is-shown');
     window.clearTimeout(toastTimer);
@@ -322,8 +353,15 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   }
   function hideToast() {
     window.clearTimeout(toastTimer);
+    toastIsTip = false;
     toast.classList.remove('is-shown');
     help.setToast(false);
+  }
+  /** A tip text for 3 s, unless "Solve it for me" is due (then the light and the gold cell carry the tip). */
+  function showTipText(text: string) {
+    if (help.due) return;
+    showToast(text, GUIDE.jigTipTextMs);
+    toastIsTip = true;
   }
 
   // ---------- peek ----------
@@ -419,6 +457,10 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     if (held || solved || p.placed) return false;
     held = p;
     heldSlot = slotCentre(p);
+    // F18: the first lift closes the coach (and the bubble); a lift of another piece ends the tip
+    closeCoach();
+    closeHelp(false);
+    guide?.grab(String(p.i));
     hideToast();
     setPeek(false);
     help.setHeld(true);
@@ -456,7 +498,10 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     letGo();
     if (p.placed) return;
     if (p.pos && snaps(p.pos, heldSlot, snapR())) commit(p, p.pos, LIFT);
-    else returnToTray(p);
+    else {
+      guide?.wrongDrop(String(p.i)); // N2: the same piece dropped wrongly twice nudges; a tip stays
+      returnToTray(p);
+    }
   }
   function commit(p: Piece, from: { x: number; y: number }, fromScale: number) {
     if (p.placed) return;
@@ -480,6 +525,8 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     p.cell.classList.add('is-hole');
     collapseColumns();
     root.dataset.placed = String(placedCount);
+    guide?.correctDrop(String(p.i));
+    coachTracker?.progress();
     const s = slotCentre(p);
     const dur = reduced ? 120 : 200;
     p.el.animate(
@@ -631,6 +678,9 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   // ---------- keyboard: Enter or Space places the focused piece; Tab stays inside (focus trap) ----------
   function placeFromTray(p: Piece) {
     if (p.placed || solved || p === held) return;
+    // like a pointer drop: the coach and the bubble close; commit() ends the tip and restarts the idle clock
+    closeCoach();
+    closeHelp(false);
     commit(p, centreOf(p.el), trayScale);
   }
   scroller.addEventListener(
@@ -654,7 +704,9 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     'keydown',
     (ev) => {
       if (ev.key === 'Escape') {
-        ev.preventDefault(); // nothing to close: the present is reached through the puzzle
+        ev.preventDefault(); // the present is reached through the puzzle; Escape only closes the guide's panels
+        if (helpOpen) closeHelp(true);
+        else closeCoach();
         return;
       }
       if (ev.key !== 'Tab') return;
@@ -699,6 +751,11 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     if (solved) return;
     solved = true;
     help.done();
+    // F18: solved: the chip goes (counter "Solved!"), the tip ends, the panels close
+    guide?.done();
+    closeCoach();
+    closeHelp(false);
+    pill?.group.classList.add('is-done');
     hideToast();
     setPeek(false);
     root.classList.add('is-solved');
@@ -736,7 +793,16 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   // ---------- the entrance (section 3.3) ----------
   function enter(from: { x: number; y: number } | null) {
     const firstPiece = () => scroller.querySelector<HTMLElement>('.jig-cell .piece')?.focus({ preventScroll: true });
-    const hint = () => showToast(JIGSAW_TEXT.hint, C.hintMs);
+    // F18 (3.2): the first jigsaw per device and mode shows the coach instead of the hint toast; the idle clock
+    // starts when it closes (later jigsaws: at the end of the spill)
+    const hint = () => {
+      if (coachMemory && coachMemory.shouldShow(COACH_KEY)) showCoach(true);
+      else {
+        showToast(JIGSAW_TEXT.hint, C.hintMs);
+        guide?.begin();
+        syncGuidePause();
+      }
+    };
     if (reduced || !from) {
       root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
       hint();
@@ -763,6 +829,270 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     });
   }
 
+  // ---------- F18: the guide in the jigsaw (docs/design/guide.md 3.2) ----------
+  const coachMemory = guideOn ? (opts.coach ?? null) : null;
+  const COACH_KEY = coachKey('jigsaw', opts.mode);
+  const scheduler = { set: (fn: () => void, delay: number) => window.setTimeout(fn, delay), clear: (h: unknown) => window.clearTimeout(h as number) };
+  const coachTracker = coachMemory ? createCoachTracker({ scheduler, seenMs: GUIDE.coachSeenMs, memory: coachMemory, key: COACH_KEY }) : null;
+  const chip = pill?.chip ?? null;
+  /** The pieces still in the tray, in tray order (4.1 rule 3: the first one gets the tip). */
+  const trayPieces = () => ([...scroller.children] as HTMLElement[]).map((c) => pieces.find((p) => p.cell === c)).filter((p): p is Piece => !!p && !p.placed);
+  const guide = guideOn
+    ? createGuide({
+        scheduler,
+        nudgeMs: GUIDE.nudgeMs.jigsaw,
+        stuckToast: false, // the jigsaw has none: "Solve it for me" takes that slot at 60 s
+        twoLevels: true,
+        order: () => trayPieces().map((p) => String(p.i)),
+        loose: (t) => !pieces[Number(t)]?.placed,
+        present: () => null,
+        slotFree: () => false,
+        onNudge: (on) => chip?.classList.toggle('is-nudge', on),
+        onTip: (tip, prev) => renderTip(tip, prev),
+        onStuck: () => {},
+      })
+    : null;
+
+  const cellSide = Math.min(cw, ch);
+  const slotCentreBoard = (p: Piece) => ({ x: (p.c + 0.5) * cw, y: (p.r + 0.5) * ch });
+  function gNode(tag: 'g' | 'path' | 'circle' | 'rect', attrs: Record<string, string | number>) {
+    return svgEl(tag, attrs);
+  }
+
+  // ---------- edge-slot glow (coach, normal) ----------
+  let edgeGlow: SVGGElement[] = [];
+  function showEdgeGlow() {
+    hideEdgeGlow();
+    if (opts.mode !== 'normal') return; // easy has the faint photo instead
+    for (const cls of ['g-edge-slots-under', 'g-edge-slots']) {
+      const g = gNode('g', { class: cls }) as SVGGElement;
+      for (const p of pieces) if (p.edge) g.append(gNode('path', { d: paths[p.i] }));
+      gBoard.append(g);
+      edgeGlow.push(g);
+    }
+  }
+  function hideEdgeGlow() {
+    for (const g of edgeGlow) g.remove();
+    edgeGlow = [];
+  }
+
+  // ---------- tips: gold cell, board light, gold slot ----------
+  let tipSvg: SVGGElement | null = null;
+  let tipCell: HTMLElement | null = null;
+  function clearTip(fade: boolean) {
+    tipCell?.classList.remove('is-tip');
+    tipCell = null;
+    const g = tipSvg;
+    tipSvg = null;
+    if (!g) return;
+    if (!fade || reduced) return g.remove();
+    const a = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+    a.onfinish = () => g.remove();
+    a.oncancel = () => g.remove();
+  }
+  function lightMarkup(holes: Circle, area: boolean) {
+    const g = gNode('g', { class: 'g-tip-light' }) as SVGGElement;
+    const W = BW;
+    const H = BH;
+    g.innerHTML =
+      `<defs><radialGradient id="jg${id}-soft"><stop offset="0.7" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>` +
+      `<mask id="jg${id}-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${f(W)}" height="${f(H)}"><rect width="${f(W)}" height="${f(H)}" fill="#fff"/>` +
+      `<g class="g-place"><circle class="g-place-hole" cx="${f(holes.cx)}" cy="${f(holes.cy)}" r="${f(holes.r)}" fill="url(#jg${id}-soft)"/></g></mask></defs>` +
+      `<rect class="g-dim" width="${f(W)}" height="${f(H)}" mask="url(#jg${id}-mask)"/>` +
+      (area ? `<circle class="g-area-edge" cx="${f(holes.cx)}" cy="${f(holes.cy)}" r="${f(holes.r * 0.86)}" vector-effect="non-scaling-stroke"/>` : '');
+    return g;
+  }
+  function renderTip(tip: Tip | null, prev: Tip | null) {
+    if (!tip) {
+      clearTip(true);
+      if (toastIsTip) hideToast();
+      return;
+    }
+    const p = pieces[Number(tip.thing)];
+    if (!p) return;
+    const sc = slotCentreBoard(p);
+    if (tip.level === 2 && prev?.level === 1 && prev.thing === tip.thing && tipSvg) {
+      // the light narrows onto the slot (420 ms; reduced motion: a jump), the slot is drawn gold-dashed
+      const area = jigArea(p.i, sc.x, sc.y, cellSide);
+      const r = GUIDE.jigSpotCells * cellSide;
+      const hole = tipSvg.querySelector('.g-place-hole');
+      hole?.setAttribute('cx', f(sc.x));
+      hole?.setAttribute('cy', f(sc.y));
+      hole?.setAttribute('r', f(r));
+      tipSvg.querySelector('.g-area-edge')?.remove();
+      if (!reduced) {
+        const k = area.r / r;
+        tipSvg.querySelector('.g-place')?.animate([{ transform: `translate(${area.cx - k * sc.x}px, ${area.cy - k * sc.y}px) scale(${k})` }, { transform: 'none' }], { duration: 420, easing: EIO });
+      }
+    } else {
+      clearTip(false);
+      const hole = tip.level === 1 ? jigArea(p.i, sc.x, sc.y, cellSide) : { cx: sc.x, cy: sc.y, r: GUIDE.jigSpotCells * cellSide };
+      tipSvg = lightMarkup(hole, tip.level === 1);
+      gBoard.append(tipSvg);
+    }
+    if (tip.level === 2 && tipSvg && !tipSvg.querySelector('.g-slot-dash')) {
+      tipSvg.append(gNode('path', { class: 'g-slot-edge', d: paths[p.i] }), gNode('path', { class: 'g-slot-dash', d: paths[p.i] }));
+    }
+    // the tray scrolls until the piece is fully in view (smooth; instant in reduced motion); its cell gets the gold ring
+    tipCell = p.cell;
+    p.cell.classList.add('is-tip');
+    const sr = scroller.getBoundingClientRect();
+    const cr = p.cell.getBoundingClientRect();
+    const left = trayScrollFor({ left: cr.left, right: cr.right }, { left: sr.left, right: sr.right }, scroller.scrollLeft);
+    if (left !== scroller.scrollLeft) scroller.scrollTo({ left, behavior: reduced ? 'auto' : 'smooth' });
+    if (!reduced && !p.placed && held !== p) {
+      p.el.animate([{ rotate: '0deg' }, { rotate: '3deg' }, { rotate: '-3deg' }, { rotate: '2deg' }, { rotate: '-2deg' }, { rotate: '0deg' }], { duration: 300, easing: 'ease-in-out' });
+    }
+    showTipText(tip.level === 1 ? GUIDE_TEXT.jigTipOne : GUIDE_TEXT.jigTipTwo);
+  }
+
+  // ---------- help bubble and coach (panels in the jigsaw root, after the toast) ----------
+  const helpBubble = guideOn ? buildBubble(guideIcons) : null;
+  let helpOpen = false;
+  let helpByKeyboard = false;
+  const live = el('p', 'sr-only');
+  live.setAttribute('role', 'status');
+  live.setAttribute('aria-live', 'polite');
+  if (guideOn) root.append(live);
+  function leavePanel(p: HTMLElement) {
+    p.classList.add('is-leaving');
+    window.setTimeout(() => {
+      if (p.classList.contains('is-leaving')) p.remove();
+    }, reduced ? 150 : 200);
+  }
+  function placeHelp() {
+    if (!helpBubble || !helpOpen) return;
+    placeBySlot(helpBubble.el, { safeTop: safe.top, safeBottom: safe.bottom, height: root.clientHeight, width: root.clientWidth }, [], 'panel', chip);
+  }
+  function openHelp(byKeyboard: boolean) {
+    if (!helpBubble || !chip) return;
+    helpOpen = true;
+    helpByKeyboard = byKeyboard;
+    chip.setAttribute('aria-expanded', 'true');
+    helpBubble.setTitle(GUIDE_TEXT.piecesLeft(total - placedCount));
+    helpBubble.el.classList.remove('is-leaving');
+    root.append(helpBubble.el);
+    announce(live, helpBubble.el.querySelector('.help-title')?.textContent ?? '');
+    placeHelp();
+    if (byKeyboard) helpBubble.tipBtn.focus({ preventScroll: true });
+  }
+  function closeHelp(focusChip: boolean) {
+    if (!helpOpen || !helpBubble || !chip) return;
+    helpOpen = false;
+    chip.setAttribute('aria-expanded', 'false');
+    const hadFocus = helpBubble.el.contains(document.activeElement);
+    leavePanel(helpBubble.el);
+    if (focusChip || (helpByKeyboard && hadFocus)) chip.focus({ preventScroll: true });
+  }
+  let coachEl: HTMLElement | null = null;
+  let coachAuto = false;
+  function showCoach(auto: boolean) {
+    coachEl?.remove();
+    coachAuto = auto;
+    const ic = (raw: string | undefined) => (raw ?? '').replace('<svg', '<svg width="22" height="22"');
+    const easy = opts.mode === 'easy';
+    coachEl = buildCoach(
+      [
+        { icon: ic(opts.icons.piece), text: GUIDE_TEXT.jigCoachDrag },
+        easy ? { icon: ic(opts.icons.peek), text: GUIDE_TEXT.jigCoachEdgeEasy } : { icon: ic(opts.icons.edge), text: GUIDE_TEXT.jigCoachEdge },
+        { icon: ic(opts.icons.hint), text: GUIDE_TEXT.coachHelp, help: true },
+      ],
+      'jig-coach is-free',
+    );
+    root.append(coachEl);
+    placeCoach();
+    showEdgeGlow();
+    announce(live, panelText(coachEl));
+    syncGuidePause();
+    if (auto) coachTracker?.shown();
+  }
+  /** No tail, vertically centred on the board (its middle rows), so the top and bottom edge rows stay in view. */
+  function placeCoach() {
+    if (!coachEl) return;
+    coachEl.style.top = `${Math.round(L.board.y + L.board.h / 2 - coachEl.offsetHeight / 2)}px`;
+  }
+  function closeCoach() {
+    if (!coachEl) return;
+    const p = coachEl;
+    coachEl = null;
+    leavePanel(p);
+    hideEdgeGlow();
+    if (coachAuto) coachTracker?.hidden();
+    if (guide && !guide.running) guide.begin();
+    syncGuidePause();
+  }
+  /** The idle clock stops while the page is hidden, the turn note or a coach shows (like the room, game.ts). */
+  function syncGuidePause() {
+    if (!guide) return;
+    if (document.hidden || landscape.matches || coachEl) guide.pause();
+    else guide.resume();
+  }
+  if (guideOn && chip && helpBubble) {
+    chip.addEventListener(
+      'click',
+      (ev) => {
+        if (solved) return;
+        if (helpOpen) {
+          guide!.bulb(); // no tip shows while the bubble is open: this only restarts the idle clock (N1)
+          return closeHelp(false);
+        }
+        closeCoach();
+        if (!guide!.running) guide!.begin();
+        if (guide!.bulb() === 'tip2') return;
+        openHelp(ev.detail === 0);
+      },
+      { signal },
+    );
+    helpBubble.tipBtn.addEventListener(
+      'click',
+      () => {
+        closeHelp(helpByKeyboard);
+        guide!.giveTip();
+      },
+      { signal },
+    );
+    helpBubble.howBtn.addEventListener(
+      'click',
+      () => {
+        closeHelp(helpByKeyboard);
+        showCoach(false);
+      },
+      { signal },
+    );
+    helpBubble.el.addEventListener(
+      'keydown',
+      (ev) => {
+        // Tab past the last button, or Shift+Tab before the first, closes it and returns focus to the chip
+        const out = ev.shiftKey ? helpBubble.tipBtn : helpBubble.howBtn;
+        if (ev.key === 'Tab' && document.activeElement === out) {
+          ev.preventDefault();
+          closeHelp(true);
+        }
+      },
+      { signal },
+    );
+    // Peek and music close the coach and the bubble (a HUD button, guide.md 2.6)
+    hud.addEventListener(
+      'click',
+      (ev) => {
+        const b = (ev.target as Element | null)?.closest?.('button');
+        if (!b || b === chip) return;
+        closeCoach();
+        closeHelp(false);
+      },
+      { capture: true, signal },
+    );
+    // a press outside the bubble closes it
+    root.addEventListener(
+      'pointerdown',
+      (ev) => {
+        const t = ev.target as Node | null;
+        if (helpOpen && t && !helpBubble.el.contains(t) && !chip.contains(t)) closeHelp(false);
+      },
+      { capture: true, signal },
+    );
+  }
+
   // ---------- init ----------
   applyLayout();
   updateCounter(false);
@@ -774,6 +1104,8 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     () => {
       cancelDrag();
       applyLayout();
+      placeHelp();
+      placeCoach();
     },
     { signal },
   );
@@ -781,9 +1113,12 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     'visibilitychange',
     () => {
       if (document.hidden) cancelDrag();
+      // F18: the idle clock restarts when the page becomes visible again
+      syncGuidePause();
     },
     { signal },
   );
+  landscape.addEventListener('change', syncGuidePause, { signal });
 
   return {
     root,
@@ -807,6 +1142,8 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
       endGesture();
       stopFling();
       help.destroy();
+      guide?.destroy();
+      coachTracker?.destroy();
       window.clearTimeout(toastTimer);
       for (const t of timers) window.clearTimeout(t);
       timers.clear();
