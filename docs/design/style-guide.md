@@ -333,7 +333,7 @@ The bubble keeps its anchor rule from section 10, but its pill is clamped to sta
 
 ## 14. Music toggle (F15)
 
-Music is the game's only sound: public-domain christmas melodies played by our own small synth. It is **off by default**, starts only after a tap, and the choice is remembered on the device. See `design/jigsaw-preview.html`, section "F15 music toggle" (`#room?state=start`, `#room?state=hud&music=on`).
+Music is the game's only sound: public-domain christmas melodies played by our own small synth. It is **on by default** (F21), starts only after a tap ("Start tidying" or the toggle), and the choice is remembered on the device. See `design/jigsaw-preview.html`, section "F15 music toggle" (`#room?state=start`, `#room?state=hud&music=on`).
 
 ### 14.1 Icons: replace the speaker
 
@@ -354,8 +354,8 @@ The two icons share the same notes, so toggling changes only the slash. Checked 
 
 | State | Look |
 |---|---|
-| Off (default) | Cream fill, `icon-music-off` |
-| On | `--c-gold-light` fill, `icon-music-on`. **"Now playing":** the icon sways gently, rotate −6° ↔ 6° around (50 %, 80 %), `--dur-music-bob` 1.6 s `--ease-in-out`, alternating, endless. No sway in reduced motion. |
+| Off | Cream fill, `icon-music-off` |
+| On (default, F21) | `--c-gold-light` fill, `icon-music-on`. **"Now playing":** the icon sways gently, rotate −6° ↔ 6° around (50 %, 80 %), `--dur-music-bob` 1.6 s `--ease-in-out`, alternating, endless. No sway in reduced motion. |
 | Pressed | F3: down 2 px, scale .96, flatter shadow |
 | Focus-visible | `--focus-ring` |
 
@@ -372,12 +372,12 @@ The two icons share the same notes, so toggling changes only the slash. Checked 
 
 ### 14.4 Behaviour
 
-- **Off by default.** No audio is created before a user tap.
+- **On by default** (F21, the owner's request "sound on by default", 22 Dec). The toggle shows on until the player turns it off, but no audio is created before a user tap: browsers need one, so the music begins on the "Start tidying" tap. The jigsaw has no start of its own (its card comes after the tidy-up, with the music already playing), so it needs no second start point. A stored `"off"` wins over the default; a stored junk value is not a choice the game wrote and counts as nothing stored (on). With no storage at all (private mode, blocked storage) it is on, and a turn-off holds for that visit only.
 - **Turning it on** (a tap on either button) is the user gesture: create or resume the `AudioContext`, start the melody, and ramp the volume 0 → target over `--music-fade-in` 1200 ms. Show the toast "♪ Now playing: {title}" ("♪ Nu speelt: {title}") for 2.5 s. Use plain "Music on" ("Muziek aan") if the synth has no titles.
-- **iOS audio session:** before creating the context (inside the same tap) set `navigator.audioSession.type = 'playback'` where Safari has it (16.4+), so the music plays with the ring/silent switch on. Safari's default for Web Audio and `'ambient'` follow the switch, and most iPhones have it on, so the music seemed broken (F17, Florian's iPhone, 22 Dec). Since the music only starts after an explicit tap, 'playback' is what the player asked for; it pauses other audio (a podcast) while it plays. Older iOS without the API still follows the switch. The session goes back to `'auto'` once the music is off (after the fade-out and suspend), so the page keeps no playback session.
+- **iOS audio session:** before creating the context (inside the same tap) set `navigator.audioSession.type = 'playback'` where Safari has it (16.4+), so the music plays with the ring/silent switch on. Safari's default for Web Audio and `'ambient'` follow the switch, and most iPhones have it on, so the music seemed broken (F17, Florian's iPhone, 22 Dec). Since the music only starts after an explicit tap ("Start tidying" with the toggle on, or the toggle itself), 'playback' is what the player asked for; it pauses other audio (a podcast) while it plays. Older iOS without the API still follows the switch. The session goes back to `'auto'` once the music is off (after the fade-out and suspend) or torn down, so the page keeps no playback session.
 - **Interrupted from outside** (iOS context state `'interrupted'`: another app's audio, a call, Siri): the music stays on but waits. Only the toggle or the "Start tidying" tap brings it back, never a stray tap elsewhere in the game, which would pause the other app's audio again. A context that stops for any other reason (e.g. `'suspended'`) resumes on the next tap anywhere.
 - **Turning it off:** fade out over `--music-fade-out` 400 ms, then suspend the context.
-- **Remembered per device:** `localStorage["cg-music"] = "on" | "off"`, written on every toggle. On a later visit with "on", show the on state, but **start playing only on the "Start tidying" tap**. Never autoplay on load. Browsers block it anyway, and a card that suddenly makes noise in public is a bad surprise. No toast when it is restored.
+- **Remembered per device:** `localStorage["cg-music"] = "on" | "off"`, written on every toggle. Nothing stored is the default (on). Whenever it is on, show the on state, but **start playing only on the "Start tidying" tap**. Never autoplay on load. Browsers block it anyway, and a card that suddenly makes noise in public is a bad surprise. No toast when it starts on "Start tidying" (default or restored): the swaying gold icon says it plays; the toast is for a toggle tap.
 - **Page hidden** (`visibilitychange`): suspend. Visible again and "on": resume with a 400 ms fade-in.
 - **During the F7 opening and the F14 jigsaw:** keep playing. Optionally duck to 60 % while the reveal card rises (P to P + 1000).
 - Music is never needed to understand anything (section 11).

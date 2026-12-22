@@ -1,7 +1,7 @@
-// F15: the music toggle (docs/design/style-guide.md section 14). Off by default; the choice is
-// remembered on the device (localStorage "cg-music" = "on" | "off"). Turning it on is the user
-// gesture that creates or resumes the AudioContext; a remembered "on" starts playing only on the
-// "Start tidying" tap, never on load. One setting, several buttons (room HUD, start card, jigsaw
+// F15: the music toggle (docs/design/style-guide.md section 14). On by default (F21); the choice is
+// remembered on the device (localStorage "cg-music" = "on" | "off"). Browsers need a user gesture
+// for audio, so music that is on (by default or remembered) starts playing only on the "Start
+// tidying" tap, never on load; a tap on the toggle is the gesture when it turns the music on. One setting, several buttons (room HUD, start card, jigsaw
 // HUD), always in step. The music keeps playing through the scenes, the jigsaw and the reveal; it
 // pauses while the page is hidden.
 import { readKey, writeKey, type KeyValueStore } from '../storage.ts';
@@ -14,9 +14,13 @@ export const MUSIC_TEXT = {
 } as const;
 export const NOW_PLAYING_MS = 2500;
 
-/** The remembered choice: on only if "on" was stored; anything else (nothing, junk, no storage) is off. */
+/**
+ * The remembered choice (F21: on by default): off only if "off" was stored. Nothing stored, a junk
+ * value (not a choice the game wrote) and missing or throwing storage (private mode) all mean on.
+ * Without storage a turn-off holds for the visit only.
+ */
 export function readMusicPref(store: KeyValueStore | null): boolean {
-  return readKey(store, MUSIC_KEY) === 'on';
+  return readKey(store, MUSIC_KEY) !== 'off';
 }
 
 export function writeMusicPref(store: KeyValueStore | null, on: boolean): void {
@@ -37,7 +41,7 @@ export interface Music {
   readonly on: boolean;
   /** A new toggle button, kept in step with the others ('card': the start card's corner chip). */
   button(variant: 'hud' | 'card'): HTMLButtonElement;
-  /** Inside the "Start tidying" tap: starts a remembered "on", or brings back a blocked one (no toast). */
+  /** Inside the "Start tidying" tap: starts music that is on (default or remembered), or brings back a blocked one (no toast). */
   startIfOn(): void;
   destroy(): void;
 }
