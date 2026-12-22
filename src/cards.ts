@@ -4,6 +4,7 @@ import { art, svg } from './assets.ts';
 import type { DemoReason } from './level.ts';
 import type { LevelData } from './levelConfig.ts';
 import { artFor, type Scene } from './scenes.ts';
+import { timeCaption } from './rules.ts';
 
 // F11: the default greeting and the item strip come from the scene (scene.json defaultGreeting, startThumbs).
 const THUMB_HEIGHT = 28;
@@ -38,7 +39,30 @@ function thumbs(scene: Scene): HTMLElement {
  * Shows the start card over the room. `demo` is null for a recipient's own level.
  * onStart runs when "Start tidying" is tapped, after the card is gone.
  */
-export function showStartCard(lv: LevelData, scene: Scene, demo: DemoReason | null, itemCount: number, onStart: () => void): void {
+/**
+ * The caption says how long the card takes: the mode's time target (F12, difficulty.md section 1:
+ * normal about 3 minutes, easy about a minute), or about 5 minutes when the recipient has a jigsaw
+ * after the tidy-up (F14, style guide 14.3).
+ */
+export function startCaption(timeTargetSec: number, jigsaw: boolean): string {
+  return jigsaw ? 'Takes about 5 minutes.' : timeCaption(timeTargetSec);
+}
+
+export interface StartCardExtras {
+  /** F14: this recipient has a jigsaw photo. */
+  jigsaw?: boolean;
+  /** F15: the card's own music toggle (top-right corner), after the caption in the DOM. */
+  musicButton?: HTMLElement;
+}
+
+export function showStartCard(
+  lv: LevelData,
+  scene: Scene,
+  demo: DemoReason | null,
+  timeTargetSec: number,
+  onStart: () => void,
+  extras: StartCardExtras = {},
+): void {
   const layer = node('div', 'card-layer start-layer');
   const card = node('section', 'card start-card');
   card.setAttribute('role', 'dialog');
@@ -57,7 +81,8 @@ export function showStartCard(lv: LevelData, scene: Scene, demo: DemoReason | nu
   const btn = node('button', 'btn btn-primary', 'Start tidying');
   btn.type = 'button';
   card.append(btn);
-  card.append(node('p', 'caption', itemCount < scene.layout.items.length ? 'Takes about a minute.' : 'Takes about 2 minutes.'));
+  card.append(node('p', 'caption', startCaption(timeTargetSec, extras.jigsaw === true)));
+  if (extras.musicButton) card.append(extras.musicButton);
   layer.append(card);
   btn.addEventListener('click', () => {
     layer.remove();
