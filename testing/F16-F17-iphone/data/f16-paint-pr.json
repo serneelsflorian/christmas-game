@@ -1,0 +1,67 @@
+{
+ "living-room": {
+  "item": "book-green",
+  "state": "dragging",
+  "counts": {
+   "PrePaint": 166,
+   "Layerize": 165,
+   "UpdateLayer": 328
+  },
+  "moves": 83,
+  "paints": 0,
+  "area": 0,
+  "layers": {}
+ },
+ "kitchen": {
+  "item": "baking-paper",
+  "state": "dragging",
+  "counts": {
+   "PrePaint": 166,
+   "Layerize": 165,
+   "UpdateLayer": 328
+  },
+  "moves": 83,
+  "paints": 0,
+  "area": 0,
+  "layers": {}
+ },
+ "attic": {
+  "item": "hat-zigzag",
+  "state": "dragging",
+  "counts": {
+   "PrePaint": 166,
+   "Layerize": 165,
+   "UpdateLayer": 328
+  },
+  "moves": 83,
+  "paints": 0,
+  "area": 0,
+  "layers": {}
+ },
+ "porch": {
+  "item": "scarf",
+  "state": "dragging",
+  "counts": {
+   "PrePaint": 166,
+   "Layerize": 165,
+   "UpdateLayer": 328
+  },
+  "moves": 83,
+  "paints": 0,
+  "area": 0,
+  "layers": {}
+ },
+ "bedroom": {
+  "item": "paper-ball",
+  "state": "dragging",
+  "counts": {
+   "PrePaint": 166,
+   "Layerize": 165,
+   "UpdateLayer": 328
+  },
+  "moves": 83,
+  "paints": 0,
+  "area": 0,
+  "layers": {}
+ }
+}

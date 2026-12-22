@@ -1,0 +1,47 @@
+[
+ {
+  "n": "2a Porch normal: 24 items (0 / 24), 4 decoys, 6 partly hidden starts (5 on the back layer), front layer drawn, no ghosts, opening toast",
+  "p": true,
+  "d": "{\"items\":24,\"back\":[\"welly-small\",\"mitten-diamond\",\"orn-stripes\",\"seashell\",\"pinecone\"],\"ghosts\":0,\"decor\":0,\"toast\":\"Every thing has its own spot.\",\"front\":true}; counter 0 / 24; decoys seashell,pinecone,paper-bag,cocoa-cup; hidden welly-small,mitten-diamond,orn-stripes,seashell,pinecone,paper-bag; caption \"Takes about 3 minutes.\""
+ },
+ {
+  "n": "2b Key matching per look-alike group: heart mitten on the diamond peg, big wellies on the small tray spot, snowflake bauble on the dots hook all glide back (with the shake)",
+  "p": true,
+  "d": "mitten loose, welly moving, bauble moving, shake seen true"
+ },
+ {
+  "n": "2b2 Lantern glow (target.lit): the post lantern glows only once placed",
+  "p": true,
+  "d": "before none; placed placed, after inline; moon none"
+ },
+ {
+  "n": "2c Decoys: a decoy on a spot glides back with \"Things without a spot go in the basket\"; the wreath in the basket glides back; the cocoa cup in the basket is placed on the back layer and counts",
+  "p": true,
+  "d": "toast \"Things without a spot go in the basket\"; cup loose; wreath moving; cup in basket {\"state\":\"placed\",\"back\":true}; counter 2 / 24"
+ },
+ {
+  "n": "2d Porch normal completed with touch at 390x844 to the reveal",
+  "p": true,
+  "d": "counter \"All tidy!\"; not placed none; reveal true; pointercancel 0; console none; 28 s"
+ },
+ {
+  "n": "2e Captions and copy: normal without jigsaw \"Takes about 3 minutes.\"",
+  "p": true,
+  "d": "\"Takes about 3 minutes.\"; card \"A CHRISTMAS CARD FOR Merry Christmas, Pim! We built a snowman and came in for cocoa, and the porch is in a muddle. Put everything back in its place and your present will be waiting on the doormat. Start tidying Takes about 3 minutes.\""
+ },
+ {
+  "n": "3a Porch easy: 8 items with 8 ghosts, no decoys, the other 12 drawn as decor",
+  "p": true,
+  "d": "items carrot,mitten-heart,orn-flake,sled,welly-big,top-hat,wreath,gift-final; ghosts 8; decor 12 (welly-small,mitten-diamond,orn-stripes,welly-mid,orn-dots,mitten-star,bird-feeder,coal-buttons,lantern,scarf,cushion,shovel)"
+ },
+ {
+  "n": "3b Easy snap radii: r - 4 off the spot snaps, r + 6 glides back (mitten, big wellies, wreath)",
+  "p": true,
+  "d": "{\"mitten-heart\":{\"r\":32,\"normal\":24,\"far\":\"moving\",\"near\":\"placed\"},\"welly-big\":{\"r\":40,\"normal\":24,\"far\":\"moving\",\"near\":\"placed\"},\"wreath\":{\"r\":44,\"normal\":32,\"far\":\"moving\",\"near\":\"placed\"}}"
+ },
+ {
+  "n": "3c Porch easy completed by touch to the reveal; caption \"Takes about a minute.\"",
+  "p": true,
+  "d": "counter All tidy!; reveal true; caption \"Takes about a minute.\"; 8 s scripted"
+ }
+]
