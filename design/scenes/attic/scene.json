@@ -5,8 +5,8 @@
   "room": "room.svg",
   "roomLit": "room-lit.svg",
   "artRoot": "",
-  "roomLabel": "A cozy attic on decorating day. Put everything back where it belongs.",
-  "defaultGreeting": "We fetched the christmas boxes from the attic and left it in a muddle. Put everything back in its place and your present will be waiting on the old trunk.",
+  "roomLabel": "A cosy attic on decorating day. Put everything back where it belongs.",
+  "defaultGreeting": "The christmas boxes are open, but the attic is a muddle. Put everything back and your present will be waiting on the old trunk.",
   "presentPlace": "on the old trunk in the attic",
   "dropped": {
     "normal": [],
@@ -17,14 +17,14 @@
       "newspaper",
       "bubble-wrap",
       "photo-album",
-      "lantern-moon",
-      "box-angels",
       "music-box",
-      "scarf",
-      "box-baubles",
+      "box-angels",
       "hat-zigzag",
       "lantern-heart",
+      "lantern-moon",
       "light-reel",
+      "scarf",
+      "box-baubles",
       "paper-tube",
       "twine"
     ]
@@ -36,8 +36,14 @@
   },
   "openArt": "items/gift-final-open.svg",
   "thumb": {
-    "_doc": "gen-thumb.mjs: draw the front layer (rocking horse, trunk, basket front) and the decoys in the basket, as the game stacks them.",
-    "front": true
+    "_doc": "gen-thumb.mjs: draw the front layer (rocking horse, trunk, basket front) and the decoys in the basket, as the game stacks them; crop [x, y, width, height] in room units to the upper part (roof, window, lanterns, shelves, trunk), so the window, the lanterns and the present read at 64 px.",
+    "front": true,
+    "crop": [
+      0,
+      96,
+      390,
+      580
+    ]
   },
   "startThumbs": [
     "window-star",
@@ -66,7 +72,7 @@
     "window-star": "Window star",
     "light-reel": "Reel of string lights",
     "wreath": "Wreath",
-    "nutcracker": "Toy guard",
+    "nutcracker": "Nutcracker",
     "music-box": "Music box",
     "paper-tube": "Empty paper tube",
     "twine": "Ball of twine",

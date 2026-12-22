@@ -102,13 +102,13 @@ At the smallest supported scale (390 × 664: room scale 0.787; 360 × 740: 0.877
 | Start spacing | normal ≥ 6 units (≥ 4.7 CSS px), easy ≥ 8; starts ≥ 8 units from every target |
 | Visible part of a hidden start | ≥ 35 % and a 16-unit visible square |
 | Start zones (`startZones`) | per scene; living room: floor and rug y 566 to 808, floor left of the present spot, mantel top (flat things), hearth left of the firebox (never in the fireplace opening). Normal starts use ≥ 2 zones |
-| Start look | never upright or square to the room (rotation ≥ 20° off, or lying on its side), never covering a cue (`cues` rects) |
-| Start distance | ≥ 150 units (centre to centre) from the item's own spot where it fits, ≥ 100 always |
+| Start look | never upright or square to the room (rotation ≥ 20° off, or a thing at least as tall as wide lying on its side), never covering a cue (`cues` rects); applies to easy starts too (check-layout rule 15 fails easy starts, reports normal ones; the present is exempt) |
+| Start distance | ≥ 150 units (centre to centre) from the item's own spot where it fits, ≥ 100 always (normal and easy) |
 | Visible starts | may lie over furniture only if it allows it (`itemsMayRest`, e.g. the coffee table), never over the armchair or basket |
 | Targets | ≥ 2 units apart (basket slots exempt), inside `safePlayRect`, top ≥ room y 156 (header rule) |
 | Items per scene | normal 22 to 26, easy 8 to 10 |
 
-`node design/tools/check-layout.mjs` checks all of this (rules 1 to 14 listed at the top of the file: also `under` validity, cue covering, snap radius vs sibling spots, start distance, zones used, hit-box overlap, easy decor, help order, art aspect; shared geometry in `design/tools/geom.mjs`, no dependencies). `design/tools/gen-room.mjs` writes `design/tools/room-geom.json` (occluder rects from the real front-layer shapes, cue rects); `design/tools/gen-targets.mjs` reads it and writes `targets.json` from compact tables, packing the starts it is not given (seeded; seed 38 for the living room) with the same rules, jittered in position and rotation so the starts do not line up.
+`node design/tools/check-layout.mjs` checks all of this (rules 1 to 15 listed at the top of the file: also `under` validity, cue covering, snap radius vs sibling spots, start distance, zones used, hit-box overlap, easy decor, help order, art aspect; shared geometry in `design/tools/geom.mjs`, no dependencies). `design/tools/gen-room.mjs` writes `design/tools/room-geom.json` (occluder rects from the real front-layer shapes, cue rects); `design/tools/gen-targets.mjs` reads it and writes `targets.json` from compact tables, packing the starts it is not given (seeded; seed 38 for the living room) with the same rules, jittered in position and rotation so the starts do not line up.
 
 ## 9. Data: `targets.json` version 2 (what changed for the builder)
 
@@ -199,7 +199,7 @@ Hidden starts (`start.hidden`): blue book behind the armchair arm (56 % visible)
 
 ### Scene 2: christmas kitchen (F13)
 
-Applied in `design/scenes/kitchen/`, notes in `docs/design/scenes/kitchen.md`: 24 things in normal (4 look-alike groups: spice jars by label pattern, mixing bowls by mat size, cookie cutters by silhouette, utensils by rail medallion; 4 decoys for the crate; 5 partly hidden starts), 8 in easy, ≈ 4 min estimated. Its art and layout have their own generators in the scene folder (`gen-room.mjs`, `gen-items.mjs`, `gen-targets.mjs`, sharing `design/tools/geom.mjs`); the preview is `node design/build-difficulty-preview.mjs kitchen` → `design/scene-preview-kitchen.html`.
+Applied in `design/scenes/kitchen/`, notes in `docs/design/scenes/kitchen.md`: 24 things in normal (4 look-alike groups: spice jars by label pattern, mixing bowls by mat size, cookie cutters by silhouette, utensils by rail medallion; 4 decoys for the crate; 5 partly hidden starts; starts in 8 zones: floor, by the crate, under the table and chair, window sill, table top, spice-rack top, fridge top, chair seat), 8 in easy, ≈ 4 min estimated. It needs the full F12 renderer (front layer, easy decor, key matching). Its art and layout have their own generators in the scene folder (`gen-room.mjs`, `gen-items.mjs`, `gen-targets.mjs`, sharing `design/tools/geom.mjs`); the preview is `node design/build-difficulty-preview.mjs kitchen` → `design/scene-preview-kitchen.html`.
 
 ## 12. Open questions
 
@@ -207,3 +207,4 @@ Applied in `design/scenes/kitchen/`, notes in `docs/design/scenes/kitchen.md`: 2
 2. Keep the easy set at the v1 eight (proposed), or add one decoy so easy players also meet the basket?
 3. (Resolved in round 1: the armchair arm is now a low rolled arm, 56 × 46.)
 4. Scenes 2 to 5 need their own `targets.json` (one file per scene, e.g. `design/scenes/<id>/targets.json`) once the builder supports scenes; this file stays the living room.
+5. Living room: three easy starts are square to the room (bauble-red 180, mug-cocoa -90, gift-small -90) and five normal starts too (check-layout rule 15 reports them; the easy ones are grandfathered in `START_LOOK_GRANDFATHERED`). Fix them in `design/tools/gen-targets.mjs` in a living-room pass, then empty the list.

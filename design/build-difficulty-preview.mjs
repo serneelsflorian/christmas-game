@@ -90,7 +90,19 @@ function scene(mode, { tidy = false, placed: placedIds = [], hint = null, outlin
 
 const help = cfg.modes.normal.help.order;
 const n = (mode) => cfg.items.filter((i) => i.modes.includes(mode)).length;
-const frame = (title, body, note = '') => `<div class="frame"><h2>${title}</h2><div class="phone-slot"><div class="phone"><span class="island"></span>${body}</div></div>${note ? `<p class="note">${note}</p>` : ''}</div>`;
+// F13 review: every frame inlines the same room / lit / item SVGs, so their ids (patterns, gradients, clip paths) repeat.
+// A hash view hides the other frames with display:none, and url(#id) would then resolve to a hidden copy (no wallpaper,
+// tiles or glow). Prefix the ids per frame so each frame only references its own defs.
+let frameNo = 0;
+const scopeIds = (body) => {
+  const pre = `f${++frameNo}-`;
+  const ids = new Set([...body.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  return body
+    .replace(/\bid="([^"]+)"/g, (_, id) => `id="${pre}${id}"`)
+    .replace(/url\(#([^)]+)\)/g, (m, id) => (ids.has(id) ? `url(#${pre}${id})` : m))
+    .replace(/((?:xlink:)?href)="#([^"]+)"/g, (m, a, id) => (ids.has(id) ? `${a}="#${pre}${id}"` : m));
+};
+const frame = (title, body, note = '') => `<div class="frame"><h2>${title}</h2><div class="phone-slot"><div class="phone"><span class="island"></span>${scopeIds(body)}</div></div>${note ? `<p class="note">${note}</p>` : ''}</div>`;
 const legend = cfg.items.map((it) => `<tr><td>${it.id}</td><td>${it.group}</td><td>${it.key}</td><td>${it.decoy ? 'decoy' : ''}</td><td>${it.start.layer === 'back' ? 'behind front layer' : ''}${it.start.under ? 'under ' + it.start.under : ''}${it.start.hidden ? ' (hidden)' : ''}</td><td>${it.modes.join(', ')}</td></tr>`).join('');
 
 const css = f3Css + `

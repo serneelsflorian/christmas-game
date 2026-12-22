@@ -34,16 +34,28 @@ export const HAT = {
 };
 
 // Pictograms, drawn in a 20 x 20 box (centred on 10, 10), filled. The decoration boxes' labels and the shelf plates under
-// their slots use the same pictogram: a bauble, a light bulb, an angel. Shapes differ, so they read in greyscale.
+// their slots use the same pictogram: a bauble, a string of lights, an angel. F13 review round 1: the three silhouettes
+// differ at any rotation (one round ball with a cap and loop / three bulbs hanging from a sagging wire in a V / a winged
+// figure), so they read in greyscale; the old single light bulb was a mirror twin of the bauble.
 export const PICTO = {
-  bauble: `<circle cx="10" cy="11.6" r="6.6"/><rect x="7.6" y="2.6" width="4.8" height="3.6" rx="1"/>`,
-  bulb: `<path d="M10 2.4 C5.8 2.4 4.4 6 4.6 8.6 C4.8 11 6.6 12.2 7.2 13.8 H12.8 C13.4 12.2 15.2 11 15.4 8.6 C15.6 6 14.2 2.4 10 2.4 Z"/><rect x="7" y="14.6" width="6" height="3.6" rx="1"/>`,
+  bauble: `<circle cx="10" cy="12" r="7"/><rect x="7.4" y="3" width="5.2" height="3.6" rx="1"/><path d="M8.4 3.4 A1.9 1.9 0 1 1 11.6 3.4 L10.8 3.6 A1 1 0 1 0 9.2 3.6 Z"/>`,
+  bulb: `<path d="M0.6 2 Q10 12.6 19.4 2 L19.4 4.4 Q10 15 0.6 4.4 Z"/>${[[3.6, 5.2], [10, 9.6], [16.4, 5.2]].map(([x, y]) => `<rect x="${x - 1.6}" y="${y}" width="3.2" height="2.8" rx=".6"/><ellipse cx="${x}" cy="${y + 6.4}" rx="2.9" ry="3.9"/>`).join('')}`,
   angel: `<circle cx="10" cy="5.4" r="2.6"/><path d="M10 8.4 L14.6 18 H5.4 Z"/><path d="M9 10.2 Q3 6.6 2.2 11.4 Q4.6 13.2 8.6 12.4 Z M11 10.2 Q17 6.6 17.8 11.4 Q15.4 13.2 11.4 12.4 Z"/>`,
 };
+// Each box also has a lid pattern that its shelf plate repeats in the plate's top band (F13 review round 1: berry and
+// pine have nearly the same luminance, so hue alone never tells them apart): baubles = cream dots, lights = cream
+// stripes, angels = plain.
 export const BOX = {
-  baubles: { hue: C.berry, deep: C.berryDeep, light: C.berryLight, p: PICTO.bauble },
-  lights: { hue: C.pine, deep: C.pineDeep, light: C.pineLight, p: PICTO.bulb },
-  angels: { hue: C.frostDeep, deep: C.soot, light: C.frost, p: PICTO.angel },
+  baubles: { hue: C.berry, deep: C.berryDeep, light: C.berryLight, p: PICTO.bauble, pat: 'dots' },
+  lights: { hue: C.pine, deep: C.pineDeep, light: C.pineLight, p: PICTO.bulb, pat: 'stripes' },
+  angels: { hue: C.frostDeep, deep: C.soot, light: C.frost, p: PICTO.angel, pat: 'plain' },
+};
+// the lid / plate-band pattern inside the rect x0..x1, y0..y1 (cream marks, no stroke)
+export const boxPat = (pat, x0, y0, x1, y1, c = C.cream) => {
+  const cy = (y0 + y1) / 2, h = y1 - y0;
+  if (pat === 'dots') { const out = []; for (let x = x0 + 2.6; x <= x1 - 1.6; x += 4.4) out.push(`<circle cx="${f(x)}" cy="${f(cy)}" r="${f(Math.min(1.35, h * 0.3))}"/>`); return `<g fill="${c}" stroke="none">${out.join('')}</g>`; }
+  if (pat === 'stripes') { const out = []; for (let x = x0 + 1.6; x <= x1 - 2.4; x += 4.2) out.push(`<path d="M${f(x + 1.2)} ${f(y0 + 0.8)} H${f(x + 2.8)} L${f(x + 1.6)} ${f(y1 - 0.8)} H${f(x)} Z"/>`); return `<g fill="${c}" stroke="none">${out.join('')}</g>`; }
+  return '';
 };
 // pictogram placed with its centre at (cx, cy), size s (units across), in colour c
 export const picto = (name, cx, cy, s, c) => `<g transform="translate(${f(cx - s / 2)} ${f(cy - s / 2)}) scale(${f(s / 20)})" fill="${c}" stroke="none">${PICTO[name]}</g>`;

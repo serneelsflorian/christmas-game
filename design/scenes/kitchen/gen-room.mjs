@@ -14,7 +14,8 @@ const cue = (id, x, y, w, h) => { cues.push({ id, rect: [f(x), f(y), f(w), f(h)]
 // Medallion on the utensil rail: cream rim (light halo) + the grip's hue and pattern.
 const medal = (id, cx, cy, p) => { cue(id, cx - 8, cy - 8, 16, 16); return `<circle cx="${cx}" cy="${cy}" r="9" fill="${C.cream}" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="6.9" fill="${p.hue}" stroke="none"/>${p.m(cx, cy, 0.95)}`; };
 // Label plate under a spice-rack slot: same hue band and motif as the jar's label.
-const plate = (id, cx, y, p) => { cue(id, cx - 9, y, 18, 16); return `<path d="M${cx - 4} ${y} V${y - 2} M${cx + 4} ${y} V${y - 2}" stroke-width="1.5"/><rect x="${cx - 9}" y="${y}" width="18" height="16" rx="3" fill="${C.cream}" stroke-width="1.5"/><rect x="${cx - 7}" y="${y + 2}" width="14" height="12" rx="1.5" fill="${p.hue}" stroke="none"/>${p.m(cx, y + 8, 0.95)}`; };
+// F13 review: the plate is fixed to the shelf lip right under its slot, so its centre is within the jar's snap radius.
+const plate = (id, cx, y, p) => { cue(id, cx - 9, y, 18, 16); return `<rect x="${cx - 9}" y="${y}" width="18" height="16" rx="3" fill="${C.cream}" stroke-width="1.5"/><rect x="${cx - 7}" y="${y + 2}" width="14" height="12" rx="1.5" fill="${p.hue}" stroke="none"/>${p.m(cx, y + 8, 0.95)}`; };
 // Painted silhouette of a cookie cutter on the pegboard (+ the peg it hangs from).
 const silhouette = (id, x, y, shape) => { cue(id, x, y, 30, 30); return `<g transform="translate(${x} ${y})"><path d="${CUTTER[shape]}" fill="${C.woodDark}" stroke="none"/>${shape === 'bell' ? `<circle cx="15" cy="27.6" r="2.4" fill="${C.woodDark}" stroke="none"/>` : ''}</g><rect x="${x + 13}" y="${y - 4}" width="4" height="7" rx="1.5" fill="${C.woodDark}" stroke-width="1.25"/>`; };
 
@@ -71,25 +72,28 @@ ${cue('doily', 102, 234, 36, 18)}<path d="M102 238 H138 V242 ${[0, 1, 2, 3, 4, 5
 <ellipse cx="120" cy="238" rx="18" ry="2.6" fill="${C.snow}" stroke-width="1.5"/>`);
 
 // ---------- utensil rail with three medallions + hooks (spots: spoon, spatula, whisk) ----------
-const RAIL = [['medal-spoon', 34, UTENSIL.spoon], ['medal-spatula', 78, UTENSIL.spatula], ['medal-whisk', 122, UTENSIL.whisk]];
+// F13 review: medallions 50 apart (snap 25)
+const RAIL = [['medal-spoon', 26, UTENSIL.spoon], ['medal-spatula', 76, UTENSIL.spatula], ['medal-whisk', 126, UTENSIL.whisk]];
 add(`<rect x="10" y="265" width="138" height="6" rx="3" fill="${C.goldDeep}"/>
 <circle cx="10" cy="268" r="4.5" fill="${C.gold}" stroke-width="1.75"/><circle cx="148" cy="268" r="4.5" fill="${C.gold}" stroke-width="1.75"/>
 ${RAIL.map(([id, x, p]) => `<path d="M${x} 276 V283 a2.6 2.6 0 1 0 2.6 2.6" fill="none" stroke="${C.goldDeep}" stroke-width="2"/>${medal(id, x, 268, p)}`).join('\n')}`);
 
 // ---------- spice rack (spots: three jars) with label plates ----------
-const RACK = [['plate-cinnamon', 175, SPICE.cinnamon], ['plate-ginger', 217, SPICE.ginger], ['plate-cloves', 259, SPICE.cloves]];
-add(`<rect x="152" y="170" width="130" height="58" rx="4" fill="${C.wood}"/>
-<rect x="159" y="180" width="116" height="42" fill="${C.woodDark}"/>
-<path d="M152 176 Q217 160 282 176" fill="${C.wood}"/>
-<circle cx="217" cy="171" r="3.2" fill="${C.berry}" stroke-width="1.5"/>
-<rect x="149" y="221" width="136" height="9" rx="2.5" fill="${C.woodLight}"/>
-${RACK.map(([id, x, p]) => plate(id, x, 232, p)).join('\n')}`);
+// F13 review: slots 48 apart (snap 24); a flat top board (a start zone: things can lie on top of the rack).
+const RACK = [['plate-cinnamon', 169, SPICE.cinnamon], ['plate-ginger', 217, SPICE.ginger], ['plate-cloves', 265, SPICE.cloves]];
+add(`<rect x="148" y="170" width="138" height="56" rx="3" fill="${C.wood}"/>
+<rect x="154" y="178" width="126" height="44" fill="${C.woodDark}"/>
+<rect x="144" y="164" width="146" height="8" rx="3" fill="${C.woodLight}"/>
+<path d="M150 167.5 H284" stroke="${C.cream}" stroke-width="1.5" opacity=".5"/>
+<rect x="145" y="219" width="144" height="9" rx="2.5" fill="${C.woodLight}"/>
+${RACK.map(([id, x, p]) => plate(id, x, 220, p)).join('\n')}`);
 
 // ---------- pegboard with cookie-cutter silhouettes (spots: star, tree, bell) ----------
-const PEG = [['sil-star', 162, 'star'], ['sil-tree', 202, 'tree'], ['sil-bell', 242, 'bell']];
+// F13 review: pegs 48 apart (snap 24)
+const PEG = [['sil-star', 154, 'star'], ['sil-tree', 202, 'tree'], ['sil-bell', 250, 'bell']];
 const holes = [];
-for (let y = 262; y <= 310; y += 12) for (let x = 158; x <= 278; x += 12) if (!PEG.some(([, px]) => x > px - 4 && x < px + 34 && y > 262 && y < 306)) holes.push(`<circle cx="${x}" cy="${y}" r="1.3"/>`);
-add(`<rect x="152" y="256" width="130" height="58" rx="4" fill="${C.woodLight}"/>
+for (let y = 262; y <= 310; y += 12) for (let x = 155; x <= 281; x += 12) if (!PEG.some(([, px]) => x > px - 4 && x < px + 34 && y > 262 && y < 306)) holes.push(`<circle cx="${x}" cy="${y}" r="1.3"/>`);
+add(`<rect x="148" y="256" width="138" height="58" rx="4" fill="${C.woodLight}"/>
 <g fill="${C.wood}" stroke="none">${holes.join('')}</g>
 ${PEG.map(([id, x, s]) => silhouette(id, x, 274, s)).join('\n')}`);
 
@@ -133,7 +137,7 @@ ${[166, 186, 226, 246].map((x) => `<circle cx="${x}" cy="448" r="4.2" fill="${C.
 <rect x="154" y="460" width="104" height="86" rx="5" fill="${C.cream}"/>
 <rect x="166" y="482" width="80" height="50" rx="6" fill="${C.soot}"/>
 <path d="M172 524 H240" stroke="${C.woodDark}" stroke-width="3"/>
-<!-- oven door bar (spot: tea towel hangs over its right end) -->
+<!-- oven door bar (spot: the tea towel hangs over its middle; snap covers the whole bar) -->
 ${cue('oven-bar', 158, 462, 96, 12)}<path d="M166 472 V466 M246 472 V466" stroke-width="2.5"/>
 <rect x="160" y="463" width="92" height="5" rx="2.5" fill="${C.goldDeep}"/>
 <rect x="264" y="438" width="26" height="114" fill="${C.pine}"/>
@@ -160,7 +164,7 @@ ${[[-90, 14], [-30, 13], [30, 13], [-150, 13], [150, 12], [90, 8]].map(([a, r]) 
 <circle cx="344" cy="156" r="4" fill="${C.pine}" stroke-width="1.5"/>
 <!-- christmas card on the door (decor), held by a gold magnet -->
 <g transform="rotate(4 316 262)"><rect x="301" y="244" width="30" height="38" rx="2" fill="${C.berry}" stroke-width="1.75"/>
-<circle cx="316" cy="265" r="7" fill="${C.cream}" stroke-width="1.25"/><rect x="313.5" y="255" width="5" height="4" rx="1" fill="${C.gold}" stroke-width="1.25"/><path d="M310 266 l2.5 -2.5 l2.5 2.5 l2.5 -2.5 l2.5 2.5" fill="none" stroke="${C.berry}" stroke-width="1.5"/></g>
+<circle cx="316" cy="265" r="7" fill="${C.cream}" stroke-width="1.25"/><rect x="313.5" y="255" width="5" height="4" rx="1" fill="${C.gold}" stroke-width="1.25"/><path d="M310.5 265 Q316 268 321.5 265" fill="none" stroke="${C.berry}" stroke-width="1.5"/></g>
 <circle cx="315" cy="245" r="3.6" fill="${C.gold}" stroke-width="1.5"/>
 <!-- F13 cue (recipe card): an empty gold clip magnet on the door -->
 ${cue('recipe-clip', 346, 236, 16, 18)}<rect x="347" y="237" width="14" height="10" rx="3" fill="${C.gold}" stroke-width="1.75"/>
@@ -206,8 +210,12 @@ ${[[96, 590, C.berry], [111, 580, C.pine], [126, 590, C.gold], [104, 594, C.gold
 <path d="M95 610 V620 M90 615 H100 M127 610 V620 M122 615 H132" stroke="${C.snow}" stroke-width="1.5"/>
 <path d="M90 626 H100 M122 626 H132" stroke="${C.berry}" stroke-width="2.5" stroke-dasharray="2 2"/>`);
 
-// ---------- crate for the decoys (back half: the inside) ----------
-add(`<rect x="306" y="582" width="86" height="14" fill="${C.woodDark}"/>`);
+// ---------- crate for the decoys (back half: the open inside; the front panel is in room-front.svg) ----------
+// F13 review: reads as an open crate: dark inner back wall (18 units above the front rim), side rims, no lid; x <= 386.
+add(`<path d="M306 570 H380 L386 592 H300 Z" fill="${C.woodDark}"/>
+<path d="M309 576 H377" stroke="${C.woodDeep}" stroke-width="1.5"/>
+<path d="M306 570 H380" stroke="${C.wood}" stroke-width="4"/><path d="M306 570 H380" fill="none"/>
+<path d="M306 570 L300 592 M380 570 L386 592" stroke="${C.wood}" stroke-width="4"/>`);
 
 const roomSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" overflow="visible">
 <title>Christmas kitchen on baking day</title>
@@ -236,7 +244,8 @@ const litSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" ov
   <radialGradient id="lit-kitchen-warm"><stop offset="0" stop-color="${C.flame}" stop-opacity=".7"/><stop offset="1" stop-color="${C.flame}" stop-opacity="0"/></radialGradient>
   <radialGradient id="lit-kitchen-bulb"><stop offset="0" stop-color="${C.glow}" stop-opacity=".95"/><stop offset="1" stop-color="${C.glow}" stop-opacity="0"/></radialGradient>
 </defs>
-<rect x="28" y="134" width="102" height="96" rx="3" fill="${C.glowWindow}" opacity=".55"/>
+<!-- daylight on the glass, with the wreath on the mullion cut out so it stays saturated when the room is tidy (F13 review) -->
+<path d="M31 134 H127 Q130 134 130 137 V227 Q130 230 127 230 H31 Q28 230 28 227 V137 Q28 134 31 134 Z M79 164 A18.5 18.5 0 1 0 79 201 A18.5 18.5 0 1 0 79 164 Z M79 175.5 A6.5 6.5 0 1 1 79 188.5 A6.5 6.5 0 1 1 79 175.5 Z" fill="${C.glowWindow}" fill-rule="evenodd" opacity=".55"/>
 <g id="lit-oven">
   <ellipse cx="206" cy="507" rx="78" ry="56" fill="url(#lit-kitchen-warm)"/>
   <rect x="168" y="484" width="76" height="46" rx="5" fill="${C.ember}" opacity=".85"/>
@@ -259,33 +268,36 @@ const rr = (x, y, w, h, rx, fill, extra = '') => ({ kind: 'rr', x, y, w, h, rx, 
 const deco = (svg) => ({ kind: 'deco', svg });
 const poly = (rects, svg) => ({ kind: 'poly', rects, svg });
 const hem = (x0, x1, y, n, d) => { const w = (x1 - x0) / n; let p = ''; for (let i = 0; i < n; i++) p += ` Q${f(x1 - w * i - w / 2)} ${y + d} ${f(x1 - w * (i + 1))} ${y}`; return p; };
+const CHX = -16; // chair x offset
 const FRONT = [
-  { id: 'table', itemsMayRest: true, shapes: [
-    rr(64, 676, 12, 104, 3, C.woodDeep),
-    rr(276, 676, 12, 104, 3, C.woodDeep),
-    poly([[46, 630, 260, 48]], `<path d="M46 632 Q46 628 50 628 H302 Q306 628 306 632 V678${hem(46, 306, 678, 10, 10)} Z" fill="${C.cream}"/>`),
-    deco(`<rect x="47" y="662" width="258" height="8" fill="${C.berry}" stroke="none"/><g fill="${C.cream}" stroke="none">${Array.from({ length: 21 }, (_, i) => `<rect x="${50 + i * 12.4}" y="664" width="4" height="4"/>`).join('')}</g><path d="M47 662 H305 M47 670 H305" stroke-width="1.5"/>`),
-    deco(`<path d="M46 632 Q46 628 50 628 H302 Q306 628 306 632 V678${hem(46, 306, 678, 10, 10)} Z" fill="none"/><path d="M70 638 V656 M176 638 V656 M282 638 V656" stroke="${C.creamDeep}" stroke-width="2" fill="none"/>`),
+  { id: 'table', shapes: [ // F13 review: not itemsMayRest (the drape hangs; only the table top band, room.svg, holds things)
+    // F13 review: shorter drape (hem at y 664, scallops to 668) legs standing at y 726 (the table is behind the rug), for more floor in front of it
+    rr(64, 662, 12, 64, 3, C.woodDeep),
+    rr(276, 662, 12, 64, 3, C.woodDeep),
+    // occluder rect down to the scallop tips (y 668)
+    poly([[46, 630, 260, 38]], `<path d="M46 632 Q46 628 50 628 H302 Q306 628 306 632 V664${hem(46, 306, 664, 10, 8)} Z" fill="${C.cream}"/>`),
+    deco(`<rect x="47" y="648" width="258" height="8" fill="${C.berry}" stroke="none"/><g fill="${C.cream}" stroke="none">${Array.from({ length: 21 }, (_, i) => `<rect x="${50 + i * 12.4}" y="650" width="4" height="4"/>`).join('')}</g><path d="M47 648 H305 M47 656 H305" stroke-width="1.5"/>`),
+    deco(`<path d="M46 632 Q46 628 50 628 H302 Q306 628 306 632 V664${hem(46, 306, 664, 10, 8)} Z" fill="none"/><path d="M70 634 V644 M176 634 V644 M282 634 V644" stroke="${C.creamDeep}" stroke-width="2" fill="none"/>`),
   ] },
-  { id: 'chair', shapes: [
-    // ladder-back kitchen chair at the left end of the table, its left post just off screen
-    rr(4, 590, 10, 200, 3, C.wood),
-    rr(52, 590, 10, 200, 3, C.wood),
-    rr(-2, 582, 70, 14, 6, C.wood),
-    deco(`<path d="M4 588 H62" stroke="${C.woodLight}" stroke-width="2.5"/>`),
-    rr(12, 608, 42, 9, 3, C.woodLight),
-    rr(12, 630, 42, 9, 3, C.woodLight),
-    rr(-6, 680, 78, 15, 5, C.wood),
-    rr(-2, 668, 70, 15, 7, C.pine),
-    deco(`<path d="M4 676 H62" stroke="${C.pineLight}" stroke-width="2" stroke-dasharray="1 6"/><path d="M14 695 V700 M52 695 V700" stroke="${C.woodDeep}" stroke-width="2"/>`),
-    rr(4, 738, 58, 7, 2, C.woodDeep),
+  { id: 'chair', itemsMayRest: true, shapes: [ // a flat thing may lie on the seat, in front of the chair back (start zone 7)
+    // ladder-back kitchen chair at the left end of the table, partly off screen (F13 review: moved 16 left for floor room)
+    rr(4 + CHX, 590, 10, 200, 3, C.wood),
+    rr(52 + CHX, 590, 10, 200, 3, C.wood),
+    rr(-2 + CHX, 582, 70, 14, 6, C.wood),
+    deco(`<path d="M${4 + CHX} 588 H${62 + CHX}" stroke="${C.woodLight}" stroke-width="2.5"/>`),
+    rr(12 + CHX, 608, 42, 9, 3, C.woodLight),
+    rr(12 + CHX, 630, 42, 9, 3, C.woodLight),
+    rr(-6 + CHX, 680, 78, 15, 5, C.wood),
+    rr(-2 + CHX, 668, 70, 15, 7, C.pine),
+    deco(`<path d="M${4 + CHX} 676 H${62 + CHX}" stroke="${C.pineLight}" stroke-width="2" stroke-dasharray="1 6"/><path d="M${14 + CHX} 695 V700 M${52 + CHX} 695 V700" stroke="${C.woodDeep}" stroke-width="2"/>`),
+    rr(4 + CHX, 738, 58, 7, 2, C.woodDeep),
   ] },
   { id: 'crate', shapes: [
-    poly([[302, 592, 92, 48]], `<rect x="302" y="592" width="92" height="48" rx="3" fill="${C.woodLight}"/>
-<g stroke="${C.woodDeep}" stroke-width="1.5" fill="none"><path d="M304 608 H392 M304 624 H392"/><path d="M312 594 V638 M384 594 V638"/></g>
-<path d="M318 614 l4 -3 l4 3 l-4 3 z M362 614 l4 -3 l4 3 l-4 3 z" fill="${C.berry}" stroke-width="1.25"/>
-<rect x="302" y="592" width="92" height="48" rx="3" fill="none"/>`),
-    rr(298, 586, 100, 9, 3, C.wood),
+    poly([[300, 590, 86, 50]], `<rect x="300" y="590" width="86" height="50" rx="3" fill="${C.woodLight}"/>
+<g stroke="${C.woodDeep}" stroke-width="1.5" fill="none"><path d="M302 607 H384 M302 624 H384"/><path d="M310 594 V638 M376 594 V638"/></g>
+<path d="M321 615.5 l4 -3 l4 3 l-4 3 z M357 615.5 l4 -3 l4 3 l-4 3 z" fill="${C.berry}" stroke-width="1.25"/>
+<path d="M301 591.5 H385" stroke="${C.wood}" stroke-width="3"/>
+<rect x="300" y="590" width="86" height="50" rx="3" fill="none"/>`),
   ] },
 ];
 const occluderRects = (sh) => {

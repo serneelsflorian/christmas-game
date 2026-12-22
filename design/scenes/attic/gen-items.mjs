@@ -4,7 +4,7 @@
 // (right / bottom) + one white highlight top-left (40 to 55 %), no ids, no text, viewBox = the item's box (no width/height).
 // The big present reuses the shared art (design/assets/items/gift-final*.svg, targets/ghost-gift-final.svg), copied in.
 import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
-import { C, f, HAT, BOX, picto, cut, TOY } from './art.mjs';
+import { C, f, HAT, BOX, boxPat, picto, cut, TOY } from './art.mjs';
 
 const DIR = new URL('./', import.meta.url);
 mkdirSync(new URL('items/', DIR), { recursive: true });
@@ -24,20 +24,22 @@ const ghost = (w, h, d) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0
 const items = {}, ghosts = {};
 const hi = (x, y, w, h, o = 0.5) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w, h) / 2}" fill="${C.white}" opacity="${o}" stroke="none"/>`;
 
-// ---------- decoration boxes (30 x 28): lidded storage box in the box's hue, cream label with its pictogram ----------
+// ---------- decoration boxes (30 x 28): lidded storage box in the box's hue, its lid pattern (dots / stripes / plain),
+// a big cream label with its pictogram (F13 review round 1: label 21 x 14.5, glyph 13 units; the shelf plate repeats
+// both the lid pattern and the pictogram) ----------
 const BOX_BODY = 'M3.5 9 H26.5 V23.5 Q26.5 25.5 24.5 25.5 H5.5 Q3.5 25.5 3.5 23.5 Z';
 const BOX_LID = 'M2 5 Q2 2.5 4.5 2.5 H25.5 Q28 2.5 28 5 V10 H2 Z';
 const decoBox = (b, pic) => svg(30, 28, `
 <path d="${BOX_BODY}" fill="${b.hue}"/>
-<path d="M21 10 H26.25 V23.5 Q26.25 25.25 24.5 25.25 H21 Z" fill="${b.deep}" stroke="none"/>
+<path d="M24.5 10 H26.25 V23.5 Q26.25 25.25 24.5 25.25 Z" fill="${b.deep}" stroke="none"/>
 <path d="${BOX_BODY}" fill="none"/>
-<rect x="8" y="12.5" width="14" height="11" rx="2" fill="${C.cream}" stroke-width="1.5"/>
-${picto(pic, 15, 18, 9.5, b.hue)}
+<rect x="4.5" y="10.4" width="21" height="14.2" rx="2" fill="${C.cream}" stroke-width="1.5"/>
+${picto(pic, 15, 17.6, 13, b.hue)}
 <path d="${BOX_LID}" fill="${b.hue}"/>
-<path d="M22 2.75 H25.5 Q27.75 2.75 27.75 5 V9.75 H22 Z" fill="${b.deep}" stroke="none"/>
-${hi(5, 4.4, 12, 2.2, 0.5)}
-<path d="${BOX_LID}" fill="none"/>
-<path d="M12 6.4 H18" stroke="${C.cream}" stroke-width="2"/>`);
+<path d="M25 2.75 H25.5 Q27.75 2.75 27.75 5 V9.75 H25 Z" fill="${b.deep}" stroke="none"/>
+${boxPat(b.pat, 7, 3.4, 25, 9.2)}
+${hi(3.4, 4.2, 2.4, 4.4, 0.5)}
+<path d="${BOX_LID}" fill="none"/>`);
 items['box-baubles'] = decoBox(BOX.baubles, 'bauble');
 items['box-lights'] = decoBox(BOX.lights, 'bulb');
 items['box-angels'] = decoBox(BOX.angels, 'angel');
