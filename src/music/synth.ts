@@ -30,6 +30,8 @@ export interface Synth {
   readonly state: AudioContextState | 'none';
   /** On, but the context is waiting for a tap to run again (iOS interrupted, or a refused resume). */
   readonly blocked: boolean;
+  /** While blocked: a number for this wait (a new one each time it starts waiting); else 0. */
+  readonly blockedEpisode: number;
   destroy(): void;
 }
 
@@ -43,6 +45,7 @@ export function createSynth(): Synth {
   const seq = createSequencer();
   let timer = 0;
   let stopTimer = 0;
+  let stopping = false; // fading out, the suspend still to come
   let wanted = false;
   let paused = false;
   const tap = createTapResume(document, () => ctx, () => wanted && !paused);
@@ -130,6 +133,8 @@ export function createSynth(): Synth {
   return {
     start() {
       window.clearTimeout(stopTimer);
+      const keep = stopping;
+      stopping = false;
       const c = ensure();
       wanted = true;
       paused = false;
@@ -141,7 +146,7 @@ export function createSynth(): Synth {
           () => tap.arm(),
         );
       }
-      seq.startAt(c.currentTime); // never before notes still scheduled from a fade-out
+      seq.startAt(c.currentTime, keep); // keep: never before the notes the fade-out still plays
       fadeTo(MUSIC_VOLUME, FADE_IN_S);
       startTicking();
       return seq.title;
@@ -151,7 +156,9 @@ export function createSynth(): Synth {
       wanted = false;
       fadeTo(0, FADE_OUT_S);
       window.clearTimeout(stopTimer);
+      stopping = true;
       stopTimer = window.setTimeout(() => {
+        stopping = false;
         window.clearInterval(timer);
         if (ctx && !wanted) void ctx.suspend().catch(() => {});
       }, FADE_OUT_S * 1000 + 50);
@@ -190,10 +197,14 @@ export function createSynth(): Synth {
     get blocked() {
       return wanted && !paused && tap.armed;
     },
+    get blockedEpisode() {
+      return wanted && !paused && tap.armed ? tap.episode : 0;
+    },
     destroy() {
       wanted = false;
       window.clearInterval(timer);
       window.clearTimeout(stopTimer);
+      stopping = false;
       tap.disarm();
       void ctx?.close().catch(() => {});
       ctx = null;

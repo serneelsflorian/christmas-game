@@ -23,6 +23,16 @@ export function writeMusicPref(store: KeyValueStore | null, on: boolean): void {
   writeKey(store, MUSIC_KEY, on ? 'on' : 'off');
 }
 
+/**
+ * What a tap on the toggle does. On while the audio waits for a tap (interrupted): the first tap of
+ * that wait brings it back; a later tap in the same wait (resume keeps failing) turns it off, so
+ * the user can always turn the music off.
+ */
+export function toggleAction(on: boolean, blockedEpisode: number, revivedEpisode: number): 'revive' | 'on' | 'off' {
+  if (!on) return 'on';
+  return blockedEpisode !== 0 && blockedEpisode !== revivedEpisode ? 'revive' : 'off';
+}
+
 export interface Music {
   readonly on: boolean;
   /** A new toggle button, kept in step with the others ('card': the start card's corner chip). */
@@ -47,6 +57,10 @@ export function createMusic(opts: MusicOptions): Music {
   let on = supported && readMusicPref(opts.store);
   let synth: Synth | null = null;
   const buttons = new Set<HTMLButtonElement>();
+  let revivedEpisode = 0;
+  // the wait as it was when the finger went down: the touchend / pointerup of the same tap may
+  // already resume the audio before the toggle's click arrives
+  let episodeAtPress = 0;
   const ac = new AbortController();
 
   const getSynth = () => (synth ??= (opts.synth ?? createSynth)());
@@ -58,7 +72,6 @@ export function createMusic(opts: MusicOptions): Music {
         buttons.delete(b); // a button whose screen is gone (a replay builds new ones)
         continue;
       }
-      if (b.isConnected) b.dataset.mounted = '1';
       b.setAttribute('aria-pressed', String(on));
       b.classList.toggle('is-playing', on && playing);
       const icon = on ? 'on' : 'off';
@@ -70,10 +83,11 @@ export function createMusic(opts: MusicOptions): Music {
   }
 
   function toggle() {
-    // on, but the audio was interrupted (iOS call, Siri) and waits for a tap: this tap brings it
-    // back instead of turning it off
-    if (on && synth?.blocked) {
-      synth.start();
+    const episode = synth?.blockedEpisode || episodeAtPress;
+    if (toggleAction(on, episode, revivedEpisode) === 'revive') {
+      // interrupted (iOS call, Siri): this tap brings it back instead of turning it off
+      revivedEpisode = episode;
+      synth?.start();
       paint();
       return;
     }
@@ -86,6 +100,11 @@ export function createMusic(opts: MusicOptions): Music {
     paint();
   }
 
+  // capture, added before any tap-to-resume listener: runs first
+  for (const type of ['pointerdown', 'keydown'] as const) {
+    document.addEventListener(type, () => (episodeAtPress = synth?.blockedEpisode ?? 0), { capture: true, signal: ac.signal });
+  }
+  document.addEventListener('click', () => (episodeAtPress = 0), { signal: ac.signal }); // after the toggle's own handler
   document.addEventListener(
     'visibilitychange',
     () => {
@@ -120,6 +139,12 @@ export function createMusic(opts: MusicOptions): Music {
       b.addEventListener('click', toggle);
       buttons.add(b);
       paint();
+      // every screen mounts its button in the same task that asks for it: by the next frame it is
+      // in the document (marked, pruned once its screen is gone) or it was never used (dropped)
+      requestAnimationFrame(() => {
+        if (b.isConnected) b.dataset.mounted = '1';
+        else buttons.delete(b);
+      });
       return b;
     },
     startIfOn() {

@@ -16,10 +16,13 @@ export interface TapResume {
   arm(): void;
   disarm(): void;
   readonly armed: boolean;
+  /** Counts the times it went from disarmed to armed: one number per wait for a tap. */
+  readonly episode: number;
 }
 
 export function createTapResume(target: EventTarget, ctx: () => ResumableContext | null, shouldPlay: () => boolean): TapResume {
   let armed = false;
+  let episode = 0;
   const check = () => {
     const c = ctx();
     if (!c || !shouldPlay() || c.state === 'running' || c.state === 'closed') disarm();
@@ -39,11 +42,15 @@ export function createTapResume(target: EventTarget, ctx: () => ResumableContext
     arm() {
       if (armed) return;
       armed = true;
+      episode++;
       for (const t of ACTIVATION_EVENTS) target.addEventListener(t, onActivation, true);
     },
     disarm,
     get armed() {
       return armed;
+    },
+    get episode() {
+      return episode;
     },
   };
 }

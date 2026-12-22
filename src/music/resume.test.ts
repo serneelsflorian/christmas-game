@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { ACTIVATION_EVENTS, createTapResume, type ResumableContext } from './resume.ts';
 import { GAP_S, LOOKAHEAD_S, createSequencer } from './sequencer.ts';
 import type { Melody } from './melodies.ts';
+import { toggleAction } from './music.ts';
 
 class FakeTarget extends EventTarget {
   count = new Map<string, number>();
@@ -120,18 +121,32 @@ test('sequencer fills the lookahead window and loops tunes with a gap', () => {
   for (const n of notes) assert.ok(n.at < 9 + LOOKAHEAD_S);
 });
 
-test('returning from a pause keeps the cursor: no overlapping notes', () => {
+test('returning from a pause leaves the cursor alone: no overlapping notes', () => {
   const seq = createSequencer(TWO);
   const { notes, play } = collect();
   seq.startAt(10);
   seq.tick(10, play); // schedules ahead of the clock
   const ahead = seq.nextAt;
   assert.ok(ahead > 10);
-  // page hidden: the context suspends, its clock freezes at 10.02; back again
-  seq.startAt(10.02);
-  assert.equal(seq.nextAt, ahead, 'startAt never moves the cursor back');
+  // page hidden: the context suspends, its clock freezes at 10.02; back again, the next tick continues
   seq.tick(10.02, play);
+  assert.ok(seq.nextAt >= ahead);
   for (let i = 1; i < notes.length; i++) assert.ok(notes[i].at >= notes[i - 1].at + notes[i - 1].dur - 1e-9, 'no overlap');
+});
+
+test('on again during the fade-out keeps the cursor; on again after the suspend starts at once', () => {
+  const seq = createSequencer(TWO);
+  const { play } = collect();
+  seq.startAt(10);
+  seq.tick(10, play);
+  const ahead = seq.nextAt; // a whole one-beat note ahead of the clock
+  assert.ok(ahead > 10.5);
+  seq.startAt(10.2, true); // still fading out: notes ahead still play
+  assert.equal(seq.nextAt, ahead);
+  seq.startAt(10.2); // after the suspend (frozen clock): no seconds of silence
+  assert.ok(Math.abs(seq.nextAt - 10.3) < 1e-9);
+  seq.startAt(20, true); // keep never goes back in time either
+  assert.ok(Math.abs(seq.nextAt - 20.1) < 1e-9);
 });
 
 test('a clock that ran on without ticks restarts from now instead of piling up', () => {
@@ -142,4 +157,29 @@ test('a clock that ran on without ticks restarts from now instead of piling up',
   seq.tick(100, play);
   assert.ok(notes.at(-1)!.at >= 100);
   assert.ok(notes.filter((n) => n.at < 100).length <= 1);
+});
+
+test('each wait for a tap gets its own episode number', async () => {
+  const t = new FakeTarget();
+  const c = fakeCtx('interrupted');
+  const tap = createTapResume(t, () => c, () => true);
+  assert.equal(tap.episode, 0);
+  tap.arm();
+  tap.arm(); // still the same wait
+  assert.equal(tap.episode, 1);
+  c.allow = true;
+  t.dispatchEvent(new Event('click'));
+  await flush();
+  assert.equal(tap.armed, false);
+  tap.arm(); // interrupted again
+  assert.equal(tap.episode, 2);
+});
+
+test('toggle: the first tap of a wait revives, a later tap in the same wait turns it off', () => {
+  assert.equal(toggleAction(false, 0, 0), 'on');
+  assert.equal(toggleAction(false, 3, 0), 'on');
+  assert.equal(toggleAction(true, 0, 0), 'off', 'playing normally: off');
+  assert.equal(toggleAction(true, 1, 0), 'revive', 'interrupted: brings it back');
+  assert.equal(toggleAction(true, 1, 1), 'off', 'resume keeps failing: the next tap turns it off');
+  assert.equal(toggleAction(true, 2, 1), 'revive', 'a new interruption: revive again');
 });
