@@ -19,6 +19,12 @@ import kitchenLayout from '../design/scenes/kitchen/targets.json';
 import kitchenRaw from '../design/scenes/kitchen/room.svg?raw';
 import kitchenLitRaw from '../design/scenes/kitchen/room-lit.svg?raw';
 import kitchenFrontRaw from '../design/scenes/kitchen/room-front.svg?raw';
+// Scene 3, the christmas attic (F13): everything in its own folder.
+import atticConfig from '../design/scenes/attic/scene.json';
+import atticLayout from '../design/scenes/attic/targets.json';
+import atticRaw from '../design/scenes/attic/room.svg?raw';
+import atticLitRaw from '../design/scenes/attic/room-lit.svg?raw';
+import atticFrontRaw from '../design/scenes/attic/room-front.svg?raw';
 
 export type { Box, ItemDef, SceneLayout } from './rules.ts';
 
@@ -64,6 +70,14 @@ const REGISTRY: Record<SceneId, Scene> = {
     room: kitchenRaw,
     roomLit: kitchenLitRaw,
     roomFront: kitchenFrontRaw,
+  },
+  'attic': {
+    id: 'attic',
+    config: atticConfig as SceneConfig,
+    layout: atticLayout as SceneLayout,
+    room: atticRaw,
+    roomLit: atticLitRaw,
+    roomFront: atticFrontRaw,
   },
 };
 
