@@ -55,7 +55,7 @@ Easy keeps v1 exactly: ghosts always on, active on lift, no stuck help.
 - Every item has `key`. A spot accepts an item when `spot key === item key` (normal) or `spot group === item group` (easy). For non-decoys the key is the spot id, so each has exactly one place. All decoys share `key: "basket"` and fit any free basket slot.
 - **Fairness rule**: every key must be readable from the art, without ghosts, by one of these cues, drawn into the room:
   - **Pattern + hue cue** (look-alike groups): the spot carries the item's hue **and its pattern**, so it also works in greyscale and for red-green colour blindness:
-    - baubles: a **medallion** (18-unit enamel disc with a cream rim) on the branch above each spot, in the bauble's hue with its pattern (berry zigzag, gold with berry band and dots, frost with cream snowflake, cream with blue snowflake), and a small gold **hook** under it, so "something hangs here";
+    - baubles: a **medallion** (18-unit enamel disc with a cream rim) on the branch above each spot, in the bauble's hue with its pattern (berry zigzag, gold with berry band and dots, frost with cream meridian ribs, i.e. three curved vertical lines pole to pole, cream with blue snowflake; the frost bauble carries ribs, not a snowflake, so in greyscale it is not just the snow bauble in inverted tone), and a small gold **hook** under it, so "something hangs here";
     - stockings: the same medallion on the mantel front above each hook (berry with cream dots, frost with cream snowflake, pine with cream holly; the green stocking now carries holly, not a snowflake);
     - books: a **sibling volume** (same body hue and bands) next to each gap, with a cream label carrying the book's **emblem** (red: gold star, green: holly, blue: snowflake), the same emblem as on the book itself;
     - mugs: a **coaster tile** (rounded rect, not round like the cookie plate) with the mug's motif: cocoa = cream tile with the berry band and cream diamond of the mug, candy = berry tile with cream candy stripes and a cream rim.
@@ -183,7 +183,7 @@ New items (`design/assets/items/`): `bauble-snow`, `stocking-frost`, `candle-pil
 
 | Spot | Item | Cue |
 |---|---|---|
-| tree-1..4 | red, gold, frost, snow baubles | medallion with the bauble's hue and pattern + gold hook above the spot |
+| tree-1..4 | red, gold, frost, snow baubles | medallion with the bauble's hue and pattern (zigzag, band + dots, meridian ribs, snowflake) + gold hook above the spot |
 | shelf-top, shelf-bottom-1, -2 | red, green, blue books | sibling volume next to the gap with the same emblem (star, holly, snowflake) |
 | table-left, table-right | cocoa mug, candy mug | coaster tile with the mug's motif (berry band + diamond; candy stripes) |
 | mantel-left, -mid, -right | red, frost, green stockings | medallion above the hook: dots, snowflake, holly |
