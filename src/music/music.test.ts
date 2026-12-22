@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { midiToFrequency, noteToFrequency, noteToMidi, parseMelody, totalBeats } from './notes.ts';
 import { MELODIES, compile } from './melodies.ts';
-import { MUSIC_KEY, readMusicPref, writeMusicPref } from './music.ts';
+import { MUSIC_KEY, readMusicPref, uniqueSvgIds, writeMusicPref } from './music.ts';
+import { readFileSync } from 'node:fs';
 
 const close = (a: number, b: number, eps = 0.01) => Math.abs(a - b) < eps;
 
@@ -91,4 +92,15 @@ test('storage that is missing or throws (private mode) means off, and never thro
   assert.equal(readMusicPref(broken), false);
   assert.doesNotThrow(() => writeMusicPref(broken, true));
   assert.doesNotThrow(() => writeMusicPref(null, true));
+});
+
+test('each painted copy of the off icon gets its own mask id (a hidden copy must not hide a visible one)', () => {
+  const raw = readFileSync(new URL('../../design/assets/ui/icon-music-off.svg', import.meta.url), 'utf8');
+  const a = uniqueSvgIds(raw, 1);
+  const b = uniqueSvgIds(raw, 2);
+  assert.match(a, /id="cg-music-off-cut-1"/);
+  assert.match(a, /mask="url\(#cg-music-off-cut-1\)"/);
+  assert.match(b, /id="cg-music-off-cut-2"/);
+  assert.doesNotMatch(a + b, /cg-music-off-cut"|cg-music-off-cut\)/);
+  assert.equal(uniqueSvgIds('<svg><path d="M0 0"/></svg>', 3), '<svg><path d="M0 0"/></svg>');
 });

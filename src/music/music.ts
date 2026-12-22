@@ -65,6 +65,8 @@ export function createMusic(opts: MusicOptions): Music {
 
   const getSynth = () => (synth ??= (opts.synth ?? createSynth)());
 
+  let paintSeq = 0;
+
   function paint() {
     const playing = synth?.playing ?? false;
     for (const b of [...buttons]) {
@@ -77,7 +79,7 @@ export function createMusic(opts: MusicOptions): Music {
       const icon = on ? 'on' : 'off';
       if (b.dataset.icon !== icon) {
         b.dataset.icon = icon;
-        b.innerHTML = opts.icons[icon];
+        b.innerHTML = uniqueSvgIds(opts.icons[icon], ++paintSeq);
       }
     }
   }
@@ -159,4 +161,19 @@ export function createMusic(opts: MusicOptions): Music {
       buttons.clear();
     },
   };
+}
+
+/**
+ * Gives every id in an icon's markup (and each url(#id) that points at it) a per-copy suffix.
+ * The same icon is painted on several buttons at once; with shared ids, url(#id) resolves to the
+ * first copy in the DOM, so a hidden copy (the room HUD during the intro) would hide the mask of
+ * a visible one.
+ */
+export function uniqueSvgIds(markup: string, seq: number): string {
+  const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  let out = markup;
+  for (const id of ids) {
+    out = out.split(`id="${id}"`).join(`id="${id}-${seq}"`).split(`url(#${id})`).join(`url(#${id}-${seq})`);
+  }
+  return out;
 }
