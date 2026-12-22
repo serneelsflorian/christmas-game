@@ -27,11 +27,17 @@
 //   9. `start.under` names an item of the same mode that comes LATER in items[] and whose start box overlaps.
 //  10. No start box covers a cue rect (cfg.cues: the spot cues drawn in room.svg / room-front.svg).
 //  11. Snap radius <= half the centre distance to the nearest other spot of the same group (look-alikes are tested).
-//  12. Normal starts are >= FAR_MIN units (centre to target centre) from their own spot; < FAR_WANT is reported.
+//  12. Starts are >= FAR_MIN units (centre to target centre) from their own spot, in every mode (F13 review: easy
+//      too); < FAR_WANT is reported.
 //  13. Hit boxes (AABB of the rotated art, padded to 44 CSS px at the smallest room scale 0.787 = 55.9 units):
 //      overlaps above HIT_REPORT of the smaller box are reported, above HIT_FAIL fail.
 //  14. Easy decor: modes.easy.otherItems "decor" => every normal-only non-decoy item has easy.decor; help.order
 //      lists every unlocked normal item once; target.lit names a group id in room-lit.svg.
+//  15. Start look (difficulty.md section 8): every start is >= START_OFF degrees off square (0/90/180/270), or a
+//      thing at least as tall as wide lying on its side (within START_OFF of +-90). The present (last item, it sits
+//      flat on the floor) is exempt. Easy starts fail (F13 review); normal starts are reported only, because the
+//      living room's normal layout predates the rule. START_LOOK_GRANDFATHERED lists easy starts that predate it:
+//      they are reported, not failed (living room; fix them in its generator, then empty the list).
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +54,8 @@ const MIN_SIDE = 20, MIN_AREA = 450;
 const MIN_ZONES = 2;
 const FAR_MIN = 100, FAR_WANT = 150;
 const HIT = 44 / 0.787, HIT_REPORT = 0.25, HIT_FAIL = 0.5;
+const START_OFF = 20;
+const START_LOOK_GRANDFATHERED = { 'living-room': ['bauble-red', 'mug-cocoa', 'gift-small'] };
 
 const START_GAP_V1 = 8, EDGE = 8;
 
@@ -110,7 +118,7 @@ for (const mode of modes) {
   });
   const vis = v2 ? startVisibility(S.map(({ it, s }) => ({ it, s })), occl.flatMap((o) => o.rects), mode) : [];
   let minStart = Infinity, hidden = 0;
-  const zonesUsed = new Set(), near = [];
+  const zonesUsed = new Set(), near = [], looks = [];
   S.forEach((a, i) => {
     for (let j = i + 1; j < S.length; j++) {
       const b = S[j];
@@ -144,8 +152,18 @@ for (const mode of modes) {
       if (mode === 'normal' && !!a.s.hidden !== isHidden) errors.push(`${a.name}: start.hidden is ${!!a.s.hidden} but it is ${(v.fraction * 100).toFixed(0)} % visible (hidden <= ${HIDDEN_MAX * 100} %)`);
       if (v.fraction < MIN_VISIBLE || v.square < MIN_SQUARE) errors.push(`${a.name}: only ${(v.fraction * 100).toFixed(0)} % visible (min ${MIN_VISIBLE * 100}), largest visible square ${v.square} (min ${MIN_SQUARE})`);
     }
+    // 15. start look
+    if (v2 && !a.it.last) {
+      const r = (((a.s.rotation ?? 0) % 360) + 360) % 360, m = r % 90, off = Math.min(m, 90 - m);
+      const side = a.it.height >= a.it.width && Math.abs((r % 180) - 90) <= START_OFF;
+      if (off < START_OFF && !side) {
+        const msg = `${a.it.id} ${a.s.rotation ?? 0}`;
+        if (mode === 'easy' && !(START_LOOK_GRANDFATHERED[id] ?? []).includes(a.it.id)) errors.push(`${a.name}: rotation ${a.s.rotation ?? 0} is ${off} deg off square (min ${START_OFF}, or a tall thing lying on its side)`);
+        else looks.push(msg);
+      }
+    }
     // 12. distance to own spot
-    if (v2 && mode === 'normal') {
+    if (v2) {
       const [sx, sy] = centre(box(a.it, a.s)), [tx, ty] = centre(a.it.target);
       const d = Math.hypot(sx - tx, sy - ty);
       if (d < FAR_MIN) errors.push(`${a.name}: ${d.toFixed(0)} units from its own spot (min ${FAR_MIN})`);
@@ -178,6 +196,7 @@ for (const mode of modes) {
   }
   info.push(`[${mode}] ${S.length} starts in ${zonesUsed.size} zone(s), closest pair ${minStart.toFixed(1)} units, ${hidden} partly hidden (<= ${HIDDEN_MAX * 100} % visible)`);
   if (near.length) info.push(`[${mode}] starts ${FAR_MIN}..${FAR_WANT} units from their own spot: ${near.join(', ')}`);
+  if (looks.length) info.push(`[${mode}] starts square to the room (rule 15, ${mode === 'easy' ? 'grandfathered' : 'reported in normal'}): ${looks.join(', ')}`);
   if (hits.length) info.push(`[${mode}] hit-box overlaps > ${HIT_REPORT * 100} % of the smaller box (tie-break: nearest art edge): ${hits.join(', ')}`);
 }
 // 7, 8, 14

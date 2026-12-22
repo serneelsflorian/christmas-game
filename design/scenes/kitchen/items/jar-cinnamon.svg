@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 32">
+<g stroke="#3B2A2F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M2.5 12 Q2.5 8.5 6 8.5 H18 Q21.5 8.5 21.5 12 V27 Q21.5 30.5 18 30.5 H6 Q2.5 30.5 2.5 27 Z" fill="#BFDCEC" stroke="none"/>
+<path d="M2.5 13 H21.5 V27 Q21.5 30.5 18 30.5 H6 Q2.5 30.5 2.5 27 Z" fill="#C48A5E" stroke="none"/>
+<path d="M6 27.5 V25.5 M10 28 V25.5 M14 27.5 V25.5 M18 28 V25.5" stroke="#7E4E31" stroke-width="1.5"/>
+<path d="M16.5 8.5 H18 Q21.5 8.5 21.5 12 V27 Q21.5 30.5 18 30.5 H16.5 Z" fill="#A86E47" stroke="none" opacity=".55"/>
+<rect x="2.5" y="15" width="19" height="10.5" fill="#C63F38" stroke="none"/>
+<polygon points="12,15.65 13.18,18.63 16.37,18.83 13.9,20.87 14.7,23.97 12,22.25 9.3,23.97 10.1,20.87 7.63,18.83 10.82,18.63" fill="#FFF8EE" stroke="none"/>
+<path d="M2.5 15 H21.5 M2.5 25.5 H21.5" stroke-width="1.5"/>
+<rect x="5" y="9.8" width="2.2" height="4" rx="1.1" fill="#FFFFFF" opacity="0.5" stroke="none"/>
+<path d="M2.5 12 Q2.5 8.5 6 8.5 H18 Q21.5 8.5 21.5 12 V27 Q21.5 30.5 18 30.5 H6 Q2.5 30.5 2.5 27 Z" fill="none"/>
+<rect x="4.5" y="2" width="15" height="7" rx="2" fill="#A86E47"/>
+<path d="M15.5 2.6 H17.5 Q19.5 2.6 19.5 4 V7.5 Q19.5 8.4 17.5 8.4 H15.5 Z" fill="#7E4E31" stroke="none"/>
+<path d="M7 4.5 H12" stroke="#C48A5E" stroke-width="1.5"/>
+<rect x="4.5" y="2" width="15" height="7" rx="2" fill="none"/>
+</g>
+</svg>

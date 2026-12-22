@@ -40,5 +40,11 @@ The living room (scene 1) keeps its original files in place (`design/targets.jso
 5. `npm test` (checks every scene's folder, thumbnail, art paths, ghosts on easy items only, `layers`, labels,
    counts, and that the registry imports the files `scene.json` names) and `npm run build`.
 
+A v2 scene can keep its own generators in its folder (the kitchen: `gen-room.mjs`, `gen-items.mjs`, `gen-targets.mjs`,
+see `docs/design/scenes/kitchen.md`), preview it with `node design/build-difficulty-preview.mjs <id>`
+(`design/scene-preview-<id>.html`), and set `"thumb": { "crop": [x, y, width, height] }` in `scene.json` to show only
+part of the room in the admin thumbnail. `gen-thumb.mjs` draws the front layer and the decoys in their basket slots for
+every v2 layout (`"thumb": { "front": true }` is accepted but no longer needed).
+
 Never rename or remove a scene id once a recipient may have it: the server treats an unknown id as
 `living-room`.
