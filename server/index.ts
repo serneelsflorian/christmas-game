@@ -867,7 +867,7 @@ server.listen(PORT, HOST, () => {
   console.log(`  game:  http://${shown}:${PORT}${GAME_PATH}`);
   console.log(`  admin: http://${shown}:${PORT}/admin`);
   console.log(`Data folder (tokens, QR codes): ${DATA_DIR}`);
-  console.log(`QR codes point to: ${[...new Set(Object.values(HOSTS.cardSites))].join(' or ')}#<token>`);
+  console.log(`QR codes point to: ${[...new Set(Object.values(HOSTS.cardSites))].map((site) => `${site}#<token>`).join(' or ')}`);
   console.log(`Allowed hosts: ${[...ALLOWED_HOSTS].join(', ')}${TRUST_PROXY ? ' (behind proxy: TRUST_PROXY=1)' : ''}`);
   if (PUBLIC_NAMES.length > 0) console.log(`Public names ${PUBLIC_NAMES.join(', ')}: only ${GAME_PATH} is served there.`);
   if (HOSTS.redirectHosts.length > 0) console.log(`Redirect names ${HOSTS.redirectHosts.join(', ')}: ${GAME_PATH} moves to ${HOSTS.redirectOrigin}.`);
