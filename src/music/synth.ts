@@ -92,15 +92,19 @@ export function createSynth(deps: SynthDeps = {}): Synth {
     lp.type = 'lowpass';
     lp.frequency.value = 2600;
     master.connect(lp).connect(ctx.destination);
-    // Running again: nothing to wait for. Stopped without us asking while on (iOS 'interrupted' by
-    // a call, Siri, another app's audio): blocked until an explicit turn-on; while our own start or
-    // resume is still waiting for its tap, that wait goes on.
+    // Running again: nothing to wait for. iOS 'interrupted' while on (a call, Siri, another app's
+    // audio): blocked until an explicit turn-on; while our own start or resume is still waiting for
+    // its tap, that wait goes on. Any other state we did not ask for (e.g. 'suspended', also a late
+    // suspend() of our own pause landing after the page was shown again): the next tap anywhere
+    // resumes it.
     ctx.addEventListener('statechange', () => {
       if (!ctx) return;
       if (ctx.state === 'running' || ctx.state === 'closed') unblocked();
       else if (wanted && !paused && !tap.armed) {
-        outside = true;
-        if (blockId === 0) blockId = ++blockSeq;
+        if ((ctx.state as string) === 'interrupted') {
+          outside = true;
+          if (blockId === 0) blockId = ++blockSeq;
+        } else waitForTap();
       }
     });
     return ctx;

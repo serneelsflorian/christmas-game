@@ -1,8 +1,14 @@
 // F17: the synth's iOS session and interruption handling, with a fake AudioContext, navigator and
 // event target (no audio is made).
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSynth, FADE_OUT_S } from './synth.ts';
+import { createSynth, FADE_OUT_S, type Synth } from './synth.ts';
+
+// every synth is destroyed after its test, also when an assertion failed (its timers would keep node running)
+const live: Synth[] = [];
+afterEach(() => {
+  for (const s of live.splice(0)) s.destroy();
+});
 
 class FakeParam {
   value = 0;
@@ -26,7 +32,7 @@ class FakeNode {
   stop() {}
 }
 
-function setup(opts: { allow?: boolean } = {}) {
+function setup(opts: { allow?: boolean; asyncSuspend?: boolean } = {}) {
   const log: string[] = [];
   let type = 'auto';
   const nav = {
@@ -74,8 +80,17 @@ function setup(opts: { allow?: boolean } = {}) {
       return Promise.resolve();
     }
     suspend() {
-      this.set('suspended');
-      return Promise.resolve();
+      // real browsers settle suspend() later: asyncSuspend lands it on a later task
+      if (!opts.asyncSuspend) {
+        this.set('suspended');
+        return Promise.resolve();
+      }
+      return new Promise<void>((r) =>
+        setTimeout(() => {
+          this.set('suspended');
+          r();
+        }, 5),
+      );
     }
     close() {
       this.set('closed');
@@ -83,6 +98,7 @@ function setup(opts: { allow?: boolean } = {}) {
     }
   }
   const synth = createSynth({ AudioContext: FakeCtx as unknown as typeof AudioContext, navigator: nav, target });
+  live.push(synth);
   return { synth, log, target, made, session: () => type };
 }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -189,6 +205,36 @@ test('stopped during an outside interruption, turned on later: a fresh start tha
   await wait(0);
   assert.equal(synth.blocked, true);
   c.allow = true;
+  tapAnywhere(target);
+  await wait(0);
+  assert.equal(c.state, 'running');
+  synth.destroy();
+});
+
+test("an unasked 'suspended' (our own pause's suspend landing late) is not an outside interruption: a tap anywhere resumes", async () => {
+  const { synth, made, target } = setup({ asyncSuspend: true });
+  synth.start();
+  const c = made[0];
+  assert.equal(c.state, 'running');
+  synth.pause(); // hidden: suspend() still on its way
+  synth.resume(); // shown again before it lands: still 'running', nothing armed
+  assert.equal(synth.blocked, false);
+  await wait(20); // the late suspend lands
+  assert.equal(c.state, 'suspended');
+  assert.equal(synth.blocked, true);
+  tapAnywhere(target);
+  await wait(0);
+  assert.equal(c.state, 'running');
+  assert.equal(synth.blocked, false);
+  synth.destroy();
+});
+
+test("a 'suspended' from outside while on (not 'interrupted'): the next tap anywhere resumes it (F15)", async () => {
+  const { synth, made, target } = setup();
+  synth.start();
+  const c = made[0];
+  c.set('suspended');
+  assert.equal(synth.blocked, true);
   tapAnywhere(target);
   await wait(0);
   assert.equal(c.state, 'running');
