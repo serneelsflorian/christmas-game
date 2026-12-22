@@ -51,6 +51,8 @@ export function startCaption(timeTargetSec: number, jigsaw: boolean): string {
 export interface StartCardExtras {
   /** F14: this recipient has a jigsaw photo. */
   jigsaw?: boolean;
+  /** F15: the card's own music toggle (top-right corner), after the caption in the DOM. */
+  musicButton?: HTMLElement;
 }
 
 export function showStartCard(
@@ -80,6 +82,7 @@ export function showStartCard(
   btn.type = 'button';
   card.append(btn);
   card.append(node('p', 'caption', startCaption(timeTargetSec, extras.jigsaw === true)));
+  if (extras.musicButton) card.append(extras.musicButton);
   layer.append(card);
   btn.addEventListener('click', () => {
     layer.remove();
