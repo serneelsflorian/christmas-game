@@ -175,6 +175,26 @@ test("interrupted from outside (another app's audio): a stray tap doesn't resume
   synth.destroy();
 });
 
+test('interrupted tells an outside interruption from our own start still waiting for its tap (F21)', async () => {
+  const { synth, made } = setup({ allow: false });
+  synth.start(); // our own start, refused for now: blocked, waiting for a tap anywhere
+  await wait(0);
+  assert.equal(synth.blocked, true);
+  assert.equal(synth.interrupted, false);
+  const c = made[0];
+  c.allow = true;
+  synth.start();
+  assert.equal(c.state, 'running');
+  assert.equal(synth.interrupted, false);
+  c.set('interrupted');
+  assert.equal(synth.interrupted, true);
+  synth.start();
+  assert.equal(synth.interrupted, false);
+  c.set('interrupted');
+  synth.stop();
+  assert.equal(synth.interrupted, false, 'off: not waiting for anything');
+});
+
 test('interrupted from outside, then the page hidden and shown: no automatic resume, a new wait', async () => {
   const { synth, made, target } = setup();
   synth.start();

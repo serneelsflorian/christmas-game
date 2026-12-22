@@ -137,7 +137,7 @@ async function start() {
       loaded.kind === 'demo' ? loaded.reason : null,
       plan.timeTargetSec,
       () => {
-        music.startIfOn(); // inside the tap: a remembered "on" may start now, never on load
+        music.startIfOn(); // inside the tap: music that is on (the default, F21) starts now, never on load
         root.classList.remove('is-intro');
         g.begin();
       },
