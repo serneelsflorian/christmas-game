@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 34">
+<g stroke="#3B2A2F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M10 4.5 Q10 2.5 12 2.5 H32 Q34 2.5 34 4.5 V27 H10 Z" fill="#4A3238"/>
+<path d="M28 2.75 H32 Q33.75 2.75 33.75 4.5 V26.75 H28 Z" fill="#3B2A2F" stroke="none"/>
+<rect x="10" y="18" width="24" height="7" fill="#C63F38"/>
+<path d="M28 18.25 H33.75 V24.75 H28 Z" fill="#9E2F2C" stroke="none"/>
+<rect x="10" y="18" width="24" height="7" fill="none"/>
+<rect x="13" y="5.5" width="2.2" height="9" rx="1.1" fill="#FFFFFF" opacity="0.4" stroke="none"/>
+<path d="M10 4.5 Q10 2.5 12 2.5 H32 Q34 2.5 34 4.5 V27 H10 Z" fill="none"/>
+<path d="M14.5 16 Q12 12.5 15.5 10.5 Q17 14 14.5 16 Z M15.5 17 Q19 13.5 21.5 16.5 Q18 18.5 15.5 17 Z" fill="#4C9A75" stroke-width="1.5"/>
+<circle cx="15.5" cy="19" r="2.2" fill="#E26A5E" stroke-width="1.5"/><circle cx="19" cy="19.8" r="2" fill="#E26A5E" stroke-width="1.5"/>
+<path d="M2.5 29 Q2.5 25.5 7 25.5 H37 Q41.5 25.5 41.5 29 Q41.5 31.5 37 31.5 H7 Q2.5 31.5 2.5 29 Z" fill="#4A3238"/>
+<path d="M30 25.75 H37 Q41.25 25.75 41.25 29 Q41.25 31.25 37 31.25 H30 Z" fill="#3B2A2F" stroke="none"/>
+<path d="M2.5 29 Q2.5 25.5 7 25.5 H37 Q41.5 25.5 41.5 29 Q41.5 31.5 37 31.5 H7 Q2.5 31.5 2.5 29 Z" fill="none"/>
+</g>
+</svg>

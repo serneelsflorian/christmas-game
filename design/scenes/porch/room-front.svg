@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" overflow="visible">
+<title>Porch front layer: bench front, planter, snowdrift, basket front</title>
+<g stroke="#3B2A2F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<!-- bench -->
+<rect x="254" y="380" width="10" height="36" rx="2" fill="#A86E47"/>
+<rect x="366" y="380" width="10" height="36" rx="2" fill="#A86E47"/>
+<rect x="260" y="398" width="110" height="8" rx="2" fill="#A86E47"/>
+<rect x="248" y="378" width="134" height="9" rx="3" fill="#C48A5E"/>
+<path d="M252 382.5 H378" stroke="#A86E47" stroke-width="2"/>
+<!-- planter -->
+<path d="M20 622 H112 L106 670 Q66 676 26 670 Z" fill="#C63F38"/><path d="M94 623 H111 L105 669 Q98 671 90 671 Z" fill="#9E2F2C" stroke="none"/><path d="M20 622 H112 L106 670 Q66 676 26 670 Z" fill="none"/>
+<path d="M24 640 H108 M25 654 H107" stroke="#FFF8EE" stroke-width="3" stroke-dasharray="2 6"/>
+<rect x="14" y="614" width="104" height="14" rx="4" fill="#9E2F2C"/>
+<path d="M18 616 Q40 610 60 616 Q80 610 114 616" fill="none" stroke="#F8F5EF" stroke-width="4"/>
+<!-- snowdrift -->
+<path d="M276 716 Q290 680 312 676 Q336 664 362 668 Q386 670 402 684 V716 Z" fill="#F8F5EF" stroke="none"/>
+<path d="M352 668 Q384 670 400 685 V700 Q384 704 370 700 Q382 688 352 668 Z" fill="#BFDCEC" stroke="none"/>
+<path d="M278 708 Q290 680 312 676 Q336 664 362 668 Q386 670 402 684" fill="none"/>
+<path d="M300 690 Q320 684 336 688" fill="none" stroke="#BFDCEC" stroke-width="3"/>
+<!-- basket -->
+<path d="M294 774 Q338 788 382 774 L374 832 Q338 840 302 832 Z" fill="#F6D78A"/>
+<g stroke="#C28A2A" stroke-width="1.75" fill="none"><path d="M297 792 Q338 802 379 792 M299 806 Q338 816 377 806 M300 820 Q338 830 376 820"/><path d="M310 782 L312 834 M324 784 L325 836 M338 785 V837 M352 784 L351 836 M366 782 L364 834" stroke-dasharray="4 4"/></g>
+<path d="M294 774 Q338 788 382 774 L374 832 Q338 840 302 832 Z" fill="none"/>
+<path d="M310 838 Q338 846 366 838" fill="none" stroke="#BFDCEC" stroke-width="3"/>
+<path d="M294 774 Q338 788 382 774" fill="none" stroke-width="8"/><path d="M294 774 Q338 788 382 774" fill="none" stroke="#E9B44C" stroke-width="5"/>
+</g>
+</svg>
