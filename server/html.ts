@@ -217,9 +217,8 @@ export function renderEdit(v: EditView): string {
   const storedUnknown = r.scene !== undefined && !isSceneId(r.scene);
   const submitted = v.values?.scene;
   const scene: SceneId | null = submitted != null ? (isSceneId(submitted) ? submitted : null) : storedUnknown ? null : sceneOf(r);
-  const sceneNote = storedUnknown
-    ? `This recipient has a scene this version does not know (${String(r.scene)}), so the game shows the living room. Saving keeps it unless you pick a scene.`
-    : '';
+  // The note sits inside the scene picker fieldset; no radio is pre-checked (that would overwrite the stored id on save).
+  const sceneNote = storedUnknown ? 'Scene not available in this version, saving keeps it.' : '';
   const options = DIFFICULTIES.map(
     (d) => `<label><input type="radio" name="difficulty" value="${esc(d)}"${d === difficulty ? ' checked' : ''}> ${esc(difficultyLabel(d))}</label>`,
   ).join('<br>\n    ');
