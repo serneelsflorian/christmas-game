@@ -5,7 +5,7 @@
 - **Spec:** docs/design/jigsaw.md §3 to §10 and §14
 - **Date:** 22 Dec 2026
 - **Tester:** tester thread (Claude)
-- **Verdict: FAIL, on two small points.** 55 of 58 checks pass. Everything the player feels works.
+- **Verdict: PASS after the retest at ea3a4b2** (see the end of this report). At a4ac0a0 it was FAIL on two small points. 55 of 58 checks pass. Everything the player feels works.
 
 The two fails:
 
@@ -118,3 +118,24 @@ Screens: [360](screens/D-360-bottom-row-focus.jpg), [390](screens/D-390-bottom-r
 - **Rotation to landscape mid-jigsaw, and Safari toolbar resizes.** Not run.
 - **The music toggle in the jigsaw HUD (F15).** Not on this branch: the HUD showed a spacer.
 - **Production.** Not deployed yet.
+
+## Retest at ea3a4b2 (22 Dec 2026): PASS
+
+ea3a4b2 changes only the two failed points: `view.ts` (the skip link) and `style.css` (the 8 px scroll box). Unit tests pass 118 of 118. Results are in [retest-ea3a4b2/ux-results.json](retest-ea3a4b2/ux-results.json).
+
+| # | Check | Result |
+|---|---|---|
+| 4c | "Solve it for me" is reachable by keyboard from the start. | **PASS** |
+| D2 | The bottom tray row's focus ring is complete, with 12 px padding under the cells. | **PASS** at 360, 390 and 430 |
+| Smoke | Section 1 to 3 checks at 390 (normal and easy, full touch solve), the flow, Peek and the captions. Also the keyboard checks 4b to 4g, Play again, and the lock card wrap at 3 widths. | **PASS**, 34 of 34 |
+
+Details for 4c:
+
+- The button is first in the dialog's tab order (help, then Peek, then the pieces).
+- Unfocused before 60 s, it is 1×1 px with `clip-path: inset(50%)`, so a touch player never sees it.
+- With keyboard focus it shows at 134×36 in its slot, between the board (bottom 556) and the tray (top 608). See [screenshot](retest-ea3a4b2/K-help-skip-link-focused.jpg).
+- It still shows for everyone at about 60 s (4e).
+
+Details for D2: the ring bottom is now inside the scroll box at every width. At 360 the ring ends at 735 and the box at 736. At 390 they are 839.2 and 840. At 430 they are 926.1 and 928. In pixels, the bottom edge is as thick as the sides at 360 (6/6 device px) and at 430 (4/4). At 390 it is 5/6, which is antialiasing at tray scale 0.97, not a clip. Screens: [360](retest-ea3a4b2/D-360-bottom-row-focus.jpg), [390](retest-ea3a4b2/D-390-bottom-row-focus.jpg), [430](retest-ea3a4b2/D-430-bottom-row-focus.jpg).
+
+The pixel regression against main was not rerun. ea3a4b2 only touches jigsaw code and `.jig-*` CSS, which the no-jigsaw flow never renders.
