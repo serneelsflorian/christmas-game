@@ -1,0 +1,14 @@
+Anna-1-start-card.png: identical
+Anna-2-room-0.png: identical
+Anna-3-room-3.png: identical
+Anna-4-room-11.png: identical
+Anna-5-all-tidy.png: identical
+Anna-6-reveal.png: identical
+Anna-7-back-to-room.png: identical
+Bert-1-start-card.png: identical
+Bert-2-room-0.png: identical
+Bert-3-room-3.png: identical
+Bert-4-room-11.png: identical
+Bert-5-all-tidy.png: identical
+Bert-6-reveal.png: identical
+Bert-7-back-to-room.png: identical

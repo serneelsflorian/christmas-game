@@ -1,0 +1,97 @@
+[
+ {
+  "n": "3a Present tap opens the jigsaw (not the present); title, progress and skip shown; every piece on screen; no page scroll",
+  "p": true,
+  "d": "{\"cols\":7,\"rows\":5,\"placed\":0,\"title\":\"Put the photo together to open your present\",\"status\":\"0 of 35 pieces in place\",\"skip\":true,\"inView\":true,\"scrollY\":0,\"docH\":844}"
+ },
+ {
+  "n": "3b Normal: about 35 pieces",
+  "p": true,
+  "d": "7 x 5 = 35 pieces (landscape 1200x800 photo)"
+ },
+ {
+  "n": "3c Dropped next to its neighbour (5 units off) in the tray: snaps flush and joins it (same offset), not placed on the board",
+  "p": true,
+  "d": "left #10 (-147.5, 385.0), right #11 (-147.5, 385.0)"
+ },
+ {
+  "n": "3d The joined pair moves as one",
+  "p": true,
+  "d": "after dragging #10: left (-167.5, 360.0), right (-167.5, 360.0)"
+ },
+ {
+  "n": "3e Board: dropped 0.6 piece off its place it stays loose; dropped 0.15 off it snaps exactly into place and the progress counts it",
+  "p": true,
+  "d": "far: placed false at (30.0, -0.0); near: placed true at (0.00, 0.00); \"1 of 35 pieces in place\""
+ },
+ {
+  "n": "3f A placed piece is locked: dragging it does not move it",
+  "p": true,
+  "d": "touched piece 29; still at (0, 0)"
+ },
+ {
+  "n": "3g Completed with touch at 390x844: \"Well done!\", then the present opens (message + present photo) and the jigsaw closes",
+  "p": true,
+  "d": "33 touch drags; 35 of 35 pieces in place; reveal fully shown 2629 ms after the last drop; card \"For Anna Your present A weekend in the Ardennes! With love, Florian Back to the room Play again\"; console errors none"
+ },
+ {
+  "n": "3h One jigsaw request, made when the level loads (before the tap)",
+  "p": true,
+  "d": "1 request(s), 15131 ms before the tap"
+ },
+ {
+  "n": "3i After solving, closing the card and tapping the present again opens the present directly (no second jigsaw)",
+  "p": true,
+  "d": "jigsaw shown false"
+ },
+ {
+  "n": "3j The cut differs per play (3 plays of the same recipient, 3 different piece shapes)",
+  "p": true,
+  "d": "3 distinct cuts of 3"
+ },
+ {
+  "n": "3k Easy: about 12 pieces",
+  "p": true,
+  "d": "3 x 4 = 12 pieces (portrait 900x1200 photo); all on screen true"
+ },
+ {
+  "n": "3l Easy jigsaw completed with touch, present opens",
+  "p": true,
+  "d": "12 drags; reveal true"
+ },
+ {
+  "n": "3m \"Skip the puzzle\" opens the present",
+  "p": true,
+  "d": "reveal true"
+ },
+ {
+  "n": "4a Jigsaw photo request fails: present tap opens the present directly",
+  "p": true,
+  "d": "no jigsaw true; present after 1667 ms; console none"
+ },
+ {
+  "n": "4b Jigsaw photo removed after the level loaded (404): present opens directly",
+  "p": true,
+  "d": "present after 1659 ms"
+ },
+ {
+  "n": "4c Jigsaw photo that does not decode: present opens directly",
+  "p": true,
+  "d": "present after 1684 ms"
+ },
+ {
+  "n": "4d Jigsaw photo still loading at the tap and not there within the 6 s wait: loading note, then the present opens without the jigsaw",
+  "p": true,
+  "d": "tap 15058 ms after the request started; note \"Getting your puzzle ready…@1\"; present after 7694 ms (step wait 6000 ms; the request's own 15 s timeout from level load can end it sooner)"
+ },
+ {
+  "n": "4e Jigsaw photo arriving 1.5 s after the tap: loading note, then the jigsaw shows",
+  "p": true,
+  "d": "photo released 1.5 s after the tap, jigsaw shown 1598 ms after the tap (tap 15024 ms after the request started); note \"Getting your puzzle ready…@1\""
+ },
+ {
+  "n": "4f No jigsaw photo: no jigsaw request at all, present tap opens the present as on main",
+  "p": true,
+  "d": "jigsaw requests 0; reveal true"
+ }
+]
