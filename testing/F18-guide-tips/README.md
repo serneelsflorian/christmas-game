@@ -196,3 +196,42 @@ PR 54 fixes the drag lag and adds a compact help bubble.
   - Note: the compact form has no visible count title. That is fine for a short screen, but a different look from the full bubble.
 - **Unchanged:** G2. The landscape jigsaw coach still overlaps the edge rows by 2 px, which is minor and was reported before.
 - **Still open:** one look on a real iPhone. The lag only showed up on a phone, and this pass is measured in Chromium paint traces.
+
+## Retest: PR 55 at head 233ac75 — PASS (22 Dec)
+
+Florian still saw lag on his iPhone when the gold ring appears and on release onto the spot. PR 55 replaces the SVG mask with a canvas dim, painted once per tip, and makes drops cheaper.
+
+**Whole sequence** ([`f18seq.cjs`](f18seq.cjs)): living room at CPU 6x. The tip is opened, then its thing is dragged onto its spot and left to settle. Each cell is paints, then the spotlight's share of them.
+
+| Phase | main dce8b10 (no tip / tip 1 / tip 2) | PR 55 (no tip / tip 1 / tip 2) |
+|---|---|---|
+| Tip tap and ring appear | 10 / 18 (spotlight 1) / 79 (spotlight 28) | 10 / 19 (spotlight 1) / 35 (spotlight 2, plus one paint each for the 3 narrowing canvases) |
+| Grab and drag | 3 / 30 (spotlight 12) / 32 (spotlight 13) | 3 / 7 (spotlight 0) / 7 (spotlight 0) |
+| Drop on spot and settle | 92 / 89 / 94 | **22 / 23 / 22**, spotlight 0. The counter fill no longer repaints the header. |
+
+- **Spotlight paints:** once per tip, and never during the grab, the drag, the drop or the settle. Pass bar met.
+- **Long tasks at tip-1 appear:** 5 runs each. The longest task with no tip was 30, 50, 51, 56 and 90 ms (median 51). With tip 1 it was 55, 90, 94, 107 and 117 ms (median 94). That makes tip 1 about **43 ms longer** in Chromium, close to the builder's 47 ms. As agreed, this is reported but not failed: the iPhone is the real check for this cost.
+
+**Visuals vs main** ([`f18vis.cjs`](f18vis.cjs), motion frozen): tip 1 and tip 2 in all 5 rooms, plus easy mode.
+
+- The only differences are the dash phase of the dotted area edge and anti-aliasing at a few pixels. See `retest-pr55/screenshots/cmp-*.png` (main, PR, diff).
+- Tip 2, easy mode and the basket area match to max 30, at most 27 px over 10.
+- Overlapping holes (bedroom, train engine next to its area) look the same as on main.
+
+**Full F18 suite:** 69 of 70 pass. The only miss is the known 2 px G2 overlap. The script's selectors were updated for `.g-area-box` and `.g-thing-patch`. The suite covers:
+
+- the coach;
+- the bulb and the tip ladder;
+- the held thing staying undimmed (pixel check);
+- decoy and easy tips;
+- timings;
+- the placement sweep over 60 frames;
+- the bubble with 8 things left;
+- the jigsaw guide;
+- regression on 5 rooms × 2 modes.
+
+Unit tests: 217 of 217 pass.
+
+**Test artifact (not a bug):** in one screenshot the basket front was half drawn, right after my B5 pixel check had toggled `.spotlight { visibility }`. The same frame without that toggle (`B5-pre-pix.png`) is complete, and 600 ms later it is complete as well. A player cannot trigger that toggle.
+
+**Still open:** Florian's iPhone. The tip-1 appear long task and WebKit's own canvas cost can only be judged there.

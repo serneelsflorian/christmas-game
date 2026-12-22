@@ -1,0 +1,352 @@
+[
+ {
+  "n": "A1 First play: after \"Start tidying\" every loose thing has a ring (hidden starts included), the locked present has none and its badge hops; the two-row coach shows; no start toast",
+  "p": true,
+  "d": "rings 23 / loose 23; hidden book-blue,stocking-green,spinning-top all ringed true; present ringed false; badge hop true; coach [\"Put each glowing thing in its spot.\",\"Tap the bulb for what’s left, or a tip.\"]; toast null"
+ },
+ {
+  "n": "A2 Coach is not closed by a tap on the empty room or on the panel",
+  "p": true,
+  "d": "after empty-room tap coach true; after panel tap coach true, rings 23"
+ },
+ {
+  "n": "A3 A grab closes the coach (panel and rings fade) and picks the thing up at once; closed within 4 s with nothing placed writes no \"seen\"",
+  "p": true,
+  "d": "state while held dragging; coach after grab false; rings after 0; cg-guide:tidy-normal null"
+ },
+ {
+  "n": "A4 Reload after the early close: the coach shows again",
+  "p": true,
+  "d": "coach true"
+ },
+ {
+  "n": "A5 \"seen\" is written after the coach has shown 4 s; the coach has no timer (still up)",
+  "p": true,
+  "d": "cg-guide:tidy-normal seen; coach still up true; rings 23"
+ },
+ {
+  "n": "A6 Escape closes the coach and its rings",
+  "p": true,
+  "d": "coach false; rings 0"
+ },
+ {
+  "n": "A7 Later play (after \"seen\"): no coach, no start toast, rings on every loose thing for 4 s then gone",
+  "p": true,
+  "d": "coach false; toast null; rings at ~0.9 s 23, ~2.4 s 23, ~5 s 0"
+ },
+ {
+  "n": "A8 Restart after \"seen\": no coach, rings again",
+  "p": true,
+  "d": "start card true; coach false; rings 23"
+ },
+ {
+  "n": "A9 Coach flag: /play/?coach#<token> shows the coach again; /play?coach#<token> keeps the flag and the token through the redirect; ?coach=0 is off; stored \"seen\" kept",
+  "p": true,
+  "d": "?coach coach true (url http://127.0.0.1:5174/play/?coach#<token>); /play?coach redirected to http://127.0.0.1:5174/play/?coach#<token> token kept true, coach true; ?coach=0 coach false; stored seen"
+ },
+ {
+  "n": "A10 Once per device per mode: after the normal coach is seen, an easy card on the same device shows the easy coach (\"on its outline\")",
+  "p": true,
+  "d": "coach [\"Put each glowing thing on its outline.\",\"Tap the bulb for what’s left, or a tip.\"]"
+ },
+ {
+  "n": "A11 No console errors (coach section)",
+  "p": true,
+  "d": "none"
+ },
+ {
+  "n": "B0 Chip: in the counter pill, 52 x 48 tap area idea checked by size; idle (no nudge), aria-expanded false",
+  "p": true,
+  "d": "{\"nudge\":false,\"expanded\":\"false\",\"rect\":{\"l\":237,\"t\":16,\"r\":277,\"b\":56,\"w\":40,\"h\":40},\"shown\":true}"
+ },
+ {
+  "n": "B1 Bulb: every remaining thing rings (decoys too), the locked present is named not counted, \"Give me a tip\" and \"How to play\" side by side, 52 px tall",
+  "p": true,
+  "d": "rings 23 / 23; decoys spinning-top,paper-ball,yarn-ball,ribbon-spool ringed true; title \"23 things left, then the big present\"; buttons [[\"Give me a tip\",142,52,112],[\"How to play\",142,52,112]]; aria-expanded true"
+ },
+ {
+  "n": "B2 Rings hold while the bubble is open (3 s) and for 4 s after it closes, then go",
+  "p": true,
+  "d": "open +3 s rings 23; closed +0.4 s 23, +3 s 23, +4.8 s 0"
+ },
+ {
+  "n": "B3 A press on a thing closes the bubble and picks the thing up; no rings while it is held",
+  "p": true,
+  "d": "state dragging; bubble false; rings 0"
+ },
+ {
+  "n": "B4 \"Give me a tip\" (normal): tip 1 on the first loose thing of help.order (gift-small): gold ring, the area holds the whole spot in its clear part (0.7 R) but is not centred on it, toast \"Take the {label} into the light.\"; bubble and rings gone",
+  "p": true,
+  "d": "tip thing gift-small; area R 84.0 centre offset 22.2; spot corners in clear part true; toast \"Take the small present into the light.\" (cover 0); bubble false; rings 0"
+ },
+ {
+  "n": "B5 Lift the tip's thing: its gold ring and hole fade, the area stays, the held thing is not dimmed (pixels identical with the spotlight hidden; a resting thing outside the light does change)",
+  "p": true,
+  "d": "gold ring held true; thing hole held true; area kept true; held gift-small pixels same without spotlight true; control book-blue same false; z item 4 (in .items) vs spotlight 2"
+ },
+ {
+  "n": "B6 Drop it on a wrong point inside the light: tip 1 stays, the gold ring comes back where it lies (its start); the basket text (first wrong drop) shows over the tip text, then the tip text comes back",
+  "p": true,
+  "d": "+0.5 s toast \"Things with no spot go in the basket.\"; +3.5 s state loose; area true; gold ring back true; toast \"Take the small present into the light.\""
+ },
+ {
+  "n": "B7 Bulb during tip 1: tip 2 at once on the same thing (no bubble, no rings): spot ring on its own spot, area edge gone, toast \"Here is the spot.\"",
+  "p": true,
+  "d": "bubble false; rings 0; spot {\"x\":138,\"y\":548,\"w\":56,\"h\":52} vs target {\"spot\":\"under-tree-right\",\"x\":142,\"y\":552,\"width\":48,\"height\":44}; area false; toast \"Here is the spot.\""
+ },
+ {
+  "n": "B8 Bulb during tip 2: the tip ends, rings + bubble",
+  "p": true,
+  "d": "spotlight false; spot ring false; bubble true; rings 23; toast null"
+ },
+ {
+  "n": "B9 Ladder (4.1): after a correct drop (gift-small placed: placed), tip 1 on A (candle-pillar); grab B (book-blue) ends the tip; B dropped wrongly; bulb, \"Give me a tip\": tip 1 on B; bulb again: tip 2 on B",
+  "p": true,
+  "d": "tip 1 on candle-pillar (area true); spotlight while B held false; first wrong drop basket text \"null\"; tip after wrong drop on book-blue level 1 \"Take the blue book into the light.\"; bulb: spot {\"x\":300,\"y\":224,\"w\":32,\"h\":62} \"Here is the spot.\""
+ },
+ {
+  "n": "B10 First wrong drop (normal, the tip thing dropped in B6): the basket rings and \"Things with no spot go in the basket.\" shows; once per play (B's wrong drop later shows none)",
+  "p": true,
+  "d": "B6 toast \"Things with no spot go in the basket.\", spot rings [{\"x\":300,\"y\":556,\"w\":84,\"h\":48}]; later wrong drop toast null"
+ },
+ {
+  "n": "B11 A correct drop of the tip's thing ends the tip",
+  "p": true,
+  "d": "state placed; spotlight false; toast null"
+ },
+ {
+  "n": "B12 Decoy (spinning-top) dropped wrongly, then a tip: tip 1 lights the basket area; bulb: tip 2 rings the whole basket, \"This one has no spot. It goes here.\"",
+  "p": true,
+  "d": "tip on spinning-top; basket in area clear part true; tip 1 text \"Take the spinning top into the light.\"; tip 2 spot {\"x\":300,\"y\":556,\"w\":84,\"h\":48} vs basket 304,560,76; text \"This one has no spot. It goes here.\""
+ },
+ {
+  "n": "B13 Touching the locked present: badge hops, \"The big present unlocks when the rest is tidy.\" for 2.5 s",
+  "p": true,
+  "d": "hop true; toast \"The big present unlocks when the rest is tidy.\"; after 2.8 s null"
+ },
+ {
+  "n": "B14 \"How to play\" shows the coach again (panel and rings), an empty-room tap keeps it, Escape closes it",
+  "p": true,
+  "d": "coach true rings 21; after empty tap true; after Escape false rings 0; storage cg-guide:tidy-normal=seen,cg-guide:jigsaw-normal=seen,cg-guide:jigsaw-easy=seen,cg-guide:tidy-easy=seen"
+ },
+ {
+  "n": "B15 Slot priority: restart pressed while the bubble shows closes it and \"Tap again to start over\" shows",
+  "p": true,
+  "d": "bubble false; toast \"Tap again to start over\""
+ },
+ {
+  "n": "B16 Music on during a tip: \"Now playing\" shows, then the tip text comes back",
+  "p": true,
+  "d": "before \"This one has no spot. It goes here.\"; after music \"♪ Now playing: Jingle Bells\"; +3.2 s \"This one has no spot. It goes here.\""
+ },
+ {
+  "n": "B17 Keyboard: Tab reaches the chip, Enter opens the bubble with focus on \"Give me a tip\", Escape closes it and focus returns to the chip; aria-label and role",
+  "p": true,
+  "d": "Tab stops to chip 4; focus after Enter guide-btn is-main \"\n\n\n\n\nGive me a tip\"; after Escape help-chip open false; label \"Help: show what’s left and tips\""
+ },
+ {
+  "n": "B18 No console errors (tips section)",
+  "p": true,
+  "d": "none"
+ },
+ {
+  "n": "C1 Easy: bubble counts the easy things; \"Give me a tip\" shows the spot at once (no area) with \"Take the {label} into the light.\"",
+  "p": true,
+  "d": "title \"7 things left, then the big present\" (loose 7); tip on gift-small; spot {\"x\":138,\"y\":548,\"w\":56,\"h\":52}; area false; toast \"Take the small present into the light.\""
+ },
+ {
+  "n": "C2 Easy, bauble-gold put in bauble-red's spot (look-alike): a tip on bauble-red never points at the taken spot; it points at a free spot that takes it, and dropping there places it",
+  "p": true,
+  "d": "bauble-gold placed; tip on bauble-red; spot {\"x\":114,\"y\":424,\"w\":42,\"h\":48}; bauble-red's own (taken) {\"spot\":\"tree-1\",\"x\":70,\"y\":380,\"width\":34,\"height\":40} pointed false; bauble-gold's free spot pointed true; bauble-red after drop placed"
+ },
+ {
+  "n": "C3 No console errors (easy)",
+  "p": true,
+  "d": "none"
+ },
+ {
+  "n": "D1 Normal: nothing shows by itself for 30 s; the bulb nudges at ~30 s; no automatic ring ever after the start rings",
+  "p": true,
+  "d": "nudge at 30003 ms; rings seen after 5 s: 0; toasts/nudge before 29.5 s: 0"
+ },
+ {
+  "n": "D2 Stuck toast comes due at ~60 s while a drag is held (57.5 to 64 s): nothing toasts during the drag, it shows once after the drop, never again in that play",
+  "p": true,
+  "d": "drag 57012..64186 ms; toasts during drag 0; stuck toast first 65017 ms, last 67956 ms (15 samples)"
+ },
+ {
+  "n": "D3 Easy: the bulb nudges at ~20 s; stuck toast 30 s later (~50 s), once",
+  "p": true,
+  "d": "nudge 20047 ms; stuck first 50006, last 52938"
+ },
+ {
+  "n": "D4 With a tip showing, the stuck toast never shows (tip for 100 s; the bulb may nudge)",
+  "p": true,
+  "d": "stuck samples 0; tip text samples 468; nudge at 31742 ms"
+ },
+ {
+  "n": "D5 A correct drop stops the nudge and restarts the idle clock (nudge again ~30 s later)",
+  "p": true,
+  "d": "nudge 30199; correct drop at 35045; nudge off at 36274; nudge again at 65826"
+ },
+ {
+  "n": "E1 Ada: first wrong drop rings the basket with \"Things with no spot go in the basket.\"; the second wrong drop of the same thing nudges at once and the basket text does not repeat",
+  "p": true,
+  "d": "after 1st: \"Things with no spot go in the basket.\", ring 1, nudge false; after 2nd: nudge true, toast null"
+ },
+ {
+  "n": "E1 Kira: first wrong drop rings the crate with \"Things with no spot go in the crate.\"; the second wrong drop of the same thing nudges at once and the crate text does not repeat",
+  "p": true,
+  "d": "after 1st: \"Things with no spot go in the crate.\", ring 1, nudge false; after 2nd: nudge true, toast null"
+ },
+ {
+  "n": "F1 Coach placement (2.8) over 60 frames (5 rooms x 2 modes x 3 sizes x with/without safe areas): cover <= 20 % (game's figure and my own from the ring and art boxes), never above the header zone",
+  "p": true,
+  "d": "worst game cover 0.199, worst own 0.199; failing []"
+ },
+ {
+  "n": "F2 Kitchen normal: the coach never covers more than 20 % of the spatula, whisk or any ring (it moves below the top cupboard wherever the top slot would)",
+  "p": true,
+  "d": "[[\"390x844\",\"0\",238,0.199],[\"390x844\",\"47/34\",241,0.142],[\"360x740\",\"0\",210,0.17],[\"360x740\",\"24/0\",210,0.17],[\"390x664\",\"0\",190,0.133],[\"390x664\",\"20/0\",190,0.133]]"
+ },
+ {
+  "n": "F3 (observation, outside the design's measured case) Help bubble with ALL things left: below the header zone, buttons 52 px; frames over 20 % cover listed",
+  "p": true,
+  "d": "worst 0.199; failing []"
+ },
+ {
+  "n": "F4 Tip text (top toast) follows the notch-safe rule: below safe-top + 60 + 8, cover of the gold ring and place <= 20 %",
+  "p": true,
+  "d": "worst 0.000; failing []"
+ },
+ {
+  "n": "F5 Header: at every size the counter pill with the chip clears restart and music by >= 30 px; no console errors",
+  "p": true,
+  "d": "min clearance 34 px; errors 0"
+ },
+ {
+  "n": "F6 Help bubble with 8 things left (the design's measured case), all 5 rooms normal, 3 sizes with and without insets (30 frames): cover <= 20 %",
+  "p": true,
+  "d": "worst 0.180; failing []"
+ },
+ {
+  "n": "G1 Kira (normal) first jigsaw: three-row coach centred on the board, edge slots glow at full opacity; no hint toast; seen after 4 s",
+  "p": true,
+  "d": "rows [\"Drag each piece up into the frame.\",\"Start with the flat-edged pieces.\",\"Tap the bulb for what’s left, or a tip.\"]; edge glow nodes 16 opacity 1; toast \"\"; coach {\"l\":24,\"t\":217,\"r\":366,\"b\":335} board {\"l\":24,\"t\":162,\"r\":366,\"b\":390}; storage cg-guide:jigsaw-normal=seen"
+ },
+ {
+  "n": "G2 Kira: the coach leaves the top and bottom edge rows of the board clear",
+  "p": false,
+  "d": "board 162..390, 4 rows of 57 px; coach 217..335"
+ },
+ {
+  "n": "G3 Kira: the first lift closes the coach (and the edge glow)",
+  "p": true,
+  "d": "coach false; glow 0"
+ },
+ {
+  "n": "G4 Kira jigsaw bulb: \"{n} pieces left\"; tip 1 scrolls the tray to the piece, rings its cell, dims the board outside an area, \"This piece goes in the light.\"; bulb: tip 2 shows the slot, \"Here is its spot.\"",
+  "p": true,
+  "d": "bubble \"24 pieces left\" (counter 0 / 24); tip 1 cell {\"l\":20,\"r\":120,\"t\":524,\"b\":624,\"inView\":true}, area true, pill \"This piece goes in the light.\"; tip 2 slot true, area false, pill \"Here is its spot.\""
+ },
+ {
+  "n": "G5 Kira: \"Solve it for me\" appears at ~60 s while a tip is on and takes the pill slot; the slot light stays",
+  "p": true,
+  "d": "shown 50777 ms after tip 2 (jigsaw opened ~0 s); pill \"\"; slot light true"
+ },
+ {
+  "n": "G6 Kira: no console errors (jigsaw)",
+  "p": true,
+  "d": "none"
+ },
+ {
+  "n": "G1 Kemal (easy) first jigsaw: three-row coach centred on the board (second row \"Match each piece to the faint photo.\"); no hint toast; seen after 4 s",
+  "p": true,
+  "d": "rows [\"Drag each piece up into the frame.\",\"Match each piece to the faint photo.\",\"Tap the bulb for what’s left, or a tip.\"]; edge glow nodes 0 opacity null; toast \"\"; coach {\"l\":24,\"t\":269,\"r\":366,\"b\":387} board {\"l\":24,\"t\":100,\"r\":366,\"b\":556}; storage cg-guide:jigsaw-easy=seen"
+ },
+ {
+  "n": "G2 Kemal: the coach leaves the top and bottom edge rows of the board clear",
+  "p": true,
+  "d": "board 100..556, 4 rows of 114 px; coach 269..387"
+ },
+ {
+  "n": "G3 Kemal: the first lift closes the coach (and the edge glow)",
+  "p": true,
+  "d": "coach false; glow 0"
+ },
+ {
+  "n": "G4 Kemal jigsaw bulb: \"{n} pieces left\"; tip 1 scrolls the tray to the piece, rings its cell, dims the board outside an area, \"This piece goes in the light.\"; bulb: tip 2 shows the slot, \"Here is its spot.\"",
+  "p": true,
+  "d": "bubble \"12 pieces left\" (counter 0 / 12); tip 1 cell {\"l\":20,\"r\":120,\"t\":628,\"b\":728,\"inView\":true}, area true, pill \"This piece goes in the light.\"; tip 2 slot true, area false, pill \"Here is its spot.\""
+ },
+ {
+  "n": "G6 Kemal: no console errors (jigsaw)",
+  "p": true,
+  "d": "none"
+ },
+ {
+  "n": "G7 Kemal: a later jigsaw in this mode shows no coach, the F14 hint toast \"Drag the pieces into the frame.\" instead",
+  "p": true,
+  "d": "{\"coach\":false,\"toast\":\"Drag the pieces into the frame.\"}"
+ },
+ {
+  "n": "H living-room normal (Carl): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H living-room easy (Bert): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H kitchen normal (Koen): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H kitchen easy (Kat): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H attic normal (Abe): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H attic easy (Amy): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H porch normal (Pim): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H porch easy (Pol): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H bedroom normal (Ben): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H bedroom easy (Bo): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "I1 Reduced motion: rings show without pop or breathe loops, no badge hop, the spotlight jumps to the spot and the spot ring is static",
+  "p": true,
+  "d": "coach true; rings 23, long/looping animations 0; hop false; spot ring animations 0; spotlight move animations 0"
+ },
+ {
+  "n": "I2 Grayscale screenshots taken (rings, chip open, spotlight) for a visual check",
+  "p": true,
+  "d": "see I2-*.png"
+ }
+]

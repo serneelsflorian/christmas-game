@@ -101,7 +101,7 @@ const SEEN_ALL = () => { for (const k of ['tidy-normal', 'tidy-easy', 'jigsaw-no
         toast: t && t.classList.contains('is-shown') ? { text: t.textContent, tip: t.classList.contains('toast--tip'), rect: rect(t), cover: +t.dataset.cover, bold: t.querySelector('b')?.textContent } : null,
         chip: chip ? { nudge: chip.classList.contains('is-nudge'), expanded: chip.getAttribute('aria-expanded'), rect: rect(chip), shown: getComputedStyle(chip).display !== 'none' && chip.getBoundingClientRect().width > 0 } : null,
         spotlight: !!document.querySelector('.g-spotlight'),
-        area: area ? { cx: +area.getAttribute('cx'), cy: +area.getAttribute('cy'), r: +area.getAttribute('r') } : null,
+        area: area ? (bx => bx ? { cx: parseFloat(bx.style.left) + +area.getAttribute('cx'), cy: parseFloat(bx.style.top) + +area.getAttribute('cy'), r: +area.getAttribute('r') } : { cx: +area.getAttribute('cx'), cy: +area.getAttribute('cy'), r: +area.getAttribute('r') })(area.closest('.g-area-box')) : null,
         spot: spot ? spotBox(spot) : null,
         spots: document.querySelectorAll('.g-spot').length,
         spotsAll: spotEls.map(spotBox),
@@ -239,13 +239,13 @@ const SEEN_ALL = () => { for (const k of ['tidy-normal', 'tidy-easy', 'jigsaw-no
     const gpT = await S.grabPoint(A); await S.touch('touchStart', gpT.x, gpT.y); await sleep(300);
     for (let s = 1; s <= 5; s++) { await S.touch('touchMove', gpT.x + s * 4, gpT.y - s * 6); await sleep(16); }
     await sleep(250);
-    const th = await S.g();
+    const th = await S.g(); await S.shot('B5-pre-pix');
     // pixel check: the held thing with the spotlight on vs hidden (identical = not dimmed); a resting thing outside the light as control
     const pix = async (id) => { const bb = await S.p.$eval(`.stage .item[data-id="${id}"] .art`, e => { const r = e.getBoundingClientRect(); return { x: Math.max(0, r.left + r.width * 0.3), y: Math.max(0, r.top + r.height * 0.3), width: Math.max(4, r.width * 0.4), height: Math.max(4, r.height * 0.4) }; }); const a = await S.p.screenshot({ clip: bb }); await S.p.evaluate(() => { document.querySelector('.spotlight').style.visibility = 'hidden'; }); const z2 = await S.p.screenshot({ clip: bb }); await S.p.evaluate(() => { document.querySelector('.spotlight').style.visibility = ''; }); return a.equals(z2); };
     const ctrlId = (await S.items()).filter(i => i.state === 'loose' && i.id !== A && Math.hypot(i.x - t1.area.cx, i.y - t1.area.cy) > 150)[0].id;
     const heldSame = await pix(A); const ctrlSame = await pix(ctrlId);
-    const z = await S.p.evaluate(id => { const it = document.querySelector(`.stage .item[data-id="${id}"]`); const sp = document.querySelector('.spotlight'); const zi = e => +getComputedStyle(e).zIndex || 0; const sameParent = it.parentElement === sp.parentElement; const order = it.compareDocumentPosition(sp) & Node.DOCUMENT_POSITION_FOLLOWING ? 'spot-after' : 'spot-before'; return { item: zi(it), spot: zi(sp), sameParent, order, hole: document.querySelector('.g-thing-hole')?.classList.contains('is-held'), itemParent: it.parentElement.className, spotParent: sp.parentElement.className }; }, A);
-    await S.shot('B5-tip1-held');
+    const z = await S.p.evaluate(id => { const it = document.querySelector(`.stage .item[data-id="${id}"]`); const sp = document.querySelector('.spotlight'); const zi = e => +getComputedStyle(e).zIndex || 0; const sameParent = it.parentElement === sp.parentElement; const order = it.compareDocumentPosition(sp) & Node.DOCUMENT_POSITION_FOLLOWING ? 'spot-after' : 'spot-before'; return { item: zi(it), spot: zi(sp), sameParent, order, hole: (document.querySelector('.g-thing-hole') || document.querySelector('.g-thing-patch'))?.classList.contains('is-held'), itemParent: it.parentElement.className, spotParent: sp.parentElement.className }; }, A);
+    await S.shot('B5-tip1-held'); await sleep(600); await S.shot('B5-tip1-held-later');
     // drop on a wrong point inside the light, away from the spot
     const ac = t1.area; const dx = ac.cx - cen(tg).x, dy = ac.cy - cen(tg).y; const dl = Math.hypot(dx, dy) || 1;
     const wrongIn = { x: ac.cx + dx / dl * 0.35 * R0, y: ac.cy + dy / dl * 0.35 * R0 };
