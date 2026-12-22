@@ -32,16 +32,18 @@ const items = [
   // --- the rest ---
   { id: 'tea-towel', group: 'towel', w: 28, h: 44, t: T('oven-bar', 192, 461), snap: 48, start: null, rot: 34 },
   { id: 'egg-carton', group: 'decoy', w: 40, h: 24, t: B('basket'), snap: 40, decoy: true, start: null, rot: -22 },
-  // off-floor starts (F13 review): lying on the fridge top, on the window sill, on top of the spice rack, on the table top
-  { id: 'jar-cinnamon', group: 'jar', w: 24, h: 32, t: T('rack-1', 157, 189), snap: 24, start: [360, 111, 92] },
+  // off-floor starts (F13 review): on the window sill, on top of the spice rack, on the table top, on the chair seat.
+  // Rule 16 (toast clear): no start's rotated box above room y 142, so the fridge top is out and only a utensil lying
+  // flat (exactly on its side, 22 units thick) fits on the rack top (board at y 165): whisk and spatula, heads apart.
+  { id: 'jar-cinnamon', group: 'jar', w: 24, h: 32, t: T('rack-1', 157, 189), snap: 24, start: null },
   { id: 'jar-ginger', group: 'jar', w: 24, h: 32, t: T('rack-2', 205, 189), snap: 24, start: [157, 600, 84] },
   { id: 'bowl-large', group: 'bowl', w: 50, h: 30, t: T('mat-large', 12, 394), snap: 26, start: null },
   { id: 'bowl-small', group: 'bowl', w: 30, h: 22, t: T('mat-small', 124, 402), snap: 22, start: null },
   { id: 'cutter-star', group: 'cutter', w: 30, h: 30, t: T('peg-star', 154, 274), snap: 24, start: null },
   { id: 'cutter-bell', group: 'cutter', w: 30, h: 30, t: T('peg-bell', 250, 274), snap: 24, start: [9, 208, 92] },
   { id: 'spoon', group: 'utensil', w: 22, h: 64, t: T('rail-spoon', 15, 284), snap: 25, start: null },
-  { id: 'spatula', group: 'utensil', w: 22, h: 64, t: T('rail-spatula', 65, 284), snap: 25, start: [244, 118, -86] },
-  { id: 'whisk', group: 'utensil', w: 22, h: 64, t: T('rail-whisk', 115, 284), snap: 25, start: [168, 118, 94] },
+  { id: 'spatula', group: 'utensil', w: 22, h: 64, t: T('rail-spatula', 65, 284), snap: 25, start: [244, 122, -90] },
+  { id: 'whisk', group: 'utensil', w: 22, h: 64, t: T('rail-whisk', 115, 284), snap: 25, start: [168, 122, 90] },
   { id: 'mitts', group: 'mitts', w: 40, h: 48, t: T('fridge-hook', 320, 376), snap: 32, start: null },
   { id: 'rolling-pin', group: 'pin', w: 106, h: 22, t: T('pin-brackets', 160, 322), snap: 36, start: null },
   { id: 'tin-lid', group: 'lid', w: 46, h: 20, t: T('cookie-tin', 237, 388), snap: 26, start: [49, 212, -24] },
@@ -60,12 +62,13 @@ const allowOverlap = { 'recipe-card': 'tea-towel', 'ribbon-offcut': 'egg-carton'
 //   0 floor and rug in front of the table (below the drape's scallops)   1 floor right of the table, by the crate
 //   2 floor under the table and the chair (only layer-back starts, hidden behind the drape or the chair seat)
 //   3 window sill (left of the doily)   4 table top between the gingerbread house and the present's mat
-//   5 top board of the spice rack   6 fridge top, right of the poinsettia   7 the chair seat (in front of the chair back)
+//   5 top board of the spice rack (y 142-165: rule 16 keeps starts below room y 142, so only a utensil lying flat fits)
+//   6 the chair seat (in front of the chair back). The fridge top (y < 142) is no zone since rule 16.
 // Auto-packed starts (normal and easy) use the floor zones 0 and 1 only.
-const ZONES = [[8, 670, 382, 808], [308, 642, 384, 808], [8, 634, 306, 706], [8, 200, 100, 241], [146, 596, 194, 630], [144, 112, 290, 165], [354, 112, 390, 142], [0, 624, 54, 670]];
+const ZONES = [[8, 670, 382, 808], [308, 642, 384, 808], [8, 634, 306, 706], [8, 200, 100, 241], [146, 596, 194, 630], [144, 142, 290, 165], [0, 624, 54, 670]];
 const FLOOR = [ZONES[0], ZONES[1]];
 const START_GAP = 6, TARGET_GAP = 8, FAR = Number(process.env.FAR ?? 150);
-let seed = Number(process.env.SEED ?? 46); // 46: every start placed (F13 review round 1 layout); search with DRY=1 SEED=n
+let seed = Number(process.env.SEED ?? 39); // 39: every start placed (rule 16 layout; was 46 before); search with DRY=1 SEED=n
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const tq = items.map((it) => corners({ ...it.t, width: it.t.basket ? BASKET.width : it.w, height: it.t.basket ? BASKET.height : it.h }));
 const cueQ = geom.cues.map((c) => corners({ x: c.rect[0], y: c.rect[1], width: c.rect[2], height: c.rect[3] }));

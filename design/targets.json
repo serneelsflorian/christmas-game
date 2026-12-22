@@ -656,7 +656,8 @@
           "x": 231,
           "y": 566,
           "rotation": 180
-        }
+        },
+        "snapRadius": 36
       }
     },
     {
@@ -689,7 +690,8 @@
           "x": 231,
           "y": 666,
           "rotation": -22
-        }
+        },
+        "snapRadius": 36
       }
     },
     {
@@ -749,7 +751,8 @@
           "x": 144,
           "y": 647,
           "rotation": -90
-        }
+        },
+        "snapRadius": 32
       }
     },
     {
@@ -782,7 +785,8 @@
           "x": 236,
           "y": 739,
           "rotation": 22
-        }
+        },
+        "snapRadius": 32
       }
     },
     {
@@ -815,7 +819,8 @@
           "x": 319,
           "y": 631,
           "rotation": -90
-        }
+        },
+        "snapRadius": 36
       }
     },
     {
@@ -875,7 +880,8 @@
           "x": 312,
           "y": 724,
           "rotation": 90
-        }
+        },
+        "snapRadius": 40
       }
     },
     {
@@ -935,7 +941,8 @@
           "x": 20,
           "y": 644,
           "rotation": -90
-        }
+        },
+        "snapRadius": 44
       }
     },
     {
@@ -1156,7 +1163,8 @@
           "x": 128,
           "y": 726,
           "rotation": 4
-        }
+        },
+        "snapRadius": 52
       },
       "locked": true,
       "last": true,

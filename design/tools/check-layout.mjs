@@ -6,7 +6,9 @@
 // artRoot (scene.json). Version 1 layouts keep the F11 rules: one start band (scene.json startBand, x EDGE..width-EDGE),
 // START_GAP_V1 between starts and to targets, targets apart and inside safePlayRect.
 // Scene checks (F11): every "dropped" id exists and is never the last item; every item has a label. For v2 layouts the
-// layout's `modes` is the source of truth, so dropped.<mode> must equal the items whose modes exclude that mode.
+// layout's `modes` is the source of truth (the build reads it, src/rules.ts): scene.json needs no "dropped", and one that
+// is still there must equal the items whose modes exclude that mode. v2 layers: layers.room and layers.lit are the files
+// scene.json names as room and roomLit, and layers.front exists (the game finds it by that path).
 // Rules (v2; per mode, with the starts of that mode: easy uses item.easy.start when present):
 //   1. Start boxes, rotated around their centre, keep >= START_GAP[mode] units clear of each other, except a
 //      start with `under: <id>` may overlap that item; every start keeps >= TARGET_CLEAR units clear of every target.
@@ -36,6 +38,8 @@
 //      flat on the floor) is exempt. Easy starts fail (F13 review); normal starts are reported only, because the
 //      living room's normal layout predates the rule. START_LOOK_GRANDFATHERED lists easy starts that predate it:
 //      they are reported, not failed (living room; fix them in its generator, then empty the list).
+//  16. Toast clear: no start (normal or easy; top of the rotated bounding box) and no target top edge above room y
+//      TOAST_CLEAR_Y. Toasts sit at the top, under the header (style guide section 6), and fail, not report.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +57,9 @@ const MIN_ZONES = 2;
 const FAR_MIN = 100, FAR_WANT = 150;
 const HIT = 44 / 0.787, HIT_REPORT = 0.25, HIT_FAIL = 0.5;
 const START_OFF = 20;
+// Toasts sit under the header (style guide section 6: top calc(var(--header-zone) + 8px)). On the smallest phone
+// (390x664 CSS px, room scale 0.787) a toast covers room y up to ~142, so nothing to pick up or aim at goes above it.
+const TOAST_CLEAR_Y = 142;
 const START_LOOK_GRANDFATHERED = { 'living-room': ['bauble-red', 'mug-cocoa', 'gift-small'] };
 
 const START_GAP_V1 = 8, EDGE = 8;
@@ -85,6 +92,8 @@ for (let i = 0; i < targets.length; i++) {
   const { x, y, width, height } = targets[i].t, r = cfg.safePlayRect;
   if (x < r.x || y < r.y || x + width > r.x + r.width || y + height > r.y + r.height) errors.push(`${targets[i].name} is outside safePlayRect`);
   if (v2 && y < TARGET_TOP) errors.push(`${targets[i].name} top ${y} < ${TARGET_TOP} (header zone)`);
+  // 16. toast clear (targets)
+  if (y < TOAST_CLEAR_Y) errors.push(`${targets[i].name} top ${y} < ${TOAST_CLEAR_Y} (rule 16, toast zone)`);
 }
 // 11. snap radius vs same-group spots
 for (const a of cfg.items) {
@@ -131,6 +140,8 @@ for (const mode of modes) {
     }
     const bb = bbox(a.q).map((v) => +v.toFixed(1));
     const zi = zones.findIndex((z) => bb[0] >= z[0] && bb[1] >= z[1] && bb[2] <= z[2] && bb[3] <= z[3]);
+    // 16. toast clear (starts): the top of the rotated bounding box
+    if (bb[1] < TOAST_CLEAR_Y) errors.push(`${a.name}: rotated bbox top ${bb[1]} < ${TOAST_CLEAR_Y} (rule 16, toast zone)`);
     if (zi < 0) errors.push(`${a.name}: rotated bbox ${bb.join(',')} is in no start zone`); else zonesUsed.add(zi);
     if (v2 && !a.back) for (const o of occl) if (!o.itemsMayRest && o.quads.some((q) => overlaps(a.q, q))) errors.push(`${a.name} lies on top of occluder ${o.id} (use layer "back" or move it)`);
     // 10. cues
@@ -231,7 +242,12 @@ for (const [difficulty, ids] of Object.entries(scene.dropped ?? {})) {
   }
 }
 if (v2) {
+  for (const [k, file] of [['room', scene.room], ['lit', scene.roomLit]]) {
+    if (path.resolve(artRoot, cfg.layers[k]) !== path.resolve(dir, file)) errors.push(`layers.${k} (${cfg.layers[k]}) is not the file scene.json names (${file})`);
+  }
+  if (!has(cfg.layers.front)) errors.push(`layers.front: missing ${cfg.layers.front}`);
   for (const mode of ['normal', 'easy']) {
+    if (!scene.dropped) break;
     const want = cfg.items.filter((i) => !i.modes.includes(mode)).map((i) => i.id).sort();
     const got = [...(scene.dropped?.[mode] ?? [])].sort();
     if (want.join() !== got.join()) errors.push(`scene.json dropped.${mode} must be the items whose modes exclude ${mode} (layout modes are the source of truth): want [${want.join(', ')}], got [${got.join(', ')}]`);
