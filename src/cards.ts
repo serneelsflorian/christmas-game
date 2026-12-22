@@ -39,12 +39,13 @@ function thumbs(scene: Scene): HTMLElement {
  * onStart runs when "Start tidying" is tapped, after the card is gone.
  */
 /**
- * The caption says how long the card takes (style guide 14.3): a short level about a minute, the
- * full tidy-up about 3 minutes, and about 5 when the recipient has a jigsaw after it (F14).
+ * The caption says how long the card takes: a short level about a minute, the full tidy-up about
+ * 2 minutes (F12 updates this to 3 with its longer tidy-up), and about 5 when the recipient has a
+ * jigsaw after it (F14, style guide 14.3).
  */
 export function startCaption(short: boolean, jigsaw: boolean): string {
   if (jigsaw) return 'Takes about 5 minutes.';
-  return short ? 'Takes about a minute.' : 'Takes about 3 minutes.';
+  return short ? 'Takes about a minute.' : 'Takes about 2 minutes.';
 }
 
 export interface StartCardExtras {

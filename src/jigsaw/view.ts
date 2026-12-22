@@ -130,6 +130,8 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', JIGSAW_TEXT.dialog);
   root.tabIndex = -1;
+  // this dialog runs its own Tab trap; the F7 overlay around it leaves Tab alone while it is here
+  root.dataset.focusTrap = '';
   if (opts.mode === 'easy') root.classList.add('is-easy');
   if (reduced) root.classList.add('is-reduced');
 
@@ -252,6 +254,8 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   let placedCount = 0;
   let solved = false;
   let held: Piece | null = null;
+  /** The held piece's slot centre, measured once at the lift (a resize cancels the drag). */
+  let heldSlot = { x: 0, y: 0 };
   let origin = { x: 0, y: 0 };
 
   function applyLayout() {
@@ -410,9 +414,11 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   function liftTarget(x: number, y: number) {
     return { x, y: y - (ch * k * LIFT) / 2 - C.fingerGap };
   }
-  function lift(p: Piece, x: number, y: number) {
-    if (held || solved || p.placed) return;
+  /** Takes the piece into the drag layer; false when it cannot be lifted (already placed, solved, another held). */
+  function lift(p: Piece, x: number, y: number): boolean {
+    if (held || solved || p.placed) return false;
     held = p;
+    heldSlot = slotCentre(p);
     hideToast();
     setPeek(false);
     help.setHeld(true);
@@ -432,13 +438,13 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
         { duration: 140, easing: EO },
       );
     }
+    return true;
   }
   function move(p: Piece, x: number, y: number) {
     const t = liftTarget(x, y);
     p.pos = t;
     setDragPos(p, t.x, t.y);
-    const s = slotCentre(p);
-    board.classList.toggle('is-near', Math.hypot(t.x - s.x, t.y - s.y) <= snapR() * 1.6);
+    board.classList.toggle('is-near', Math.hypot(t.x - heldSlot.x, t.y - heldSlot.y) <= snapR() * 1.6);
   }
   function letGo() {
     held = null;
@@ -446,11 +452,16 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     help.setHeld(false);
   }
   function drop(p: Piece) {
+    if (held !== p) return;
     letGo();
-    if (p.pos && snaps(p.pos, slotCentre(p), snapR())) commit(p, p.pos, LIFT);
+    if (p.placed) return;
+    if (p.pos && snaps(p.pos, heldSlot, snapR())) commit(p, p.pos, LIFT);
     else returnToTray(p);
   }
   function commit(p: Piece, from: { x: number; y: number }, fromScale: number) {
+    if (p.placed) return;
+    // a press on this piece that has not become a lift or a scroll yet ends here: it cannot grab a placed piece
+    if (gesture && gesture.p === p) endGesture();
     if (p.flight) {
       p.flight.cancel();
       p.flight = null;
@@ -540,8 +551,8 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     const g: Gesture = { p, id: ev.pointerId, x: ev.clientX, y: ev.clientY, lx: ev.clientX, ly: ev.clientY, sl: scroller.scrollLeft, mode: 'pending', track: [[ev.timeStamp, ev.clientX]], hold: 0 };
     g.hold = window.setTimeout(() => {
       if (gesture === g && g.mode === 'pending') {
-        g.mode = 'drag';
-        lift(p, g.lx, g.ly);
+        if (lift(p, g.lx, g.ly)) g.mode = 'drag';
+        else endGesture();
       }
     }, C.holdMs);
     gesture = g;
@@ -559,8 +570,8 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     if (g.mode === 'pending' && Math.hypot(dx, dy) > C.decide) {
       window.clearTimeout(g.hold);
       if (dy < -C.liftUp || Math.abs(dy) > C.liftRatio * Math.abs(dx)) {
+        if (!lift(g.p, ev.clientX, ev.clientY)) return endGesture();
         g.mode = 'drag';
-        lift(g.p, ev.clientX, ev.clientY);
       } else g.mode = 'scroll';
     }
     if (g.mode === 'drag') {
@@ -628,6 +639,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
       const pe = (ev.target as Element).closest?.('.piece') as HTMLElement | null;
       if (!pe || (ev.key !== 'Enter' && ev.key !== ' ')) return;
       ev.preventDefault();
+      if (ev.repeat) return; // holding the key places one piece, not a run
       const p = pieces[Number(pe.dataset.i)];
       const cells = [...scroller.children];
       const at = cells.indexOf(p.cell);
@@ -667,6 +679,8 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
 
   // ---------- "Solve it for me": every remaining piece flies to its slot, 60 ms apart ----------
   function solveForMe() {
+    // the button goes away: keep keyboard focus in the dialog, on the counter (it announces the progress)
+    if (document.activeElement === helpBtn) counter.focus({ preventScroll: true });
     help.done();
     const rest = ([...scroller.children] as HTMLElement[]).map((c) => pieces.find((p) => p.cell === c)).filter((p): p is Piece => !!p && !p.placed);
     if (held) {

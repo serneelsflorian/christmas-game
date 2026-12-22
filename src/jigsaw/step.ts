@@ -139,6 +139,8 @@ function randomSeed(): number {
 export function createJigsawStep(source: JigsawSource, opts: JigsawStepOptions): JigsawStep {
   /** Solved, or skipped, in this play: the present opens straight away until reset(). */
   let passed = false;
+  /** Solved in this page session: "Play again" offers "Solve it for me" at once even without storage or crypto.subtle. */
+  let solvedThisSession = false;
   let generation = 0;
   let view: JigsawView | null = null;
   let parts: Element[] = [];
@@ -263,7 +265,7 @@ export function createJigsawStep(source: JigsawSource, opts: JigsawStepOptions):
             image,
             mode: opts.difficulty,
             seed,
-            solvedBefore: wasSolved(store, key),
+            solvedBefore: solvedThisSession || wasSolved(store, key),
             musicButton: opts.musicButton?.() ?? null,
             icons: opts.icons,
             onSolved: () => handOver(),
@@ -286,6 +288,7 @@ export function createJigsawStep(source: JigsawSource, opts: JigsawStepOptions):
       function handOver() {
         if (!alive() || !view) return;
         passed = true;
+        solvedThisSession = true;
         markSolved(store, key);
         const v = view;
         const finish = () => {

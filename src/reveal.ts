@@ -811,6 +811,8 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   // ---------- input ----------
   /** Tab and Shift+Tab stay inside the active part (photo viewer, reveal card or error card). */
   function trap(e: KeyboardEvent) {
+    // F14: the jigsaw dialog inside the overlay keeps Tab to itself (src/jigsaw/view.ts)
+    if (R.querySelector('[data-focus-trap]')) return;
     const scope = !viewer.hidden ? viewer : R.querySelector<HTMLElement>('.card-layer.is-on:not([inert])');
     if (!scope) return e.preventDefault();
     const stops = [...scope.querySelectorAll<HTMLElement>('button, [tabindex="0"]')].filter(
