@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { GUIDE, GUIDE_TEXT, coachKey } from './config.ts';
 import { createGuide, type GuideOptions, type Scheduler, type Tip } from './guide.ts';
 import { coachForced, createCoachMemory, createCoachTracker } from './coach.ts';
-import { circleRect, hashId, jigArea, placeInSlot, ringRadius, rotatedBox, spotHole, tipArea, trayScrollFor, worstCover, type Rect } from './geometry.ts';
+import { circleRect, hashId, jigArea, placeInSlot, placeInSlots, ringRadius, rotatedBox, spotHole, tipArea, trayScrollFor, worstCover, type Rect } from './geometry.ts';
 import { getToken } from '../token.ts';
 import { isValidToken } from '../tokenFormat.ts';
 import type { KeyValueStore } from '../storage.ts';
@@ -535,6 +535,45 @@ test('placement: a notch moves the top slot (safe-top 47: header zone 107) and t
   const tight = placeInSlot({ top0: 100, maxBottom: 140, width: 256, height: 44, centreX: 195, boxes: [{ left: 100, top: 100, right: 200, bottom: 140 }] });
   assert.equal(tight.y, 100, 'no candidate fits: the top slot');
   assert.equal(tight.ok, false);
+});
+
+test('placement over sizes: the full bubble when it fits; the compact one only when the full one fits nowhere (porch, 390 x 664)', () => {
+  // every loose thing of the porch (normal) at the start, 390 x 664, safe 0: art boxes measured in Chromium
+  const porch: Rect[] = [
+    [244, 310, 273, 334], [42, 491, 74, 524], [260, 511, 291, 542], [71, 513, 102, 544], [104, 509, 138, 541], [95, 556, 132, 593],
+    [299, 333, 338, 368], [267, 339, 296, 369], [312, 270, 342, 295], [244, 169, 273, 202], [311, 171, 340, 202], [277, 169, 307, 202],
+    [157, 397, 195, 439], [205, 386, 234, 416], [53, 546, 120, 574], [200, 597, 242, 631], [116, 605, 154, 635], [166, 445, 209, 485],
+    [228, 547, 272, 591], [229, 476, 265, 507], [59, 588, 110, 633], [184, 545, 226, 585], [134, 528, 196, 621], [157, 486, 228, 553],
+  ].map(([left, top, right, bottom]) => ({ left, top, right, bottom }));
+  const full = { width: 320, height: 110 };
+  const compact = { width: 320, height: 76 };
+  const slot = { top0: 60 + GUIDE.panelGap, maxBottom: 664 - GUIDE.placeBottomGap, centreX: 195 };
+  // the reported bug: the full bubble alone fits nowhere, its least bad spot (the top slot) hides a third of the mittens
+  const alone = placeInSlot({ ...slot, ...full, boxes: porch });
+  assert.equal(alone.ok, false);
+  assert.ok(alone.cover > 0.3, `full bubble alone: ${alone.cover}`);
+  // with the compact form as a second candidate: compact, in the top slot (tail on the chip), nothing covered
+  const r = placeInSlots({ ...slot, boxes: porch }, [full, compact]);
+  assert.deepEqual(r, { y: slot.top0, cover: 0, free: false, ok: true, size: 1 });
+  // a notch (safe-top 20) moves the top slot down 20 px: still passes, the compact bubble may then just reach the mittens
+  const notch = placeInSlots({ ...slot, top0: slot.top0 + 20, boxes: porch }, [full, compact]);
+  assert.equal(notch.ok, true);
+  assert.equal(notch.size, 1);
+  assert.ok(notch.cover <= GUIDE.coverMax);
+  // the full bubble whenever it fits somewhere, even lower down (the compact form is not a shortcut to the top slot)
+  const lowThing: Rect = { left: 180, top: 120, right: 210, bottom: 150 };
+  const big = placeInSlots({ ...slot, boxes: [lowThing] }, [full, compact]);
+  assert.equal(big.size, 0);
+  assert.equal(big.ok, true);
+  assert.equal(big.free, true);
+  // nothing fits in either size: the least bad over both (here the compact one), flagged
+  const column: Rect[] = Array.from({ length: 14 }, (_, k) => ({ left: 175, top: k * 50, right: 215, bottom: k * 50 + 40 }));
+  const none = placeInSlots({ ...slot, boxes: column }, [full, compact]);
+  const a = placeInSlot({ ...slot, ...full, boxes: column });
+  const b = placeInSlot({ ...slot, ...compact, boxes: column });
+  assert.equal(none.ok, false);
+  assert.equal(none.cover, Math.min(a.cover, b.cover));
+  assert.equal(none.size, b.cover < a.cover ? 1 : 0);
 });
 
 test('jigsaw tray: a tip piece is scrolled fully into view, 28 px from the left fade and 36 px from the right', () => {

@@ -1201,7 +1201,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     }
     for (const p of [coachEl, helpOpen ? helpBubble.el : null]) {
       if (!p) continue;
-      const r = placeBySlot(p, f, [...roomBoxes(), ...(toastRect ? [toastRect] : [])], 'panel', chip);
+      const r = placeBySlot(p, f, [...roomBoxes(), ...(toastRect ? [toastRect] : [])], 'panel', chip, p === helpBubble.el);
       if (import.meta.env.DEV) checkGuideCover(p === coachEl ? 'coach' : 'help bubble', r);
     }
   }

@@ -2135,6 +2135,20 @@ button {
 .guide-btn.is-main:focus-visible { box-shadow: 0 4px 0 var(--c-gold-deep), var(--focus-ring); }
 /* below 360 px the two buttons stack (bubble 172 px tall) */
 @media (max-width: 359px) { .help-actions { grid-template-columns: 1fr; } }
+/* compact bubble (2.8): only when the full one fits nowhere (a room that fills a short screen, e.g. the porch at
+   390 x 664): the title is hidden visually (the counter pill shows the count; screen readers still get it), the
+   buttons stay full size. 76 px tall (136 px stacked). */
+.help-bubble.is-compact { padding: var(--s-2) var(--s-3) 12px; }
+.help-bubble.is-compact .help-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 
 /* toasts: the game's top toast (style guide section 6); a toast moves to the bottom slot when the top slot would
    cover what it must leave visible (placement rule, guide.md 2.8). Tip texts may wrap to two lines (long labels). */

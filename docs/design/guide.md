@@ -82,6 +82,8 @@ The tip's thing gets the **gold ring** (2.2 with a gold `#E9B44C` core, stroke 3
 
 Opens from the chip, in the top slot (`top: calc(var(--header-zone) + 10px)`, tail on the chip), centred, `width: min(320px, 100% − 32px)`, unless the placement rule (2.8) moves it lower (then without a tail; the open chip, gold-light with an ink ring, still shows where it came from). Cream, 2 px ink, radius 20, `--shadow-card`, padding 10 / 12 / 14. `role="dialog"`, `aria-label="Help"`, not modal. **110 px tall** (measured).
 
+- **Compact form** (`.is-compact`, 76 px tall, 136 px stacked): only when the full bubble passes the placement rule (2.8) nowhere. The title is hidden visually (the counter pill shows the count; it stays the dialog's description for screen readers and is still announced), padding 8 / 12 / 12, the buttons unchanged. Measured: only the porch in normal with every thing loose at 360 × 740 safe-top 24 (y 94), 390 × 664 (y 70) and 390 × 664 safe-top 20 (y 90), each time in the top slot with its tail; the full bubble covered 43 %, 35 % and 77 % of the mittens there.
+
 - **Title** (15 / 20, 600, centred, one line): the count of **what glows**: "**{n} things left to tidy**" ("1 thing left to tidy"). While the present is still locked it has no ring, so it is named instead of counted: "**{n} things left, then the big present**" (longest "23 things left, then the big present", 233 px). No sub-line (the old "They are glowing now." became false when the rings faded). In the jigsaw: "**{n} pieces left**".
 - **Two buttons side by side** (`.guide-btn`, the F3 button at bubble size): 52 px tall, 2 px ink, pill, 4 px ledge, label 15 / 20 600 **centred** with a 24 px icon 6 px before it; 8 px apart, each half the width (142 px at 360). Below 360 px wide they stack (bubble 172 px).
   - Main (gold-light fill, gold-deep ledge): `icon-hint-lit` "**Give me a tip**".
@@ -136,7 +138,7 @@ The coach panel and the bubble are panels, not toasts: the coach can share the s
 - coach, help bubble, stuck toast, lock and basket texts: every visible ring (its circle box at rest size, `r` not the popping or breathing size) and the art box of every loose thing (the locked present included), and for the basket text the basket's ring;
 - tip text: the tip's gold ring, its place (the area's clear part, 0.7 R, or the spot ring) and the held thing.
 
-**How**: candidates from the top slot downwards in 4 px steps, centred, down to `innerHeight − safe-bottom − 12`; the first that passes wins; if none passes, the one with the smallest worst cover (and a dev warning). Re-run on resize, when the rings change, and when the tip's thing is put down. In the top slot a panel has its tail on the chip; lower, it has none. All in CSS px from the room transform, like the F5 bubble clamp. The builder asserts it in dev builds (`checkGuideCover()`, like `checkHeaderZone()`).
+**How**: candidates from the top slot downwards in 4 px steps, centred, down to `innerHeight − safe-bottom − 12`; the first that passes wins. The help bubble has a second size candidate, its compact form (2.5), searched the same way only when no full-size candidate passes (`placeInSlots`). If none passes, the one with the smallest worst cover over all sizes (and a dev warning). Re-run on resize, when the rings change, and when the tip's thing is put down. In the top slot a panel has its tail on the chip; lower, it has none. All in CSS px from the room transform, like the F5 bubble clamp. The builder asserts it in dev builds (`checkGuideCover()`, like `checkHeaderZone()`).
 
 **Test**: for every view in the preview, at 390 × 844, 360 × 740 and 390 × 664, with and without safe areas, normal and easy, all five rooms: `max(intersection area / box area) ≤ 0.20`. Measured after round 1 (`measure.js` in the round-1 notes, reviewer A's script with ring cover added): coach, bubble, lock and basket views: 210 frames, worst 20 %; tip, held-tip, decoy-tip and nudge views: 270 frames, worst 20 %.
 
@@ -361,6 +363,7 @@ Readings where this document left a choice:
 8. **Jigsaw wrong drop** (for N2) is any lifted piece let go off its slot (the jigsaw has no minimum move).
 9. **Jigsaw tab order:** the F14 "Solve it for me" skip link stays first in the DOM (jigsaw.md 14.4, visually hidden before 60 s), then Peek, Help, music, the tray pieces.
 10. **The jigsaw bubble** sits in the top slot with its tail on the chip (nothing in the room to avoid there); the jigsaw coach is centred on the board without a tail.
+11. **Bubble follow-up (cover at small sizes).** A room that fills a short screen leaves no place for the 110 px bubble: on the porch at 390 × 664 every centred (and every left- or right-shifted) position covers at least 33 % of a thing. So the placement search got a second size candidate, the compact bubble (2.5), rather than a per-scene tweak. The earlier sweep missed it because the game API's rate limit (60 calls in 10 minutes per client) sent its later frames to the demo level, which reads as cover 0; the sweep now checks every frame is the recipient's level and scene and gives each frame its own client address.
 
 ## 14. Open questions for Florian
 
