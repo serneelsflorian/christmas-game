@@ -65,7 +65,7 @@ function scene(state) {
   out.push(`<g class="lit" opacity="${p.toFixed(3)}">${lit}</g>`);
   // ghosts for free spots
   for (const it of cfg.items) {
-    if (placed.has(it.id)) continue;
+    if (placed.has(it.id) || !it.ghost) continue; // F12: items new in v2 have no ghost (normal mode uses the hint ring)
     const active = dragging && dragging.group === it.group;
     const t = it.target;
     out.push(`<g class="ghost${active ? ' is-active' : ''}">${nested(it.ghost, t.x, t.y, t.width, t.height)}</g>`);

@@ -1,5 +1,6 @@
 {
-  "_doc": "Coordinates are in room.svg viewBox units (0 0 390 844). target and start are the item box: x/y is the TOP-LEFT corner, plus width/height, unrotated. Snap when the distance between the dragged item centre and a free target centre of the same group is <= snapRadius. rotation is degrees around the item centre. gift-final is locked until all other items are placed; placing it ends the level. Placed and loose items always render above all room art. Run node design/tools/check-layout.mjs after any change (start boxes keep >= 8 units clear of each other and of every target).",
+  "version": 2,
+  "_doc": "Schema v2 (F12, docs/design/difficulty.md section 9). Coordinates are room.svg viewBox units; every box is x/y TOP-LEFT + width/height, rotation in degrees around the box centre. items[] order is the stacking order of loose items (later = on top). Run node design/tools/check-layout.mjs after any change.",
   "viewBox": [
     0,
     0,
@@ -13,120 +14,145 @@
     "height": 698,
     "_doc": "Room units. Targets and start positions stay inside this rect. Room y 0-112 holds decor only; the header itself is sized in CSS px (safe-top + 60 px, see style guide section 6). Below room y 810 nothing is interactive. Starts use only y 584-808."
   },
-  "order": "any; group items accept any free spot of their group; present is always last",
+  "layers": {
+    "room": "assets/room.svg",
+    "lit": "assets/room-lit.svg",
+    "front": "assets/room-front.svg",
+    "_doc": "Stack, bottom to top: room, dim overlay, lit, ghosts (easy) / hint ring (normal), items with layer \"back\" (loose start.layer back, and items placed in a spot with layer back), front, all other items, name tags, dragged item, sparkles, HUD."
+  },
+  "modes": {
+    "normal": {
+      "matching": "key",
+      "ghosts": "help",
+      "help": {
+        "idleMs": 25000,
+        "repeatMs": 20000,
+        "wrongDropsForRing": 2
+      },
+      "timeTargetSec": 180
+    },
+    "easy": {
+      "matching": "group",
+      "ghosts": "always",
+      "help": null,
+      "timeTargetSec": 60
+    },
+    "_doc": "matching key: a spot accepts an item when spot.key === item.key. matching group: when spot.group === item.group (v1 rule). Only spots whose item is in the level exist, except that basket slots accept any decoy."
+  },
+  "occluders": [
+    {
+      "id": "armchair",
+      "rects": [
+        [
+          -70,
+          700,
+          142,
+          70
+        ],
+        [
+          -60,
+          760,
+          130,
+          24
+        ],
+        [
+          -70,
+          780,
+          172,
+          80
+        ],
+        [
+          62,
+          730,
+          38,
+          98
+        ]
+      ],
+      "layer": "front"
+    },
+    {
+      "id": "coffee-table",
+      "rects": [
+        [
+          108,
+          652,
+          184,
+          14
+        ],
+        [
+          122,
+          662,
+          12,
+          46
+        ],
+        [
+          266,
+          662,
+          12,
+          46
+        ],
+        [
+          128,
+          688,
+          144,
+          8
+        ]
+      ],
+      "layer": "front",
+      "itemsMayRest": true
+    },
+    {
+      "id": "basket",
+      "rects": [
+        [
+          302,
+          588,
+          80,
+          40
+        ]
+      ],
+      "layer": "front"
+    }
+  ],
+  "startZones": [
+    {
+      "x": 8,
+      "y": 566,
+      "width": 374,
+      "height": 242
+    },
+    {
+      "x": 8,
+      "y": 560,
+      "width": 38,
+      "height": 102
+    },
+    {
+      "x": 230,
+      "y": 290,
+      "width": 150,
+      "height": 26
+    },
+    {
+      "x": 212,
+      "y": 530,
+      "width": 128,
+      "height": 42
+    }
+  ],
+  "order": "any; the present (last: true) unlocks when every other item of the level is placed",
   "items": [
-    {
-      "id": "bauble-red",
-      "group": "bauble",
-      "art": "assets/items/bauble-red.svg",
-      "ghost": "assets/targets/ghost-bauble.svg",
-      "width": 34,
-      "height": 40,
-      "target": {
-        "spot": "tree-1",
-        "x": 70,
-        "y": 380,
-        "width": 34,
-        "height": 40
-      },
-      "snapRadius": 36,
-      "start": {
-        "x": 222,
-        "y": 672,
-        "rotation": 8
-      }
-    },
-    {
-      "id": "bauble-gold",
-      "group": "bauble",
-      "art": "assets/items/bauble-gold.svg",
-      "ghost": "assets/targets/ghost-bauble.svg",
-      "width": 34,
-      "height": 40,
-      "target": {
-        "spot": "tree-2",
-        "x": 118,
-        "y": 428,
-        "width": 34,
-        "height": 40
-      },
-      "snapRadius": 36,
-      "start": {
-        "x": 17,
-        "y": 674,
-        "rotation": -15
-      }
-    },
-    {
-      "id": "bauble-frost",
-      "group": "bauble",
-      "art": "assets/items/bauble-frost.svg",
-      "ghost": "assets/targets/ghost-bauble.svg",
-      "width": 34,
-      "height": 40,
-      "target": {
-        "spot": "tree-3",
-        "x": 60,
-        "y": 470,
-        "width": 34,
-        "height": 40
-      },
-      "snapRadius": 36,
-      "start": {
-        "x": 283,
-        "y": 748,
-        "rotation": 12
-      }
-    },
-    {
-      "id": "book-red",
-      "group": "book",
-      "art": "assets/items/book-red.svg",
-      "ghost": "assets/targets/ghost-book.svg",
-      "width": 24,
-      "height": 54,
-      "target": {
-        "spot": "shelf-top",
-        "x": 274,
-        "y": 156,
-        "width": 24,
-        "height": 54
-      },
-      "snapRadius": 32,
-      "start": {
-        "x": 14,
-        "y": 587,
-        "rotation": -8
-      }
-    },
-    {
-      "id": "book-green",
-      "group": "book",
-      "art": "assets/items/book-green.svg",
-      "ghost": "assets/targets/ghost-book.svg",
-      "width": 24,
-      "height": 54,
-      "target": {
-        "spot": "shelf-bottom-1",
-        "x": 276,
-        "y": 228,
-        "width": 24,
-        "height": 54
-      },
-      "snapRadius": 32,
-      "start": {
-        "x": 284,
-        "y": 673,
-        "rotation": 64
-      }
-    },
     {
       "id": "book-blue",
       "group": "book",
+      "key": "shelf-bottom-2",
       "art": "assets/items/book-blue.svg",
       "ghost": "assets/targets/ghost-book.svg",
       "width": 24,
       "height": 54,
+      "modes": [
+        "normal"
+      ],
       "target": {
         "spot": "shelf-bottom-2",
         "x": 304,
@@ -136,81 +162,23 @@
       },
       "snapRadius": 32,
       "start": {
-        "x": 104,
-        "y": 743,
-        "rotation": -12
-      }
-    },
-    {
-      "id": "mug-cocoa",
-      "group": "mug",
-      "art": "assets/items/mug-cocoa.svg",
-      "ghost": "assets/targets/ghost-mug.svg",
-      "width": 42,
-      "height": 38,
-      "target": {
-        "spot": "table-left",
-        "x": 132,
-        "y": 615,
-        "width": 42,
-        "height": 38
-      },
-      "snapRadius": 36,
-      "start": {
-        "x": 79,
-        "y": 681,
-        "rotation": 14
-      }
-    },
-    {
-      "id": "mug-candy",
-      "group": "mug",
-      "art": "assets/items/mug-candy.svg",
-      "ghost": "assets/targets/ghost-mug.svg",
-      "width": 42,
-      "height": 38,
-      "target": {
-        "spot": "table-right",
-        "x": 228,
-        "y": 615,
-        "width": 42,
-        "height": 38
-      },
-      "snapRadius": 36,
-      "start": {
-        "x": 337,
-        "y": 685,
-        "rotation": -100
-      }
-    },
-    {
-      "id": "stocking-red",
-      "group": "stocking",
-      "art": "assets/items/stocking-red.svg",
-      "ghost": "assets/targets/ghost-stocking.svg",
-      "width": 40,
-      "height": 60,
-      "target": {
-        "spot": "mantel-left",
-        "x": 238,
-        "y": 335,
-        "width": 40,
-        "height": 60
-      },
-      "snapRadius": 40,
-      "start": {
-        "x": 184,
-        "y": 746,
-        "rotation": 80
+        "x": 86,
+        "y": 736,
+        "rotation": 72,
+        "layer": "back"
       }
     },
     {
       "id": "stocking-green",
       "group": "stocking",
+      "key": "mantel-right",
       "art": "assets/items/stocking-green.svg",
       "ghost": "assets/targets/ghost-stocking.svg",
       "width": 40,
       "height": 60,
+      "modes": [
+        "normal"
+      ],
       "target": {
         "spot": "mantel-right",
         "x": 322,
@@ -220,18 +188,399 @@
       },
       "snapRadius": 40,
       "start": {
-        "x": 154,
-        "y": 674,
-        "rotation": -62
+        "x": 168,
+        "y": 652,
+        "rotation": 88,
+        "layer": "back"
+      }
+    },
+    {
+      "id": "spinning-top",
+      "group": "decoy",
+      "key": "basket",
+      "art": "assets/items/spinning-top.svg",
+      "width": 30,
+      "height": 32,
+      "decoy": true,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "basket-2",
+        "x": 346,
+        "y": 560,
+        "width": 30,
+        "height": 32,
+        "layer": "back"
+      },
+      "snapRadius": 40,
+      "start": {
+        "x": 60,
+        "y": 678,
+        "rotation": 10,
+        "layer": "back"
+      }
+    },
+    {
+      "id": "card-tall",
+      "group": "card",
+      "key": "sill-narrow",
+      "art": "assets/items/card-tall.svg",
+      "width": 24,
+      "height": 32,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "sill-narrow",
+        "x": 48,
+        "y": 212,
+        "width": 24,
+        "height": 32
+      },
+      "snapRadius": 28,
+      "start": {
+        "x": 240,
+        "y": 774,
+        "rotation": -90,
+        "under": "gift-final"
+      }
+    },
+    {
+      "id": "paper-ball",
+      "group": "decoy",
+      "key": "basket",
+      "art": "assets/items/paper-ball.svg",
+      "width": 30,
+      "height": 28,
+      "decoy": true,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "basket-1",
+        "x": 310,
+        "y": 562,
+        "width": 30,
+        "height": 28,
+        "layer": "back"
+      },
+      "snapRadius": 40,
+      "start": {
+        "x": 217,
+        "y": 536,
+        "rotation": 0,
+        "under": "teddy"
+      }
+    },
+    {
+      "id": "bauble-snow",
+      "group": "bauble",
+      "key": "tree-4",
+      "art": "assets/items/bauble-snow.svg",
+      "width": 34,
+      "height": 40,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "tree-4",
+        "x": 88,
+        "y": 318,
+        "width": 34,
+        "height": 40
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 339,
+        "y": 730,
+        "rotation": -90
+      }
+    },
+    {
+      "id": "bauble-red",
+      "group": "bauble",
+      "key": "tree-1",
+      "art": "assets/items/bauble-red.svg",
+      "ghost": "assets/targets/ghost-bauble.svg",
+      "width": 34,
+      "height": 40,
+      "modes": [
+        "normal",
+        "easy"
+      ],
+      "target": {
+        "spot": "tree-1",
+        "x": 70,
+        "y": 380,
+        "width": 34,
+        "height": 40
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 243,
+        "y": 666,
+        "rotation": -70
+      },
+      "easy": {
+        "start": {
+          "x": 135,
+          "y": 762,
+          "rotation": -25
+        }
+      }
+    },
+    {
+      "id": "bauble-gold",
+      "group": "bauble",
+      "key": "tree-2",
+      "art": "assets/items/bauble-gold.svg",
+      "ghost": "assets/targets/ghost-bauble.svg",
+      "width": 34,
+      "height": 40,
+      "modes": [
+        "normal",
+        "easy"
+      ],
+      "target": {
+        "spot": "tree-2",
+        "x": 118,
+        "y": 428,
+        "width": 34,
+        "height": 40
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 283,
+        "y": 626,
+        "rotation": -90
+      },
+      "easy": {
+        "start": {
+          "x": 339,
+          "y": 626,
+          "rotation": -90
+        }
+      }
+    },
+    {
+      "id": "bauble-frost",
+      "group": "bauble",
+      "key": "tree-3",
+      "art": "assets/items/bauble-frost.svg",
+      "ghost": "assets/targets/ghost-bauble.svg",
+      "width": 34,
+      "height": 40,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "tree-3",
+        "x": 60,
+        "y": 470,
+        "width": 34,
+        "height": 40
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 259,
+        "y": 530,
+        "rotation": -90
+      }
+    },
+    {
+      "id": "book-red",
+      "group": "book",
+      "key": "shelf-top",
+      "art": "assets/items/book-red.svg",
+      "ghost": "assets/targets/ghost-book.svg",
+      "width": 24,
+      "height": 54,
+      "modes": [
+        "normal",
+        "easy"
+      ],
+      "target": {
+        "spot": "shelf-top",
+        "x": 274,
+        "y": 156,
+        "width": 24,
+        "height": 54
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 84,
+        "y": 627,
+        "rotation": -90
+      },
+      "easy": {
+        "start": {
+          "x": 8,
+          "y": 567,
+          "rotation": 0
+        }
+      }
+    },
+    {
+      "id": "book-green",
+      "group": "book",
+      "key": "shelf-bottom-1",
+      "art": "assets/items/book-green.svg",
+      "ghost": "assets/targets/ghost-book.svg",
+      "width": 24,
+      "height": 54,
+      "modes": [
+        "normal",
+        "easy"
+      ],
+      "target": {
+        "spot": "shelf-bottom-1",
+        "x": 276,
+        "y": 228,
+        "width": 24,
+        "height": 54
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 8,
+        "y": 575,
+        "rotation": 0
+      },
+      "easy": {
+        "start": {
+          "x": 224,
+          "y": 755,
+          "rotation": -90
+        }
+      }
+    },
+    {
+      "id": "mug-cocoa",
+      "group": "mug",
+      "key": "table-left",
+      "art": "assets/items/mug-cocoa.svg",
+      "ghost": "assets/targets/ghost-mug.svg",
+      "width": 42,
+      "height": 38,
+      "modes": [
+        "normal",
+        "easy"
+      ],
+      "target": {
+        "spot": "table-left",
+        "x": 132,
+        "y": 615,
+        "width": 42,
+        "height": 38
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 327,
+        "y": 655,
+        "rotation": 22
+      },
+      "easy": {
+        "start": {
+          "x": 231,
+          "y": 567,
+          "rotation": 0
+        }
+      }
+    },
+    {
+      "id": "mug-candy",
+      "group": "mug",
+      "key": "table-right",
+      "art": "assets/items/mug-candy.svg",
+      "ghost": "assets/targets/ghost-mug.svg",
+      "width": 42,
+      "height": 38,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "table-right",
+        "x": 228,
+        "y": 615,
+        "width": 42,
+        "height": 38
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 143,
+        "y": 763,
+        "rotation": 80
+      }
+    },
+    {
+      "id": "stocking-red",
+      "group": "stocking",
+      "key": "mantel-left",
+      "art": "assets/items/stocking-red.svg",
+      "ghost": "assets/targets/ghost-stocking.svg",
+      "width": 40,
+      "height": 60,
+      "modes": [
+        "normal",
+        "easy"
+      ],
+      "target": {
+        "spot": "mantel-left",
+        "x": 238,
+        "y": 335,
+        "width": 40,
+        "height": 60
+      },
+      "snapRadius": 36,
+      "start": {
+        "x": 288,
+        "y": 692,
+        "rotation": 40
+      },
+      "easy": {
+        "start": {
+          "x": 84,
+          "y": 652,
+          "rotation": -12
+        }
+      }
+    },
+    {
+      "id": "stocking-frost",
+      "group": "stocking",
+      "key": "mantel-mid",
+      "art": "assets/items/stocking-frost.svg",
+      "width": 40,
+      "height": 60,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "mantel-mid",
+        "x": 280,
+        "y": 335,
+        "width": 40,
+        "height": 60
+      },
+      "snapRadius": 36,
+      "start": {
+        "x": 112,
+        "y": 688,
+        "rotation": -45
       }
     },
     {
       "id": "gift-small",
       "group": "gift",
+      "key": "under-tree-right",
       "art": "assets/items/gift-small.svg",
       "ghost": "assets/targets/ghost-gift-small.svg",
       "width": 48,
       "height": 44,
+      "modes": [
+        "normal",
+        "easy"
+      ],
       "target": {
         "spot": "under-tree-right",
         "x": 142,
@@ -241,18 +590,202 @@
       },
       "snapRadius": 44,
       "start": {
-        "x": 24,
-        "y": 750,
-        "rotation": -6
+        "x": 276,
+        "y": 764,
+        "rotation": 0
+      },
+      "easy": {
+        "start": {
+          "x": 336,
+          "y": 732,
+          "rotation": -90
+        }
+      }
+    },
+    {
+      "id": "candle-pillar",
+      "group": "candle",
+      "key": "mantel-candle",
+      "art": "assets/items/candle-pillar.svg",
+      "width": 20,
+      "height": 24,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "mantel-candle",
+        "x": 203,
+        "y": 292,
+        "width": 20,
+        "height": 24
+      },
+      "snapRadius": 28,
+      "start": {
+        "x": 114,
+        "y": 778,
+        "rotation": 40
+      }
+    },
+    {
+      "id": "photo-frame",
+      "group": "frame",
+      "key": "wall-frame",
+      "art": "assets/items/photo-frame.svg",
+      "width": 30,
+      "height": 38,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "wall-frame",
+        "x": 172,
+        "y": 242,
+        "width": 30,
+        "height": 38
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 341,
+        "y": 771,
+        "rotation": -90
+      }
+    },
+    {
+      "id": "teddy",
+      "group": "teddy",
+      "key": "armchair-seat",
+      "art": "assets/items/teddy.svg",
+      "width": 42,
+      "height": 46,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "armchair-seat",
+        "x": 6,
+        "y": 716,
+        "width": 42,
+        "height": 46
+      },
+      "snapRadius": 40,
+      "start": {
+        "x": 15,
+        "y": 643,
+        "rotation": 10
+      }
+    },
+    {
+      "id": "toy-soldier",
+      "group": "soldier",
+      "key": "hearth-stand",
+      "art": "assets/items/toy-soldier.svg",
+      "width": 26,
+      "height": 50,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "hearth-stand",
+        "x": 344,
+        "y": 506,
+        "width": 26,
+        "height": 50
+      },
+      "snapRadius": 32,
+      "start": {
+        "x": 255,
+        "y": 561,
+        "rotation": -90
+      }
+    },
+    {
+      "id": "card-wide",
+      "group": "card",
+      "key": "sill-wide",
+      "art": "assets/items/card-wide.svg",
+      "width": 36,
+      "height": 26,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "sill-wide",
+        "x": 96,
+        "y": 218,
+        "width": 36,
+        "height": 26
+      },
+      "snapRadius": 28,
+      "start": {
+        "x": 340,
+        "y": 290,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "yarn-ball",
+      "group": "decoy",
+      "key": "basket",
+      "art": "assets/items/yarn-ball.svg",
+      "width": 32,
+      "height": 30,
+      "decoy": true,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "basket-3",
+        "x": 318,
+        "y": 572,
+        "width": 32,
+        "height": 30,
+        "layer": "back"
+      },
+      "snapRadius": 40,
+      "start": {
+        "x": 188,
+        "y": 611,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "ribbon-spool",
+      "group": "decoy",
+      "key": "basket",
+      "art": "assets/items/ribbon-spool.svg",
+      "width": 34,
+      "height": 28,
+      "decoy": true,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "basket-4",
+        "x": 344,
+        "y": 574,
+        "width": 34,
+        "height": 28,
+        "layer": "back"
+      },
+      "snapRadius": 40,
+      "start": {
+        "x": 200,
+        "y": 570,
+        "rotation": 0
       }
     },
     {
       "id": "gift-final",
       "group": "present",
+      "key": "under-tree-center",
       "art": "assets/items/gift-final.svg",
       "ghost": "assets/targets/ghost-gift-final.svg",
       "width": 72,
       "height": 64,
+      "modes": [
+        "normal",
+        "easy"
+      ],
       "target": {
         "spot": "under-tree-center",
         "x": 52,
@@ -262,9 +795,16 @@
       },
       "snapRadius": 52,
       "start": {
-        "x": 298,
-        "y": 590,
+        "x": 192,
+        "y": 714,
         "rotation": 4
+      },
+      "easy": {
+        "start": {
+          "x": 216,
+          "y": 682,
+          "rotation": 4
+        }
       },
       "locked": true,
       "last": true,

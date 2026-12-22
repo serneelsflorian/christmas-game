@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" overflow="visible">
+<title>Room front layer: armchair, coffee table, basket front</title>
+<g stroke="#3B2A2F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<!-- armchair, bottom-left, runs off the left edge (bleed). Seat top y 762 (spot armchair-seat: the teddy) -->
+<path d="M-70 770 V724 Q-70 700 -46 700 H48 Q72 700 72 724 V770 Z" fill="#4F84A6"/>
+<rect x="-54" y="712" width="112" height="56" rx="14" fill="#7FB0CF"/>
+<rect x="-60" y="760" width="130" height="24" rx="10" fill="#7FB0CF"/>
+<rect x="-70" y="780" width="172" height="80" rx="8" fill="#4F84A6"/>
+<path d="M-70 800 H102" stroke="#FFF8EE" stroke-width="2.5" stroke-dasharray="1 7"/>
+<rect x="62" y="730" width="38" height="98" rx="16" fill="#4F84A6"/>
+<ellipse cx="81" cy="738" rx="19" ry="8" fill="#7FB0CF"/>
+<!-- coffee table with coasters (mug targets) and cookie plate (moved here from room.svg in F12) -->
+<rect x="122" y="662" width="12" height="46" rx="3" fill="#7E4E31"/>
+<rect x="266" y="662" width="12" height="46" rx="3" fill="#7E4E31"/>
+<rect x="128" y="688" width="144" height="8" rx="2" fill="#A86E47"/>
+<rect x="108" y="652" width="184" height="14" rx="5" fill="#C48A5E"/>
+<path d="M114 657 H286" stroke="#FFF8EE" stroke-width="2" opacity=".5"/>
+<!-- F12 coaster cue: coaster hue = mug body hue (cream for the cocoa mug, berry for the candy-stripe mug) -->
+<ellipse cx="149" cy="652" rx="19" ry="3.5" fill="#FFF8EE" stroke-width="1.5"/>
+<ellipse cx="245" cy="652" rx="19" ry="3.5" fill="#C63F38" stroke-width="1.5"/>
+<ellipse cx="197" cy="650" rx="18" ry="4.5" fill="#FFF8EE" stroke-width="1.5"/>
+<circle cx="190" cy="643" r="6" fill="#C48A5E" stroke-width="1.5"/>
+<circle cx="203" cy="644" r="6" fill="#C28A2A" stroke-width="1.5"/>
+<circle cx="189" cy="642" r="1" fill="#5E3A26" stroke="none"/><circle cx="204" cy="643" r="1" fill="#5E3A26" stroke="none"/>
+<!-- basket front half -->
+<path d="M302 588 Q342 600 382 588 L376 622 Q374 628 366 628 H318 Q310 628 308 622 Z" fill="#C48A5E"/>
+<g stroke="#7E4E31" stroke-width="1.5" fill="none"><path d="M304 600 Q342 611 380 600 M306 612 Q342 622 378 612"/><path d="M318 594 v32 M330 596 v32 M342 597 v31 M354 596 v32 M366 594 v32"/></g>
+<path d="M302 588 Q342 600 382 588 L376 622 Q374 628 366 628 H318 Q310 628 308 622 Z" fill="none"/>
+<path d="M302 588 Q342 600 382 588" fill="none" stroke="#3B2A2F" stroke-width="7"/>
+<path d="M302 588 Q342 600 382 588" fill="none" stroke="#A86E47" stroke-width="3"/>
+</g>
+</svg>

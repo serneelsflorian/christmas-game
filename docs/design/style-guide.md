@@ -168,6 +168,8 @@ Lighting (the "room warms up" feedback), three layers, bottom to top:
 
 ## 8. Items and target spots
 
+> F12: normal mode now has 24 items, key matching, decoys, a front layer and no ghosts. See `docs/design/difficulty.md`; the table below is the v1 / easy reference.
+
 12 items. Sizes are in room units (= CSS px at the 390 × 844 reference). Every x, y in this guide and in `targets.json` is the box's top-left corner, never its centre. Full coordinates, snap radii and start positions are in `design/targets.json` and line up with `room.svg`.
 
 | # | Item (file) | Size | Group | Target spot | Target top-left x, y | Snap radius |
