@@ -3,7 +3,7 @@
 // dim is soft, the GPU scales it up). No SVG mask anywhere: WebKit renders those on the CPU, at full screen
 // resolution, every frame anything inside them moves. Everything that animates afterwards (dim in, narrowing, the
 // held thing's hole, the fade at the tip's end) is a transform or an opacity on a layer already painted.
-import { DIM_ALPHA, DIM_RGB, SOFT_FROM, circleBox, coverRect, narrowStart, patchStops } from './dim.ts';
+import { DIM_ALPHA, DIM_RGB, SOFT_FROM, circleBox, coverRect, narrowStart, patchAlphaAt } from './dim.ts';
 import type { Circle, Rect } from './geometry.ts';
 
 function canvasAt(cls: string, r: Rect): HTMLCanvasElement {
@@ -50,22 +50,40 @@ export function dimLayer(cls: string, r: Rect, holes: Circle[], clear?: Rect): H
   return c;
 }
 
-/** The patch that fills `hole` again (dim.ts patchAlpha): fading it in is the hole fading out. */
-export function patchLayer(cls: string, hole: Circle): HTMLCanvasElement {
-  const b = circleBox(hole);
+/**
+ * The patch that fills the thing's hole again (dim.ts patchAlpha), from both holes (in its parent's px): fading it
+ * in is the thing's hole fading out, and where the place hole meets it, that hole keeps its light. Painted pixel
+ * by pixel over the thing hole's box (a few thousand pixels, once per tip).
+ */
+export function patchLayer(cls: string, thing: Circle, place: Circle | null): HTMLCanvasElement {
+  const b = circleBox(thing);
   const r = { left: Math.floor(b.left) - 1, top: Math.floor(b.top) - 1, right: Math.ceil(b.right) + 1, bottom: Math.ceil(b.bottom) + 1 };
   const c = canvasAt(cls, r);
   const g = c.getContext('2d');
   if (!g) return c;
-  const x = hole.cx - r.left;
-  const y = hole.cy - r.top;
-  const grad = g.createRadialGradient(x, y, 0, x, y, hole.r);
-  for (const s of patchStops()) grad.addColorStop(s.offset, `rgba(${DIM_RGB}, ${s.alpha})`);
-  g.fillStyle = grad;
-  g.beginPath();
-  g.arc(x, y, hole.r, 0, 2 * Math.PI);
-  g.fill();
+  const img = g.createImageData(c.width, c.height);
+  const [red, green, blue] = DIM_RGB.split(',').map(Number);
+  for (let y = 0; y < c.height; y++) {
+    for (let x = 0; x < c.width; x++) {
+      const i = 4 * (y * c.width + x);
+      img.data[i] = red;
+      img.data[i + 1] = green;
+      img.data[i + 2] = blue;
+      img.data[i + 3] = Math.round(255 * patchAlphaAt(r.left + x + 0.5, r.top + y + 0.5, thing, place));
+    }
+  }
+  g.putImageData(img, 0, 0);
   return c;
+}
+
+/** Frees the pixels of every canvas in `el` (a canvas keeps its backing store until collected otherwise). */
+export function releaseCanvases(el: Element | null): void {
+  if (!el) return;
+  const all = el instanceof HTMLCanvasElement ? [el] : el.querySelectorAll('canvas');
+  for (const c of all) {
+    c.width = 0;
+    c.height = 0;
+  }
 }
 
 /**

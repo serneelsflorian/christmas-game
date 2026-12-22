@@ -18,26 +18,28 @@ export function holeMask(d: number, r: number): number {
 }
 
 /**
- * The patch that fills a hole again: a soft disc in the dim colour whose alpha at mask value m is
- * 1 - (1 - D) / (1 - D m). Drawn over the dim at opacity s it gives D (1 - (1 - m)(1 - s)) everywhere, which is
- * exactly the old mask with the hole's own opacity at 1 - s: so fading the patch in (a composited opacity) is the
- * same picture as fading the hole out.
+ * The patch that fills the thing's hole again while the thing is held: the dim colour at alpha
+ * P = D m_p (1 - m_t) / (1 - D m_t m_p), with m_t and m_p the thing's and the place's hole masks at that point.
+ * Over the dim (alpha D m_t m_p) at opacity s it gives D m_p (m_t + s (1 - m_t)): the place hole untouched, the
+ * thing hole at opacity 1 - s. So fading the patch in (a composited opacity) is the thing's hole fading out, also
+ * where the two holes meet.
  */
-export function patchAlpha(m: number): number {
-  return 1 - (1 - DIM_ALPHA) / (1 - DIM_ALPHA * m);
+export function patchAlpha(mThing: number, mPlace = 1): number {
+  return (DIM_ALPHA * mPlace * (1 - mThing)) / (1 - DIM_ALPHA * mThing * mPlace);
 }
 
-/** Radial gradient stops (offset 0 to 1 of r, alpha) for the patch: flat in the core, sampled across the soft edge. */
-export function patchStops(samples = 8): { offset: number; alpha: number }[] {
-  const out = [{ offset: 0, alpha: patchAlpha(0) }];
-  for (let i = 0; i <= samples; i++) {
-    const offset = SOFT_FROM + ((1 - SOFT_FROM) * i) / samples;
-    out.push({ offset, alpha: patchAlpha(holeMask(offset, 1)) });
-  }
-  return out;
+/** patchAlpha at a point, from the two holes (place null: no place hole there). */
+export function patchAlphaAt(x: number, y: number, thing: Circle, place: Circle | null): number {
+  const mt = holeMask(Math.hypot(x - thing.cx, y - thing.cy), thing.r);
+  const mp = place ? holeMask(Math.hypot(x - place.cx, y - place.cy), place.r) : 1;
+  return patchAlpha(mt, mp);
 }
 
-/** The dim's alpha at a point (the picture the canvas draws): D x the product of every hole's mask. */
+/**
+ * The dim's alpha at a point (the picture the canvas draws): D x the product of every hole's mask. Where two holes
+ * meet this is lighter than the old SVG mask, in which the later circle painted over the earlier one (its rim, at
+ * full dim, covered part of the other hole); multiplying keeps both holes whole.
+ */
 export function dimAlphaAt(x: number, y: number, holes: Circle[]): number {
   let m = 1;
   for (const h of holes) m *= holeMask(Math.hypot(x - h.cx, y - h.cy), h.r);

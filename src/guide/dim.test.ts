@@ -1,9 +1,10 @@
-// F18 lag fix 2: the spotlight maths (src/guide/dim.ts). The canvas dim must be the old SVG mask's picture: a hole
-// clear to 0.7 r, linear to the full dim at r; the patch over the thing's hole must turn a composited opacity into
-// exactly the old hole fade; the narrowing's moving layer must always cover its window.
+// F18 lag fix 2: the spotlight maths (src/guide/dim.ts). The canvas dim must be the old SVG mask's picture for each
+// hole: clear to 0.7 r, linear to the full dim at r (where two holes meet they now multiply; the old mask let the
+// later circle paint over the earlier one); the patch over the thing's hole must turn a composited opacity into
+// exactly the old hole fade, also where it meets the place hole; the narrowing's moving layer must cover its window.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DIM_ALPHA, circleBox, coverRect, dimAlphaAt, holeMask, narrowStart, overlaps, patchAlpha, patchStops, windowRect } from './dim.ts';
+import { DIM_ALPHA, circleBox, coverRect, dimAlphaAt, holeMask, narrowStart, overlaps, patchAlpha, patchAlphaAt, windowRect } from './dim.ts';
 import type { Circle } from './geometry.ts';
 
 const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
@@ -17,7 +18,7 @@ test('holeMask: clear core to 0.7 r, linear soft edge, full dim from r (the old 
   near(holeMask(10, 0), 1);
 });
 
-test('dimAlphaAt: the dim colour alpha 0.5 outside every hole, 0 in a core, holes multiply', () => {
+test('dimAlphaAt: the dim colour alpha 0.5 outside every hole, 0 in a core, two holes multiply (not the old overpaint)', () => {
   const a: Circle = { cx: 0, cy: 0, r: 10 };
   const b: Circle = { cx: 100, cy: 0, r: 20 };
   near(dimAlphaAt(50, 50, [a, b]), DIM_ALPHA);
@@ -25,28 +26,32 @@ test('dimAlphaAt: the dim colour alpha 0.5 outside every hole, 0 in a core, hole
   near(dimAlphaAt(100, 17, [a, b]), DIM_ALPHA * holeMask(17, 20));
 });
 
-test('patchAlpha: a patch at opacity s over the dim is the old mask with the hole at opacity 1 - s', () => {
-  for (const m of [0, 0.1, 0.37, 0.5, 0.8, 1]) {
-    const alphaDim = DIM_ALPHA * m;
-    for (const s of [0, 0.25, 0.5, 1]) {
-      const stacked = 1 - (1 - alphaDim) * (1 - s * patchAlpha(m));
-      const old = DIM_ALPHA * (1 - (1 - m) * (1 - s));
-      near(stacked, old, 1e-12);
+test('patchAlpha: a patch at opacity s over the dim is the thing hole at opacity 1 - s, the place hole untouched', () => {
+  for (const mt of [0, 0.1, 0.37, 0.5, 0.8, 1]) {
+    for (const mp of [0, 0.2, 0.6, 1]) {
+      const alphaDim = DIM_ALPHA * mt * mp;
+      for (const s of [0, 0.25, 0.5, 1]) {
+        const stacked = 1 - (1 - alphaDim) * (1 - s * patchAlpha(mt, mp));
+        const wanted = DIM_ALPHA * mp * (1 - (1 - mt) * (1 - s));
+        near(stacked, wanted, 1e-12);
+      }
+      assert.ok(patchAlpha(mt, mp) >= 0 && patchAlpha(mt, mp) <= DIM_ALPHA);
     }
   }
   near(patchAlpha(0), DIM_ALPHA);
   near(patchAlpha(1), 0);
+  near(patchAlpha(0, 0), 0); // inside the place hole's core the patch adds nothing
 });
 
-test('patchStops: flat in the core, follows patchAlpha across the soft edge, ends transparent at r', () => {
-  const s = patchStops(6);
-  assert.equal(s[0].offset, 0);
-  near(s[0].alpha, 0.5);
-  near(s[1].offset, 0.7);
-  near(s[1].alpha, 0.5);
-  near(s[s.length - 1].offset, 1);
-  near(s[s.length - 1].alpha, 0);
-  for (let i = 1; i < s.length; i++) assert.ok(s[i].offset > s[i - 1].offset && s[i].alpha <= s[i - 1].alpha);
+test('patchAlphaAt: holes 100 px apart that meet, held: the place hole keeps its light (no extra dim in it)', () => {
+  const thing: Circle = { cx: 0, cy: 0, r: 60 };
+  const place: Circle = { cx: 100, cy: 0, r: 60 };
+  for (let x = 40; x <= 60; x += 5) {
+    const base = dimAlphaAt(x, 0, [thing, place]);
+    const held = 1 - (1 - base) * (1 - patchAlphaAt(x, 0, thing, place));
+    near(held, dimAlphaAt(x, 0, [place]), 1e-12);
+  }
+  near(patchAlphaAt(0, 0, thing, null), DIM_ALPHA);
 });
 
 test('windowRect: whole pixels around both circles, padded', () => {

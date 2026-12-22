@@ -37,7 +37,7 @@ import { createGuide, type Tip } from './guide/guide.ts';
 import { coachForced, createCoachMemory, createCoachTracker, type CoachMemory } from './guide/coach.ts';
 import { boxRect, circleRect, ringRadius, rotatedBox, spotHole, tipArea, type Circle, type Rect } from './guide/geometry.ts';
 import { circleBox, overlaps, windowRect } from './guide/dim.ts';
-import { dimLayer, narrowLayer, paintDim, patchLayer } from './guide/spotlight.ts';
+import { dimLayer, narrowLayer, paintDim, patchLayer, releaseCanvases } from './guide/spotlight.ts';
 import { announce, buildBubble, buildCoach, checkGuideCover, counterGroup, panelText, placeBySlot, type SlotFrame } from './guide/dom.ts';
 import { readSafe } from './jigsaw/view.ts';
 import { deviceStore } from './storage.ts';
@@ -409,7 +409,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   let offY = 0;
   let rootLeft = 0;
   let rootTop = 0;
-  /** The root's size (CSS px) at the last layout, so a tip never forces a style and layout pass to read it. */
+  /** The root's size (CSS px) at the last layout (the ResizeObserver lays out again on any change), so the guide
+   *  never forces a style and layout pass just to read it. */
   let rootW = 0;
   let rootH = 0;
   /** Safe-area insets (CSS px), read on every layout (the placement rule needs them). */
@@ -546,8 +547,10 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   /** Room brightness and the progress track: at once on every placement (style guide 13.1, t = 0). */
   function updateProgress() {
     const n = placedCount();
-    root.style.setProperty('--progress', String(n / TOTAL));
-    (counterBar.firstElementChild as HTMLElement).style.width = `${(n / TOTAL) * 100}%`;
+    // only on the three layers that read it (.dim, .lit, .front-shade): set on the root it restyled the whole page
+    for (const e of [dim, lit, frontLayer]) e.style.setProperty('--progress', String(n / TOTAL));
+    // the fill slides in (a composited transform); a width transition laid out the header every frame
+    (counterBar.firstElementChild as HTMLElement).style.transform = `translateX(${(n / TOTAL - 1) * 100}%)`;
     restartBtn.disabled = n === 0;
     if (n === 0) disarmRestart();
   }
@@ -682,7 +685,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     fillToast(tipText);
     toastKind = 'tip';
     toast.classList.add('is-shown');
-    relayoutGuide();
+    // placed in the next frame, before it paints (no jump): measuring the toast now would force a layout of the
+    // whole page inside the tap's task
+    relayoutSoon();
   }
   /** The tip's text changes (null: the tip ended). An event toast showing now keeps the slot until it goes. */
   function setTipText(parts: (string | { b: string })[] | null) {
@@ -913,6 +918,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   /** The holes in room units, to paint the dim again after a resize. */
   let spotHoles: { thing: Circle | null; place: Circle } | null = null;
   let narrowRaf = 0;
+  /** Bumped by every repaint and narrowing: a narrowing that ends after a newer one began does nothing. */
+  let narrowGen = 0;
   let paintTimer = 0;
   /** The tip's thing is held: its gold ring and its hole are faded out. */
   let tipHeld = false;
@@ -932,17 +939,27 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       transform: `scale(${1 / scale})`,
     });
   }
-  /** Paints the dim frame's static content: one canvas with every hole, and the thing's patch on top. */
-  function paintDimBox() {
+  /**
+   * Paints the dim frame's static content: one canvas with every hole, and the thing's patch on top (both holes'
+   * shapes go into it). `fadeIn`: a patch that starts held fades in (200 ms) instead of showing at once.
+   */
+  function paintDimBox(fadeIn = false) {
     window.clearTimeout(paintTimer);
     if (!dimBox || !spotHoles) return;
     cancelAnimationFrame(narrowRaf);
+    narrowGen++;
     placeDimBox(dimBox);
+    const place = screenCircle(spotHoles.place);
     const thing = spotHoles.thing ? screenCircle(spotHoles.thing) : null;
-    const holes = [screenCircle(spotHoles.place), ...(thing ? [thing] : [])];
-    thingPatch = thing ? patchLayer('g-thing-patch', thing) : null;
-    if (thingPatch && tipHeld) thingPatch.classList.add('is-held');
-    dimBox.replaceChildren(dimLayer('g-dim-canvas', rootView(), holes), ...(thingPatch ? [thingPatch] : []));
+    const patch = thing ? patchLayer('g-thing-patch', thing, place) : null;
+    if (patch && tipHeld && !fadeIn) patch.classList.add('is-held');
+    releaseCanvases(dimBox);
+    dimBox.replaceChildren(dimLayer('g-dim-canvas', rootView(), thing ? [place, thing] : [place]), ...(patch ? [patch] : []));
+    thingPatch = patch;
+    if (patch && tipHeld && fadeIn) {
+      // two frames: the patch is first styled at opacity 0, so is-held then runs its transition
+      requestAnimationFrame(() => requestAnimationFrame(() => patch.classList.toggle('is-held', tipHeld && thingPatch === patch)));
+    }
   }
   /** The dashed edge of the tip-1 area: a small HTML box with its own SVG (room units), crisp at any scale. */
   function areaEdgeBox(c: Circle): HTMLElement {
@@ -962,7 +979,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     // the canvases are painted in a task of their own, right after the tap's (the dim fades in from 0 anyway):
     // the tap's task (guide state, gold ring, tip text placement) stays short
     window.clearTimeout(paintTimer);
-    paintTimer = window.setTimeout(paintDimBox, 0);
+    paintTimer = window.setTimeout(() => paintDimBox(true), 0);
     s.append(dimBox);
     if (holes.area) s.append(areaEdgeBox(holes.place));
     return s;
@@ -971,22 +988,25 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
    * Tip 1 -> tip 2: the place hole moves and shrinks from the area onto the spot. The dim without the place hole is
    * painted once with a clear window there (crisp pixels, so its edge meets the window's exactly); inside the window
    * one canvas with the spot hole is scaled and moved by a composited transform. Only when the thing's hole reaches
-   * into that window is the window's small canvas painted again each frame.
+   * into that window is the window's small canvas painted again each frame. At the end the single smooth canvas is
+   * painted once, so neither the window's edge nor its crisp pixels stay for the rest of the tip.
    */
   function narrowSpotlight(from: Circle, to: Circle, dur: number, easing: string) {
     if (!dimBox || !spotHoles) return;
     cancelAnimationFrame(narrowRaf);
     window.clearTimeout(paintTimer);
+    const gen = ++narrowGen;
+    const settle = () => {
+      if (gen === narrowGen) paintDimBox();
+    };
     const view = rootView();
     const A = screenCircle(from);
     const S = screenCircle(to);
     const thing = spotHoles.thing ? screenCircle(spotHoles.thing) : null;
     const w = windowRect(A, S);
     const win = { left: Math.max(view.left, w.left), top: Math.max(view.top, w.top), right: Math.min(view.right, w.right), bottom: Math.min(view.bottom, w.bottom) };
-    if (thing && !thingPatch) {
-      thingPatch = patchLayer('g-thing-patch', thing);
-      if (tipHeld) thingPatch.classList.add('is-held');
-    }
+    const patch = thing ? patchLayer('g-thing-patch', thing, S) : null;
+    if (patch && tipHeld) patch.classList.add('is-held');
     const base = dimLayer('g-dim-canvas is-crisp', view, thing ? [thing] : [], win);
     let moving: HTMLElement;
     if (thing && overlaps(circleBox(thing), win)) {
@@ -994,16 +1014,23 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       const timing = new Animation(new KeyframeEffect(null, null, { duration: dur, easing }));
       timing.play();
       const step = () => {
+        if (gen !== narrowGen) return;
         const p = timing.effect?.getComputedTiming().progress;
-        const done = p == null || timing.playState === 'finished';
-        const t = done ? 1 : p;
-        paintDim(live, [thing, { cx: A.cx + (S.cx - A.cx) * t, cy: A.cy + (S.cy - A.cy) * t, r: A.r + (S.r - A.r) * t }]);
-        narrowRaf = done ? 0 : requestAnimationFrame(step);
+        if (p == null || timing.playState === 'finished') return settle();
+        paintDim(live, [thing, { cx: A.cx + (S.cx - A.cx) * p, cy: A.cy + (S.cy - A.cy) * p, r: A.r + (S.r - A.r) * p }]);
+        narrowRaf = requestAnimationFrame(step);
       };
       narrowRaf = requestAnimationFrame(step);
       moving = live;
-    } else moving = narrowLayer(win, A, S, dur, easing).el;
-    dimBox.replaceChildren(base, moving, ...(thingPatch ? [thingPatch] : []));
+    } else {
+      const n = narrowLayer(win, A, S, dur, easing);
+      moving = n.el;
+      if (n.anim) n.anim.finished.then(settle, () => {});
+      else settle();
+    }
+    releaseCanvases(dimBox);
+    dimBox.replaceChildren(base, moving, ...(patch ? [patch] : []));
+    thingPatch = patch;
   }
   function dropSpotlight(fade: boolean) {
     const s = spotEl;
@@ -1011,14 +1038,19 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     dimBox = null;
     thingPatch = null;
     spotHoles = null;
+    narrowGen++;
     cancelAnimationFrame(narrowRaf);
     window.clearTimeout(paintTimer);
     if (!s) return;
-    if (!fade || reducedMotion.matches) return s.remove();
+    const gone = () => {
+      s.remove();
+      releaseCanvases(s);
+    };
+    if (!fade || reducedMotion.matches) return gone();
     // an HTML layer whose content is already painted (will-change: opacity): the compositor runs the fade
     const a = s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
-    a.onfinish = () => s.remove();
-    a.oncancel = () => s.remove();
+    a.onfinish = gone;
+    a.oncancel = gone;
   }
   function clearTipMarks(fade: boolean) {
     tipRing?.remove();
@@ -1292,10 +1324,17 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     return out;
   }
   function slotFrame(): SlotFrame {
-    return { safeTop: safe.top, safeBottom: safe.bottom, height: root.clientHeight, width: root.clientWidth };
+    return { safeTop: safe.top, safeBottom: safe.bottom, height: rootH, width: rootW };
+  }
+  let relayoutRaf = 0;
+  /** relayoutGuide in the next frame (once however often asked); a direct relayoutGuide before then does it. */
+  function relayoutSoon() {
+    if (!relayoutRaf) relayoutRaf = requestAnimationFrame(relayoutGuide);
   }
   function relayoutGuide() {
-    if (!root.clientWidth || signal.aborted) return;
+    cancelAnimationFrame(relayoutRaf);
+    relayoutRaf = 0;
+    if (!rootW || signal.aborted) return;
     const f = slotFrame();
     let toastRect: Rect | null = null;
     if (toastKind !== null) {
@@ -1917,10 +1956,10 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     window.clearTimeout(armTimer);
     clearTimers();
     cancelAnimationFrame(tagRaf);
+    cancelAnimationFrame(relayoutRaf);
     for (const it of items) stopAnimations(it);
     root.innerHTML = '';
     root.classList.remove('game', 'is-done');
-    root.style.removeProperty('--progress');
   }
 
   function presentBox(): ScreenBox {

@@ -107,6 +107,15 @@ button {
   transition: opacity var(--dur-brighten) var(--ease-in-out);
 }
 
+/* the dusk, the lit room and the front shade fade on every placement: each stays its own layer, painted once, so
+   a fade only changes a layer's opacity (without this, each fade promoted the layer and painted the whole room art
+   again at the start and at the end) */
+.dim,
+.lit,
+.front-shade {
+  will-change: opacity;
+}
+
 /* ---------- target ghosts ---------- */
 .ghost {
   position: absolute;
@@ -616,12 +625,17 @@ button {
   overflow: hidden;
 }
 
+/* the fill is full width and slides in from the left (translateX((progress - 1) x 100%), set from JS): the track
+   clips it to the same rounded bar a width would give, and the slide is a composited transform (a width transition
+   laid out and repainted the header on every frame of each placement) */
 .counter-bar i {
   display: block;
   height: 100%;
   border-radius: 2px;
   background: var(--c-gold);
-  transition: width var(--dur-brighten) var(--ease-in-out);
+  transform: translateX(-100%);
+  transition: transform var(--dur-brighten) var(--ease-in-out);
+  will-change: transform;
 }
 
 .counter.is-done {
@@ -2194,7 +2208,8 @@ button {
 .g-dim-box { position: absolute; transform-origin: 0 0; will-change: opacity; animation: dim-in 300ms var(--ease-out) both; }
 .g-dim-box canvas, .g-dim-window { position: absolute; display: block; }
 .g-dim-window { overflow: hidden; }
-/* the dim around the narrowing's window: whole canvas pixels, so its clear window's edge meets the window's clip */
+/* the dim around the narrowing's window, while it narrows (then one smooth canvas again): whole canvas pixels, so its
+   clear window's edge meets the window's clip */
 .g-dim-canvas.is-crisp { image-rendering: pixelated; }
 @keyframes dim-in { from { opacity: 0; } }
 .g-area-edge { fill: none; stroke: #FFF8EE; stroke-opacity: 0.9; stroke-width: 2.5; stroke-dasharray: 2 7; }

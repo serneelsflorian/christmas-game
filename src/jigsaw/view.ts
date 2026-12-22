@@ -22,7 +22,7 @@ import { GUIDE, GUIDE_TEXT, coachKey } from '../guide/config.ts';
 import { createGuide, type Tip } from '../guide/guide.ts';
 import { createCoachTracker, type CoachMemory } from '../guide/coach.ts';
 import { jigArea, trayScrollFor, type Circle } from '../guide/geometry.ts';
-import { dimLayer, narrowLayer } from '../guide/spotlight.ts';
+import { dimLayer, narrowLayer, releaseCanvases } from '../guide/spotlight.ts';
 import { announce, buildBubble, buildCoach, counterGroup, panelText, placeBySlot } from '../guide/dom.ts';
 
 export interface JigsawImage {
@@ -317,7 +317,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     else {
       counterText.append(el('b', '', String(placedCount)), document.createTextNode(` / ${total}`));
     }
-    counterBar.style.width = `${(placedCount / total) * 100}%`;
+    counterBar.style.transform = `translateX(${(placedCount / total - 1) * 100}%)`;
     counterSr.textContent = solved ? JIGSAW_TEXT.solvedLive : JIGSAW_TEXT.progress(placedCount, total);
     // F18: with the help chip, the bump animates the whole pill
     if (bump && !reduced) (pill?.group ?? counter).animate([{ scale: 1 }, { scale: 1.12, offset: 0.4 }, { scale: 1 }], { duration: 300, easing: SPR });
@@ -891,7 +891,9 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   const boardView = () => ({ left: 0, top: 0, right: BW * k, bottom: BH * k });
   const boardPx = (c: Circle): Circle => ({ cx: c.cx * k, cy: c.cy * k, r: c.r * k });
   function paintLight() {
-    if (tipDim && tipHole) tipDim.replaceChildren(dimLayer('g-dim-canvas', boardView(), [boardPx(tipHole)]));
+    if (!tipDim || !tipHole) return;
+    releaseCanvases(tipDim);
+    tipDim.replaceChildren(dimLayer('g-dim-canvas', boardView(), [boardPx(tipHole)]));
   }
   function clearTip(fade: boolean) {
     tipCell?.classList.remove('is-tip');
@@ -902,10 +904,14 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     tipSvg = null;
     tipHole = null;
     if (!g) return;
-    if (!fade || reduced) return g.remove();
+    const gone = () => {
+      g.remove();
+      releaseCanvases(g);
+    };
+    if (!fade || reduced) return gone();
     const a = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
-    a.onfinish = () => g.remove();
-    a.oncancel = () => g.remove();
+    a.onfinish = gone;
+    a.oncancel = gone;
   }
   function buildLight(hole: Circle, area: boolean) {
     const box = el('div', 'g-board-light');
@@ -934,8 +940,16 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
       const spot = { cx: sc.x, cy: sc.y, r: GUIDE.jigSpotCells * cellSide };
       tipHole = spot;
       tipSvg?.querySelector('.g-area-edge')?.remove();
-      if (!reduced) tipDim.replaceChildren(narrowLayer(boardView(), boardPx(area), boardPx(spot), 420, EIO).el);
-      else paintLight();
+      if (!reduced) {
+        const n = narrowLayer(boardView(), boardPx(area), boardPx(spot), 420, EIO);
+        releaseCanvases(tipDim);
+        tipDim.replaceChildren(n.el);
+        // at rest, the one board-sized canvas again (the moving one is larger than the board)
+        const box = tipDim;
+        n.anim?.finished.then(() => {
+          if (tipDim === box && tipHole === spot) paintLight();
+        }, () => {});
+      } else paintLight();
     } else {
       clearTip(false);
       const hole = tip.level === 1 ? jigArea(p.i, sc.x, sc.y, cellSide) : { cx: sc.x, cy: sc.y, r: GUIDE.jigSpotCells * cellSide };
