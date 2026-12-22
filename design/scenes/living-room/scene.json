@@ -1,0 +1,48 @@
+{
+  "_doc": "F11 scene config for the living room (scene 1). Paths are relative to this folder. The layout (item boxes, targets, starts) is the file named by \"layout\"; item art paths inside it (\"art\", \"ghost\", and \"openArt\"/\"startThumbs\" here) are relative to \"artRoot\". The living room keeps its original files in place (design/targets.json, design/assets/), so its rendering is unchanged; a new scene keeps everything in its own folder (see ../README.md). The game reads this file through src/scenes.ts; design/tools/check-layout.mjs and gen-thumb.mjs read it too.",
+  "id": "living-room",
+  "layout": "../../targets.json",
+  "room": "../../assets/room.svg",
+  "roomLit": "../../assets/room-lit.svg",
+  "artRoot": "../../",
+  "roomLabel": "A cosy living room the morning after the party. Put everything back where it belongs.",
+  "defaultGreeting": "The party was lovely, but the living room is a mess. Put everything back in its place and your present will be waiting under the tree.",
+  "presentPlace": "under the tree",
+  "dropped": {
+    "_doc": "Layout item ids left out per difficulty (their spots are left out too). Easy drops one item of each group that has spares; the room art still shows those spots, but each reads fine empty (a tree with two baubles, a shelf with a gap, a bare coaster, a bare hook). Never drop the last item (the big present).",
+    "normal": [],
+    "easy": [
+      "bauble-frost",
+      "book-blue",
+      "mug-candy",
+      "stocking-green"
+    ]
+  },
+  "glow": {
+    "_doc": "Finale glow centre (the tree), in room units.",
+    "x": 105,
+    "y": 430
+  },
+  "openArt": "assets/items/gift-final-open.svg",
+  "startThumbs": [
+    "bauble-red",
+    "book-green",
+    "mug-cocoa",
+    "stocking-red",
+    "gift-small"
+  ],
+  "labels": {
+    "bauble-red": "Red bauble",
+    "bauble-gold": "Gold bauble",
+    "bauble-frost": "Blue bauble",
+    "book-red": "Red book",
+    "book-green": "Green book",
+    "book-blue": "Blue book",
+    "mug-cocoa": "Mug of cocoa",
+    "mug-candy": "Candy cane mug",
+    "stocking-red": "Red stocking",
+    "stocking-green": "Green stocking",
+    "gift-small": "Small present",
+    "gift-final": "Big present"
+  }
+}

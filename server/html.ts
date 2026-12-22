@@ -9,8 +9,9 @@ import {
   MESSAGE_MAX_LENGTH,
   MESSAGE_MAX_LINE_BREAKS,
 } from '../src/levelConfig.ts';
+import { SCENES, DEFAULT_SCENE, sceneName } from '../src/sceneList.ts';
 import { PHOTO_MAX_BYTES } from './photo.ts';
-import { difficultyOf, fromOf, greetingOf, messageOf, photoExtOf, type Recipient } from './store.ts';
+import { difficultyOf, fromOf, greetingOf, messageOf, photoExtOf, sceneOf, type Recipient } from './store.ts';
 
 export function esc(value: unknown): string {
   return String(value)
@@ -45,7 +46,30 @@ const ADMIN_CSS = `
   label.block { display: block; margin: .75rem 0 .25rem; font-weight: 600; }
   img.photo { max-width: 240px; max-height: 240px; display: block; border: 1px solid #ccc; margin: .5rem 0; }
   .hint { color: #555; font-size: 13px; }
+  .scenes { display: flex; gap: .75rem; flex-wrap: wrap; }
+  .scenes label { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .4rem; border: 2px solid #ddd; border-radius: 6px; cursor: pointer; }
+  .scenes label:has(input:checked) { border-color: #2f7a5b; background: #eef6ee; }
+  .scenes label:has(input:focus-visible) { outline: 2px solid #1a5fb4; outline-offset: 2px; }
+  .scenes img { display: block; width: 64px; height: 138px; border: 1px solid #ccc; }
 `;
+
+/**
+ * F11: one radio button per scene, each with its thumbnail (served from /admin/scenes/<id>.svg,
+ * same origin, behind the login) and its name as the label. Works without JavaScript.
+ */
+export function scenePicker(selected: string): string {
+  const current = SCENES.some((sc) => sc.id === selected) ? selected : DEFAULT_SCENE;
+  const options = SCENES.map(
+    (sc) => `<label><input type="radio" name="scene" value="${esc(sc.id)}"${sc.id === current ? ' checked' : ''}>
+      <img src="/admin/scenes/${esc(sc.id)}.svg" alt="" width="64" height="138"> <span>${esc(sc.name)}</span></label>`,
+  ).join('\n    ');
+  return `<fieldset>
+    <legend>Scene</legend>
+    <div class="scenes">
+    ${options}
+    </div>
+  </fieldset>`;
+}
 
 function page(title: string, body: string): string {
   return `<!doctype html>
@@ -82,6 +106,8 @@ export interface IndexView {
   error?: string;
   notice?: string;
   nameValue?: string;
+  /** F11: the scene picked in the add form, shown again after a validation error. */
+  sceneValue?: string;
 }
 
 export function renderIndex(v: IndexView): string {
@@ -120,6 +146,7 @@ recipient: that creates a new token and the printed QR code stops working.</p>
 <form method="post" action="/admin/recipients">
   ${csrfField(v.csrf)}
   <label>Display name (shown in the game) <input type="text" name="name" maxlength="40" required value="${esc(v.nameValue ?? '')}"></label>
+  ${scenePicker(v.sceneValue ?? DEFAULT_SCENE)}
   <button type="submit">Add</button>
 </form>
 
@@ -149,9 +176,9 @@ ${rows}
   );
 }
 
-/** One line for the list: difficulty and what the present holds so far. */
+/** One line for the list: scene, difficulty and what the present holds so far. */
 export function levelSummary(r: Recipient): string {
-  const parts = [difficultyOf(r) === 'easy' ? 'easy' : 'normal'];
+  const parts = [sceneName(sceneOf(r)), difficultyOf(r) === 'easy' ? 'easy' : 'normal'];
   parts.push(messageOf(r) ? 'message' : 'no message');
   parts.push(photoExtOf(r) ? 'photo' : 'no photo');
   return parts.join(' · ');
@@ -164,7 +191,7 @@ export interface EditView {
   error?: string;
   notice?: string;
   /** The submitted values, shown again after a validation error. */
-  values?: { greeting: string; difficulty: string; message: string; from: string };
+  values?: { greeting: string; difficulty: string; message: string; from: string; scene?: string | null };
 }
 
 /** Per-recipient level and present: start card text, difficulty, present message and photo. */
@@ -174,6 +201,7 @@ export function renderEdit(v: EditView): string {
   const difficulty = v.values?.difficulty ?? difficultyOf(r);
   const message = v.values?.message ?? messageOf(r);
   const from = v.values?.from ?? fromOf(r);
+  const scene = v.values?.scene ?? sceneOf(r);
   const options = DIFFICULTIES.map(
     (d) => `<label><input type="radio" name="difficulty" value="${esc(d)}"${d === difficulty ? ' checked' : ''}> ${esc(DIFFICULTY_LABELS[d])}</label>`,
   ).join('<br>\n    ');
@@ -198,6 +226,7 @@ the QR code and the token stay the same.</p>
     <p><strong>Difficulty</strong><br>
     ${options}</p>
   </fieldset>
+  ${scenePicker(scene)}
   <fieldset>
     <legend>Present</legend>
     <label class="block" for="message">Message on the present card</label>

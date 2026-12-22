@@ -15,6 +15,7 @@ import {
   type Difficulty,
   type LevelData,
 } from '../src/levelConfig.ts';
+import { isSceneId, sceneIdOf, type SceneId } from '../src/sceneList.ts';
 import { isValidToken } from '../src/tokenFormat.ts';
 import { isPhotoExt, PHOTO_TYPES, type PhotoExt } from './photo.ts';
 import { renderCards, type CardsPage } from './cards.ts';
@@ -31,6 +32,10 @@ export interface Recipient {
   message?: unknown; // string: the present message
   from?: unknown; // string: signature name on the reveal card (F7); empty or missing means "Florian"
   photo?: unknown; // { ext: 'jpg' | 'png' | 'webp', size, updatedAt }: the file is photos/<id>.<ext>
+  // F11: a scene id of src/sceneList.ts. Missing (every recipient from before F11) or unknown
+  // means DEFAULT_SCENE ("living-room"); written only when the admin sets one. The file format
+  // stays version 1: an older build keeps the key as an unknown field and plays the living room.
+  scene?: unknown;
   // Unknown fields are kept as they are when the file is rewritten.
   [field: string]: unknown;
 }
@@ -117,6 +122,12 @@ export function validateFrom(input: string): string {
   return text;
 }
 
+/** A scene id from the admin form; only ids in src/sceneList.ts are accepted. */
+export function validateScene(input: string): SceneId {
+  if (!isSceneId(input)) throw new ValidationError('Unknown scene.');
+  return input;
+}
+
 export function validateDifficulty(input: string): Difficulty {
   if (!isDifficulty(input)) throw new ValidationError('Unknown difficulty.');
   return input;
@@ -127,6 +138,7 @@ export const greetingOf = (r: Recipient): string => (typeof r.greeting === 'stri
 export const messageOf = (r: Recipient): string => (typeof r.message === 'string' ? r.message : '');
 export const fromOf = (r: Recipient): string => (typeof r.from === 'string' ? r.from : '');
 export const difficultyOf = (r: Recipient): Difficulty => (isDifficulty(r.difficulty) ? r.difficulty : DEFAULT_DIFFICULTY);
+export const sceneOf = (r: Recipient): SceneId => sceneIdOf(r.scene);
 export function photoExtOf(r: Recipient): PhotoExt | null {
   const p = r.photo as { ext?: unknown } | null | undefined;
   return typeof p === 'object' && p !== null && isPhotoExt(p.ext) ? p.ext : null;
@@ -136,7 +148,7 @@ export function photoExtOf(r: Recipient): PhotoExt | null {
 export function levelOf(r: Recipient): LevelData {
   const message = messageOf(r);
   const hasPhoto = photoExtOf(r) !== null;
-  const level: LevelData = { name: r.name, greeting: greetingOf(r), difficulty: difficultyOf(r) };
+  const level: LevelData = { name: r.name, greeting: greetingOf(r), difficulty: difficultyOf(r), scene: sceneOf(r) };
   if (message || hasPhoto) level.present = { ...(message ? { message } : {}), hasPhoto };
   const from = fromOf(r);
   if (from) level.from = from;
@@ -286,8 +298,14 @@ export class RecipientStore {
     return ext ? { file: path.join(this.photoDir, `${r.id}.${ext}`), type: PHOTO_TYPES[ext], ext } : null;
   }
 
-  /** Saves the start card text, difficulty, present message and signature name (already validated by the caller or not). */
-  updateLevel(id: string, input: { greeting: string; difficulty: string; message: string; from: string }): Promise<Recipient> {
+  /**
+   * Saves the start card text, difficulty, present message and signature name (already validated by the caller or not),
+   * and the scene when one is given (null or undefined: the stored scene, or its absence, stays as it is).
+   */
+  updateLevel(
+    id: string,
+    input: { greeting: string; difficulty: string; message: string; from: string; scene?: string | null },
+  ): Promise<Recipient> {
     return this.serial(async () => {
       const current = this.get(id);
       if (!current) throw new ValidationError('No recipient with that id.');
@@ -298,6 +316,7 @@ export class RecipientStore {
         message: validateMessage(input.message),
         from: validateFrom(input.from),
       };
+      if (input.scene != null) next.scene = validateScene(input.scene);
       await this.save({ ...this.data, recipients: this.data.recipients.map((r) => (r.id === id ? next : r)) });
       return next;
     });
@@ -366,10 +385,14 @@ export class RecipientStore {
     );
   }
 
-  /** Adds a recipient with a fresh 128-bit token. The token never changes afterwards. */
-  add(rawName: string): Promise<Recipient> {
+  /**
+   * Adds a recipient with a fresh 128-bit token. The token never changes afterwards.
+   * `scene` (F11) is stored only when given; without it the recipient plays DEFAULT_SCENE.
+   */
+  add(rawName: string, rawScene?: string | null): Promise<Recipient> {
     return this.serial(async () => {
       const name = validateName(rawName);
+      const scene = rawScene == null ? undefined : validateScene(rawScene);
       const lower = name.toLocaleLowerCase();
       if (this.data.recipients.some((r) => r.name.toLocaleLowerCase() === lower)) {
         throw new ValidationError(`There is already a recipient called "${name}".`);
@@ -381,7 +404,7 @@ export class RecipientStore {
       do token = randomBytes(16).toString('base64url');
       while (this.data.recipients.some((r) => r.token === token));
       if (!isValidToken(token)) throw new Error('Generated token has an unexpected format.');
-      const recipient: Recipient = { id, name, token, createdAt: new Date().toISOString() };
+      const recipient: Recipient = { id, name, token, createdAt: new Date().toISOString(), ...(scene ? { scene } : {}) };
       await this.save({ ...this.data, recipients: [...this.data.recipients, recipient] });
       return recipient;
     });

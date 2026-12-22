@@ -1,0 +1,343 @@
+// Run with `npm test`. F11: scenes per recipient. The scene list and every scene's files, the
+// store (old files load unchanged, a scene is written only when set, unknown ids refused), and
+// against a real server process: the level API, the admin picker and its thumbnails.
+
+import assert from 'node:assert/strict';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { DEFAULT_SCENE, SCENES } from '../src/sceneList.ts';
+import { levelOf, RecipientStore, sceneOf, validateScene, ValidationError, type Recipient } from './store.ts';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SCENES_DIR = path.join(ROOT, 'design', 'scenes');
+const TOKEN = 'q8KxZ0vR3mTfLw9JpYc2aA';
+const OTHER = 'Zm9vYmFyYmF6cXV4MTIzNA';
+
+describe('scene folders (design/scenes/<id>/)', () => {
+  const folders = readdirSync(SCENES_DIR, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
+
+  it('has exactly one folder per listed scene, and one registry entry each', () => {
+    assert.deepEqual(folders, SCENES.map((s) => s.id).sort());
+    const registry = readFileSync(path.join(ROOT, 'src', 'scenes.ts'), 'utf8');
+    for (const { id } of SCENES) assert.match(registry, new RegExp(`'${id}': \\{\\n    id: '${id}',`), id);
+  });
+
+  for (const { id } of SCENES) {
+    it(`${id}: config, layout, art, labels, dropped items and thumbnail fit together`, () => {
+      const dir = path.join(SCENES_DIR, id);
+      const cfg = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
+      assert.equal(cfg.id, id);
+      const layout = JSON.parse(readFileSync(path.join(dir, cfg.layout), 'utf8')) as { viewBox: number[]; items: Record<string, unknown>[] };
+      for (const f of [cfg.room, cfg.roomLit]) assert.ok(existsSync(path.join(dir, f)), f);
+      const art = (p: string) => path.join(dir, cfg.artRoot, p);
+      const ids = layout.items.map((i) => i.id as string);
+      assert.equal(layout.items.filter((i) => i.last).length, 1, 'one last item (the big present)');
+      for (const it of layout.items) {
+        assert.ok(existsSync(art(it.art as string)), `${it.id} art`);
+        assert.ok(existsSync(art(it.ghost as string)), `${it.id} ghost`);
+        assert.equal(typeof cfg.labels[it.id as string], 'string', `${it.id} label`);
+      }
+      assert.ok(existsSync(art(cfg.openArt)), 'openArt');
+      for (const t of cfg.startThumbs) assert.ok(ids.includes(t), `startThumbs ${t}`);
+      for (const d of ['normal', 'easy']) {
+        assert.ok(Array.isArray(cfg.dropped[d]), `dropped.${d}`);
+        for (const x of cfg.dropped[d]) {
+          assert.ok(ids.includes(x), `dropped.${d} ${x}`);
+          assert.notEqual(layout.items.find((i) => i.id === x)?.last, true, `dropped.${d} ${x} is the big present`);
+        }
+      }
+      for (const k of ['roomLabel', 'defaultGreeting', 'presentPlace']) assert.ok(typeof cfg[k] === 'string' && cfg[k].trim(), k);
+      const thumb = readFileSync(path.join(dir, 'thumb.svg'), 'utf8');
+      assert.match(thumb, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+      assert.doesNotMatch(thumb, /<script|on[a-z]+=|href="(?!#)/i, 'no script, handlers or outside links');
+    });
+  }
+
+  it('keeps the living room on its original files (the rendering does not change)', () => {
+    const cfg = JSON.parse(readFileSync(path.join(SCENES_DIR, 'living-room', 'scene.json'), 'utf8'));
+    assert.equal(path.join(SCENES_DIR, 'living-room', cfg.layout), path.join(ROOT, 'design', 'targets.json'));
+    assert.equal(path.join(SCENES_DIR, 'living-room', cfg.room), path.join(ROOT, 'design', 'assets', 'room.svg'));
+    assert.deepEqual(cfg.dropped, { _doc: cfg.dropped._doc, normal: [], easy: ['bauble-frost', 'book-blue', 'mug-candy', 'stocking-green'] });
+  });
+
+  it('ships the scene list and the thumbnails in the runner image', () => {
+    const docker = readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
+    assert.match(docker, /^COPY src\/tokenFormat\.ts src\/levelConfig\.ts src\/sceneList\.ts \.\/src\/$/m);
+    assert.match(docker, /^COPY design\/scenes \.\/design\/scenes$/m);
+  });
+});
+
+describe('scene field of a recipient (server/store.ts)', () => {
+  const r: Recipient = { id: '0a1b2c3d', name: 'Anna', token: TOKEN, createdAt: '' };
+
+  it('reads a missing, unknown or malformed scene as the living room', () => {
+    assert.equal(DEFAULT_SCENE, 'living-room');
+    for (const scene of [undefined, null, '', 'moon-base', 42, { id: 'living-room' }]) {
+      assert.equal(sceneOf({ ...r, scene }), 'living-room', String(scene));
+      assert.equal(levelOf({ ...r, scene }).scene, 'living-room', String(scene));
+    }
+    assert.equal(levelOf({ ...r, scene: 'living-room' }).scene, 'living-room');
+  });
+
+  it('accepts only listed scene ids', () => {
+    assert.equal(validateScene('living-room'), 'living-room');
+    for (const bad of ['', 'Living-Room', 'moon-base', '../living-room', 'living-room ']) {
+      assert.throws(() => validateScene(bad), ValidationError, bad);
+    }
+  });
+
+  describe('on disk', () => {
+    let dir: string;
+    const file = () => path.join(dir, 'recipients.json');
+    // A recipients.json as written before F11: version 1, no scene keys.
+    const OLD_FILE =
+      JSON.stringify(
+        { version: 1, recipients: [{ id: '0a1b2c3d', name: 'Anna', token: TOKEN, createdAt: '2026-12-20T10:00:00.000Z', difficulty: 'easy' }] },
+        null,
+        2,
+      ) + '\n';
+
+    before(() => {
+      dir = mkdtempSync(path.join(tmpdir(), 'scene-store-'));
+      writeFileSync(file(), OLD_FILE);
+    });
+    after(() => rmSync(dir, { recursive: true, force: true }));
+
+    it('loads a pre-F11 file unchanged: no migration, no rewrite, the living room', async () => {
+      const store = new RecipientStore(dir, 'https://nestchristmas.example/play/');
+      await store.init();
+      assert.equal(readFileSync(file(), 'utf8'), OLD_FILE, 'the file is not touched');
+      const anna = store.get('0a1b2c3d')!;
+      assert.equal(anna.scene, undefined);
+      assert.deepEqual(levelOf(anna), { name: 'Anna', greeting: '', difficulty: 'easy', scene: 'living-room' });
+    });
+
+    it('writes the scene key only when one is set, and keeps version 1', async () => {
+      const store = new RecipientStore(dir, 'https://nestchristmas.example/play/');
+      await store.init();
+      await store.updateLevel('0a1b2c3d', { greeting: '', difficulty: 'easy', message: '', from: '' });
+      let data = JSON.parse(readFileSync(file(), 'utf8'));
+      assert.equal(data.version, 1);
+      assert.equal('scene' in data.recipients[0], false, 'no scene in the form: none written');
+      assert.equal(data.recipients[0].token, TOKEN);
+
+      const plain = await store.add('Bram');
+      assert.equal('scene' in plain, false);
+      const picked = await store.add('Cas', 'living-room');
+      assert.equal(picked.scene, 'living-room');
+      await assert.rejects(store.add('Dirk', 'moon-base'), /Unknown scene/);
+      await assert.rejects(store.updateLevel('0a1b2c3d', { greeting: '', difficulty: 'easy', message: '', from: '', scene: 'moon-base' }), /Unknown scene/);
+      data = JSON.parse(readFileSync(file(), 'utf8'));
+      assert.deepEqual(data.recipients.map((x: Recipient) => x.name), ['Anna', 'Bram', 'Cas'], 'a refused scene adds nobody');
+      assert.equal('scene' in data.recipients[0], false, 'a refused scene changes nothing');
+      assert.equal(data.recipients[2].scene, 'living-room');
+
+      await store.updateLevel('0a1b2c3d', { greeting: '', difficulty: 'easy', message: '', from: '', scene: 'living-room' });
+      // A later save without a scene (an older form, or an older build: it spreads the stored record) keeps it.
+      await store.updateLevel('0a1b2c3d', { greeting: 'Hi', difficulty: 'normal', message: '', from: '' });
+      data = JSON.parse(readFileSync(file(), 'utf8'));
+      assert.equal(data.recipients[0].scene, 'living-room');
+      assert.equal(data.recipients[0].greeting, 'Hi');
+    });
+
+    it('loads a file with a scene this build does not know, and plays the living room', async () => {
+      const data = JSON.parse(readFileSync(file(), 'utf8'));
+      data.recipients[1].scene = 'moon-base'; // written by a newer build, then rolled back
+      writeFileSync(file(), JSON.stringify(data, null, 2) + '\n');
+      const store = new RecipientStore(dir, 'https://nestchristmas.example/play/');
+      await store.init();
+      assert.equal(levelOf(store.get(data.recipients[1].id)!).scene, 'living-room');
+      await store.updateLevel(data.recipients[1].id, { greeting: '', difficulty: 'normal', message: '', from: '' });
+      assert.equal(JSON.parse(readFileSync(file(), 'utf8')).recipients[1].scene, 'moon-base', 'kept until the admin picks one');
+    });
+  });
+});
+
+// ---------- against a real server ----------
+
+const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const s = createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address() as { port: number };
+      s.close(() => resolve(port));
+    });
+    s.on('error', reject);
+  });
+
+describe('scenes on a running server', () => {
+  const PUBLIC = 'nestchristmas.example';
+  const password = 'test-password-for-scenes-1234';
+  const ID = '0a1b2c3d';
+  let child: ChildProcess;
+  let base: string;
+  let host: string;
+  let dataDir: string;
+  let cookie = '';
+  let csrf = '';
+  let ipCounter = 0;
+
+  before(async () => {
+    dataDir = mkdtempSync(path.join(tmpdir(), 'scene-test-'));
+    writeFileSync(
+      path.join(dataDir, 'recipients.json'),
+      JSON.stringify({
+        version: 1,
+        recipients: [
+          { id: ID, name: 'Anna', token: TOKEN, createdAt: '2026-12-20T10:00:00.000Z' },
+          { id: 'ffff0000', name: 'Bram', token: OTHER, createdAt: '2026-12-20T10:00:00.000Z', scene: 'moon-base' },
+        ],
+      }),
+    );
+    const port = await freePort();
+    host = `127.0.0.1:${port}`;
+    base = `http://${host}`;
+    child = spawn(process.execPath, ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', 'server/index.ts'], {
+      cwd: ROOT,
+      env: {
+        PATH: process.env.PATH,
+        ADMIN_PASSWORD: password,
+        DATA_DIR: dataDir,
+        PORT: String(port),
+        HOST: '127.0.0.1',
+        PUBLIC_BASE_URL: `https://${PUBLIC}/play/`,
+        PUBLIC_HOST: PUBLIC,
+        TRUST_PROXY: '1',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    await new Promise<void>((resolve, reject) => {
+      let out = '';
+      child.stdout!.on('data', (d: Buffer) => {
+        out += d;
+        if (out.includes('listening')) resolve();
+      });
+      child.stderr!.on('data', (d: Buffer) => (out += d));
+      child.on('exit', (code) => reject(new Error(`server exited ${code}: ${out}`)));
+    });
+    const login = await fetch(`${base}/admin/login`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { Origin: base, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ password }),
+    });
+    assert.equal(login.status, 303);
+    cookie = login.headers.get('set-cookie')!.split(';')[0];
+    const index = await (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text();
+    csrf = /name="csrf" value="([^"]+)"/.exec(index)![1];
+  });
+
+  after(() => {
+    child?.kill('SIGTERM');
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+
+  const raw = (method: string, p: string, headers: Record<string, string>, body?: string): Promise<{ status: number; headers: Record<string, unknown>; body: Buffer }> =>
+    new Promise((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port: new URL(base).port, method, path: p, headers: { Host: host, ...headers } }, (res) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (d: Buffer) => chunks.push(d));
+        res.on('end', () => resolve({ status: res.statusCode!, headers: res.headers, body: Buffer.concat(chunks) }));
+      });
+      req.on('error', reject);
+      req.end(body);
+    });
+  const level = async (token: string) => {
+    const r = await raw('POST', '/play/api/level', { 'Content-Type': 'application/json', 'CF-Connecting-IP': `198.51.100.${++ipCounter}` }, JSON.stringify({ token }));
+    return r.body.toString('utf8');
+  };
+  const adminForm = (p: string, fields: Record<string, string>) =>
+    fetch(`${base}${p}`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { Origin: base, Cookie: cookie, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(fields),
+    });
+  const recipientsFile = () => JSON.parse(readFileSync(path.join(dataDir, 'recipients.json'), 'utf8'));
+
+  it('sends the scene in the level answer; unknown tokens still get exactly {"found":false}', async () => {
+    assert.deepEqual(JSON.parse(await level(TOKEN)), { found: true, name: 'Anna', greeting: '', difficulty: 'normal', scene: 'living-room' });
+    assert.equal(JSON.parse(await level(OTHER)).scene, 'living-room', 'a stored id this build does not know');
+    for (const t of ['AAAAAAAAAAAAAAAAAAAAAA', 'short', '']) assert.equal(await level(t), '{"found":false}');
+  });
+
+  it('shows a scene picker with thumbnails in the add form and on the edit page', async () => {
+    for (const p of ['/admin', `/admin/recipients/${ID}`]) {
+      const html = await (await fetch(`${base}${p}`, { headers: { Cookie: cookie } })).text();
+      assert.match(html, /<legend>Scene<\/legend>/, p);
+      assert.match(
+        html,
+        /<label><input type="radio" name="scene" value="living-room" checked>\s*<img src="\/admin\/scenes\/living-room\.svg" alt="" width="64" height="138"> <span>Living room<\/span><\/label>/,
+        p,
+      );
+    }
+    const index = await (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text();
+    assert.match(index, /Living room · normal · no message · no photo/);
+  });
+
+  it('serves the thumbnails behind the login, only for listed scenes', async () => {
+    const res = await fetch(`${base}/admin/scenes/living-room.svg`, { headers: { Cookie: cookie } });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-type'), 'image/svg+xml; charset=utf-8');
+    assert.match(res.headers.get('content-security-policy') ?? '', /^default-src 'none'/);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(await res.text(), readFileSync(path.join(SCENES_DIR, 'living-room', 'thumb.svg'), 'utf8'));
+    assert.equal((await fetch(`${base}/admin/scenes/living-room.svg`)).status, 401);
+    for (const p of ['/admin/scenes/moon-base.svg', '/admin/scenes/README.svg', '/admin/scenes/living-room.svg/', '/admin/scenes/living-room%2fscene.json', '/admin/scenes/..%2fliving-room.svg']) {
+      assert.equal((await fetch(`${base}${p}`, { headers: { Cookie: cookie } })).status, 404, p);
+    }
+  });
+
+  it('does not expose the thumbnails on the public name', async () => {
+    for (const p of ['/admin/scenes/living-room.svg', '/play/../admin/scenes/living-room.svg', '/design/scenes/living-room/thumb.svg', '/play/design/scenes/living-room/thumb.svg']) {
+      const r = await raw('GET', p, { Host: PUBLIC, Cookie: cookie });
+      assert.equal(r.status, 404, p);
+      assert.doesNotMatch(r.body.toString('utf8'), /<svg/, p);
+    }
+  });
+
+  it('adds a recipient with the picked scene and refuses an unknown one', async () => {
+    const ok = await adminForm('/admin/recipients', { csrf, name: 'Cas', scene: 'living-room' });
+    assert.equal(ok.status, 303);
+    const cas = recipientsFile().recipients.find((r: Recipient) => r.name === 'Cas');
+    assert.equal(cas.scene, 'living-room');
+
+    const plain = await adminForm('/admin/recipients', { csrf, name: 'Dirk' });
+    assert.equal(plain.status, 303);
+    assert.equal('scene' in recipientsFile().recipients.find((r: Recipient) => r.name === 'Dirk'), false, 'no scene in the form: none stored');
+
+    const bad = await adminForm('/admin/recipients', { csrf, name: 'Eva <3', scene: 'moon-base' });
+    assert.equal(bad.status, 400);
+    const html = await bad.text();
+    assert.match(html, /Unknown scene/);
+    assert.match(html, /value="Eva &lt;3"/, 'the name is shown again, escaped');
+    assert.equal(recipientsFile().recipients.some((r: Recipient) => r.name === 'Eva <3'), false);
+  });
+
+  it('saves the scene from the edit page, refuses an unknown one, and the game sees it', async () => {
+    const fields = { csrf, greeting: '', difficulty: 'normal', message: '', from: '' };
+    const bad = await adminForm(`/admin/recipients/${ID}`, { ...fields, greeting: 'Changed', scene: '../living-room' });
+    assert.equal(bad.status, 400);
+    assert.match(await bad.text(), /Unknown scene/);
+    const before = recipientsFile().recipients[0];
+    assert.equal('scene' in before, false);
+    assert.equal(before.greeting, undefined, 'nothing was saved');
+
+    const ok = await adminForm(`/admin/recipients/${ID}`, { ...fields, scene: 'living-room' });
+    assert.equal(ok.status, 303);
+    const anna = recipientsFile().recipients[0];
+    assert.equal(anna.scene, 'living-room');
+    assert.equal(anna.token, TOKEN, 'the token never changes');
+    assert.equal(JSON.parse(await level(TOKEN)).scene, 'living-room');
+    assert.equal(recipientsFile().version, 1);
+  });
+});
