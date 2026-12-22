@@ -50,7 +50,7 @@ const ADMIN_CSS = `
   .scenes label { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .4rem; border: 2px solid #ddd; border-radius: 6px; cursor: pointer; }
   .scenes label:has(input:checked) { border-color: #2f7a5b; background: #eef6ee; }
   .scenes label:has(input:focus-visible) { outline: 2px solid #1a5fb4; outline-offset: 2px; }
-  .scenes img { display: block; width: 64px; height: 138px; border: 1px solid #ccc; }
+  .scenes img { display: block; width: 64px; height: auto; border: 1px solid #ccc; }
 `;
 
 /**
@@ -68,12 +68,13 @@ export function difficultyLabel(d: Difficulty): string {
 /**
  * F11: one radio button per scene, each with its thumbnail (served from /admin/scenes/<id>.svg,
  * same origin, behind the login) and its name as the label. Works without JavaScript.
+ * F13: thumbnails differ in height (the kitchen's is cropped, 128 x 190): 64 px wide, height from the SVG.
  * `selected` null checks no radio: the form then sends no scene and the stored one is kept.
  */
 export function scenePicker(selected: SceneId | null, note = ''): string {
   const options = SCENES.map(
     (sc) => `<label><input type="radio" name="scene" value="${esc(sc.id)}"${sc.id === selected ? ' checked' : ''}>
-      <img src="/admin/scenes/${esc(sc.id)}.svg" alt="" width="64" height="138"> <span>${esc(sc.name)}</span></label>`,
+      <img src="/admin/scenes/${esc(sc.id)}.svg" alt="" width="64"> <span>${esc(sc.name)}</span></label>`,
   ).join('\n    ');
   return `<fieldset>
     <legend>Scene</legend>

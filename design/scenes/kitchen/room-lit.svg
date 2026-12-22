@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" overflow="visible">
+<title>Kitchen lights (glow layer)</title>
+<defs>
+  <radialGradient id="lit-kitchen-warm"><stop offset="0" stop-color="#FFC65A" stop-opacity=".7"/><stop offset="1" stop-color="#FFC65A" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lit-kitchen-bulb"><stop offset="0" stop-color="#FFF1C4" stop-opacity=".95"/><stop offset="1" stop-color="#FFF1C4" stop-opacity="0"/></radialGradient>
+</defs>
+<!-- daylight on the glass, with the wreath on the mullion cut out so it stays saturated when the room is tidy (F13 review) -->
+<path d="M31 134 H127 Q130 134 130 137 V227 Q130 230 127 230 H31 Q28 230 28 227 V137 Q28 134 31 134 Z M79 164 A18.5 18.5 0 1 0 79 201 A18.5 18.5 0 1 0 79 164 Z M79 175.5 A6.5 6.5 0 1 1 79 188.5 A6.5 6.5 0 1 1 79 175.5 Z" fill="#FFF6DD" fill-rule="evenodd" opacity=".55"/>
+<g id="lit-oven">
+  <ellipse cx="206" cy="507" rx="78" ry="56" fill="url(#lit-kitchen-warm)"/>
+  <rect x="168" y="484" width="76" height="46" rx="5" fill="#F28C38" opacity=".85"/>
+  <rect x="174" y="490" width="64" height="30" rx="4" fill="#FFC65A"/>
+  <path d="M176 512 Q190 504 206 512 T236 512" fill="none" stroke="#FFF1C4" stroke-width="3" stroke-linecap="round"/>
+  <path d="M172 524 H240" stroke="#5E3A26" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="206" cy="448" r="7" fill="url(#lit-kitchen-bulb)"/>
+</g>
+<circle cx="125" cy="114" r="13" fill="url(#lit-kitchen-bulb)"/><circle cx="345" cy="114" r="13" fill="url(#lit-kitchen-bulb)"/><circle cx="-95" cy="114" r="13" fill="url(#lit-kitchen-bulb)"/>
+<g id="lit-gingerbread">
+  <circle cx="111" cy="612" r="34" fill="url(#lit-kitchen-warm)"/>
+  <rect x="91" y="611" width="8" height="8" rx="1" fill="#FFC65A"/><rect x="123" y="611" width="8" height="8" rx="1" fill="#FFC65A"/>
+  <path d="M95 611 V619 M91 615 H99 M127 611 V619 M123 615 H131" stroke="#C28A2A" stroke-width="1.5"/>
+</g>
+</svg>
