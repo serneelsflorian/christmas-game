@@ -106,9 +106,10 @@ At the smallest supported scale (390 × 664: room scale 0.787; 360 × 740: 0.877
 | Start distance | ≥ 150 units (centre to centre) from the item's own spot where it fits, ≥ 100 always (normal and easy) |
 | Visible starts | may lie over furniture only if it allows it (`itemsMayRest`, e.g. the coffee table), never over the armchair or basket |
 | Targets | ≥ 2 units apart (basket slots exempt), inside `safePlayRect`, top ≥ room y 156 (header rule) |
+| Toast clear | no start (normal or easy, top of its rotated bounding box) and no target top edge above room y 142 (`TOAST_CLEAR_Y`): toasts sit at the top under the header (style guide section 6, `top: calc(var(--header-zone) + 8px)`) and at 390 × 664 (scale 0.787) cover room y up to about 142; check-layout rule 16 fails it |
 | Items per scene | normal 22 to 26, easy 8 to 10 |
 
-`node design/tools/check-layout.mjs` checks all of this (rules 1 to 15 listed at the top of the file: also `under` validity, cue covering, snap radius vs sibling spots, start distance, zones used, hit-box overlap, easy decor, help order, art aspect; shared geometry in `design/tools/geom.mjs`, no dependencies). `design/tools/gen-room.mjs` writes `design/tools/room-geom.json` (occluder rects from the real front-layer shapes, cue rects); `design/tools/gen-targets.mjs` reads it and writes `targets.json` from compact tables, packing the starts it is not given (seeded; seed 38 for the living room) with the same rules, jittered in position and rotation so the starts do not line up.
+`node design/tools/check-layout.mjs` checks all of this (rules 1 to 16 listed at the top of the file: also `under` validity, cue covering, snap radius vs sibling spots, start distance, zones used, hit-box overlap, easy decor, help order, art aspect; shared geometry in `design/tools/geom.mjs`, no dependencies). `design/tools/gen-room.mjs` writes `design/tools/room-geom.json` (occluder rects from the real front-layer shapes, cue rects); `design/tools/gen-targets.mjs` reads it and writes `targets.json` from compact tables, packing the starts it is not given (seeded; seed 38 for the living room) with the same rules, jittered in position and rotation so the starts do not line up.
 
 ## 9. Data: `targets.json` version 2 (what changed for the builder)
 
@@ -199,7 +200,7 @@ Hidden starts (`start.hidden`): blue book behind the armchair arm (56 % visible)
 
 ### Scene 2: christmas kitchen (F13)
 
-Applied in `design/scenes/kitchen/`, notes in `docs/design/scenes/kitchen.md`: 24 things in normal (4 look-alike groups: spice jars by label pattern, mixing bowls by mat size, cookie cutters by silhouette, utensils by rail medallion; 4 decoys for the crate; 5 partly hidden starts; starts in 8 zones: floor, by the crate, under the table and chair, window sill, table top, spice-rack top, fridge top, chair seat), 8 in easy, ≈ 4 min estimated. It needs the full F12 renderer (front layer, easy decor, key matching). Its art and layout have their own generators in the scene folder (`gen-room.mjs`, `gen-items.mjs`, `gen-targets.mjs`, sharing `design/tools/geom.mjs`); the preview is `node design/build-difficulty-preview.mjs kitchen` → `design/scene-preview-kitchen.html`.
+Applied in `design/scenes/kitchen/`, notes in `docs/design/scenes/kitchen.md`: 24 things in normal (4 look-alike groups: spice jars by label pattern, mixing bowls by mat size, cookie cutters by silhouette, utensils by rail medallion; 4 decoys for the crate; 5 partly hidden starts; starts in 7 zones: floor, by the crate, under the table and chair, window sill, table top, spice-rack top, chair seat; no fridge-top start since rule 16), 8 in easy, ≈ 4 min estimated. It needs the full F12 renderer (front layer, easy decor, key matching). Its art and layout have their own generators in the scene folder (`gen-room.mjs`, `gen-items.mjs`, `gen-targets.mjs`, sharing `design/tools/geom.mjs`); the preview is `node design/build-difficulty-preview.mjs kitchen` → `design/scene-preview-kitchen.html`.
 
 ## 12. Open questions
 
