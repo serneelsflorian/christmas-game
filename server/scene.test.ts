@@ -3,7 +3,7 @@
 // against a real server process: the level API, the admin picker and its thumbnails.
 
 import assert from 'node:assert/strict';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
@@ -92,6 +92,9 @@ describe('scene folders (design/scenes/<id>/)', () => {
       expected.add(fromSrc(path.join(dir, cfg.layout)));
       expected.add(`${fromSrc(path.join(dir, cfg.room))}?raw`);
       expected.add(`${fromSrc(path.join(dir, cfg.roomLit))}?raw`);
+      // F12/F13: a version 2 layout also needs its front furniture layer, imported by the path layers.front names
+      const layout = JSON.parse(readFileSync(path.join(dir, cfg.layout), 'utf8')) as SceneLayout;
+      if (layout.version === 2) expected.add(`${fromSrc(path.join(dir, cfg.artRoot, layout.layers!.front))}?raw`);
     }
     assert.deepEqual([...imports].sort(), [...expected].sort());
   });
@@ -123,6 +126,24 @@ describe('scene folders (design/scenes/<id>/)', () => {
     assert.deepEqual(itemIdsFor(layout, cfg.dropped, 'easy').sort(), ['bauble-gold', 'bauble-red', 'book-green', 'book-red', 'gift-final', 'gift-small', 'mug-cocoa', 'stocking-red']);
     assert.deepEqual(itemIdsFor(layout, cfg.dropped, 'normal'), layout.items.map((i) => i.id));
     assert.equal(layout.items.filter((i) => i.decoy).length, 4);
+  });
+
+  it('passes check-layout for every scene (design/tools/check-layout.mjs, no argument = all scenes)', () => {
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'design', 'tools', 'check-layout.mjs')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    for (const { id } of SCENES) assert.match(r.stdout, new RegExp(`check-layout ${id}: ok \\(v2, `), id);
+  });
+
+  it('has the kitchen as scene 2 (F13): 24 things in normal, the v1 eight-sized easy set, cropped thumbnail', () => {
+    assert.deepEqual(SCENES[1], { id: 'kitchen', name: 'Christmas kitchen', things: { normal: 24, easy: 8 } });
+    const dir = path.join(SCENES_DIR, 'kitchen');
+    const layout = JSON.parse(readFileSync(path.join(dir, 'targets.json'), 'utf8')) as SceneLayout;
+    assert.equal(layout.version, 2);
+    // easy keeps generous radii (PR 36): every easy item has easy.snapRadius, never below its normal radius
+    for (const it of layout.items.filter((i) => i.modes?.includes('easy'))) {
+      assert.ok(typeof it.easy?.snapRadius === 'number' && it.easy.snapRadius >= it.snapRadius, `${it.id} easy.snapRadius`);
+    }
+    assert.match(readFileSync(path.join(dir, 'thumb.svg'), 'utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 84 390 580" width="128" height="190">/);
   });
 
   it('ships the scene list and the thumbnails in the runner image', () => {
@@ -332,9 +353,12 @@ describe('scenes on a running server', () => {
       assert.match(html, /<legend>Scene<\/legend>/, p);
       assert.match(
         html,
-        /<label><input type="radio" name="scene" value="living-room" checked>\s*<img src="\/admin\/scenes\/living-room\.svg" alt="" width="64" height="138"> <span>Living room<\/span><\/label>/,
+        /<label><input type="radio" name="scene" value="living-room" checked>\s*<img src="\/admin\/scenes\/living-room\.svg" alt="" width="64"> <span>Living room<\/span><\/label>/,
         p,
       );
+      // F13: the kitchen, unchecked, with its own (cropped, shorter) thumbnail at the same width
+      assert.match(html, /<label><input type="radio" name="scene" value="kitchen">\s*<img src="\/admin\/scenes\/kitchen\.svg" alt="" width="64"> <span>Christmas kitchen<\/span><\/label>/, p);
+      assert.match(html, /\.scenes img \{ display: block; width: 64px; height: auto;/, p);
     }
     const index = await (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text();
     assert.match(index, /Living room · normal · no message · no photo/);
@@ -347,6 +371,10 @@ describe('scenes on a running server', () => {
     assert.match(res.headers.get('content-security-policy') ?? '', /^default-src 'none'/);
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(await res.text(), readFileSync(path.join(SCENES_DIR, 'living-room', 'thumb.svg'), 'utf8'));
+    const kitchen = await fetch(`${base}/admin/scenes/kitchen.svg`, { headers: { Cookie: cookie } });
+    assert.equal(kitchen.status, 200);
+    assert.equal(await kitchen.text(), readFileSync(path.join(SCENES_DIR, 'kitchen', 'thumb.svg'), 'utf8'));
+    assert.equal((await fetch(`${base}/admin/scenes/kitchen.svg`)).status, 401);
     assert.equal((await fetch(`${base}/admin/scenes/living-room.svg`)).status, 401);
     for (const p of ['/admin/scenes/moon-base.svg', '/admin/scenes/README.svg', '/admin/scenes/living-room.svg/', '/admin/scenes/living-room%2fscene.json', '/admin/scenes/..%2fliving-room.svg']) {
       assert.equal((await fetch(`${base}${p}`, { headers: { Cookie: cookie } })).status, 404, p);
@@ -395,6 +423,15 @@ describe('scenes on a running server', () => {
     assert.equal(anna.token, TOKEN, 'the token never changes');
     assert.equal(JSON.parse(await level(TOKEN)).scene, 'living-room');
     assert.equal(recipientsFile().version, 1);
+
+    // F13: set to the kitchen, the level API answers scene "kitchen"; back to the living room after
+    assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, difficulty: 'easy', scene: 'kitchen' })).status, 303);
+    assert.equal(recipientsFile().recipients[0].scene, 'kitchen');
+    assert.deepEqual(JSON.parse(await level(TOKEN)), { found: true, name: 'Anna', greeting: '', difficulty: 'easy', scene: 'kitchen' });
+    const edit = await (await fetch(`${base}/admin/recipients/${ID}`, { headers: { Cookie: cookie } })).text();
+    assert.match(edit, /name="scene" value="kitchen" checked/);
+    assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, scene: 'living-room' })).status, 303);
+    assert.equal(JSON.parse(await level(TOKEN)).scene, 'living-room');
   });
 
   it('keeps a stored scene this build does not know when the edit form is saved without touching the picker', async () => {
