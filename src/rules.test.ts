@@ -97,6 +97,39 @@ test('key matching: each item has exactly one spot; group matching: any spot of 
   assert.equal(findSpot('key', item, own, filled), null);
 });
 
+test('easy keeps the v1 snap radii and snaps to the nearest free spot of the item\'s own group', () => {
+  const v1 = { 'bauble-red': 36, 'bauble-gold': 36, 'book-red': 32, 'book-green': 32, 'mug-cocoa': 36, 'stocking-red': 40, 'gift-small': 44, 'gift-final': 52 };
+  const easy = levelPlan(layout, undefined, 'easy');
+  assert.deepEqual(Object.fromEntries(easy.items.map((p) => [p.def.id, p.snapRadius])), v1);
+  const normal = levelPlan(layout, undefined, 'normal');
+  for (const p of normal.items) assert.equal(p.snapRadius, p.def.snapRadius, `${p.def.id}: normal keeps its own radius`);
+
+  const spots = spotsFor(easy);
+  const red = easy.items.find((p) => p.def.id === 'bauble-red')!;
+  const item = { key: red.key, group: red.def.group, snapRadius: red.snapRadius };
+  const t1 = centreOf(byId('bauble-red').target); // tree-1
+  const t2 = centreOf(byId('bauble-gold').target); // tree-2
+  // 34 units from tree-1: inside the v1 radius 36, outside the normal radius 32
+  const near1 = { x: t1.x + 34, y: t1.y };
+  assert.equal(findSpot('group', item, near1, spots)?.id, 'tree-1');
+  assert.equal(findSpot('group', { ...item, snapRadius: red.def.snapRadius }, near1, spots), null);
+  // in range of both bauble spots: the nearest wins
+  const mid = { x: (t1.x + t2.x) / 2 + 1, y: (t1.y + t2.y) / 2 };
+  const d1 = Math.hypot(mid.x - t1.x, mid.y - t1.y);
+  const d2 = Math.hypot(mid.x - t2.x, mid.y - t2.y);
+  assert.ok(d1 <= 36 && d2 <= 36, `in range of both (${d1.toFixed(1)}, ${d2.toFixed(1)})`);
+  assert.equal(findSpot('group', item, mid, spots)?.id, d1 < d2 ? 'tree-1' : 'tree-2');
+  // the nearer one filled: the other free spot of the group
+  const nearer = d1 < d2 ? 'tree-1' : 'tree-2';
+  const filled = spots.map((s) => (s.id === nearer ? { ...s, filled: 1 } : s));
+  assert.equal(findSpot('group', item, mid, filled)?.id, nearer === 'tree-1' ? 'tree-2' : 'tree-1');
+  // never a spot of another group, even if it is the nearest and free
+  const mug = centreOf(byId('mug-cocoa').target);
+  assert.equal(findSpot('group', item, mug, spots), null);
+  // easy has no decor-item spots (decor items are drawn, not spots) and no basket
+  assert.ok(!spots.some((s) => s.id === 'tree-3' || s.id === 'tree-4' || s.id === 'basket'));
+});
+
 test('every non-decoy key is a spot id, unique; every decoy shares the basket key', () => {
   const keys = layout.items.filter((i) => !i.decoy).map((i) => i.key);
   assert.equal(new Set(keys).size, keys.length);

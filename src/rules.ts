@@ -40,7 +40,8 @@ export interface ItemDef {
   /** v2: the difficulties that play this item. */
   modes?: Difficulty[];
   decoy?: boolean;
-  easy?: { start?: StartDef; decor?: boolean };
+  /** Easy: its own start, its own (v1) snap radius, or drawn in place as decor. */
+  easy?: { start?: StartDef; snapRadius?: number; decor?: boolean };
   locked?: boolean;
   last?: boolean;
   bubble?: { x: number; y: number };
@@ -96,6 +97,8 @@ export interface PlayDef {
   def: ItemDef;
   key: string;
   start: StartDef;
+  /** Snap radius in this difficulty (easy: easy.snapRadius, the v1 radius, when the layout has one). */
+  snapRadius: number;
   /** Starts on the back layer (behind the front furniture). */
   back: boolean;
 }
@@ -139,8 +142,10 @@ export function levelPlan(layout: SceneLayout, dropped: Dropped | undefined, dif
   const decor: ItemDef[] = [];
   for (const d of layout.items) {
     if (inMode(layout, dropped, d, difficulty)) {
-      const start = (difficulty === 'easy' && d.easy?.start) || d.start;
-      items.push({ def: d, key: d.key ?? d.target.spot, start, back: difficulty === 'normal' && start.layer === 'back' });
+      const easy = difficulty === 'easy';
+      const start = (easy && d.easy?.start) || d.start;
+      const snapRadius = (easy && d.easy?.snapRadius) || d.snapRadius;
+      items.push({ def: d, key: d.key ?? d.target.spot, start, snapRadius, back: difficulty === 'normal' && start.layer === 'back' });
     } else if (v2 && mode.otherItems === 'decor' && !d.decoy && d.easy?.decor) {
       decor.push(d);
     }

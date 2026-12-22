@@ -45,7 +45,7 @@ No ghosts at all in normal (`ghosts: "never"`), and **no ghost or highlight when
 
 1. **Stuck help**: if `help.idleMs` (25 s) pass with no correct drop and no drag in progress, take the first item in **`modes.normal.help.order`** that is loose, unlocked and whose spot is free. The order is generated: easy-to-find unique items first (small gift, candle, frame, teddy, soldier), then the look-alikes, then the hidden starts, then the decoys; the present is not in it (it unlocks by itself). The item wobbles (±6°, 3 swings, 300 ms, same as the locked present) and a **hint ring** pulses on its spot: a **rounded rect** around the target box + `help.ring.pad` (4) units, `rx` 8; fill `--c-gold-light` 35 %, stroke `--c-gold-deep` 2.5 dashed 6 / 5, drawn over a solid `--c-ink` 5.5 stroke at 85 % (a dark edge so the ring holds on the snowy window and the cream wall); scale 0.94 → 1.04, 3 pulses over 2.4 s, then fades (200 ms). For a decoy the ring goes around the **whole basket** (the decoy's target box = `basket` box). Repeats every `help.repeatMs` (20 s) while still stuck, each time with the next item. Any correct drop resets the timer. Grabbing hides the ring at once.
 2. **Two wrong drops**: after the same item is dropped wrongly `help.wrongDropsForRing` (2) times, the next time it is lifted its spot shows the hint ring until it is dropped.
-3. **Toasts** (existing toast component): start of play "Everything has its own spot. Look for the clues." (4 s, replaces "Put everything back where it belongs" in normal). First wrong drop of a decoy: "Things without a spot go in the basket" (3 s, once per play).
+3. **Toasts** (existing toast component): start of play "Every thing has its own spot." (one line, so it does not cover the armchair and the bottom row; PR 36 review; 4 s, replaces "Put everything back where it belongs" in normal). First wrong drop of a decoy: "Things without a spot go in the basket" (3 s, once per play).
 4. Reduced motion: no wobble or pulse; the ring shows static for 2.4 s.
 
 Easy keeps v1 exactly: ghosts always on, active on lift, no stuck help.
@@ -125,6 +125,7 @@ Per item, new or changed:
 | `start.under` | this start may overlap that item's start and is drawn below it; the named item comes later in `items[]` (section 6) |
 | `start.hidden` | `true` when the start is ≤ 80 % visible (behind furniture or under another item); stuck help prefers items without it |
 | `easy.start` | start used in easy (the 8 easy items); normal uses `start` |
+| `easy.snapRadius` | snap radius used in easy: the v1 radius of the item's group (baubles 36, books 32, mugs 36, stockings 40, small gift 44, present 52; PR 36 review); normal uses `snapRadius`. Easy snaps to the nearest free spot of the item's own group within it |
 | `easy.decor` | `true` on every normal-only, non-decoy item: in easy it is drawn **placed at its target as fixed decor** (above the room, below loose items; not counted, not draggable, no ghost, no pointer events). Decoys are not drawn in easy |
 | `target.layer` | `"back"`: drawn behind the front layer once placed (the basket) |
 | `target.lit` | id of a group in `room-lit.svg` that is shown only once this item is placed, or when it is easy decor (the pillar candle's flame: `lit-mantel-candle`); hide it otherwise |

@@ -149,7 +149,8 @@ const startCentre = (p: PlayDef) => ({ x: p.start.x + p.def.width / 2, y: p.star
 const RING_PULSE_MS = 800;
 const RING_PULSES = 3;
 const RING_FADE_MS = 200;
-const TOAST_START_KEY = 'Everything has its own spot. Look for the clues.';
+// One line, so it does not cover the bottom of the room (designer, PR 36; the F3 toast has no top position).
+const TOAST_START_KEY = 'Every thing has its own spot.';
 const TOAST_START_GROUP = 'Put everything back where it belongs';
 const TOAST_DECOY = 'Things without a spot go in the basket';
 
@@ -871,7 +872,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     if (it.el.hasPointerCapture(pointerId)) it.el.releasePointerCapture(pointerId);
     for (const s of spots) s.ghost?.classList.remove('is-active');
     hideRing();
-    const ref = { key: it.play.key, group: it.def.group, snapRadius: it.def.snapRadius };
+    const ref = { key: it.play.key, group: it.def.group, snapRadius: it.play.snapRadius };
     const spot = allowSnap ? (findSpot(plan.matching, ref, it, spots) as Spot | null) : null;
     if (spot) {
       snapTo(it, spot);
