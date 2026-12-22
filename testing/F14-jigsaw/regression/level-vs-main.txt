@@ -1,0 +1,6 @@
+Carl main: {"found":true,"name":"Carl","greeting":"","difficulty":"normal","scene":"living-room","present":{"message":"Cinema voucher","hasPhoto":true}}
+Carl F14 : {"found":true,"name":"Carl","greeting":"","difficulty":"normal","scene":"living-room","present":{"message":"Cinema voucher","hasPhoto":true}}  identical=true
+Dora main: {"found":true,"name":"Dora","greeting":"","difficulty":"easy","scene":"living-room","present":{"message":"Book voucher, changed","hasPhoto":false}}
+Dora F14 : {"found":true,"name":"Dora","greeting":"","difficulty":"easy","scene":"living-room","present":{"message":"Book voucher","hasPhoto":false}}  identical=false
+Anna main: {"found":true,"name":"Anna","greeting":"","difficulty":"normal","scene":"living-room","present":{"message":"A weekend in the Ardennes!","hasPhoto":true}}
+main /api/jigsaw: 405
