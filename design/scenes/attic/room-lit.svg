@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" overflow="visible">
+<title>Attic lights (glow layer)</title>
+<defs>
+  <radialGradient id="lit-attic-warm"><stop offset="0" stop-color="#FFC65A" stop-opacity=".75"/><stop offset="1" stop-color="#FFC65A" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lit-attic-bulb"><stop offset="0" stop-color="#FFF1C4" stop-opacity=".95"/><stop offset="1" stop-color="#FFF1C4" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lit-attic-lamp"><stop offset="0" stop-color="#FFF1C4" stop-opacity=".9"/><stop offset=".55" stop-color="#FFC65A" stop-opacity=".3"/><stop offset="1" stop-color="#FFC65A" stop-opacity="0"/></radialGradient>
+  <mask id="lit-attic-noglass"><rect x="-400" y="-400" width="1190" height="1644" fill="#fff"/><circle cx="195" cy="170" r="46" fill="#000"/></mask>
+</defs>
+<circle cx="195" cy="170" r="70" fill="url(#lit-attic-bulb)" mask="url(#lit-attic-noglass)"/>
+<circle cx="169" cy="-11.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="153.92" cy="14.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="138.84" cy="40.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="123.76" cy="66.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="108.68" cy="92.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="93.6" cy="118.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="78.52" cy="144.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="63.44" cy="170.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="48.36" cy="196.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="33.28" cy="222.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="221" cy="-11.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="236.08" cy="14.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="251.16" cy="40.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="266.24" cy="66.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="281.32" cy="92.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="296.4" cy="118.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="311.48" cy="144.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="326.56" cy="170.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="341.64" cy="196.5" r="11" fill="url(#lit-attic-bulb)"/><circle cx="356.72" cy="222.5" r="11" fill="url(#lit-attic-bulb)"/>
+<g id="lit-lamp">
+  <ellipse cx="176" cy="458" rx="72" ry="64" fill="url(#lit-attic-lamp)"/>
+  <path d="M160 405 H192 L200.5 435 H151.5 Z" fill="#FFF1C4" opacity=".75"/>
+</g>
+<g id="lit-lantern-star"><circle cx="146" cy="278" r="28" fill="url(#lit-attic-warm)"/></g>
+<g id="lit-lantern-heart"><circle cx="196" cy="278" r="28" fill="url(#lit-attic-warm)"/></g>
+<g id="lit-lantern-moon"><circle cx="246" cy="278" r="28" fill="url(#lit-attic-warm)"/></g>
+</svg>
