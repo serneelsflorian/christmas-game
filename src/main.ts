@@ -12,6 +12,7 @@ import { itemsFor, sceneFor } from './scenes.ts';
 import { showStartCard } from './cards.ts';
 import { createPresent, type PresentSource } from './present.ts';
 import { createReveal, type Reveal } from './reveal.ts';
+import { createJigsawSource, createJigsawStep, type JigsawSource, type JigsawStep } from './jigsaw/step.ts';
 
 const root = document.getElementById('app');
 
@@ -20,10 +21,16 @@ let current: AbortController | null = null;
 let currentToken: string | null | undefined;
 let present: PresentSource | null = null;
 let reveal: Reveal | null = null;
+let jigsawSource: JigsawSource | null = null;
+let jigsaw: JigsawStep | null = null;
 let restartToIntro: (() => void) | null = null;
 
 function teardown() {
   current?.abort();
+  jigsaw?.destroy();
+  jigsaw = null;
+  jigsawSource?.dispose(); // revokes the jigsaw photo's blob: URLs
+  jigsawSource = null;
   reveal?.destroy();
   reveal = null;
   game?.destroy();
@@ -59,6 +66,9 @@ async function start() {
   const demo = loaded.kind === 'demo';
   // Start loading the present (photo fetched and decoded) now, with the level: never on the tap.
   present = createPresent(level, loaded.kind === 'recipient' ? loaded.fetchPhoto : null, demo);
+  // F14: the jigsaw photo too, only when the level has one (otherwise the flow is exactly as before).
+  const fetchJigsaw = loaded.kind === 'recipient' ? loaded.fetchJigsaw : null;
+  jigsawSource = fetchJigsaw ? createJigsawSource(fetchJigsaw) : null;
   // F11: the recipient's room (an unknown or missing scene id is the living room).
   const scene = sceneFor(level.scene);
   const items = itemsFor(scene, level.difficulty);
@@ -67,14 +77,17 @@ async function start() {
     items,
     intro: true,
     tagName: demo ? 'For you' : roomTagText(level.name),
-    onReveal: () => reveal?.open(),
+    // F14: with a jigsaw photo, the present tap shows the jigsaw first; solving it opens the present.
+    onReveal: () => (jigsaw ? jigsaw.open(() => reveal?.open()) : reveal?.open()),
     onRestart: () => {
       reveal?.reset();
+      jigsaw?.reset();
       restartToIntro?.();
     },
   });
   const g = game;
   reveal = createReveal(root, g, present);
+  if (jigsawSource) jigsaw = createJigsawStep(root, g, jigsawSource, level.difficulty);
   // The start card shows on the first visit and again after every restart (same level, same
   // preloaded present: no new API call).
   const intro = () => {

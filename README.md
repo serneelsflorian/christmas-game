@@ -56,6 +56,13 @@ metadata go, **including any orientation tag**: upload PNG and WebP photos alrea
 `photos/<id>.<ext>` in the data folder (mode 600), streamed from disk when served. Replacing or removing it
 deletes the old file.
 
+**Jigsaw photo (F14, optional):** a second photo per recipient, uploaded under "Jigsaw photo" on the same page,
+with the same limits and metadata removal; stored as `jigsaw/<id>.<ext>` (its own folder). When there is one,
+tapping the finished present shows a jigsaw of it (randomly cut and scattered on every play; about 35 pieces on
+normal, 12 on easy); solving it, or "Skip the puzzle", opens the present. Without one, or when it does not load,
+the present opens right away as before. Piece counts, layout and snapping are in `src/jigsaw/config.ts`, the
+look in the `.jigsaw…` rules of `src/style.css`.
+
 **Game API** (public, under `/play/`, so on the internet name too). The game reads the token from the link's
 `#fragment` and sends it only in the body of a same-origin POST, never in a URL, so it never appears in the
 tunnel's, the proxy's or the server's access logs, and is never stored in the browser:
@@ -64,6 +71,7 @@ tunnel's, the proxy's or the server's access logs, and is never stored in the br
 |---|---|
 | `POST /play/api/level` with `{"token":"..."}` (`Content-Type: application/json`, max 1 KB) | `200 {"found":true,"name","greeting","difficulty","present"?:{"message"?,"hasPhoto"},"from"?}` (`from` only when set for that recipient), or `200 {"found":false}` for an unknown or malformed token |
 | `POST /play/api/photo` with `{"token":"..."}` | `200` and the photo (`image/jpeg`, `image/png` or `image/webp`), or `404 {"error":"not_found"}` |
+| `POST /play/api/jigsaw` with `{"token":"..."}` | The same for the jigsaw photo (F14). The level answer has `"jigsaw":{"hasPhoto":true}` only when there is one. |
 
 Unknown and malformed tokens get exactly the same answer after the same work: the server compares the SHA-256
 of the candidate with every recipient's in constant time and always walks the whole list. Every answer is
@@ -122,12 +130,13 @@ edit and upload flow with CSRF).
 
 ### Data folder
 
-- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, difficulty?, message?, from?, photo? }] }`.
+- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, difficulty?, message?, from?, photo?, scene?, jigsaw? }] }`.
   Written atomically. `greeting`, `message` and `from` are strings, `difficulty` is `"normal"` or `"easy"`, `photo` is
-  `{ ext, size, updatedAt }` (the file is `photos/<id>.<ext>`). A missing or malformed optional field counts as
+  `{ ext, size, updatedAt }` (the file is `photos/<id>.<ext>`), `jigsaw` the same for `jigsaw/<id>.<ext>`. A missing or malformed optional field counts as
   not set. Unknown extra fields are kept, so later features can add some.
 - `photos/<id>.jpg|png|webp`: present photos, metadata removed (see above). Removing a recipient keeps the
   photo file, so a restored record still has it; delete it by hand if the removal was meant.
+- `jigsaw/<id>.jpg|png|webp`: jigsaw photos (F14), the same rules.
 - `qr/<name>-<id>.svg` and `.png`: one QR code per recipient (error correction Q), pointing to `PUBLIC_BASE_URL#<token>`.
 - `qr-sheet.html`: the printable overview sheet.
 - `cards.html`: the print cards (all recipients, fonts embedded): the same file as "Download cards (HTML)". It

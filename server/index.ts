@@ -19,7 +19,7 @@ import { GAME_PATH, isOffListInternetRequest, rateKey } from './internet.ts';
 import { MultipartError, multipartBoundary, parseMultipart } from './multipart.ts';
 import { cleanPhoto, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
 import { createStaticHandler, notFound } from './static.ts';
-import { levelOf, qrBaseName, RecipientStore, ValidationError } from './store.ts';
+import { type ImageKind, levelOf, qrBaseName, type Recipient, RecipientStore, ValidationError } from './store.ts';
 import { isSceneId } from '../src/sceneList.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,7 +39,7 @@ const MAX_BODY_BYTES = 16 * 1024;
 const MAX_UPLOAD_BYTES = PHOTO_MAX_BYTES + 64 * 1024; // the photo plus the form around it
 const MAX_DRAINED_UPLOAD_BYTES = 32 * 1024 * 1024; // larger uploads are cut off with a bare 413
 const MAX_API_BODY_BYTES = 1024; // {"token":"..."}
-// The game API (POST <game>/api/level and /api/photo), per client: generous for a recipient who
+// The game API (POST <game>/api/level, /api/photo and /api/jigsaw), per client: generous for a recipient who
 // reloads a few times, tight enough that nobody can hammer the server. Guessing a 128-bit token
 // is hopeless anyway; this limit is about load.
 const API_WINDOW_MS = 10 * 60 * 1000;
@@ -414,6 +414,13 @@ function sameOrigin(req: IncomingMessage): boolean {
 const store = new RecipientStore(DATA_DIR, PUBLIC_BASE_URL);
 const serveStatic = createStaticHandler(DIST_DIR);
 
+/** The "Level and present…" page of a recipient, with both stored images (present photo and F14 jigsaw photo). */
+function editPage(r: Recipient, csrf: string, extra: Omit<Parameters<typeof renderEdit>[0], 'r' | 'csrf' | 'photo' | 'jigsaw'> = {}): string {
+  return renderEdit({ r, csrf, photo: store.photoFor(r), jigsaw: store.jigsawFor(r), ...extra });
+}
+
+const SAVED_NOTICES: Record<string, string> = { photo: 'Photo saved.', jigsaw: 'Jigsaw photo saved.' };
+
 async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
   const method = req.method ?? 'GET';
   const route = url.pathname.replace(/\/+$/, '') || '/admin';
@@ -481,9 +488,9 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
   }
   const { sid, session } = current;
 
-  // The photo upload is multipart: it reads its own body and checks the same CSRF token itself.
-  const upload = method === 'POST' ? /^\/admin\/recipients\/([0-9a-f]{8})\/photo$/.exec(route) : null;
-  if (upload) return handlePhotoUpload(req, upload[1], session.csrf, { send, redirect, text });
+  // The photo uploads (present photo, F14 jigsaw photo) are multipart: they read their own body and check the same CSRF token themselves.
+  const upload = method === 'POST' ? /^\/admin\/recipients\/([0-9a-f]{8})\/(photo|jigsaw)$/.exec(route) : null;
+  if (upload) return handlePhotoUpload(req, upload[1], upload[2] as ImageKind, session.csrf, { send, redirect, text });
 
   // CSRF layer 2 (logged-in POSTs): per-session token from a hidden form field.
   let form: URLSearchParams | null = null;
@@ -538,8 +545,10 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     const r = store.get(m[1]);
     if (!r) return send(404, renderMessage('Not found', 'No recipient with that id.'));
     if (method === 'GET') {
-      const notice = url.searchParams.get('saved') === 'photo' ? 'Photo saved.' : url.searchParams.has('saved') ? 'Saved.' : undefined;
-      return send(200, renderEdit({ r, csrf: session.csrf, photo: store.photoFor(r), notice }));
+      const saved = url.searchParams.get('saved');
+      // Own keys only: ?saved=constructor must not reach Object.prototype (it gets the plain "Saved.", as any other value).
+      const notice = saved === null ? undefined : Object.hasOwn(SAVED_NOTICES, saved) ? SAVED_NOTICES[saved] : 'Saved.';
+      return send(200, editPage(r, session.csrf, { notice }));
     }
     if (form) {
       const values = {
@@ -553,7 +562,7 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
         await store.updateLevel(r.id, values);
       } catch (err) {
         if (err instanceof ValidationError) {
-          return send(400, renderEdit({ r, csrf: session.csrf, photo: store.photoFor(r), error: err.message, values }));
+          return send(400, editPage(r, session.csrf, { error: err.message, values }));
         }
         throw err;
       }
@@ -561,17 +570,19 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     }
   }
 
-  m = /^\/admin\/recipients\/([0-9a-f]{8})\/photo(\/remove)?$/.exec(route);
+  // The present photo and (F14) the jigsaw photo: preview for the admin, and remove.
+  m = /^\/admin\/recipients\/([0-9a-f]{8})\/(photo|jigsaw)(\/remove)?$/.exec(route);
   if (m) {
     const r = store.get(m[1]);
     if (!r) return text(404, 'Not found.');
-    if (!m[2] && method === 'GET') {
-      const photo = store.photoFor(r);
+    const kind = m[2] as ImageKind;
+    if (!m[3] && method === 'GET') {
+      const photo = store.imageFor(r, kind);
       if (!photo) return text(404, 'Not found.');
       return streamFile(req, res, photo.file, { ...headers, 'Content-Type': photo.type }, () => text(404, 'Not found.'));
     }
-    if (m[2] && form) {
-      await store.removePhoto(r.id);
+    if (m[3] && form) {
+      await store.removeImage(r.id, kind);
       return redirect(`/admin/recipients/${r.id}?saved=1`);
     }
   }
@@ -639,8 +650,11 @@ type AdminSend = {
 let uploadsInFlight = 0;
 const PHOTO_MAX_MB = PHOTO_MAX_BYTES / (1024 * 1024);
 
-/** POST /admin/recipients/<id>/photo: multipart form with the CSRF field and one file "photo". */
-async function handlePhotoUpload(req: IncomingMessage, id: string, csrf: string, out: AdminSend): Promise<void> {
+/**
+ * POST /admin/recipients/<id>/photo: multipart form with the CSRF field and one file "photo";
+ * POST /admin/recipients/<id>/jigsaw (F14): the same with one file "jigsaw". Same limits and cleaning.
+ */
+async function handlePhotoUpload(req: IncomingMessage, id: string, kind: ImageKind, csrf: string, out: AdminSend): Promise<void> {
   const boundary = multipartBoundary(req.headers['content-type']);
   if (!boundary) throw new HttpError(415, 'Expected a file upload form.');
   // A photo that is a bit too large (a phone original): read and drop the body, then answer with
@@ -650,19 +664,19 @@ async function handlePhotoUpload(req: IncomingMessage, id: string, csrf: string,
     await new Promise<void>((resolve, reject) => req.on('end', resolve).on('error', reject).resume());
     const r = store.get(id);
     if (!r) return out.send(404, renderMessage('Not found', 'No recipient with that id.'));
-    return out.send(413, renderEdit({ r, csrf, photo: store.photoFor(r), error: `The photo is larger than ${PHOTO_MAX_MB} MB. Make it smaller and try again.` }));
+    return out.send(413, editPage(r, csrf, { error: `The photo is larger than ${PHOTO_MAX_MB} MB. Make it smaller and try again.` }));
   }
   // At most MAX_CONCURRENT_UPLOADS bodies (each <= MAX_UPLOAD_BYTES, plus its cleaned copy) in memory at once.
   if (uploadsInFlight >= MAX_CONCURRENT_UPLOADS) throw new HttpError(429, 'Another photo is still uploading. Try again in a moment.');
   uploadsInFlight++;
   try {
-    return await storeUploadedPhoto(req, id, csrf, boundary, out);
+    return await storeUploadedPhoto(req, id, kind, csrf, boundary, out);
   } finally {
     uploadsInFlight--;
   }
 }
 
-async function storeUploadedPhoto(req: IncomingMessage, id: string, csrf: string, boundary: string, out: AdminSend): Promise<void> {
+async function storeUploadedPhoto(req: IncomingMessage, id: string, kind: ImageKind, csrf: string, boundary: string, out: AdminSend): Promise<void> {
   const body = await readBody(req, MAX_UPLOAD_BYTES, `The photo is larger than ${PHOTO_MAX_MB} MB.`);
   let form;
   try {
@@ -675,21 +689,22 @@ async function storeUploadedPhoto(req: IncomingMessage, id: string, csrf: string
   const r = store.get(id);
   if (!r) return out.send(404, renderMessage('Not found', 'No recipient with that id.'));
   try {
-    const photo = cleanPhoto(form.files.get('photo')?.data ?? Buffer.alloc(0));
-    await store.setPhoto(r.id, photo);
+    const photo = cleanPhoto(form.files.get(kind)?.data ?? Buffer.alloc(0));
+    await store.setImage(r.id, kind, photo);
   } catch (err) {
     if (err instanceof PhotoError || err instanceof ValidationError) {
-      return out.send(400, renderEdit({ r, csrf, photo: store.photoFor(r), error: err.message }));
+      return out.send(400, editPage(r, csrf, { error: err.message }));
     }
     throw err;
   }
-  return out.redirect(`/admin/recipients/${r.id}?saved=photo`);
+  return out.redirect(`/admin/recipients/${r.id}?saved=${kind}`);
 }
 
 // ---------- game API (public, under the game path) ----------
 //
 // POST <game>/api/level  body {"token":"..."}  -> 200 {"found":true, ...LevelData} | 200 {"found":false}
 // POST <game>/api/photo  body {"token":"..."}  -> 200 image bytes                   | 404 {"error":"not_found"}
+// POST <game>/api/jigsaw body {"token":"..."}  -> 200 image bytes (F14)             | 404 {"error":"not_found"}
 //
 // The token travels in the request body, never in the URL, so it does not end up in the access
 // logs of the tunnel, the proxy or this server. A malformed token and an unknown one get the
@@ -732,7 +747,7 @@ function sameSiteGameRequest(req: IncomingMessage): boolean {
   }
 }
 
-async function handleGameApi(req: IncomingMessage, res: ServerResponse, endpoint: 'level' | 'photo'): Promise<void> {
+async function handleGameApi(req: IncomingMessage, res: ServerResponse, endpoint: 'level' | ImageKind): Promise<void> {
   if (req.method !== 'POST') return sendJson(req, res, 405, { error: 'method_not_allowed' }, { Allow: 'POST' });
   if (!sameSiteGameRequest(req)) return sendJson(req, res, 403, { error: 'forbidden' });
   const wait = apiRateLimited(req);
@@ -752,7 +767,7 @@ async function handleGameApi(req: IncomingMessage, res: ServerResponse, endpoint
   if (endpoint === 'level') {
     return sendJson(req, res, 200, r ? { found: true, ...levelOf(r) } : { found: false });
   }
-  const photo = r ? store.photoFor(r) : null;
+  const photo = r ? store.imageFor(r, endpoint) : null;
   const missing = () => sendJson(req, res, 404, { error: 'not_found' });
   if (!photo) return missing();
   const headers: Record<string, string | number> = { ...API_HEADERS, 'Content-Type': photo.type };
@@ -808,6 +823,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       const sub = pathname.slice(prefix.length);
       if (sub === '/api/level') return handleGameApi(req, res, 'level');
       if (sub === '/api/photo') return handleGameApi(req, res, 'photo');
+      if (sub === '/api/jigsaw') return handleGameApi(req, res, 'jigsaw');
       return serveStatic(req, res, sub);
     }
   }

@@ -40,4 +40,10 @@ export interface LevelData {
   present?: { message?: string; hasPhoto: boolean };
   /** Signature name, only when the admin set one for this recipient (the game then uses DEFAULT_FROM). */
   from?: string;
+  /**
+   * F14: only when the admin uploaded a jigsaw photo for this recipient; the game then fetches it
+   * (POST <game>/api/jigsaw) and has the recipient solve it before the present opens. Absent means
+   * no jigsaw step. An older game build ignores the key.
+   */
+  jigsaw?: { hasPhoto: true };
 }
