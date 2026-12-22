@@ -11,7 +11,8 @@ import {
 } from '../src/levelConfig.ts';
 import { DEFAULT_SCENE, isSceneId, SCENES, sceneName, type SceneId } from '../src/sceneList.ts';
 import { PHOTO_MAX_BYTES } from './photo.ts';
-import { difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, photoExtOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
+import { CARD_HOST_IDS, type CardHostId, DEFAULT_CARD_HOST, isCardHostId } from './hosts.ts';
+import { cardHostOf, difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, photoExtOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
 
 export function esc(value: unknown): string {
   return String(value)
@@ -84,6 +85,24 @@ export function scenePicker(selected: SceneId | null, note = ''): string {
   </fieldset>`;
 }
 
+/**
+ * F19: one radio button per card host, labelled with the host name its links use (`sites`: the game URL
+ * of every card host). `selected` null checks no radio: the form then sends none and the stored one is kept.
+ */
+export function cardHostPicker(selected: CardHostId | null, sites: Readonly<Record<CardHostId, string>>, note = ''): string {
+  const options = CARD_HOST_IDS.map(
+    (id) => `<label><input type="radio" name="cardHost" value="${esc(id)}"${id === selected ? ' checked' : ''}> ${esc(id)}${
+      id === DEFAULT_CARD_HOST ? ' (default)' : ''
+    } <small>${esc(new URL(sites[id]).host)}</small></label>`,
+  ).join('<br>\n    ');
+  return `<fieldset>
+    <legend>Card host</legend>
+    ${note ? `<p class="hint">${esc(note)}</p>\n    ` : ''}${options}
+    <div class="hint">The QR code, the printed card and the link use this name. Changing it keeps the token: links on
+    every name keep working, but a card printed before the change shows the old name.</div>
+  </fieldset>`;
+}
+
 function page(title: string, body: string): string {
   return `<!doctype html>
 <html lang="en">
@@ -114,6 +133,8 @@ ${error ? `<p class="error">${esc(error)}</p>` : ''}
 
 export interface IndexView {
   recipients: readonly { r: Recipient; url: string; svg: string; file: string; cardProblems: readonly string[] }[];
+  /** F19: the game URL of every card host, for the picker labels. */
+  cardSites: Readonly<Record<CardHostId, string>>;
   privateDir: string;
   csrf: string;
   error?: string;
@@ -121,6 +142,8 @@ export interface IndexView {
   nameValue?: string;
   /** F11: the scene picked in the add form, shown again after a validation error. */
   sceneValue?: string;
+  /** F19: the card host picked in the add form, shown again after a validation error. */
+  cardHostValue?: string;
 }
 
 export function renderIndex(v: IndexView): string {
@@ -160,6 +183,7 @@ recipient: that creates a new token and the printed QR code stops working.</p>
   ${csrfField(v.csrf)}
   <label>Display name (shown in the game) <input type="text" name="name" maxlength="40" required value="${esc(v.nameValue ?? '')}"></label>
   ${scenePicker(isSceneId(v.sceneValue) ? v.sceneValue : DEFAULT_SCENE)}
+  ${cardHostPicker(isCardHostId(v.cardHostValue) ? v.cardHostValue : DEFAULT_CARD_HOST, v.cardSites)}
   <button type="submit">Add</button>
 </form>
 
@@ -201,13 +225,15 @@ export function levelSummary(r: Recipient): string {
 export interface EditView {
   r: Recipient;
   csrf: string;
+  /** F19: the game URL of every card host, for the picker labels. */
+  cardSites: Readonly<Record<CardHostId, string>>;
   photo: { type: string } | null;
   /** F14: the stored jigsaw photo, or null (absent: none). */
   jigsaw?: { type: string } | null;
   error?: string;
   notice?: string;
   /** The submitted values, shown again after a validation error. */
-  values?: { greeting: string; difficulty: string; message: string; from: string; scene?: string | null };
+  values?: { greeting: string; difficulty: string; message: string; from: string; scene?: string | null; cardHost?: string | null };
 }
 
 const IMAGE_TEXT: Record<ImageKind, { legend: string; none: string; alt: string; remove: string; replace: string; add: string; hint: string }> = {
@@ -272,6 +298,12 @@ export function renderEdit(v: EditView): string {
   const scene: SceneId | null = submitted != null ? (isSceneId(submitted) ? submitted : null) : storedUnknown ? null : sceneOf(r);
   // The note sits inside the scene picker fieldset; no radio is pre-checked (that would overwrite the stored id on save).
   const sceneNote = storedUnknown ? 'Scene not available in this version, saving keeps it.' : '';
+  // F19: the same for the card host.
+  const hostUnknown = r.cardHost !== undefined && !isCardHostId(r.cardHost);
+  const submittedHost = v.values?.cardHost;
+  const cardHost: CardHostId | null =
+    submittedHost != null ? (isCardHostId(submittedHost) ? submittedHost : null) : hostUnknown ? null : cardHostOf(r);
+  const hostNote = hostUnknown ? 'Card host not available in this version, saving keeps it.' : '';
   const options = DIFFICULTIES.map(
     (d) => `<label><input type="radio" name="difficulty" value="${esc(d)}"${d === difficulty ? ' checked' : ''}> ${esc(difficultyLabel(d))}</label>`,
   ).join('<br>\n    ');
@@ -282,7 +314,7 @@ export function renderEdit(v: EditView): string {
 ${v.error ? `<p class="error">${esc(v.error)}</p>` : ''}
 ${v.notice ? `<p class="notice">${esc(v.notice)}</p>` : ''}
 <p class="hint">The start card says "Merry Christmas, ${esc(r.name)}!". Changes here show the next time the link is opened;
-the QR code and the token stay the same.</p>
+the token stays the same, and so does the QR code unless the card host changes.</p>
 
 <form method="post" action="/admin/recipients/${esc(r.id)}">
   ${csrfField(v.csrf)}
@@ -296,6 +328,7 @@ the QR code and the token stay the same.</p>
     ${options}</p>
   </fieldset>
   ${scenePicker(scene, sceneNote)}
+  ${cardHostPicker(cardHost, v.cardSites, hostNote)}
   <fieldset>
     <legend>Present</legend>
     <label class="block" for="message">Message on the present card</label>
@@ -335,7 +368,7 @@ export function renderMessage(title: string, message: string): string {
 }
 
 /** Printable A4 sheet: a grid of name + QR + link. Self-contained (no external resources). */
-export function renderSheet(items: readonly { name: string; url: string; svg: string }[], siteUrl: string): string {
+export function renderSheet(items: readonly { name: string; url: string; svg: string }[], siteUrls: readonly string[]): string {
   const cells = items
     .map(
       (it) => `<figure class="cell">
@@ -370,7 +403,7 @@ export function renderSheet(items: readonly { name: string; url: string; svg: st
 <body>
 <header>
   <h1>Christmas game QR codes (${items.length})</h1>
-  <p>Each code opens ${esc(siteUrl)} with that person's private link. Keep this sheet private. Print at 100% scale.</p>
+  <p>Each code opens ${siteUrls.map(esc).join(' or ')} with that person's private link. Keep this sheet private. Print at 100% scale.</p>
 </header>
 <main class="grid">
 ${cells || '<p>No recipients yet.</p>'}

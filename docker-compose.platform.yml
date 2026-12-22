@@ -2,8 +2,11 @@
 # Local development: `npm run build && npm start`; plain Docker: docker-compose.example.yml.
 #
 # The platform's proxy is the only way in: no port is published here. The proxy sends
-#   nestchristmas-admin.scaffoldes.be  (your own devices)  -> app:3000, the whole app (/admin)
-#   nestchristmas.scaffoldes.be        (the internet)      -> app:3000, /play only
+#   christmas-card-admin.scaffoldes.be  (your own devices)  -> app:3000, the whole app (/admin)
+#   christmas-card.scaffoldes.be        (the internet)      -> app:3000, /play only (default card host)
+#   steven-card.scaffoldes.be           (the internet)      -> app:3000, /play only (second card host)
+#   nestchristmas.scaffoldes.be         (the internet)      -> app:3000, /play only, 301 to christmas-card
+# One app and one data folder behind all of them: the same recipients, tokens and admin.
 #
 # The one secret (admin_password) is a file in /srv/fast/christmas-game/secrets, made by
 # platform/prepare.sh. Recipients, tokens and QR codes live in /srv/fast/christmas-game/state.
@@ -27,11 +30,15 @@ services:
     entrypoint: ["/bin/sh", "/app/scripts/env-from-files.sh"]
     command: ["node", "--experimental-strip-types", "--disable-warning=ExperimentalWarning", "server/index.ts"]
     environment:
-      # The two names of this app. Not secrets, and the same on every deploy.
-      APP_BASE_URL: https://nestchristmas-admin.scaffoldes.be
-      PUBLIC_HOST: nestchristmas.scaffoldes.be
-      PUBLIC_BASE_URL: https://nestchristmas.scaffoldes.be/play/   # what the QR codes open
-      ALLOWED_HOSTS: nestchristmas-admin.scaffoldes.be,nestchristmas.scaffoldes.be
+      # The names of this app (server/hosts.ts). Not secrets, and the same on every deploy.
+      # server/exposure.test.ts keeps them in step with scaffoldes.app.yaml.
+      APP_BASE_URL: https://christmas-card-admin.scaffoldes.be     # url
+      PUBLIC_HOST: christmas-card.scaffoldes.be                    # public_host
+      PUBLIC_ALIASES: steven-card.scaffoldes.be,nestchristmas.scaffoldes.be   # public_aliases, same lock
+      PUBLIC_BASE_URL: https://christmas-card.scaffoldes.be/play/  # what christmas-card QR codes open
+      CARD_HOSTS: steven-card=steven-card.scaffoldes.be            # the other card hosts, same path
+      REDIRECT_HOSTS: nestchristmas.scaffoldes.be                  # /play there: 301 to PUBLIC_BASE_URL's origin
+      ALLOWED_HOSTS: christmas-card-admin.scaffoldes.be,christmas-card.scaffoldes.be,steven-card.scaffoldes.be,nestchristmas.scaffoldes.be
       TRUST_PROXY: "1"
       HOST: 0.0.0.0
       PORT: "3000"

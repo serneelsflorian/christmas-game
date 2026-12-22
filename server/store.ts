@@ -17,6 +17,7 @@ import {
 } from '../src/levelConfig.ts';
 import { isSceneId, sceneIdOf, type SceneId } from '../src/sceneList.ts';
 import { isValidToken } from '../src/tokenFormat.ts';
+import { CARD_HOST_IDS, cardHostIdOf, type CardHostId, isCardHostId } from './hosts.ts';
 import { isPhotoExt, PHOTO_TYPES, type PhotoExt } from './photo.ts';
 import { renderCards, type CardsPage } from './cards.ts';
 import { renderSheet } from './html.ts';
@@ -40,6 +41,10 @@ export interface Recipient {
   // means DEFAULT_SCENE ("living-room"); written only when the admin sets one. The file format
   // stays version 1: an older build keeps the key as an unknown field and plays the living room.
   scene?: unknown;
+  // F19: the card host, 'christmas-card' or 'steven-card' (server/hosts.ts). Missing (every recipient from
+  // before F19) or unknown means 'christmas-card'. Decides only the link and the QR code; the token never changes.
+  // The file format stays version 1: an older build keeps the key as an unknown field.
+  cardHost?: unknown;
   // Unknown fields are kept as they are when the file is rewritten.
   [field: string]: unknown;
 }
@@ -132,6 +137,12 @@ export function validateScene(input: string): SceneId {
   return input;
 }
 
+/** F19: a card host id from the admin form; only the ids in server/hosts.ts are accepted. */
+export function validateCardHost(input: string): CardHostId {
+  if (!isCardHostId(input)) throw new ValidationError('Unknown card host.');
+  return input;
+}
+
 export function validateDifficulty(input: string): Difficulty {
   if (!isDifficulty(input)) throw new ValidationError('Unknown difficulty.');
   return input;
@@ -143,6 +154,7 @@ export const messageOf = (r: Recipient): string => (typeof r.message === 'string
 export const fromOf = (r: Recipient): string => (typeof r.from === 'string' ? r.from : '');
 export const difficultyOf = (r: Recipient): Difficulty => (isDifficulty(r.difficulty) ? r.difficulty : DEFAULT_DIFFICULTY);
 export const sceneOf = (r: Recipient): SceneId => sceneIdOf(r.scene);
+export const cardHostOf = (r: Recipient): CardHostId => cardHostIdOf(r.cardHost);
 /** The stored image kinds: the present photo (F6) and the jigsaw photo (F14). Each has its record key and folder. */
 export type ImageKind = 'photo' | 'jigsaw';
 
@@ -245,6 +257,8 @@ export class RecipientStore {
   readonly photoDir: string;
   readonly jigsawDir: string;
   readonly siteUrl: string;
+  /** F19: the game URL of every card host; a recipient's link is the one of their card host plus #<token>. */
+  readonly cardSites: Readonly<Record<CardHostId, string>>;
   private data: RecipientsFile = { version: 1, recipients: [] };
   private queue: Promise<unknown> = Promise.resolve();
   private svgCache = new Map<string, string>();
@@ -256,7 +270,8 @@ export class RecipientStore {
     this.digests = next.recipients.map((r) => ({ r, digest: tokenDigest(r.token) }));
   }
 
-  constructor(privateDir: string, siteUrl: string) {
+  /** `siteUrl` is the default card host's game URL; `cardSites` (F19) the others, which default to `siteUrl`. */
+  constructor(privateDir: string, siteUrl: string, cardSites: Partial<Record<CardHostId, string>> = {}) {
     this.dir = privateDir;
     this.file = path.join(privateDir, 'recipients.json');
     this.qrDir = path.join(privateDir, 'qr');
@@ -266,6 +281,7 @@ export class RecipientStore {
     this.photoDir = path.join(privateDir, 'photos');
     this.jigsawDir = path.join(privateDir, 'jigsaw');
     this.siteUrl = siteUrl;
+    this.cardSites = Object.fromEntries(CARD_HOST_IDS.map((id) => [id, cardSites[id] ?? siteUrl])) as Record<CardHostId, string>;
   }
 
   /** Loads recipients.json (if any) and (re)writes all QR files and the sheet. */
@@ -328,11 +344,12 @@ export class RecipientStore {
 
   /**
    * Saves the start card text, difficulty, present message and signature name (already validated by the caller or not),
-   * and the scene when one is given (null or undefined: the stored scene, or its absence, stays as it is).
+   * and the scene and (F19) card host when given (null or undefined: the stored value, or its absence, stays as it is).
+   * A new card host rewrites the QR files, the sheet and cards.html (save -> writeOutputs); the token stays.
    */
   updateLevel(
     id: string,
-    input: { greeting: string; difficulty: string; message: string; from: string; scene?: string | null },
+    input: { greeting: string; difficulty: string; message: string; from: string; scene?: string | null; cardHost?: string | null },
   ): Promise<Recipient> {
     return this.serial(async () => {
       const current = this.get(id);
@@ -345,6 +362,7 @@ export class RecipientStore {
         from: validateFrom(input.from),
       };
       if (input.scene != null) next.scene = validateScene(input.scene);
+      if (input.cardHost != null) next.cardHost = validateCardHost(input.cardHost);
       await this.save({ ...this.data, recipients: this.data.recipients.map((r) => (r.id === id ? next : r)) });
       return next;
     });
@@ -388,8 +406,9 @@ export class RecipientStore {
     return this.removeImage(id, 'photo');
   }
 
+  /** The recipient's link: their card host's game URL plus #<token>. Also what their QR code holds. */
   urlFor(r: Recipient): string {
-    return `${this.siteUrl}#${r.token}`;
+    return `${this.cardSites[cardHostOf(r)]}#${r.token}`;
   }
 
   async svgFor(r: Recipient): Promise<string> {
@@ -411,7 +430,8 @@ export class RecipientStore {
     for (const r of this.data.recipients) {
       items.push({ name: r.name, url: this.urlFor(r), svg: await this.svgFor(r) });
     }
-    return renderSheet(items, this.siteUrl);
+    const sites = [...new Set(this.data.recipients.map((r) => this.cardSites[cardHostOf(r)]))];
+    return renderSheet(items, sites.length > 0 ? sites : [this.siteUrl]);
   }
 
   /**
@@ -427,12 +447,14 @@ export class RecipientStore {
 
   /**
    * Adds a recipient with a fresh 128-bit token. The token never changes afterwards.
-   * `scene` (F11) is stored only when given; without it the recipient plays DEFAULT_SCENE.
+   * `scene` (F11) and `cardHost` (F19) are stored only when given; without them the recipient plays
+   * DEFAULT_SCENE and gets a DEFAULT_CARD_HOST link.
    */
-  add(rawName: string, rawScene?: string | null): Promise<Recipient> {
+  add(rawName: string, rawScene?: string | null, rawCardHost?: string | null): Promise<Recipient> {
     return this.serial(async () => {
       const name = validateName(rawName);
       const scene = rawScene == null ? undefined : validateScene(rawScene);
+      const cardHost = rawCardHost == null ? undefined : validateCardHost(rawCardHost);
       const lower = name.toLocaleLowerCase();
       if (this.data.recipients.some((r) => r.name.toLocaleLowerCase() === lower)) {
         throw new ValidationError(`There is already a recipient called "${name}".`);
@@ -444,7 +466,7 @@ export class RecipientStore {
       do token = randomBytes(16).toString('base64url');
       while (this.data.recipients.some((r) => r.token === token));
       if (!isValidToken(token)) throw new Error('Generated token has an unexpected format.');
-      const recipient: Recipient = { id, name, token, createdAt: new Date().toISOString(), ...(scene ? { scene } : {}) };
+      const recipient: Recipient = { id, name, token, createdAt: new Date().toISOString(), ...(scene ? { scene } : {}), ...(cardHost ? { cardHost } : {}) };
       await this.save({ ...this.data, recipients: [...this.data.recipients, recipient] });
       return recipient;
     });

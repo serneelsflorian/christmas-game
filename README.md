@@ -15,7 +15,8 @@ npm run build   # type-check + production build into dist/
 npm run preview # serve dist/ at http://localhost:4173/christmas-game/
 ```
 
-Recipient links look like `<PUBLIC_BASE_URL>#<token>`, in production `https://nestchristmas.scaffoldes.be/play/#<token>`.
+Recipient links look like `<card host game URL>#<token>`, in production `https://christmas-card.scaffoldes.be/play/#<token>`
+or, for a recipient with the steven-card host, `https://steven-card.scaffoldes.be/play/#<token>` (F19). A token works on both.
 Anything token-bearing (recipients, tokens, QR codes, presents, print files) lives in the data folder
 (`DATA_DIR`, default `private/`), which is git-ignored and must never be committed.
 
@@ -114,34 +115,38 @@ normal build works locally. `VITE_BASE=/play/ npm run build` builds exactly what
 the print cards (name rule, QR settings, escaping, and against a running server: login, CSP, and a 404 on the
 public name), and the level and present feature (`server/level.test.ts`: photo checks and metadata stripping,
 the game API with known, unknown and malformed tokens, rate limit, body limit, the public name, and the admin
-edit and upload flow with CSRF).
+edit and upload flow with CSRF), and the card hosts (`server/cardhost.test.ts`: the host configuration, the
+per-recipient card host, the game on every public name and the redirect of the old name).
 
 ### Environment variables
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `ADMIN_PASSWORD` | (required) | Password for `/admin`. The server refuses to start without it. On the platform it comes from the secret file `admin_password`. |
-| `PUBLIC_BASE_URL` | `http://localhost:PORT/play/` (with a warning) | URL the QR codes point to. Production: `https://nestchristmas.scaffoldes.be/play/`. Never change it after printing. |
-| `PUBLIC_HOST` | unset | The public name. Requests on it may only reach `/play` and below; everything else (also `/admin`, `/healthz`) gets an empty 404. |
-| `APP_BASE_URL` | unset | The private name of the whole app, e.g. `https://nestchristmas-admin.scaffoldes.be`. |
+| `PUBLIC_BASE_URL` | `http://localhost:PORT/play/` (with a warning) | URL the QR codes of the default card host (christmas-card) point to. Production: `https://christmas-card.scaffoldes.be/play/`. Never change it after printing. |
+| `PUBLIC_HOST` | unset | The main public name. Requests on it may only reach `/play` and below; everything else (also `/admin`, `/healthz`) gets an empty 404. |
+| `PUBLIC_ALIASES` | unset | Comma list of the other public names (the manifest's `exposure.public_aliases`), with the same lock as `PUBLIC_HOST`. Needs `PUBLIC_HOST`. |
+| `CARD_HOSTS` | unset | Comma list of `<card host>=<name>` for the card hosts other than christmas-card, e.g. `steven-card=steven-card.scaffoldes.be`. That card host's links are `PUBLIC_BASE_URL` with this name. The name must be `PUBLIC_HOST` or in `PUBLIC_ALIASES`. A card host that is not listed uses `PUBLIC_BASE_URL` (with a warning). |
+| `REDIRECT_HOSTS` | unset | Comma list of public names (each in `PUBLIC_ALIASES`) that only redirect: `/play...` gets a 301 to the same path and query on the origin of `PUBLIC_BASE_URL`; the browser keeps the `#token`. Everything else there gets the empty 404. |
+| `APP_BASE_URL` | unset | The private name of the whole app, e.g. `https://christmas-card-admin.scaffoldes.be`. |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Bind address. |
 | `PORT` | `5174` (`3000` in Docker) | Port. |
 | `DATA_DIR` | `./private` (`/data` in Docker) | Folder for `recipients.json`, `qr/`, `qr-sheet.html` and `cards.html`. Never served as static files. |
-| `ALLOWED_HOSTS` | `localhost:PORT,127.0.0.1:PORT` | Comma list of `Host` values the server answers to (others get 421). The hosts of `PUBLIC_BASE_URL`, `APP_BASE_URL` and `PUBLIC_HOST` are always added. |
+| `ALLOWED_HOSTS` | `localhost:PORT,127.0.0.1:PORT` | Comma list of `Host` values the server answers to (others get 421). The hosts of `APP_BASE_URL`, every card link, `PUBLIC_HOST` and `PUBLIC_ALIASES` are always added. Admin forms are never accepted from a public name. |
 | `TRUST_PROXY` | off | Set to `1` behind a reverse proxy: honours `X-Forwarded-Proto` / `CF-Visitor` (HTTPS, Secure cookie, HSTS) and the last `X-Forwarded-For` entry, else `CF-Connecting-IP` (per-IP login limits). Only when the server is reachable only through the proxy. |
 | `COOKIE_SECURE` | auto | `1` always sets the Secure flag on the admin cookie, `0` never. Auto: Secure when the request came over HTTPS via a trusted proxy. |
 | `VITE_BASE` | `/christmas-game/` | Build time only: base path of the game build. The Docker image builds with `/play/`. |
 
 ### Data folder
 
-- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, difficulty?, message?, from?, photo?, scene?, jigsaw? }] }`.
+- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, difficulty?, message?, from?, photo?, scene?, jigsaw?, cardHost? }] }`.
   Written atomically. `greeting`, `message` and `from` are strings, `difficulty` is `"normal"` or `"easy"`, `photo` is
-  `{ ext, size, updatedAt }` (the file is `photos/<id>.<ext>`), `jigsaw` the same for `jigsaw/<id>.<ext>`. A missing or malformed optional field counts as
+  `{ ext, size, updatedAt }` (the file is `photos/<id>.<ext>`), `jigsaw` the same for `jigsaw/<id>.<ext>`, `cardHost` is `"christmas-card"` or `"steven-card"` (F19; missing means christmas-card). A missing or malformed optional field counts as
   not set. Unknown extra fields are kept, so later features can add some.
 - `photos/<id>.jpg|png|webp`: present photos, metadata removed (see above). Removing a recipient keeps the
   photo file, so a restored record still has it; delete it by hand if the removal was meant.
 - `jigsaw/<id>.jpg|png|webp`: jigsaw photos (F14), the same rules.
-- `qr/<name>-<id>.svg` and `.png`: one QR code per recipient (error correction Q), pointing to `PUBLIC_BASE_URL#<token>`.
+- `qr/<name>-<id>.svg` and `.png`: one QR code per recipient (error correction Q), pointing to the recipient's link (their card host's game URL `#<token>`).
 - `qr-sheet.html`: the printable overview sheet.
 - `cards.html`: the print cards (all recipients, fonts embedded): the same file as "Download cards (HTML)". It
   holds every private link: keep it off shared drives.
@@ -154,6 +159,8 @@ The QR files, the sheet and the cards are rebuilt on every change and at start-u
 **Tokens never change once created.** Each token is 128 random bits, made once when the recipient is added.
 After the cards are printed, do not remove and re-add a recipient (that makes a new token, and the printed
 code stops working), do not edit tokens in `recipients.json`, and do not change `PUBLIC_BASE_URL`.
+Changing a recipient's card host (F19, "Level and present…" or the add form) keeps the token: their old link keeps
+working on every public name, only a newly printed card shows the new name.
 Keep a backup copy of `recipients.json` somewhere safe (not in git).
 
 ### Security
@@ -191,12 +198,18 @@ The app runs on the home server as an app of the Scaffoldes platform (repo `scaf
 
 What the manifest declares:
 
-- **On your own devices (Tailscale):** the whole app at `https://nestchristmas-admin.scaffoldes.be`. The admin is
+- **On your own devices (Tailscale):** the whole app at `https://christmas-card-admin.scaffoldes.be`. The admin is
   at `/admin` there; log in with the admin password.
-- **From the internet:** only `/play` and below, on `https://nestchristmas.scaffoldes.be`: the game the QR codes
-  open (`https://nestchristmas.scaffoldes.be/play/#<token>`). The platform's tunnel answers "not found" for every
-  other path on that name, its proxy refuses them a second time, and the app itself answers an empty 404 to any
-  request on the public name outside `/play` (`server/internet.ts`), including `/admin` and `/healthz`.
+- **From the internet:** only `/play` and below, on three public names (`public_host` and `public_aliases`), one
+  deploy with the same recipients and tokens:
+  - `https://christmas-card.scaffoldes.be`: the default card host (`https://christmas-card.scaffoldes.be/play/#<token>`).
+  - `https://steven-card.scaffoldes.be`: the second card host, for recipients set to steven-card in the admin.
+  - `https://nestchristmas.scaffoldes.be`: the old name, kept for the printed test card: `/play...` gets a 301 to
+    the same path and query on christmas-card, and the browser keeps the `#token`.
+
+  The platform's tunnel answers "not found" for every other path on those names, its proxy refuses them a second
+  time, and the app itself answers an empty 404 to any request on a public name outside `/play`
+  (`server/internet.ts`), including `/admin` and `/healthz`.
 - **Data:** everything under `/srv/fast/christmas-game`: `secrets` (the admin password) and `state` (mounted on
   `/data`: `recipients.json` with the tokens, the QR codes, the QR sheet). Both are backed up nightly. No port is
   published and there is no Docker volume.
@@ -214,15 +227,15 @@ read the folder. No secret is a variable in Coolify or in the compose file.
    and generates `admin_password` (32 letters and digits) if it does not exist. It never overwrites a file that
    exists and never prints the password: read it with `sudo cat /srv/fast/christmas-game/secrets/admin_password`.
 3. Copy `scaffoldes.app.yaml` into the platform's registry as `christmas-game.yaml` and run the tunnel's
-   `prepare.sh` from `scaffoldes-platform`, which creates the public name `nestchristmas.scaffoldes.be` and rewrites
-   the tunnel's and the proxy's routing files. The public name's DNS is made by that script. The private name
-   `nestchristmas-admin.scaffoldes.be` is assumed to resolve on the tailnet and get its certificate the same way as
+   `prepare.sh` from `scaffoldes-platform`, which creates the public names (`public_host` and `public_aliases`) and
+   rewrites the tunnel's and the proxy's routing files. The public names' DNS is made by that script. The private name
+   `christmas-card-admin.scaffoldes.be` is assumed to resolve on the tailnet and get its certificate the same way as
    `physio.scaffoldes.be` does (not verified from here).
 4. On the server run `sudo platformctl deploys apply`. It makes the Coolify application from `source` in the
    manifest: this repo, branch `main`, compose file `docker-compose.platform.yml`, both names on the `app` service,
    port 3000. Nothing is clicked in Coolify. If the repo is private, tick it in the repository list of the
    platform's GitHub App ("Scaffoldes platform"); for a public repo that is not needed.
-5. Open `https://nestchristmas-admin.scaffoldes.be/admin` from a device on the tailnet, log in, add recipients and
+5. Open `https://christmas-card-admin.scaffoldes.be/admin` from a device on the tailnet, log in, add recipients and
    print the QR sheet.
 
 **Every commit on `main` deploys itself.** The platform looks every two minutes, builds the new commit and starts
@@ -233,7 +246,9 @@ deployed until the new manifest is copied into the registry (step 3).
 `platformctl check .` (from `scaffoldes-platform`) is the gate before merge: it fails on a published port, a named
 volume, a mount outside `/srv/fast/christmas-game`, a missing memory limit or a public path without a label.
 `npm test` fails when the manifest's public paths and the app's own list (`INTERNET_PATHS` in `server/internet.ts`)
-differ.
+differ, and when the manifest's names (`url`, `public_host`, `public_aliases`) and the compose environment
+(`APP_BASE_URL`, `PUBLIC_HOST`, `PUBLIC_ALIASES`, `CARD_HOSTS`, `REDIRECT_HOSTS`, `ALLOWED_HOSTS`) do not match
+(`server/exposure.test.ts`).
 
 ## Deploy (GitHub Pages preview)
 
