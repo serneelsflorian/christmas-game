@@ -21,6 +21,8 @@ export const motif = {
   heart: (cx, cy, c, s = 1) => `<path transform="translate(${f(cx)} ${f(cy)}) scale(${f(s)})" d="M0 4.6 L-4.2 0.4 Q-5.8 -1.6 -4.4 -3.4 Q-2.4 -5.4 0 -2.6 Q2.4 -5.4 4.4 -3.4 Q5.8 -1.6 4.2 0.4 Z" fill="${c}" stroke="none"/>`,
   diamond: (cx, cy, c, s = 1) => `<path transform="translate(${f(cx)} ${f(cy)}) scale(${f(s)})" d="M0 -5 L4.2 0 L0 5 L-4.2 0 Z" fill="${c}" stroke="none"/>`,
   star: (cx, cy, c, s = 1) => { const p = []; for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.2 : 5.2) * s, a = (Math.PI / 5) * i - Math.PI / 2; p.push(`${f(cx + r * Math.cos(a))} ${f(cy + 0.4 * s + r * Math.sin(a))}`); } return `<path d="M${p.join(' L')} Z" fill="${c}" stroke="none"/>`; },
+  // raindrop (the big wellies; F13 review round 1: the dots stay on the bauble only, no motif is shared by two groups)
+  drop: (cx, cy, c, s = 1) => `<path transform="translate(${f(cx)} ${f(cy)}) scale(${f(s)})" d="M0 -5.2 Q4.2 -0.4 4.2 1.8 A4.2 4.2 0 0 1 -4.2 1.8 Q-4.2 -0.4 0 -5.2 Z" fill="${c}" stroke="none"/>`,
   dots: (cx, cy, c, s = 1) => `<g fill="${c}" stroke="none"><circle cx="${f(cx - 2.7 * s)}" cy="${f(cy - 1.7 * s)}" r="${f(1.8 * s)}"/><circle cx="${f(cx + 2.7 * s)}" cy="${f(cy - 1.7 * s)}" r="${f(1.8 * s)}"/><circle cx="${f(cx)}" cy="${f(cy + 2.6 * s)}" r="${f(1.8 * s)}"/></g>`,
   zigzag: (cx, cy, c, s = 1) => `<path d="M${f(cx - 4.8 * s)} ${f(cy + 1.4 * s)} l${f(2.4 * s)} ${f(-2.8 * s)} l${f(2.4 * s)} ${f(2.8 * s)} l${f(2.4 * s)} ${f(-2.8 * s)} l${f(2.4 * s)} ${f(2.8 * s)}" fill="none" stroke="${c}" stroke-width="${f(2.5 * s)}" stroke-linecap="round" stroke-linejoin="round"/>`,
   checks: (cx, cy, c, s = 1) => `<g fill="${c}" stroke="none"><rect x="${f(cx - 4.4 * s)}" y="${f(cy - 4.4 * s)}" width="${f(4.2 * s)}" height="${f(4.2 * s)}" rx="${f(0.6 * s)}"/><rect x="${f(cx + 0.2 * s)}" y="${f(cy + 0.2 * s)}" width="${f(4.2 * s)}" height="${f(4.2 * s)}" rx="${f(0.6 * s)}"/></g>`,
@@ -30,7 +32,7 @@ export const motif = {
 };
 
 // Look-alike groups. Each entry: hue / deep / light tones, motif name and the motif's colour on that hue (>= 3 : 1).
-// Mittens (clothesline pegs): heart, diamond, star. Wellies (boot tray, also three sizes): dots, zigzag, checks.
+// Mittens (clothesline pegs): heart, diamond, star. Wellies (boot tray): raindrop, zigzag, checks.
 // Ornaments (the little fir): snowflake, candy stripes, dots.
 export const MITTEN = {
   heart: { hue: C.berry, deep: C.berryDeep, light: C.berryLight, m: 'heart', mc: C.cream },
@@ -38,7 +40,7 @@ export const MITTEN = {
   star: { hue: C.gold, deep: C.goldDeep, light: C.goldLight, m: 'star', mc: C.berryDeep },
 };
 export const WELLY = {
-  big: { hue: C.pine, deep: C.pineDeep, light: C.pineLight, m: 'dots', mc: C.cream, w: 40, h: 50 },
+  big: { hue: C.pine, deep: C.pineDeep, light: C.pineLight, m: 'drop', mc: C.cream, w: 40, h: 50 },
   mid: { hue: C.frostDeep, deep: C.soot, light: C.frost, m: 'zigzag', mc: C.cream, w: 32, h: 40 },
   small: { hue: C.berry, deep: C.berryDeep, light: C.berryLight, m: 'checks', mc: C.cream, w: 28, h: 35 },
 };
@@ -47,8 +49,9 @@ export const ORN = {
   stripes: { hue: C.berry, deep: C.berryDeep, light: C.berryLight, m: 'stripes', mc: C.cream },
   dots: { hue: C.gold, deep: C.goldDeep, light: C.goldLight, m: 'dots', mc: C.berryDeep },
 };
-// A cue tag: cream halo (w x h, ink 1.5 edge), a hue tile inside, the motif on it.
-export const tag = (cx, cy, p, { w = 20, h = 18, s = 1.05 } = {}) => `<rect x="${f(cx - w / 2)}" y="${f(cy - h / 2)}" width="${w}" height="${h}" rx="3.5" fill="${C.cream}" stroke-width="1.5"/><rect x="${f(cx - w / 2 + 2.2)}" y="${f(cy - h / 2 + 2.2)}" width="${f(w - 4.4)}" height="${f(h - 4.4)}" rx="2" fill="${p.hue}" stroke="none"/>${motif[p.m](cx, cy, p.mc, s)}`;
+// A cue tag: cream halo (w x h, ink 1.5 edge), a hue tile inside, the motif on it. F13 review round 1: 24 x 22 with the
+// motif at 1.35 (was 20 x 18 at 1.05), so the glyph is about 10 CSS px at the smallest room scale.
+export const tag = (cx, cy, p, { w = 24, h = 22, s = 1.35 } = {}) => `<rect x="${f(cx - w / 2)}" y="${f(cy - h / 2)}" width="${w}" height="${h}" rx="3.5" fill="${C.cream}" stroke-width="1.5"/><rect x="${f(cx - w / 2 + 2.2)}" y="${f(cy - h / 2 + 2.2)}" width="${f(w - 4.4)}" height="${f(h - 4.4)}" rx="2" fill="${p.hue}" stroke="none"/>${motif[p.m](cx, cy, p.mc, s)}`;
 
 // ---------- spot geometry (room units, top-left + size), shared by gen-room.mjs (cues) and gen-targets.mjs ----------
 export const WALL_BOTTOM = 400; // siding ends, the porch deck starts
@@ -63,7 +66,7 @@ export const SPOT = {
   'feeder-hook': [330, 284, 34, 44],
   // bench cushion (left end of the bench, tie ribbons on the back rail)
   'bench-ties': [262, 336, 40, 36],
-  // boot tray: three compartments, widths match the three sizes; boots stand on the tray floor (y 466)
+  // boot tray: three compartments (equal widths; the tag on the tray's front lip is the cue), boots stand in the tray
   'tray-big': [6, 386, 40, 50], 'tray-mid': [58, 396, 32, 40], 'tray-small': [108, 401, 28, 35],
   // the present on the doormat
   doormat: [159, 402, 72, 64],
@@ -72,7 +75,7 @@ export const SPOT = {
   // the little fir: two ornament hooks on the middle tier, one on the bottom tier
   'fir-flake': [24, 544, 26, 30], 'fir-stripes': [76, 544, 26, 30], 'fir-dots': [50, 586, 26, 30],
   // snowman: hat on the head, carrot nose, scarf at the neck, coal buttons down the front
-  'snowman-head': [318, 496, 44, 34], 'snowman-nose': [340, 540, 32, 20], 'snowman-neck': [312, 564, 54, 40], 'snowman-front': [330, 608, 20, 44],
+  'snowman-head': [318, 503, 44, 34], 'snowman-nose': [340, 540, 32, 20], 'snowman-neck': [312, 564, 54, 40], 'snowman-front': [330, 608, 20, 44],
   // sled leaning on the right newel post
   'post-sled': [270, 518, 30, 84],
 };

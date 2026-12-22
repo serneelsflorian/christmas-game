@@ -1,0 +1,97 @@
+[
+ {
+  "n": "1a normal portrait 390x844: tray pieces sit in their own cells, no overlap, board above the tray, tray scrolls sideways",
+  "p": true,
+  "d": "2 tray row(s) x cell 100px; 35 pieces, outline boxes inside their cell (2.5 px tolerance) true, worst overflow 0.0 px; overlapping piece outline boxes 0; overlapping cells 0; board 24,100,342,456 tray top 608; scroll 1900>390"
+ },
+ {
+  "n": "2a normal portrait 390x844: piece count area-based, within 16..35; bodies >= 44 px",
+  "p": true,
+  "d": "5x7 = 35 (formula target 35 from board 342x456); body 68x65 px"
+ },
+ {
+  "n": "1b normal portrait 390x844: a 10° swipe on a piece scrolls the tray and lifts nothing",
+  "p": true,
+  "d": "scrollLeft 0 -> 227; lifted false"
+ },
+ {
+  "n": "1c normal portrait 390x844: a 40° diagonal lift from the tray lifts and stays lifted through a sideways pull; a 350 ms hold + sideways pull lifts too; no pointercancel; dropped off-slot pieces go back to the tray",
+  "p": true,
+  "d": "diagonal lifted true; hold-lift true; pointercancel 0; back in tray true"
+ },
+ {
+  "n": "2b normal portrait 390x844: a piece dropped on a neighbour's slot glides back to the tray; on its own slot (6 px off) it snaps in",
+  "p": true,
+  "d": "wrong slot -> placed 0, in tray true; own slot -> placed 1 ({\"cls\":\"piece is-edge is-placed\",\"parent\":\"jig-placed\"}) {\"hitI\":\"29\",\"i\":29,\"grab\":{\"x\":70.00780868530273,\"y\":678},\"slot\":{\"x\":331.8,\"y\":458.3},\"finger\":{\"x\":337.8,\"y\":496.81142857142856},\"pre\":{\"lifted\":true,\"cx\":358.07579040527344,\"cy\":479.42286682128906}}"
+ },
+ {
+  "n": "2c normal portrait 390x844: solved completely by touch; the solved photo is seamless (outlines and slot lines at 0, full photo at 1)",
+  "p": true,
+  "d": "34 drags; {\"full\":1,\"slots\":0,\"lines\":0,\"focus\":\"counter jig-counter is-done\"}"
+ },
+ {
+  "n": "3c normal portrait 390x844: \"Solved!\" then the board folds into the present and the reveal opens",
+  "p": true,
+  "d": "\"Solved!\" at +2 ms, jigsaw layer gone at +1775 ms (spec ~200 + 1400 + 620), reveal \"For Eva Your present Theatre tickets! With love, Florian Back to the room Play again\"; console none"
+ },
+ {
+  "n": "1a easy portrait 390x844: tray pieces sit in their own cells, no overlap, board above the tray, tray scrolls sideways",
+  "p": true,
+  "d": "2 tray row(s) x cell 100px; 12 pieces, outline boxes inside their cell (2.5 px tolerance) true, worst overflow 0.0 px; overlapping piece outline boxes 0; overlapping cells 0; board 24,100,342,456 tray top 608; scroll 652>390"
+ },
+ {
+  "n": "2a easy portrait 390x844: piece count 12 (easy); bodies >= 44 px",
+  "p": true,
+  "d": "3x4 = 12 (formula target 12 from board 342x456); body 114x114 px"
+ },
+ {
+  "n": "1b easy portrait 390x844: a 10° swipe on a piece scrolls the tray and lifts nothing",
+  "p": true,
+  "d": "scrollLeft 0 -> 228; lifted false"
+ },
+ {
+  "n": "1c easy portrait 390x844: a 40° diagonal lift from the tray lifts and stays lifted through a sideways pull; a 350 ms hold + sideways pull lifts too; no pointercancel; dropped off-slot pieces go back to the tray",
+  "p": true,
+  "d": "diagonal lifted true; hold-lift true; pointercancel 0; back in tray true"
+ },
+ {
+  "n": "2b easy portrait 390x844: a piece dropped on a neighbour's slot glides back to the tray; on its own slot (6 px off) it snaps in",
+  "p": true,
+  "d": "wrong slot -> placed 0, in tray true; own slot -> placed 1 ({\"cls\":\"piece is-edge is-placed\",\"parent\":\"jig-placed\"}) {\"hitI\":\"9\",\"i\":9,\"grab\":{\"x\":70.00780868530273,\"y\":678.0078125},\"slot\":{\"x\":81,\"y\":499},\"finger\":{\"x\":87,\"y\":563.42},\"pre\":{\"lifted\":true,\"cx\":92.22782135009766,\"cy\":522.5877685546875}}"
+ },
+ {
+  "n": "2c easy portrait 390x844: solved completely by touch; the solved photo is seamless (outlines and slot lines at 0, full photo at 1)",
+  "p": true,
+  "d": "11 drags; {\"full\":1,\"slots\":0,\"lines\":0,\"focus\":\"counter jig-counter is-done\"}"
+ },
+ {
+  "n": "3c easy portrait 390x844: \"Solved!\" then the board folds into the present and the reveal opens",
+  "p": true,
+  "d": "\"Solved!\" at +1 ms, jigsaw layer gone at +1806 ms (spec ~200 + 1400 + 620), reveal \"For Bert Your present Your present is still being wrapped. Come back soon! With love, Florian Back to the room Play again\"; console none"
+ },
+ {
+  "n": "3a Present tap -> lock -> \"One more thing…\" card (dialog, no close, Escape does nothing, focus on the title)",
+  "p": true,
+  "d": "card at +1857 ms; {\"inert\":false,\"role\":\"dialog\",\"modal\":\"true\",\"title\":\"One more thing…\",\"body\":\"Your present is locked with a puzzle. Put the photo back together to open it.\",\"btn\":\"Solve the puzzle\",\"focus\":\"puzzle-title\",\"lock\":true,\"close\":false,\"bodyLines\":3}; still open after Escape true"
+ },
+ {
+  "n": "3b \"Solve the puzzle\" opens the jigsaw: HUD with Peek and counter \"0 / n\", hint toast, help hidden, focus on the first tray piece",
+  "p": true,
+  "d": "counter \"0 / 24\", toast \"Drag the pieces into the frame.\", help shown false"
+ },
+ {
+  "n": "6a Start caption with a jigsaw: \"Takes about 5 minutes.\"",
+  "p": true,
+  "d": "\"Takes about 5 minutes.\""
+ },
+ {
+  "n": "4a Peek toggles the whole photo on and off (aria-pressed), and a lift turns it off",
+  "p": true,
+  "d": "on {\"pressed\":\"true\",\"cls\":true,\"full\":1}; off {\"pressed\":\"false\",\"full\":0}; after a lift false"
+ },
+ {
+  "n": "6b No jigsaw (Carl): caption \"Takes about 2 minutes.\", no request, no puzzle card, present opens as before",
+  "p": true,
+  "d": "Carl \"Takes about 2 minutes.\"; Bert (easy + jigsaw) \"Takes about 5 minutes.\"; jigsaw requests 0; reveal true"
+ }
+]

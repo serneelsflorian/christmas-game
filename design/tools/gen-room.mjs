@@ -23,6 +23,7 @@ const motif = {
   flake: (cx, cy, c = C.cream) => `<path d="M${cx} ${cy - 4.6} V${cy + 4.6} M${cx - 4} ${cy - 2.3} L${cx + 4} ${cy + 2.3} M${cx - 4} ${cy + 2.3} L${cx + 4} ${cy - 2.3}" fill="none" stroke="${c}" stroke-width="1.75"/>`,
   holly: (cx, cy) => `<path d="M${cx - 5.5} ${cy - 1.5} Q${cx - 2} ${cy - 5} ${cx} ${cy + 1.5} Q${cx - 5} ${cy + 3} ${cx - 5.5} ${cy - 1.5} Z M${cx + 5.5} ${cy - 1.5} Q${cx + 2} ${cy - 5} ${cx} ${cy + 1.5} Q${cx + 5} ${cy + 3} ${cx + 5.5} ${cy - 1.5} Z" fill="${C.cream}" stroke="none"/><circle cx="${cx}" cy="${cy + 2.6}" r="1.9" fill="${C.berry}" stroke-width="1"/>`,
   hollyDark: (cx, cy) => `<path d="M${cx - 5} ${cy - 1} Q${cx - 2} ${cy - 4.5} ${cx} ${cy + 1.5} Q${cx - 4.5} ${cy + 3} ${cx - 5} ${cy - 1} Z M${cx + 5} ${cy - 1} Q${cx + 2} ${cy - 4.5} ${cx} ${cy + 1.5} Q${cx + 4.5} ${cy + 3} ${cx + 5} ${cy - 1} Z" fill="${C.pine}" stroke-width="1"/><circle cx="${cx}" cy="${cy + 3}" r="1.8" fill="${C.berry}" stroke-width="1"/>`,
+  ribs: (cx, cy, c = C.cream) => `<path d="M${cx} ${cy - 6.9} V${cy + 6.9} M${cx} ${cy - 6.9} A3.7 6.9 0 0 0 ${cx} ${cy + 6.9} M${cx} ${cy - 6.9} A3.7 6.9 0 0 1 ${cx} ${cy + 6.9}" fill="none" stroke="${c}" stroke-width="1.5"/>`,
   zigzag: (cx, cy) => `<path d="M${cx - 5.2} ${cy + 1.2} l2.6 -2.6 l2.6 2.6 l2.6 -2.6 l2.6 2.6" fill="none" stroke="${C.cream}" stroke-width="2"/>`,
   dotsBand: (cx, cy) => `<path d="M${cx - 6} ${cy - 1.6} Q${cx} ${cy + 0.6} ${cx + 6} ${cy - 1.6}" fill="none" stroke="${C.berry}" stroke-width="2"/><g fill="${C.cream}" stroke="none"><circle cx="${cx - 3.4}" cy="${cy + 2.4}" r="1.4"/><circle cx="${cx}" cy="${cy + 3.2}" r="1.4"/><circle cx="${cx + 3.4}" cy="${cy + 2.4}" r="1.4"/></g>`,
   star: (cx, cy, c = C.gold) => { const p = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.2 : 5, a = (Math.PI / 5) * i - Math.PI / 2; p.push(`${f(cx + r * Math.cos(a))},${f(cy + r * Math.sin(a))}`); } return `<polygon points="${p.join(' ')}" fill="${c}" stroke-width="1.25"/>`; },
@@ -212,7 +213,7 @@ ${tier(105, 278, 366, 44)}
 <!-- F12: fixed tree decor is neutral (gold lights only), so it never competes with the bauble cues -->
 ${allBulbs.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="${C.goldLight}" stroke-width="1.5"/>`).join('')}
 <!-- F12 bauble cues: a medallion with the bauble's hue AND pattern plus a gold hook, one per tree spot -->
-${baubleCue('medal-snow', 105, 318, C.cream, (x, y) => motif.flake(x, y, C.frostDeep))}${baubleCue('medal-red', 87, 380, C.berry, motif.zigzag)}${baubleCue('medal-gold', 135, 428, C.gold, motif.dotsBand)}${baubleCue('medal-frost', 77, 470, C.frost, (x, y) => motif.flake(x, y))}
+${baubleCue('medal-snow', 105, 318, C.cream, (x, y) => motif.flake(x, y, C.frostDeep))}${baubleCue('medal-red', 87, 380, C.berry, motif.zigzag)}${baubleCue('medal-gold', 135, 428, C.gold, motif.dotsBand)}${baubleCue('medal-frost', 77, 470, C.frost, motif.ribs)}
 <polygon points="105.0,259.0 109.0,268.5 119.3,269.4 111.5,276.1 113.8,286.1 105.0,280.8 96.2,286.1 98.5,276.1 90.7,269.4 101.0,268.5" fill="${C.gold}"/>
 <path d="M101 268 l-3 5" stroke="${C.white}" stroke-width="2" opacity=".7"/>
 <!-- short wooden planter: bottom at y556, 10 units above the present target (y566) -->

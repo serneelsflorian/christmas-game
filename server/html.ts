@@ -11,7 +11,7 @@ import {
 } from '../src/levelConfig.ts';
 import { DEFAULT_SCENE, isSceneId, SCENES, sceneName, type SceneId } from '../src/sceneList.ts';
 import { PHOTO_MAX_BYTES } from './photo.ts';
-import { difficultyOf, fromOf, greetingOf, messageOf, photoExtOf, sceneOf, type Recipient } from './store.ts';
+import { difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, photoExtOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
 
 export function esc(value: unknown): string {
   return String(value)
@@ -50,7 +50,7 @@ const ADMIN_CSS = `
   .scenes label { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .4rem; border: 2px solid #ddd; border-radius: 6px; cursor: pointer; }
   .scenes label:has(input:checked) { border-color: #2f7a5b; background: #eef6ee; }
   .scenes label:has(input:focus-visible) { outline: 2px solid #1a5fb4; outline-offset: 2px; }
-  .scenes img { display: block; width: 64px; height: 138px; border: 1px solid #ccc; }
+  .scenes img { display: block; width: 64px; height: auto; border: 1px solid #ccc; }
 `;
 
 /**
@@ -60,19 +60,21 @@ const ADMIN_CSS = `
 export function difficultyLabel(d: Difficulty): string {
   const counts = new Set(SCENES.map((sc) => sc.things[d]));
   const n = counts.size === 1 ? [...counts][0] : null;
-  if (d === 'normal') return n === null ? 'Normal (all things)' : `Normal (all ${n} things)`;
+  // F12 (difficulty.md section 9): normal takes a first-time adult about 3 minutes in every scene.
+  if (d === 'normal') return n === null ? 'Normal (about 3 min)' : `Normal (${n} things, about 3 min)`;
   return n === null ? 'Easy (fewer things)' : `Easy (${n} things)`;
 }
 
 /**
  * F11: one radio button per scene, each with its thumbnail (served from /admin/scenes/<id>.svg,
  * same origin, behind the login) and its name as the label. Works without JavaScript.
+ * F13: thumbnails differ in height (the kitchen's is cropped, 128 x 190): 64 px wide, height from the SVG.
  * `selected` null checks no radio: the form then sends no scene and the stored one is kept.
  */
 export function scenePicker(selected: SceneId | null, note = ''): string {
   const options = SCENES.map(
     (sc) => `<label><input type="radio" name="scene" value="${esc(sc.id)}"${sc.id === selected ? ' checked' : ''}>
-      <img src="/admin/scenes/${esc(sc.id)}.svg" alt="" width="64" height="138"> <span>${esc(sc.name)}</span></label>`,
+      <img src="/admin/scenes/${esc(sc.id)}.svg" alt="" width="64"> <span>${esc(sc.name)}</span></label>`,
   ).join('\n    ');
   return `<fieldset>
     <legend>Scene</legend>
@@ -192,6 +194,7 @@ export function levelSummary(r: Recipient): string {
   const parts = [sceneName(sceneOf(r)), difficultyOf(r) === 'easy' ? 'easy' : 'normal'];
   parts.push(messageOf(r) ? 'message' : 'no message');
   parts.push(photoExtOf(r) ? 'photo' : 'no photo');
+  if (jigsawExtOf(r)) parts.push('jigsaw'); // F14: only when set, so the line is as before otherwise
   return parts.join(' · ');
 }
 
@@ -199,10 +202,60 @@ export interface EditView {
   r: Recipient;
   csrf: string;
   photo: { type: string } | null;
+  /** F14: the stored jigsaw photo, or null (absent: none). */
+  jigsaw?: { type: string } | null;
   error?: string;
   notice?: string;
   /** The submitted values, shown again after a validation error. */
   values?: { greeting: string; difficulty: string; message: string; from: string; scene?: string | null };
+}
+
+const IMAGE_TEXT: Record<ImageKind, { legend: string; none: string; alt: string; remove: string; replace: string; add: string; hint: string }> = {
+  photo: {
+    legend: 'Photo (optional)',
+    none: 'No photo yet.',
+    alt: 'The present photo for',
+    remove: 'Remove photo',
+    replace: 'Replace the photo',
+    add: 'Add a photo',
+    hint: '',
+  },
+  jigsaw: {
+    legend: 'Jigsaw photo (optional)',
+    none: 'No jigsaw photo: the present opens right after the tidy-up.',
+    alt: 'The jigsaw photo for',
+    remove: 'Remove jigsaw photo',
+    replace: 'Replace the jigsaw photo',
+    add: 'Add a jigsaw photo',
+    hint: 'After the tidy-up, the game cuts it into a jigsaw (fewer pieces on easy) that is solved before the present opens.',
+  },
+};
+
+/** The upload, preview and remove block of one stored image: the present photo (F6) or the jigsaw photo (F14). */
+function imageFieldset(r: Recipient, kind: ImageKind, stored: { type: string } | null, csrf: string): string {
+  const t = IMAGE_TEXT[kind];
+  const mb = PHOTO_MAX_BYTES / (1024 * 1024);
+  return `<fieldset>
+  <legend>${esc(t.legend)}</legend>
+  ${
+    stored
+      ? `<img class="photo" src="/admin/recipients/${esc(r.id)}/${kind}" alt="${esc(t.alt)} ${esc(r.name)}">
+  <form method="post" action="/admin/recipients/${esc(r.id)}/${kind}/remove">
+    ${csrfField(csrf)}
+    <button type="submit" class="danger">${esc(t.remove)}</button>
+  </form>`
+      : `<p>${esc(t.none)}</p>`
+  }
+  <form method="post" action="/admin/recipients/${esc(r.id)}/${kind}" enctype="multipart/form-data">
+    ${csrfField(csrf)}
+    <label class="block" for="${kind}">${esc(stored ? t.replace : t.add)}</label>
+    <input id="${kind}" type="file" name="${kind}" accept="image/jpeg,image/png,image/webp" required>
+    <button type="submit">Upload</button>
+    <div class="hint">${t.hint ? `${esc(t.hint)} ` : ''}JPEG, PNG or WebP, at most ${mb} MB. Location and camera data (EXIF, XMP, comments) are removed
+    before it is stored. A JPEG keeps its rotation; PNG and WebP keep none, so turn those upright before uploading.
+    Only this recipient's link can load it.</div>
+  </form>
+</fieldset>`;
 }
 
 /** Per-recipient level and present: start card text, difficulty, present message and photo. */
@@ -217,13 +270,11 @@ export function renderEdit(v: EditView): string {
   const storedUnknown = r.scene !== undefined && !isSceneId(r.scene);
   const submitted = v.values?.scene;
   const scene: SceneId | null = submitted != null ? (isSceneId(submitted) ? submitted : null) : storedUnknown ? null : sceneOf(r);
-  const sceneNote = storedUnknown
-    ? `This recipient has a scene this version does not know (${String(r.scene)}), so the game shows the living room. Saving keeps it unless you pick a scene.`
-    : '';
+  // The note sits inside the scene picker fieldset; no radio is pre-checked (that would overwrite the stored id on save).
+  const sceneNote = storedUnknown ? 'Scene not available in this version, saving keeps it.' : '';
   const options = DIFFICULTIES.map(
     (d) => `<label><input type="radio" name="difficulty" value="${esc(d)}"${d === difficulty ? ' checked' : ''}> ${esc(difficultyLabel(d))}</label>`,
   ).join('<br>\n    ');
-  const mb = PHOTO_MAX_BYTES / (1024 * 1024);
   return page(
     `${r.name}: level and present`,
     `<p><a href="/admin">← All recipients</a></p>
@@ -259,27 +310,8 @@ the QR code and the token stay the same.</p>
   <button type="submit">Save</button>
 </form>
 
-<fieldset>
-  <legend>Photo (optional)</legend>
-  ${
-    v.photo
-      ? `<img class="photo" src="/admin/recipients/${esc(r.id)}/photo" alt="The present photo for ${esc(r.name)}">
-  <form method="post" action="/admin/recipients/${esc(r.id)}/photo/remove">
-    ${csrfField(v.csrf)}
-    <button type="submit" class="danger">Remove photo</button>
-  </form>`
-      : '<p>No photo yet.</p>'
-  }
-  <form method="post" action="/admin/recipients/${esc(r.id)}/photo" enctype="multipart/form-data">
-    ${csrfField(v.csrf)}
-    <label class="block" for="photo">${v.photo ? 'Replace the photo' : 'Add a photo'}</label>
-    <input id="photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
-    <button type="submit">Upload</button>
-    <div class="hint">JPEG, PNG or WebP, at most ${mb} MB. Location and camera data (EXIF, XMP, comments) are removed
-    before it is stored. A JPEG keeps its rotation; PNG and WebP keep none, so turn those upright before uploading.
-    Only this recipient's link can load it.</div>
-  </form>
-</fieldset>`,
+${imageFieldset(r, 'photo', v.photo, v.csrf)}
+${imageFieldset(r, 'jigsaw', v.jigsaw ?? null, v.csrf)}`,
   );
 }
 

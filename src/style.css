@@ -145,6 +145,67 @@ button {
   }
 }
 
+/* ---------- F12: hint ring (difficulty.md section 3): rounded rect, gold dashes over a dark edge ---------- */
+.hint-ring {
+  position: absolute;
+  transform-origin: center;
+  pointer-events: none;
+}
+
+.hint-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hint-ring-edge {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-width: 5.5;
+  stroke-opacity: 0.85;
+}
+
+.hint-ring-dash {
+  fill: var(--c-gold-light);
+  fill-opacity: 0.35;
+  stroke: var(--c-gold-deep);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 5;
+}
+
+/* "not here" shake on a look-alike spot (section 7): the ring at 0 -> 40 % -> 0, never at rest */
+.hint-ring.is-shake {
+  opacity: 0;
+}
+
+/* ---------- F12: easy decor (the items easy leaves out, drawn in place; not interactive) and the hint
+   ring: both above the front furniture (z 1, later in the tree) and below the items ---------- */
+.stage > .decor,
+.stage > .rings {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.decor-item {
+  position: absolute;
+  filter: var(--shadow-item-rest);
+}
+
+/* ---------- F12: front furniture layer (room-front.svg). Things can hide behind it. ----------
+   Dimmed like the room (the multiply dim is under the stage), within a few % of it. Items on the back
+   layer (z 1, earlier in the tree) are under it; every other item (z >= 1, later) is above it. */
+.stage > .front {
+  z-index: 1;
+  pointer-events: none;
+  filter: brightness(calc(1 - 0.19 * (1 - var(--progress))));
+  transition: filter var(--dur-brighten) var(--ease-in-out);
+}
+
+.stage > .items--back .item {
+  z-index: 1;
+}
+
 /* ---------- items ---------- */
 .stage > .items {
   pointer-events: none;
@@ -579,6 +640,19 @@ button {
 
 .toast.is-shown {
   opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* F12 tester fix (designer spec): every game toast sits at the top, under the HUD, in the wall band. Room y 0 to 112
+   is decor only in every scene, so it covers no start or target; the bottom strip covered bottom-row starts.
+   Fades in and slides 8 px down. The jigsaw's own .jig-toast keeps the base rule above. */
+.toast--top {
+  top: calc(var(--header-zone) + 8px);
+  bottom: auto;
+  transform: translate(-50%, -8px);
+}
+
+.toast--top.is-shown {
   transform: translate(-50%, 0);
 }
 
@@ -1323,5 +1397,527 @@ button {
   .reveal-rays svg,
   .name-tag--room.is-swing {
     animation: none;
+  }
+  .toast--top,
+  .toast--top.is-shown {
+    transform: translate(-50%, 0);
+    transition: opacity 200ms var(--ease-out);
+  }
+}
+
+/* ---------- F14: photo jigsaw (docs/design/jigsaw.md; port of design/jigsaw/jigsaw.css) ----------
+   Sizes and counts: src/jigsaw/config.ts. The jigsaw lives inside the F7 overlay (.reveal), above its
+   stage present and the puzzle card. Pieces are touch-action: none; the tray scrolls by script. */
+.jig {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  outline: none;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none; /* no iOS image callout / loupe on the 350 ms hold */
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 248, 238, 0.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 9%, rgba(255, 248, 238, 0.8) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 88% 44%, rgba(255, 248, 238, 0.8) 0 2px, transparent 3px),
+    radial-gradient(circle at 5% 52%, rgba(255, 248, 238, 0.8) 0 3px, transparent 4px),
+    radial-gradient(circle at 64% 4%, rgba(255, 248, 238, 0.7) 0 2px, transparent 3px),
+    var(--c-jig-scrim);
+}
+
+/* ---------- board ---------- */
+.jig-frame {
+  position: absolute;
+  padding: var(--jig-mat);
+  background: var(--c-cream);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
+}
+
+.jig-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--c-jig-board);
+  border-radius: 3px;
+}
+
+.jig-slots {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.jig-slot-lines path {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-opacity: 0.24;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-opacity var(--dur-fade) var(--ease-out);
+}
+
+/* a lifted piece is near the board: the outlines firm up a little */
+.jig-board.is-near .jig-slot-lines path {
+  stroke-opacity: 0.4;
+}
+
+.jig-ghost {
+  opacity: 0;
+}
+
+/* peek and solved show the seamless photo: the dashed outlines go, or their outer half shows around the photo */
+.jig-slots {
+  transition: opacity var(--dur-peek) var(--ease-out);
+}
+
+.is-peek .jig-slots,
+.is-solved .jig-slots {
+  opacity: 0;
+}
+
+.is-solved .jig-slots {
+  transition: opacity var(--dur-jig-seam) var(--ease-in-out);
+}
+
+.is-easy .jig-ghost {
+  opacity: var(--jig-ghost-opacity);
+}
+
+.jig-placed {
+  position: absolute;
+  inset: 0;
+}
+
+/* the whole photo, seamless: shown while peeking and once solved */
+.jig-full {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+  border-radius: 3px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-peek) var(--ease-out);
+}
+
+.is-peek .jig-full {
+  opacity: 1;
+}
+
+.is-solved .jig-full {
+  opacity: 1;
+  transition: opacity var(--dur-jig-seam) var(--ease-in-out) 200ms;
+}
+
+.jig-glint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.jig-glint::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: skewX(-12deg);
+  opacity: 0;
+}
+
+.is-solved .jig-glint::after {
+  animation: jig-glint var(--dur-jig-glint) var(--ease-in-out) 400ms both;
+}
+
+@keyframes jig-glint {
+  from { left: -60%; opacity: 1; }
+  to { left: 130%; opacity: 1; }
+}
+
+/* ---------- pieces ---------- */
+.piece {
+  position: absolute;
+  width: var(--box-w);
+  height: var(--box-h);
+  outline: none;
+  touch-action: none; /* the engine decides lift or tray scroll itself, so the browser never cancels a drag */
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.piece svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* hit area = the piece's body box (pad stays transparent to hits on the board side) */
+.piece-line {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-width: var(--jig-outline);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-opacity var(--dur-jig-seam) var(--ease-in-out);
+}
+
+.jig-cell {
+  position: relative;
+}
+
+/* a placed piece leaves a hole; the column collapses once all its cells are holes */
+.jig-cell.is-hole,
+.jig-cell.is-empty {
+  pointer-events: none;
+}
+
+.jig-cell .piece {
+  left: calc(50% - var(--box-w) / 2);
+  top: calc(50% - var(--box-h) / 2);
+  scale: var(--tray-scale);
+  filter: drop-shadow(0 2px 0 rgba(59, 42, 47, 0.18));
+}
+
+.jig-cell .piece:focus-visible {
+  outline: 3px solid var(--c-gold-deep);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+.jig-drag {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+
+/* the drag layer holds the lifted piece and every flight (spill, wrong drop), above the tray, so nothing is clipped.
+   Position: transform translate3d from script (compositor only); the WAAPI motions use the separate translate / scale / rotate. */
+.jig-drag .piece {
+  left: 0;
+  top: 0;
+  margin: calc(var(--box-h) / -2) 0 0 calc(var(--box-w) / -2);
+}
+
+.jig-drag .piece.is-lifted {
+  scale: var(--lift-scale-jig);
+  filter: drop-shadow(0 10px 8px rgba(59, 42, 47, 0.3));
+  cursor: grabbing;
+  will-change: transform;
+}
+
+.jig-drag .piece.is-flying {
+  scale: var(--tray-scale);
+  filter: drop-shadow(0 2px 0 rgba(59, 42, 47, 0.18));
+  will-change: transform;
+}
+
+.jig-placed .piece {
+  pointer-events: none;
+  cursor: default;
+}
+
+.is-solved .piece-line {
+  stroke-opacity: 0;
+}
+
+/* ---------- tray (bottom sheet, scrolls sideways) ---------- */
+.jig-tray {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: 0;
+  height: var(--tray-h);
+  padding: 18px 0 calc(var(--safe-bottom) + var(--s-3)); /* 18 top: room for the lower half of the tray-edge pill; 12 bottom clears the home indicator (JIGSAW_LAYOUT.trayPadBottom) */
+  background: var(--c-cream);
+  border: 2px solid var(--c-ink);
+  border-bottom: 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  box-shadow: 0 -4px 14px rgba(30, 18, 26, 0.22);
+  transition: transform 280ms var(--ease-in) 300ms;
+}
+
+.jig-tray-scroll {
+  /* 8px of extra scroll box above and below the cells, so a piece's focus ring (2 offset + 3 width, scaled) is not clipped by overflow */
+  box-sizing: border-box;
+  height: calc(100% + 16px);
+  margin: -8px 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--tray-rows), var(--jig-tray-cell));
+  grid-auto-columns: var(--jig-tray-cell);
+  gap: var(--s-1);
+  /* left 20: a swipe that starts on the tray stays clear of the iOS back-swipe edge */
+  padding: 8px calc(var(--safe-right) + var(--s-3)) 8px calc(var(--safe-left) + 20px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-x; /* native pan only on the tray background; pieces are touch-action: none */
+  scrollbar-width: none;
+}
+
+.jig-tray-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* edge fades: plain gradient overlays (no mask-image, which repaints the whole tray on every scroll frame in WebKit) */
+.jig-tray-fade {
+  position: absolute;
+  top: 18px;
+  bottom: calc(var(--safe-bottom) + var(--s-2));
+  width: 28px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fade) var(--ease-out);
+}
+
+.jig-tray-fade.is-l {
+  left: 2px;
+  background: linear-gradient(to right, var(--c-cream), rgba(255, 248, 238, 0));
+}
+
+.jig-tray-fade.is-r {
+  right: 2px;
+  width: 36px;
+  background: linear-gradient(to left, var(--c-cream), rgba(255, 248, 238, 0));
+}
+
+.jig-tray.has-less .jig-tray-fade.is-l,
+.jig-tray.has-more .jig-tray-fade.is-r {
+  opacity: 1;
+}
+
+.is-solved .jig-tray {
+  transform: translateY(calc(100% + 16px));
+}
+
+/* ---------- HUD in the jigsaw ---------- */
+.jig-hud .icon-btn[aria-pressed='true'],
+.icon-btn.music[aria-pressed='true'] {
+  background: var(--c-gold-light);
+}
+
+.jig-peek {
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    box-shadow var(--dur-press),
+    background-color var(--dur-press),
+    opacity var(--dur-fade);
+}
+
+.is-solved .jig-peek {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- the tray-edge pill: hint toast, then "Solve it for me", one 36 px pill centred on the tray's top edge ----------
+   Its upper half sits in the 24 px gap above the tray, its lower half in the tray's 18 px top padding, so it never covers the
+   board or a piece. Only one shows at a time (the engine's syncHelp). */
+.jig-help {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: calc(100% - var(--tray-h) - 18px);
+  height: var(--bubble-height);
+  padding: 0 var(--s-4);
+  translate: -50% 0;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-pill);
+  background: var(--c-cream);
+  box-shadow: var(--shadow-chip);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  animation: jig-pop 280ms var(--ease-spring) both;
+  transition: opacity var(--dur-fade);
+}
+
+/* 44 px tap area around the 36 px pill */
+.jig-help::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.jig-help:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* before 60 s: a skip link, visually hidden but focusable; keyboard focus shows it in its slot (section 14.4) */
+.jig-help.is-sr:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.jig-help.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.jig-toast {
+  top: calc(100% - var(--tray-h) - 18px);
+  bottom: auto;
+  height: var(--bubble-height);
+  padding: 6px var(--s-4);
+  border: 2px solid var(--c-ink);
+  white-space: nowrap;
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes jig-pop {
+  from { scale: 0.8; opacity: 0; }
+}
+
+.jig-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.jig-sparkle {
+  position: absolute;
+  display: block;
+}
+
+.jig-sparkle svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---------- the puzzle card ("One more thing…"): the F7 error-card frame, the locked present on its top edge ---------- */
+.reveal .puzzle-layer {
+  padding-top: calc(var(--safe-top) + var(--s-4) + 112px);
+}
+
+.reveal .puzzle-layer:has(.no-gift) {
+  padding-top: calc(var(--safe-top) + var(--s-4) + var(--bow-overhang));
+}
+
+/* the reveal is busy (input ignored) until the present pops; the puzzle card is the exception */
+.reveal.is-busy .puzzle-layer.is-on {
+  pointer-events: auto;
+}
+
+.puzzle-card {
+  padding: 60px var(--s-6) var(--s-6);
+}
+
+.puzzle-card.no-gift {
+  padding-top: var(--s-8);
+}
+
+.puzzle-card .card-title:focus {
+  outline: none;
+}
+
+.puzzle-card .card-body {
+  margin-bottom: var(--s-6);
+  text-wrap: pretty;
+}
+
+/* the lock badge on the stage present, centred on the ribbon cross (item units) */
+.stage-lock {
+  position: absolute;
+  left: 26px;
+  top: 30px;
+  width: 20px;
+  height: 20px;
+}
+
+.stage-lock svg {
+  display: block;
+}
+
+.stage-sparkle {
+  z-index: 9;
+  pointer-events: none;
+}
+
+/* ---------- F15 music toggle (style guide section 14) ---------- */
+/* no Web Audio: the HUD keeps the button's place so the counter stays centred */
+.icon-btn.music.is-spacer {
+  visibility: hidden;
+}
+
+.icon-btn.music svg {
+  transform-origin: 50% 80%;
+}
+
+.icon-btn.music[aria-pressed='true'] {
+  background: var(--c-gold-light);
+}
+
+/* "now playing": the notes sway gently while the music plays */
+.icon-btn.music.is-playing svg {
+  animation: music-bob var(--dur-music-bob) var(--ease-in-out) infinite alternate;
+}
+
+@keyframes music-bob {
+  from {
+    rotate: -6deg;
+  }
+  to {
+    rotate: 6deg;
+  }
+}
+
+/* on the start card: oat fill (a cream chip would vanish on the cream card), top-right corner, 36 px with a 44 px tap area */
+.card .music-card {
+  position: absolute;
+  top: var(--s-2);
+  right: var(--s-2);
+  width: var(--bubble-height);
+  height: var(--bubble-height);
+  background: var(--c-oat);
+  box-shadow: none;
+}
+
+.card .music-card::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.card .music-card[aria-pressed='true'] {
+  background: var(--c-gold-light);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jig-glint::after,
+  .is-solved .jig-glint::after,
+  .icon-btn.music.is-playing svg,
+  .jig-help {
+    animation: none;
+  }
+  .jig-tray {
+    transition-duration: 0ms;
   }
 }

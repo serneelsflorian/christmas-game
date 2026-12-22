@@ -491,15 +491,9 @@
     },
     {
       "x": 144,
-      "y": 112,
+      "y": 142,
       "width": 146,
-      "height": 53
-    },
-    {
-      "x": 354,
-      "y": 112,
-      "width": 36,
-      "height": 30
+      "height": 23
     },
     {
       "x": 0,
@@ -616,8 +610,8 @@
       },
       "snapRadius": 32,
       "start": {
-        "x": 191,
-        "y": 711,
+        "x": 138,
+        "y": 699,
         "rotation": -28,
         "under": "tea-towel",
         "hidden": true
@@ -647,8 +641,8 @@
       },
       "snapRadius": 40,
       "start": {
-        "x": 253,
-        "y": 739,
+        "x": 196,
+        "y": 727,
         "rotation": -30,
         "under": "egg-carton",
         "hidden": true
@@ -673,8 +667,8 @@
       },
       "snapRadius": 48,
       "start": {
-        "x": 209,
-        "y": 689,
+        "x": 156,
+        "y": 677,
         "rotation": 34
       },
       "easy": {
@@ -702,8 +696,8 @@
       },
       "snapRadius": 40,
       "start": {
-        "x": 227,
-        "y": 753,
+        "x": 170,
+        "y": 741,
         "rotation": -22
       }
     },
@@ -728,16 +722,17 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 360,
-        "y": 111,
-        "rotation": 92
+        "x": 354,
+        "y": 743,
+        "rotation": 158
       },
       "easy": {
         "start": {
-          "x": 340,
-          "y": 642,
-          "rotation": 92
-        }
+          "x": 288,
+          "y": 770,
+          "rotation": 160
+        },
+        "snapRadius": 32
       }
     },
     {
@@ -788,16 +783,17 @@
       },
       "snapRadius": 26,
       "start": {
-        "x": 56,
-        "y": 759,
-        "rotation": 58
+        "x": 213,
+        "y": 760,
+        "rotation": -26
       },
       "easy": {
         "start": {
-          "x": 203,
-          "y": 759,
-          "rotation": -28
-        }
+          "x": 327,
+          "y": 751,
+          "rotation": 160
+        },
+        "snapRadius": 32
       }
     },
     {
@@ -819,9 +815,9 @@
       },
       "snapRadius": 22,
       "start": {
-        "x": 191,
+        "x": 265,
         "y": 780,
-        "rotation": -28
+        "rotation": 154
       },
       "easy": {
         "decor": true
@@ -848,16 +844,17 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 167,
-        "y": 682,
-        "rotation": -25
+        "x": 145,
+        "y": 771,
+        "rotation": 44
       },
       "easy": {
         "start": {
-          "x": 237,
-          "y": 687,
-          "rotation": 35
-        }
+          "x": 165,
+          "y": 763,
+          "rotation": -157
+        },
+        "snapRadius": 31
       }
     },
     {
@@ -908,16 +905,17 @@
       },
       "snapRadius": 25,
       "start": {
-        "x": 333,
-        "y": 644,
-        "rotation": 93
+        "x": 330,
+        "y": 765,
+        "rotation": -90
       },
       "easy": {
         "start": {
-          "x": 317,
-          "y": 762,
-          "rotation": 90
-        }
+          "x": 109,
+          "y": 654,
+          "rotation": 87
+        },
+        "snapRadius": 32
       }
     },
     {
@@ -940,8 +938,8 @@
       "snapRadius": 25,
       "start": {
         "x": 244,
-        "y": 118,
-        "rotation": -86
+        "y": 122,
+        "rotation": -90
       },
       "easy": {
         "decor": true
@@ -967,8 +965,8 @@
       "snapRadius": 25,
       "start": {
         "x": 168,
-        "y": 118,
-        "rotation": 94
+        "y": 122,
+        "rotation": 90
       },
       "easy": {
         "decor": true
@@ -995,16 +993,17 @@
       },
       "snapRadius": 32,
       "start": {
-        "x": 311,
-        "y": 763,
-        "rotation": 88
+        "x": 328,
+        "y": 694,
+        "rotation": 61
       },
       "easy": {
         "start": {
-          "x": 60,
-          "y": 750,
-          "rotation": -29
-        }
+          "x": 324,
+          "y": 642,
+          "rotation": -92
+        },
+        "snapRadius": 40
       }
     },
     {
@@ -1028,16 +1027,17 @@
       },
       "snapRadius": 36,
       "start": {
-        "x": 88,
-        "y": 741,
-        "rotation": -160
+        "x": 240,
+        "y": 737,
+        "rotation": -157
       },
       "easy": {
         "start": {
-          "x": 127,
-          "y": 707,
-          "rotation": -45
-        }
+          "x": 175,
+          "y": 727,
+          "rotation": 56
+        },
+        "snapRadius": 36
       }
     },
     {
@@ -1086,9 +1086,9 @@
       },
       "snapRadius": 30,
       "start": {
-        "x": 120,
-        "y": 774,
-        "rotation": -88
+        "x": 85,
+        "y": 693,
+        "rotation": 92
       },
       "easy": {
         "decor": true
@@ -1115,16 +1115,17 @@
       },
       "snapRadius": 32,
       "start": {
-        "x": 87,
-        "y": 700,
-        "rotation": -159
+        "x": 315,
+        "y": 658,
+        "rotation": 157
       },
       "easy": {
         "start": {
-          "x": 80,
-          "y": 687,
-          "rotation": 160
-        }
+          "x": 276,
+          "y": 723,
+          "rotation": -26
+        },
+        "snapRadius": 32
       }
     },
     {
@@ -1174,9 +1175,9 @@
       },
       "snapRadius": 40,
       "start": {
-        "x": 255,
-        "y": 778,
-        "rotation": 160
+        "x": 208,
+        "y": 690,
+        "rotation": -159
       }
     },
     {
@@ -1200,16 +1201,17 @@
       },
       "snapRadius": 52,
       "start": {
-        "x": 300,
-        "y": 694,
-        "rotation": 5
+        "x": 61,
+        "y": 734,
+        "rotation": 6
       },
       "easy": {
         "start": {
-          "x": 300,
-          "y": 690,
-          "rotation": 5
-        }
+          "x": 68,
+          "y": 738,
+          "rotation": 6
+        },
+        "snapRadius": 52
       },
       "locked": true,
       "last": true,

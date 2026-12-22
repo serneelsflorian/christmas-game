@@ -132,11 +132,12 @@ Design canvas 390 × 844 CSS px, portrait. Checked at 360 × 740, 390 × 844, 43
 ┌──────────────── 390 ────────────────┐
 │ safe-area-inset-top (0 to 59 px)    │
 │ [↻]       [🎁 3 / 12 ▬▬]       [🔊]  │  header row, 48 px, 12 px below safe top
+│        ( toast, 8 px below header ) │
 │                                     │  header zone = safe-top + 60 CSS px
 │     ROOM (svg, contain-fit,         │  room y 0 to 112: decor only
 │     centred, bleed fills the        │  room y 112 to 810: targets + start spots
 │     leftover space)                 │
-│     ( toast, 16 px above safe-bottom )│
+│                                     │
 │ safe-area-inset-bottom              │  room y 810 to 844: nothing interactive
 └─────────────────────────────────────┘
 ```
@@ -147,7 +148,7 @@ Design canvas 390 × 844 CSS px, portrait. Checked at 360 × 740, 390 × 844, 43
 - Units: the header, toast, bubble, cards, hit boxes and the 24 px finger offset are CSS px (they do not scale with the room). Item art, targets, start positions and snap radii are room units.
 - Header: overlays the room. Padding `calc(safe-top + 12px) calc(safe-right + 16px) 0 calc(safe-left + 16px)`. Left: restart icon button. Centre: counter. Right: sound icon button.
 - Header zone: `--header-zone` = `safe-top + 60px` (12 gap + 48 row), in CSS px. Rule: no target's top edge may land inside the header zone + 8 px. The highest target is `shelf-top` at room y 156, so with the room's top at screen y 0 (the worst case; a width-limited room is pushed down) the rule is `156 × scale ≥ safe-top + 68`. That holds for safe-top up to 88 px at scale 1 and up to 54 px at scale 0.79 (390 × 664 is Safari with its toolbars, where safe-top is 0). The window (room y 118) and shelf top (y 140) are decor and may sit under the header. The builder should assert the rule on resize in dev builds.
-- Toast: bottom centre, `bottom: calc(safe-bottom + 16px)`, `pointer-events: none` so it never blocks a grab on the items under it. Any toast hides immediately on the next grab (pointerdown on an item).
+- Toast: top centre, `top: calc(var(--header-zone) + 8px)` (F12, 22 Dec: moved from the bottom because bottom-row starts sat under it; room y 0 to 112 is decor only in every scene), `pointer-events: none` so it never blocks a grab on the items under it. Any toast hides immediately on the next grab (pointerdown on an item).
 - HUD and the start card: the HUD is not shown under the start card. It fades in (200 ms) when "Start tidying" is tapped. It is also hidden under the reveal card.
 - Cards: centred on a scrim inside a layer padded `calc(safe-top + 16px + 32px)` (32 = bow overhang) / `24px` / `calc(safe-bottom + 16px)`; card `width: 100%`, max 342 px, `max-height: 100%` of that layer, so the card plus bow never leave the safe area. See the reveal card in section 10 for what shrinks.
 - Landscape: not supported. Show the scrim and a "turn note" centred on it: cream panel, 2 px ink border, radius `--r-lg` 20, `--shadow-card`, padding 20 / 24, a 32 px `icon-phone-upright.svg` above the label "Turn your phone upright" (body 17 / 24, weight 500), 12 px gap. The game pauses under it (drags cancel and the item glides back). See the preview's components panel.
@@ -227,7 +228,7 @@ All values are tokens in `tokens.css`.
 | Present unlocks | Colour returns over 400 ms, three sparkles, ghost pulses |
 | Done | Counter turns to "All tidy!" with the check icon on gold-light, "Tap to open" bubble pops in (scale 0.8 → 1, 280 ms spring) and the present does a slow sway every 2 s |
 | Cards | Scrim fades in 200 ms; card rises 24 px and fades in, 420 ms `--ease-out`. The bow on the reveal card pops last (100 ms delay) |
-| Toast | Fades in and slides 8 px up from the bottom, 200 ms. First hint auto-hides after 4 s, other toasts after 3 s (the locked-present toast 2.5 s). Every toast hides at once on any grab |
+| Toast | Fades in and slides 8 px down from the top, 200 ms. First hint auto-hides after 4 s, other toasts after 3 s (the locked-present toast 2.5 s). Every toast hides at once on any grab |
 | Restart | First tap arms the button (berry fill, cream icon) and shows the toast "Tap again to start over" for 3 s. A second tap within those 3 s glides every placed item back to its start spot and rotation (360 ms `--ease-in-out`), relocks the present and fades `--progress` to 0, then the start card shows again (name and greeting, as on a first visit; changed after Florian's iPhone test, 21 Dec). After 3 s it disarms. Disabled (50 %) while 0 items are placed |
 
 Sparkles, sizes in room units, centres relative to the target box (x, y, w, h): 16 at (x − 2, y + 0.25 h), 13 at (x + w + 2, y + 0.45 h), 11 at (x + 0.6 w, y + h + 4); delays 0 / 120 / 240 ms. They are drawn above items and ignore pointer events.
@@ -242,7 +243,7 @@ Reduced motion (`prefers-reduced-motion: reduce`): tokens switch to near-zero; n
 | Restart button | Icon button with `icon-restart`, `aria-label` "Start over". Two-tap confirm, see section 9 | armed: berry fill, cream icon, `aria-label` "Tap again to start over" · disabled at 0 placed |
 | Sound toggle | **Superseded by the music toggle, section 14 (F15).** The game never shipped a sound toggle (the HUD's right slot is an empty spacer) and has no sound effects | |
 | Counter | Pill, 48 px tall, min 136 px wide, cream, `--shadow-chip`, padding 8 / 16 (symmetric). Inside, a centred column with a 4 px gap: a 24 px row (gift icon 24 px, 8 px gap, "**3** / 12", count in berry, counter style) and a 4 px progress track (oat, radius 2) with gold fill that spans the content width. So the track sits 8 px above the pill's bottom edge and 16 px in from each side. No negative margins | bump on each placement · done: gold-light fill, check icon, "All tidy!", track cream at 70 % |
-| Toast | Pill, cream, `--shadow-chip`, label style, padding 12 / 20, max width screen − 48 px, wraps and balances on narrow screens. Bottom centre, 16 px above safe-bottom, `pointer-events: none` | shown / hidden (hides on any grab) |
+| Toast | Pill, cream, `--shadow-chip`, label style, padding 12 / 20, max width screen − 48 px, wraps and balances on narrow screens. Top centre, 8 px below the header zone (`top: calc(var(--header-zone) + 8px)`), `pointer-events: none` | shown / hidden (hides on any grab) |
 | Primary button | Full card width, 52 px, pill, berry fill, cream label, 2 px ink border, 4 px berry-deep ledge | pressed: down 3 px, 1 px ledge · focus-visible: ring · disabled: 50 % |
 | Secondary button | Same shape, cream fill, ink label, oat-deeper ledge, optional 24 px icon left of the label | same as primary |
 | Start card | Cream, 2 px ink border, radius 28, padding 40 / 24 / 24, `--shadow-card`, `card-bow.svg` (120 × 64) centred on the top edge (top −32 px, `--bow-overhang`). Content: eyebrow "A christmas card for", title "Merry Christmas, {name}!", body (two or three lines), a strip of 5 item thumbnails (28 px tall on oat, radius 20), primary button "Start tidying", caption "Takes about 2 minutes. Sound is optional." | |
@@ -341,7 +342,7 @@ Music is the game's only sound: public-domain christmas melodies played by our o
 | `ui/icon-music-on.svg` | Two beamed eighth notes: stems at x 9.5 and 19.5, rising to a slanted beam (9.5, 6.75 → 19.5, 4.5), a second beam **4 units lower** (9.5, 10.75 → 19.5, 8.5) at stroke 2, so the beams keep a clear 1.75-unit gap at 24 px, and filled ink note heads (ellipses 2.75 × 2.25) at (6.75, 17.25) and (16.75, 15) |
 | `ui/icon-music-off.svg` | The same notes with a diagonal ink slash from (4, 4) to (20, 20). The gap around the slash is a **mask** (`<mask id="cg-music-off-cut">`, a 4-unit black stroke along the slash), so it is transparent: the button's own fill shows through on cream, oat and gold-light alike, with no halo |
 
-The two icons share the same notes, so toggling changes only the slash. Checked at 24 px, DPR 1, on cream, oat and gold-light (preview, section "Icons"). The mask id is fixed, so several copies of the icon on one page share it (identical definitions; fine). If the game puts the icons in a sprite, keep one copy of the mask.
+The two icons share the same notes, so toggling changes only the slash. Checked at 24 px, DPR 1, on cream, oat and gold-light (preview, section "Icons"). Each inline copy of the icon on one page needs its **own unique mask id** (for example a suffix per copy, `cg-music-off-cut-hud`, `cg-music-off-cut-start`): with a shared id, `mask="url(#…)"` resolves to the first copy in the document, and when that copy is hidden (`display: none`) the other copies lose their mask too. If the game puts the icons in a sprite with `<use>`, keep one visible copy of the mask outside any hidden element.
 
 ### 14.2 In the HUD
 

@@ -32,6 +32,10 @@ export interface Recipient {
   message?: unknown; // string: the present message
   from?: unknown; // string: signature name on the reveal card (F7); empty or missing means "Florian"
   photo?: unknown; // { ext: 'jpg' | 'png' | 'webp', size, updatedAt }: the file is photos/<id>.<ext>
+  // F14: the jigsaw photo, same shape as `photo`; the file is jigsaw/<id>.<ext> (its own folder, so it
+  // never collides with the present photo). Missing means no jigsaw step. An older build keeps the
+  // key as an unknown field (the file format stays version 1) and plays without the jigsaw.
+  jigsaw?: unknown;
   // F11: a scene id of src/sceneList.ts. Missing (every recipient from before F11) or unknown
   // means DEFAULT_SCENE ("living-room"); written only when the admin sets one. The file format
   // stays version 1: an older build keeps the key as an unknown field and plays the living room.
@@ -139,10 +143,15 @@ export const messageOf = (r: Recipient): string => (typeof r.message === 'string
 export const fromOf = (r: Recipient): string => (typeof r.from === 'string' ? r.from : '');
 export const difficultyOf = (r: Recipient): Difficulty => (isDifficulty(r.difficulty) ? r.difficulty : DEFAULT_DIFFICULTY);
 export const sceneOf = (r: Recipient): SceneId => sceneIdOf(r.scene);
-export function photoExtOf(r: Recipient): PhotoExt | null {
-  const p = r.photo as { ext?: unknown } | null | undefined;
+/** The stored image kinds: the present photo (F6) and the jigsaw photo (F14). Each has its record key and folder. */
+export type ImageKind = 'photo' | 'jigsaw';
+
+function imageExtOf(r: Recipient, kind: ImageKind): PhotoExt | null {
+  const p = r[kind] as { ext?: unknown } | null | undefined;
   return typeof p === 'object' && p !== null && isPhotoExt(p.ext) ? p.ext : null;
 }
+export const photoExtOf = (r: Recipient): PhotoExt | null => imageExtOf(r, 'photo');
+export const jigsawExtOf = (r: Recipient): PhotoExt | null => imageExtOf(r, 'jigsaw');
 
 /** What the game gets for a recipient (POST <game>/api/level). */
 export function levelOf(r: Recipient): LevelData {
@@ -152,6 +161,8 @@ export function levelOf(r: Recipient): LevelData {
   if (message || hasPhoto) level.present = { ...(message ? { message } : {}), hasPhoto };
   const from = fromOf(r);
   if (from) level.from = from;
+  // F14: additive and only when set, so the answer for everybody else is exactly as before.
+  if (jigsawExtOf(r)) level.jigsaw = { hasPhoto: true };
   return level;
 }
 
@@ -232,6 +243,7 @@ export class RecipientStore {
   readonly cardsFile: string;
   readonly removedFile: string;
   readonly photoDir: string;
+  readonly jigsawDir: string;
   readonly siteUrl: string;
   private data: RecipientsFile = { version: 1, recipients: [] };
   private queue: Promise<unknown> = Promise.resolve();
@@ -252,6 +264,7 @@ export class RecipientStore {
     this.cardsFile = path.join(privateDir, 'cards.html');
     this.removedFile = path.join(privateDir, 'removed.json');
     this.photoDir = path.join(privateDir, 'photos');
+    this.jigsawDir = path.join(privateDir, 'jigsaw');
     this.siteUrl = siteUrl;
   }
 
@@ -259,6 +272,7 @@ export class RecipientStore {
   async init(): Promise<void> {
     await mkdir(this.qrDir, { recursive: true, mode: 0o700 });
     await mkdir(this.photoDir, { recursive: true, mode: 0o700 });
+    await mkdir(this.jigsawDir, { recursive: true, mode: 0o700 });
     let text: string | null = null;
     try {
       text = await readFile(this.file, 'utf8');
@@ -292,10 +306,24 @@ export class RecipientStore {
     return found;
   }
 
-  /** The stored photo of a recipient: its path and Content-Type, or null. */
+  private dirOf(kind: ImageKind): string {
+    return kind === 'photo' ? this.photoDir : this.jigsawDir;
+  }
+
+  /** A stored image of a recipient (the present photo or the jigsaw photo): its path and Content-Type, or null. */
+  imageFor(r: Recipient, kind: ImageKind): { file: string; type: string; ext: PhotoExt } | null {
+    const ext = imageExtOf(r, kind);
+    return ext ? { file: path.join(this.dirOf(kind), `${r.id}.${ext}`), type: PHOTO_TYPES[ext], ext } : null;
+  }
+
+  /** The stored present photo of a recipient: its path and Content-Type, or null. */
   photoFor(r: Recipient): { file: string; type: string; ext: PhotoExt } | null {
-    const ext = photoExtOf(r);
-    return ext ? { file: path.join(this.photoDir, `${r.id}.${ext}`), type: PHOTO_TYPES[ext], ext } : null;
+    return this.imageFor(r, 'photo');
+  }
+
+  /** F14: the stored jigsaw photo of a recipient, or null. */
+  jigsawFor(r: Recipient): { file: string; type: string; ext: PhotoExt } | null {
+    return this.imageFor(r, 'jigsaw');
   }
 
   /**
@@ -322,30 +350,42 @@ export class RecipientStore {
     });
   }
 
-  /** Stores a cleaned photo (server/photo.ts cleanPhoto) as photos/<id>.<ext>, mode 600, replacing any older one. */
-  setPhoto(id: string, photo: { ext: PhotoExt; data: Buffer }): Promise<void> {
+  /**
+   * Stores a cleaned image (server/photo.ts cleanPhoto) as photos/<id>.<ext> (present photo) or
+   * jigsaw/<id>.<ext> (F14 jigsaw photo), mode 600, replacing any older one of the same kind.
+   */
+  setImage(id: string, kind: ImageKind, photo: { ext: PhotoExt; data: Buffer }): Promise<void> {
     return this.serial(async () => {
       const current = this.get(id);
       if (!current) throw new ValidationError('No recipient with that id.');
-      const old = this.photoFor(current);
-      await mkdir(this.photoDir, { recursive: true, mode: 0o700 });
-      await writeAtomic(path.join(this.photoDir, `${id}.${photo.ext}`), photo.data);
-      const next: Recipient = { ...current, photo: { ext: photo.ext, size: photo.data.length, updatedAt: new Date().toISOString() } };
+      const old = this.imageFor(current, kind);
+      const dir = this.dirOf(kind);
+      await mkdir(dir, { recursive: true, mode: 0o700 });
+      await writeAtomic(path.join(dir, `${id}.${photo.ext}`), photo.data);
+      const next: Recipient = { ...current, [kind]: { ext: photo.ext, size: photo.data.length, updatedAt: new Date().toISOString() } };
       await this.save({ ...this.data, recipients: this.data.recipients.map((r) => (r.id === id ? next : r)) });
       if (old && old.ext !== photo.ext) await unlink(old.file).catch(() => {});
     });
   }
 
-  removePhoto(id: string): Promise<void> {
+  removeImage(id: string, kind: ImageKind): Promise<void> {
     return this.serial(async () => {
       const current = this.get(id);
       if (!current) return;
-      const old = this.photoFor(current);
+      const old = this.imageFor(current, kind);
       const next: Recipient = { ...current };
-      delete next.photo;
+      delete next[kind];
       await this.save({ ...this.data, recipients: this.data.recipients.map((r) => (r.id === id ? next : r)) });
       if (old) await unlink(old.file).catch(() => {});
     });
+  }
+
+  setPhoto(id: string, photo: { ext: PhotoExt; data: Buffer }): Promise<void> {
+    return this.setImage(id, 'photo', photo);
+  }
+
+  removePhoto(id: string): Promise<void> {
+    return this.removeImage(id, 'photo');
   }
 
   urlFor(r: Recipient): string {

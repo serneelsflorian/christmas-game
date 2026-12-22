@@ -6,6 +6,7 @@ import { DEFAULT_DIFFICULTY, FROM_MAX_LENGTH, isDifficulty, type LevelData } fro
 import { DEFAULT_SCENE, sceneIdOf } from './sceneList.ts';
 import { isValidToken } from './tokenFormat.ts';
 import { PhotoError } from './photoError.ts';
+import { JIGSAW_PLAY } from './jigsaw/config.ts';
 
 export { PhotoError };
 
@@ -14,8 +15,11 @@ export type DemoReason = 'none' | 'invalid' | 'unknown' | 'unavailable';
 
 
 export type Loaded =
-  /** `fetchPhoto` is null without a photo; each call fetches it again (throws PhotoError). */
-  | { kind: 'recipient'; level: LevelData; fetchPhoto: (() => Promise<Blob>) | null }
+  /**
+   * `fetchPhoto` is null without a photo; each call fetches it again (throws PhotoError).
+   * F14: `fetchJigsaw` the same for the jigsaw photo, null without one (then there is no jigsaw step).
+   */
+  | { kind: 'recipient'; level: LevelData; fetchPhoto: (() => Promise<Blob>) | null; fetchJigsaw: (() => Promise<Blob>) | null }
   | { kind: 'demo'; reason: DemoReason; level: LevelData };
 
 export const DEMO_LEVEL: LevelData = {
@@ -34,13 +38,14 @@ const PHOTO_TIMEOUT_MS = 15000;
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 /** The API sits next to the game: /play/api/... in production, /christmas-game/api/... for a Pages build. */
-const apiUrl = (name: 'level' | 'photo') => `${import.meta.env.BASE_URL}api/${name}`;
+type Endpoint = 'level' | 'photo' | 'jigsaw';
+const apiUrl = (name: Endpoint) => `${import.meta.env.BASE_URL}api/${name}`;
 
 /** GitHub Pages is a static preview: there is no server to ask, so it goes straight to the demo. */
 const hasServer = () => !window.location.hostname.endsWith('.github.io');
 
 // Plain AbortController + setTimeout: AbortSignal.timeout/any are missing on older iPhones.
-async function post(name: 'level' | 'photo', token: string, timeoutMs: number, signal?: AbortSignal): Promise<Response> {
+async function post(name: Endpoint, token: string, timeoutMs: number, signal?: AbortSignal): Promise<Response> {
   const ac = new AbortController();
   const timer = window.setTimeout(() => ac.abort(), timeoutMs);
   const onAbort = () => ac.abort();
@@ -83,6 +88,9 @@ export function parseLevel(value: unknown): LevelData | null {
     out.present = { ...(message ? { message } : {}), hasPhoto: p.hasPhoto === true };
   }
   if (typeof v.from === 'string' && v.from.trim() !== '') out.from = [...v.from.trim()].slice(0, FROM_MAX_LENGTH).join('');
+  // F14: only an explicit {hasPhoto: true} turns the jigsaw step on; anything else (an older server: no key) is no jigsaw.
+  const j = v.jigsaw as Record<string, unknown> | undefined;
+  if (typeof j === 'object' && j !== null && j.hasPhoto === true) out.jigsaw = { hasPhoto: true };
   return out;
 }
 
@@ -107,26 +115,25 @@ export async function loadLevel(token: string | null, signal?: AbortSignal): Pro
   if (typeof body === 'object' && body !== null && (body as { found?: unknown }).found === false) return demo('unknown');
   const data = parseLevel(body);
   if (!data) return demo('unavailable');
-  const hasPhoto = data.present?.hasPhoto === true;
+  // The photos come as blobs (shown through blob: URLs; the page CSP allows img-src blob:).
+  const fetchImage = (name: 'photo' | 'jigsaw', timeoutMs: number) => async () => {
+    let r: Response;
+    try {
+      r = await post(name, token, timeoutMs, signal);
+    } catch {
+      throw new PhotoError('network');
+    }
+    // 404: the server has no photo for this token after all (removed since the level loaded): retrying won't help
+    if (r.status === 404) throw new PhotoError('broken');
+    if (!r.ok) throw new PhotoError('network');
+    const type = (r.headers.get('content-type') ?? '').split(';')[0].trim();
+    if (!PHOTO_TYPES.has(type)) throw new PhotoError('broken');
+    return r.blob();
+  };
   return {
     kind: 'recipient',
     level: data,
-    // The photo comes as a blob (the reveal shows it through a blob: URL; the page CSP allows img-src blob:).
-    fetchPhoto: hasPhoto
-      ? async () => {
-          let r: Response;
-          try {
-            r = await post('photo', token, PHOTO_TIMEOUT_MS, signal);
-          } catch {
-            throw new PhotoError('network');
-          }
-          // 404: the server has no photo for this token after all (removed since the level loaded): retrying won't help
-          if (r.status === 404) throw new PhotoError('broken');
-          if (!r.ok) throw new PhotoError('network');
-          const type = (r.headers.get('content-type') ?? '').split(';')[0].trim();
-          if (!PHOTO_TYPES.has(type)) throw new PhotoError('broken');
-          return r.blob();
-        }
-      : null,
+    fetchPhoto: data.present?.hasPhoto === true ? fetchImage('photo', PHOTO_TIMEOUT_MS) : null,
+    fetchJigsaw: data.jigsaw?.hasPhoto === true ? fetchImage('jigsaw', JIGSAW_PLAY.fetchTimeoutMs) : null,
   };
 }
