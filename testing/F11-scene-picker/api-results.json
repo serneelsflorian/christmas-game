@@ -1,0 +1,47 @@
+[
+ {
+  "n": "2a Recipients file from main (no scene field) loads; both get living-room with their data intact",
+  "p": true,
+  "d": "Anna {\"found\":true,\"name\":\"Anna van Dijk\",\"greeting\":\"Hi Anna! The living room needs you.\",\"difficulty\":\"normal\",\"scene\":\"living-room\",\"present\":{\"message\":\"A weekend in the Ardennes!\",\"hasPhoto\":true}} | Bert {\"found\":true,\"name\":\"Bert\",\"greeting\":\"\",\"difficulty\":\"easy\",\"scene\":\"living-room\"}"
+ },
+ {
+  "n": "3a {\"found\":false} byte-identical for unknown/malformed tokens and identical to main",
+  "p": true,
+  "d": "200 {\"found\":false} | 200 {\"found\":false} | 200 {\"found\":false} | 200 {\"found\":false} | 200 {\"found\":false} (main: {\"found\":false})"
+ },
+ {
+  "n": "3b /play/ still served",
+  "p": true,
+  "d": "HTTP 200"
+ },
+ {
+  "n": "1a Add form shows the scene picker with a loading thumbnail; the choice saves and the API returns it",
+  "p": true,
+  "d": "picker [{\"v\":\"living-room\",\"checked\":true,\"img\":\"/admin/scenes/living-room.svg\",\"loaded\":true}]; stored scene \"living-room\"; API scene \"living-room\"; token 22 chars, /^[A-Za-z0-9_-]{22}$/ true"
+ },
+ {
+  "n": "1b \"Level and present…\" shows the picker (living-room checked for an old recipient); saving stores the scene and keeps everything else",
+  "p": true,
+  "d": "picker [{\"v\":\"living-room\",\"checked\":true,\"loaded\":true}]; stored {\"scene\":\"living-room\",\"sameToken\":true,\"sameMessage\":true}"
+ },
+ {
+  "n": "2b A forged scene id in the admin forms is refused",
+  "p": true,
+  "d": "add \"beach\": HTTP 400 \"Unknown scene.\", stored false; level page \"../../etc\": HTTP 400, Bert scene field undefined"
+ },
+ {
+  "n": "2c Unknown stored scene ids (\"beach\", 42) fall back to living-room; the server starts and the admin works",
+  "p": true,
+  "d": "Bert API scene living-room, Anna API scene living-room; level page picker [{\"v\":\"living-room\",\"checked\":false}]"
+ },
+ {
+  "n": "3c Scene thumbnails need the admin login and are 404 on the public name",
+  "p": true,
+  "d": "logged in 200 image/svg+xml; charset=utf-8 27161 B; no login 401; unknown id 404; traversal 404; public name 404 (with cookie), 404 (dot-segment), /play/scenes/… 404; public /play/ 200"
+ },
+ {
+  "n": "1c No console errors in the admin (besides the 400 answers to the two forged forms)",
+  "p": true,
+  "d": "Failed to load resource: the server responded with a status of 400 (Bad Request) | Failed to load resource: the server responded with a status of 400 (Bad Request)"
+ }
+]

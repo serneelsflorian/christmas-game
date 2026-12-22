@@ -8,7 +8,7 @@
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { open } from 'node:fs/promises';
+import { open, readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { isIP } from 'node:net';
 import path from 'node:path';
@@ -20,10 +20,13 @@ import { MultipartError, multipartBoundary, parseMultipart } from './multipart.t
 import { cleanPhoto, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
 import { createStaticHandler, notFound } from './static.ts';
 import { levelOf, qrBaseName, RecipientStore, ValidationError } from './store.ts';
+import { isSceneId } from '../src/sceneList.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST_DIR = path.join(ROOT, 'dist');
 const ENV_FILE = path.join(ROOT, '.env');
+// F11: scene thumbnails for the admin picker (design/scenes/<id>/thumb.svg; the Docker image copies design/scenes/).
+const SCENES_DIR = path.join(ROOT, 'design', 'scenes');
 
 const SESSION_COOKIE = 'admin_sid';
 const SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000; // absolute lifetime
@@ -489,7 +492,7 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     if (!safeEqual(form.get('csrf') ?? '', session.csrf)) return text(403, 'Invalid form token. Reload the page and try again.');
   }
 
-  const indexPage = async (extra: { error?: string; nameValue?: string } = {}) => {
+  const indexPage = async (extra: { error?: string; nameValue?: string; sceneValue?: string } = {}) => {
     const recipients = [];
     for (const r of store.list()) {
       const url = store.urlFor(r);
@@ -508,10 +511,11 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
 
   if (route === '/admin/recipients' && form) {
     const name = form.get('name') ?? '';
+    const scene = form.get('scene');
     try {
-      await store.add(name);
+      await store.add(name, scene);
     } catch (err) {
-      if (err instanceof ValidationError) return send(400, await indexPage({ error: err.message, nameValue: name }));
+      if (err instanceof ValidationError) return send(400, await indexPage({ error: err.message, nameValue: name, sceneValue: scene ?? undefined }));
       throw err;
     }
     return redirect('/admin');
@@ -538,7 +542,13 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
       return send(200, renderEdit({ r, csrf: session.csrf, photo: store.photoFor(r), notice }));
     }
     if (form) {
-      const values = { greeting: form.get('greeting') ?? '', difficulty: form.get('difficulty') ?? '', message: form.get('message') ?? '', from: form.get('from') ?? '' };
+      const values = {
+        greeting: form.get('greeting') ?? '',
+        difficulty: form.get('difficulty') ?? '',
+        message: form.get('message') ?? '',
+        from: form.get('from') ?? '',
+        scene: form.get('scene'), // F11: null (no scene in the form) keeps the stored one
+      };
       try {
         await store.updateLevel(r.id, values);
       } catch (err) {
@@ -594,6 +604,19 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
       });
     }
     return send(200, store.cards('link').html, 'text/html; charset=utf-8', { 'Content-Security-Policy': CARDS_CSP });
+  }
+
+  // F11: scene thumbnails for the picker. Only ids of src/sceneList.ts reach the file system; raw path, exact name.
+  m = /^\/admin\/scenes\/([a-z0-9-]+)\.svg$/.exec(url.pathname);
+  if (m && method === 'GET') {
+    if (!isSceneId(m[1])) return text(404, 'Not found.');
+    let thumb: Buffer;
+    try {
+      thumb = await readFile(path.join(SCENES_DIR, m[1], 'thumb.svg'));
+    } catch {
+      return text(404, 'Not found.');
+    }
+    return send(200, thumb, 'image/svg+xml; charset=utf-8');
   }
 
   // Matched on the raw path, not `route` (which drops trailing slashes): only the exact file name.

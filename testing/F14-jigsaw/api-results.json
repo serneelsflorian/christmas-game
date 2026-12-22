@@ -1,0 +1,102 @@
+[
+ {
+  "n": "1a Level page has a separate \"Jigsaw photo (optional)\" block with the same file types and a CSRF field",
+  "p": true,
+  "d": "{\"accept\":\"image/jpeg,image/png,image/webp\",\"name\":\"jigsaw\",\"csrf\":true,\"legend\":\"Jigsaw photo (optional)\",\"none\":true}"
+ },
+ {
+  "n": "1b Jigsaw photo over 8 MB is refused, nothing stored",
+  "p": true,
+  "d": "11.3 MB -> HTTP 413; jigsaw/ []"
+ },
+ {
+  "n": "1c A file that is not an image is refused, nothing stored",
+  "p": true,
+  "d": "HTTP 400 \"\""
+ },
+ {
+  "n": "1d Upload stores DATA_DIR/jigsaw/<id>.jpg (mode 600), not in photos/; EXIF stripped except orientation; \"Jigsaw photo saved.\"",
+  "p": true,
+  "d": "in EXIF tags 271,272,274,34853,37510 -> stored EXIF {\"274\":\"6\"}; raw strings none; jigsaw/ [\"6ab67c28.jpg\"], photos/ [], mode 600; record {\"ext\":\"jpg\",\"size\":109772,\"updatedAt\":\"2026-12-22T11:21:12.685Z\"}"
+ },
+ {
+  "n": "1e Replace (jpg -> png): old file removed, PNG text chunks stripped, record updated",
+  "p": true,
+  "d": "jigsaw/ [\"6ab67c28.png\"]; chunks found none"
+ },
+ {
+  "n": "1e2 Replace again (png -> jpg) leaves exactly one file",
+  "p": true,
+  "d": "[\"6ab67c28.jpg\"]"
+ },
+ {
+  "n": "1f CSRF: wrong form token, foreign Origin, no session, and a forged remove are all refused; file unchanged",
+  "p": true,
+  "d": "wrong token 403; Origin evil.example 403; no session 401 ; forged remove 403; file unchanged true"
+ },
+ {
+  "n": "1f2 Control: the same request with the right token and Origin is accepted",
+  "p": true,
+  "d": "HTTP 303 -> /admin/recipients/6ab67c28?saved=jigsaw"
+ },
+ {
+  "n": "1g Admin preview: shown when logged in; refused without a session; empty 404 on the public name",
+  "p": true,
+  "d": "logged in 200 (158257 B); no session 401; public host 404 (0 B)"
+ },
+ {
+  "n": "1h Present photo and jigsaw photo are independent (own folders, own record keys)",
+  "p": true,
+  "d": "photos/ [\"6ab67c28.jpg\"], jigsaw/ [\"6ab67c28.jpg\"]"
+ },
+ {
+  "n": "1i Remove: record key gone, file deleted, nothing else touched",
+  "p": true,
+  "d": "record keys id,name,token,createdAt,scene,greeting,difficulty,message,from; jigsaw/ [\"4045a3f9.jpg\",\"6ab67c28.jpg\"]"
+ },
+ {
+  "n": "1j Admin list summary says \"jigsaw\" only for recipients with one",
+  "p": true,
+  "d": "file: qr/anna-6ab67c28.svg\tSVG · PNG / Living room · normal · message · photo · jigsaw / file: qr/bert-4045a3f9.svg\tSVG · PNG / Living room · easy · no message · no photo / file: qr/carl-cda67314.svg\tSVG · PNG / Living room · normal · message · no photo / file: qr/dora-d3d8eb5e.svg\tSVG · PNG / Living room · easy · message · no photo"
+ },
+ {
+  "n": "2a Level API: jigsaw:{hasPhoto:true} only with a jigsaw photo",
+  "p": true,
+  "d": "Anna {\"found\":true,\"name\":\"Anna\",\"greeting\":\"\",\"difficulty\":\"normal\",\"scene\":\"living-room\",\"present\":{\"message\":\"A weekend in the Ardennes!\",\"hasPhoto\":true},\"jigsaw\":{\"hasPhoto\":true}} | Carl {\"found\":true,\"name\":\"Carl\",\"greeting\":\"\",\"difficulty\":\"normal\",\"scene\":\"living-room\",\"present\":{\"message\":\"Cinema voucher\",\"hasPhoto\":true}} | Dora {\"found\":true,\"name\":\"Dora\",\"greeting\":\"\",\"difficulty\":\"easy\",\"scene\":\"living-room\",\"present\":{\"message\":\"Book voucher\",\"hasPhoto\":false}}"
+ },
+ {
+  "n": "2b /play/api/jigsaw returns exactly the token's own jigsaw file; /api/photo still returns the present photo",
+  "p": true,
+  "d": "Anna 200 image/jpeg 158257 B = her file; Bert 183518 B = his file; Anna /api/photo 183518 B = present photo"
+ },
+ {
+  "n": "2c Unknown, malformed and no-photo tokens all get the identical 404 {\"error\":\"not_found\"}",
+  "p": true,
+  "d": "unknown 22 chars: 404 {\"error\":\"not_found\"} | malformed short: 404 {\"error\":\"not_found\"} | empty: 404 {\"error\":\"not_found\"} | no token: 404 {\"error\":\"not_found\"} | number: 404 {\"error\":\"not_found\"} | Carl (photo, no jigsaw): 404 {\"error\":\"not_found\"} | Dora (jigsaw removed): 404 {\"error\":\"not_found\"}"
+ },
+ {
+  "n": "2c2 Broken JSON gets 400 bad_json, the same as /api/photo (no token involved)",
+  "p": true,
+  "d": "jigsaw 400 {\"error\":\"bad_json\"}; photo 400 {\"error\":\"bad_json\"}"
+ },
+ {
+  "n": "2d Token only in the JSON body: GET ?token 405, POST ?token + {} 404, form body refused, cross-site 403",
+  "p": true,
+  "d": "GET 405; POST ?token {} 404; form 415; cross-site 403"
+ },
+ {
+  "n": "2e /play/api/jigsaw is served on the public name (the game can reach it)",
+  "p": true,
+  "d": "public host 200 158257 B"
+ },
+ {
+  "n": "2f 20 random well-formed tokens: all 404, no image",
+  "p": true,
+  "d": "0 non-404"
+ },
+ {
+  "n": "5 Unknown stored scene: note shown in the picker, no radio checked; saving keeps the stored id; game gets living-room",
+  "p": true,
+  "d": "note \"Scene not available in this version, saving keeps it.\"; checked []; after save scene \"north-pole-2030\", message \"Book voucher, changed\"; API scene living-room"
+ }
+]

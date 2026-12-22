@@ -1,6 +1,12 @@
-// Checks design/targets.json against the layout rules in docs/design/style-guide.md section 8 and, for
-// schema version 2, docs/design/difficulty.md sections 4 to 8.
-//   node design/tools/check-layout.mjs        (no dependencies; exits 1 on any failure)
+// Checks every scene layout (targets.json) against the layout rules in docs/design/style-guide.md section 8 and,
+// for schema version 2, docs/design/difficulty.md sections 4 to 8.
+//   node design/tools/check-layout.mjs              (every scene in design/scenes/; exits 1 on any failure)
+//   node design/tools/check-layout.mjs living-room  (one scene; its layout is the file its scene.json names)
+// No dependencies. Room width comes from the layout's viewBox; art and layer paths are relative to the scene's
+// artRoot (scene.json). Version 1 layouts keep the F11 rules: one start band (scene.json startBand, x EDGE..width-EDGE),
+// START_GAP_V1 between starts and to targets, targets apart and inside safePlayRect.
+// Scene checks (F11): every "dropped" id exists and is never the last item; every item has a label. For v2 layouts the
+// layout's `modes` is the source of truth, so dropped.<mode> must equal the items whose modes exclude that mode.
 // Rules (v2; per mode, with the starts of that mode: easy uses item.easy.start when present):
 //   1. Start boxes, rotated around their centre, keep >= START_GAP[mode] units clear of each other, except a
 //      start with `under: <id>` may overlap that item; every start keeps >= TARGET_CLEAR units clear of every target.
@@ -24,7 +30,9 @@
 //      overlaps above HIT_REPORT of the smaller box are reported, above HIT_FAIL fail.
 //  14. Easy decor: modes.easy.otherItems "decor" => every normal-only non-decoy item has easy.decor; help.order
 //      lists every unlocked normal item once; target.lit names a group id in room-lit.svg.
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { corners, gap, bbox, overlaps, startVisibility, HIDDEN_MAX } from './geom.mjs';
 
 const START_GAP = { normal: 6, easy: 8 };
@@ -39,9 +47,18 @@ const MIN_ZONES = 2;
 const FAR_MIN = 100, FAR_WANT = 150;
 const HIT = 44 / 0.787, HIT_REPORT = 0.25, HIT_FAIL = 0.5;
 
-const base = new URL('../', import.meta.url);
-const read = (p) => readFileSync(new URL(p, base), 'utf8');
-const cfg = JSON.parse(read('targets.json'));
+const START_GAP_V1 = 8, EDGE = 8;
+
+const SCENES = fileURLToPath(new URL('../scenes/', import.meta.url));
+
+function check(id) {
+const dir = path.join(SCENES, id);
+const scene = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
+const cfg = JSON.parse(readFileSync(path.join(dir, scene.layout), 'utf8'));
+const artRoot = path.join(dir, scene.artRoot ?? '');
+const read = (p) => readFileSync(path.join(artRoot, p), 'utf8');
+const has = (p) => existsSync(path.join(artRoot, p));
+const ROOM_W = cfg.viewBox[2];
 const errors = [];
 const info = [];
 const v2 = cfg.version === 2;
@@ -59,7 +76,7 @@ for (let i = 0; i < targets.length; i++) {
   }
   const { x, y, width, height } = targets[i].t, r = cfg.safePlayRect;
   if (x < r.x || y < r.y || x + width > r.x + r.width || y + height > r.y + r.height) errors.push(`${targets[i].name} is outside safePlayRect`);
-  if (y < TARGET_TOP) errors.push(`${targets[i].name} top ${y} < ${TARGET_TOP} (header zone)`);
+  if (v2 && y < TARGET_TOP) errors.push(`${targets[i].name} top ${y} < ${TARGET_TOP} (header zone)`);
 }
 // 11. snap radius vs same-group spots
 for (const a of cfg.items) {
@@ -75,7 +92,11 @@ for (const a of cfg.items) {
 }
 
 const modes = v2 ? ['normal', 'easy'] : ['normal'];
-const zones = v2 ? cfg.startZones.map((z) => [z.x, z.y, z.x + z.width, z.y + z.height]) : [[8, 584, 382, 808]];
+const zones = v2
+  ? cfg.startZones.map((z) => [z.x, z.y, z.x + z.width, z.y + z.height])
+  : [[EDGE, scene.startBand.top, ROOM_W - EDGE, scene.startBand.bottom]];
+const startGap = (mode) => (v2 ? START_GAP[mode] : START_GAP_V1);
+const targetClear = v2 ? TARGET_CLEAR : START_GAP_V1;
 const occl = (cfg.occluders ?? []).map((o) => ({ ...o, quads: o.rects.map(([x, y, w, h]) => corners({ x, y, width: w, height: h })) }));
 const cues = (cfg.cues ?? []).map((c) => ({ ...c, q: corners({ x: c.rect[0], y: c.rect[1], width: c.rect[2], height: c.rect[3] }) }));
 for (const mode of modes) {
@@ -94,20 +115,20 @@ for (const mode of modes) {
       if (a.s.under === b.it.id || b.s.under === a.it.id) continue;
       const g = gap(a.q, b.q);
       minStart = Math.min(minStart, g);
-      if (g < START_GAP[mode]) errors.push(`${a.name} vs ${b.it.id}: ${g.toFixed(1)} < ${START_GAP[mode]}`);
+      if (g < startGap(mode)) errors.push(`${a.name} vs ${b.it.id}: ${g.toFixed(1)} < ${startGap(mode)}`);
     }
     for (const t of targets) {
       const g = gap(a.q, t.q);
-      if (g < TARGET_CLEAR) errors.push(`${a.name} vs ${t.name}: ${g.toFixed(1)} < ${TARGET_CLEAR}`);
+      if (g < targetClear) errors.push(`${a.name} vs ${t.name}: ${g.toFixed(1)} < ${targetClear}`);
     }
     const bb = bbox(a.q).map((v) => +v.toFixed(1));
     const zi = zones.findIndex((z) => bb[0] >= z[0] && bb[1] >= z[1] && bb[2] <= z[2] && bb[3] <= z[3]);
     if (zi < 0) errors.push(`${a.name}: rotated bbox ${bb.join(',')} is in no start zone`); else zonesUsed.add(zi);
-    if (!a.back) for (const o of occl) if (!o.itemsMayRest && o.quads.some((q) => overlaps(a.q, q))) errors.push(`${a.name} lies on top of occluder ${o.id} (use layer "back" or move it)`);
+    if (v2 && !a.back) for (const o of occl) if (!o.itemsMayRest && o.quads.some((q) => overlaps(a.q, q))) errors.push(`${a.name} lies on top of occluder ${o.id} (use layer "back" or move it)`);
     // 10. cues
-    for (const c of cues) if (overlaps(a.q, c.q)) errors.push(`${a.name} covers cue ${c.id}`);
+    if (v2) for (const c of cues) if (overlaps(a.q, c.q)) errors.push(`${a.name} covers cue ${c.id}`);
     // 9. under
-    if (a.s.under) {
+    if (v2 && a.s.under) {
       const j = S.findIndex((b) => b.it.id === a.s.under);
       if (j < 0) errors.push(`${a.name}: under "${a.s.under}" is not an item of this mode`);
       else if (j < i) errors.push(`${a.name}: under "${a.s.under}" must come later in items[] (it is drawn above)`);
@@ -161,13 +182,13 @@ for (const mode of modes) {
 const keys = new Map();
 const lit = v2 ? read(cfg.layers.lit) : '';
 for (const it of cfg.items) {
-  if (Math.min(it.width, it.height) < MIN_SIDE || it.width * it.height < MIN_AREA) errors.push(`${it.id}: ${it.width}x${it.height} is below ${MIN_SIDE} units / ${MIN_AREA} units^2`);
-  if (!existsSync(new URL(it.art, base))) errors.push(`${it.id}: missing art ${it.art}`);
-  else {
+  if (v2 && Math.min(it.width, it.height) < MIN_SIDE || it.width * it.height < MIN_AREA) errors.push(`${it.id}: ${it.width}x${it.height} is below ${MIN_SIDE} units / ${MIN_AREA} units^2`);
+  if (!has(it.art)) errors.push(`${it.id}: missing art ${it.art}`);
+  else if (v2) {
     const vb = read(it.art).match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
     if (Math.abs(vb[2] / vb[3] - it.width / it.height) > 0.02 * (it.width / it.height)) errors.push(`${it.id}: art viewBox ${vb[2]}x${vb[3]} does not match the box ${it.width}x${it.height}`);
   }
-  if (it.ghost && !existsSync(new URL(it.ghost, base))) errors.push(`${it.id}: missing ghost ${it.ghost}`);
+  if (it.ghost && !has(it.ghost)) errors.push(`${it.id}: missing ghost ${it.ghost}`);
   if (v2 && it.modes.includes('easy') && !it.ghost) errors.push(`${it.id} is in easy mode but has no ghost`);
   if (v2 && !it.modes.includes('easy') && it.ghost) errors.push(`${it.id} has a ghost but is not in easy (ghosts are easy only)`);
   if (v2 && !it.decoy) { if (keys.has(it.key)) errors.push(`key ${it.key} used by ${keys.get(it.key)} and ${it.id}`); keys.set(it.key, it.id); }
@@ -180,9 +201,39 @@ if (v2) {
   if (order.length !== want.length || want.some((id) => order.filter((o) => o === id).length !== 1)) errors.push(`modes.normal.help.order must list every unlocked normal item once`);
 }
 
-if (errors.length) {
-  console.error(`check-layout: ${errors.length} problem(s)\n  ` + errors.join('\n  '));
-  console.error(info.join('\n'));
-  process.exit(1);
+// F11 scene checks: labels and dropped
+for (const it of cfg.items) if (!scene.labels?.[it.id]) errors.push(`${it.id}: no label in scene.json labels`);
+for (const [difficulty, ids] of Object.entries(scene.dropped ?? {})) {
+  if (difficulty.startsWith('_')) continue;
+  for (const did of ids) {
+    const it = cfg.items.find((i) => i.id === did);
+    if (!it) errors.push(`dropped.${difficulty}: no item "${did}" in the layout`);
+    else if (it.last) errors.push(`dropped.${difficulty}: "${did}" is the last item and can never be dropped`);
+  }
 }
-console.log(`check-layout: ok (v${cfg.version ?? 1}, ${cfg.items.length} items, ${targets.length} targets)\n  ` + info.join('\n  '));
+if (v2) {
+  for (const mode of ['normal', 'easy']) {
+    const want = cfg.items.filter((i) => !i.modes.includes(mode)).map((i) => i.id).sort();
+    const got = [...(scene.dropped?.[mode] ?? [])].sort();
+    if (want.join() !== got.join()) errors.push(`scene.json dropped.${mode} must be the items whose modes exclude ${mode} (layout modes are the source of truth): want [${want.join(', ')}], got [${got.join(', ')}]`);
+  }
+}
+
+if (errors.length) {
+  console.error(`check-layout ${id}: ${errors.length} problem(s)\n  ` + errors.join('\n  '));
+  console.error(info.join('\n'));
+  return false;
+}
+console.log(`check-layout ${id}: ok (v${cfg.version ?? 1}, ${cfg.items.length} items, ${targets.length} targets)\n  ` + info.join('\n  '));
+return true;
+}
+
+const ids = process.argv[2]
+  ? [process.argv[2]]
+  : readdirSync(SCENES, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && existsSync(path.join(SCENES, d.name, 'scene.json')))
+      .map((d) => d.name);
+let ok = ids.length > 0;
+if (!ok) console.error('check-layout: no scene found');
+for (const sid of ids) ok = check(sid) && ok;
+if (!ok) process.exit(1);

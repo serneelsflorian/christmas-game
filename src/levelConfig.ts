@@ -1,26 +1,17 @@
 /**
  * Per-recipient level settings (F6), shared by the game and the server/admin.
- * Plain data, no imports: the server image copies this file next to tokenFormat.ts.
+ * Plain data, no runtime imports (one type-only import, erased): the server image copies this file
+ * next to tokenFormat.ts and sceneList.ts.
  *
- * Difficulty picks which items of design/targets.json are in the level. "normal" is all 12.
- * "easy" drops one item of each group that has spares (a bauble, a book, a mug, a stocking):
- * the room art still shows those spots, but every one of them reads fine empty (a tree with two
- * baubles, a shelf with a gap, a bare coaster, a bare hook). The big present is always in.
+ * Difficulty picks which items of the scene's layout are in the level. "normal" is all of them.
+ * Which items "easy" leaves out is per scene (F11): "dropped" in design/scenes/<id>/scene.json.
+ * The big present is always in.
  */
+import type { SceneId } from './sceneList.ts';
+
 export const DIFFICULTIES = ['normal', 'easy'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 export const DEFAULT_DIFFICULTY: Difficulty = 'normal';
-
-/** Items left out per difficulty (targets.json ids). Their spots are left out too. */
-export const DROPPED_ITEMS: Record<Difficulty, readonly string[]> = {
-  normal: [],
-  easy: ['bauble-frost', 'book-blue', 'mug-candy', 'stocking-green'],
-};
-
-export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  normal: 'Normal (all 12 things)',
-  easy: 'Easy (8 things)',
-};
 
 export function isDifficulty(value: unknown): value is Difficulty {
   return typeof value === 'string' && (DIFFICULTIES as readonly string[]).includes(value);
@@ -43,6 +34,8 @@ export interface LevelData {
   /** Start card body text; empty means the default copy. */
   greeting: string;
   difficulty: Difficulty;
+  /** F11: the room the level is played in (always sent by the server; the game maps an unknown or missing id to DEFAULT_SCENE). */
+  scene: SceneId;
   /** Absent when the recipient has neither a message nor a photo yet. */
   present?: { message?: string; hasPhoto: boolean };
   /** Signature name, only when the admin set one for this recipient (the game then uses DEFAULT_FROM). */

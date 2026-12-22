@@ -165,6 +165,31 @@
   --reveal-busy: 1000ms;     /* after P: input (buttons, scrim, Escape) is ignored until the card is interactive */
   --reveal-slow-label: 5s;   /* from the tap: "Almost there..." replaces "Unwrapping your present..." */
 
+  /* ---------- F14: photo jigsaw (docs/design/jigsaw.md) ---------- */
+  --c-jig-scrim: rgba(43, 28, 36, 0.62);   /* behind the jigsaw: a bit darker than --c-scrim so the photo stands out */
+  --c-jig-board: #E2CEAD;    /* empty board = oat-deep */
+  --jig-mat: 6px;            /* cream mat between the 2 px ink frame and the photo */
+  --jig-min-body: 44px;      /* smallest piece body on the board (doc only; the grid formula uses it) */
+  --jig-outline: 1.75px;     /* piece outline, non-scaling */
+  --jig-ghost-opacity: 0.3;  /* easy mode: the photo shows faintly on the board */
+  --jig-tray-cell: 88px;     /* tray cell, minimum: the engine sets clamp(88, (W - 20) / 3.55 - 4, 104) per phone */
+  --jig-tray-cell-max: 104px;
+  --jig-target-body: 58px;   /* normal mode: piece count = board area / 58^2, clamped to 16 .. 35 (doc only) */
+  --lift-scale-jig: 1.06;    /* a lifted piece (items use --lift-scale 1.12) */
+  --dur-peek: 140ms;         /* peek photo fades in / out */
+  --dur-jig-lock: 280ms;     /* lid clunks shut, lock badge pops on (spring) */
+  --dur-jig-spill: 360ms;    /* each piece flies from the present into the tray */
+  --dur-jig-stagger: 18ms;   /* between spilled pieces */
+  --dur-jig-seam: 400ms;     /* solved: outlines fade, seamless photo fades in */
+  --dur-jig-glint: 700ms;    /* solved: light sweeps across the photo */
+  --jig-hold: 1400ms;        /* solved: from the last snap to the hand-over to the present */
+  --jig-help-after: 60s;     /* "Solve it for me" appears (at once if solved before on this device) */
+
+  /* ---------- F15: music toggle (style guide section 14) ---------- */
+  --dur-music-bob: 1.6s;     /* "now playing": icon sways +-6 deg while music plays */
+  --music-fade-in: 1200ms;   /* volume ramps up from 0 */
+  --music-fade-out: 400ms;
+
   /* ---------- Room lighting (set --progress 0..1 from JS) ---------- */
   --progress: 0;
   --dim-max: 0.28;
@@ -193,6 +218,15 @@
     --dur-card-rise: 200ms;
     --dur-stagger: 0ms;
     --dur-rays-spin: 0s;
+    --lift-scale-jig: 1.02;
+    --dur-peek: 0ms;
+    --dur-jig-lock: 0ms;
+    --dur-jig-spill: 0ms;
+    --dur-jig-stagger: 0ms;
+    --dur-jig-seam: 300ms;
+    --dur-jig-glint: 0ms;
+    --jig-hold: 1300ms;
+    --dur-music-bob: 0s;
   }
 }
 

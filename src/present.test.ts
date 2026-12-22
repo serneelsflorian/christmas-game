@@ -4,7 +4,7 @@ import { createPresent, WRAPPING_MESSAGE } from './present.ts';
 import { PhotoError } from './photoError.ts';
 import type { LevelData } from './levelConfig.ts';
 
-const base: LevelData = { name: 'Anna', greeting: '', difficulty: 'normal' as LevelData['difficulty'] };
+const base: LevelData = { name: 'Anna', greeting: '', difficulty: 'normal' as LevelData['difficulty'], scene: 'living-room' };
 
 test('photo-only present shows no message block', () => {
   const p = createPresent({ ...base, present: { hasPhoto: true } }, null, false);

@@ -2,9 +2,9 @@
 //
 // The token comes from the URL fragment (never sent with the page request) and is only ever
 // sent in the body of a same-origin POST: never in a URL, never stored, never logged.
-import { DEFAULT_DIFFICULTY, DROPPED_ITEMS, FROM_MAX_LENGTH, isDifficulty, type Difficulty, type LevelData } from './levelConfig.ts';
+import { DEFAULT_DIFFICULTY, FROM_MAX_LENGTH, isDifficulty, type LevelData } from './levelConfig.ts';
+import { DEFAULT_SCENE, sceneIdOf } from './sceneList.ts';
 import { isValidToken } from './tokenFormat.ts';
-import level from '../design/targets.json';
 import { PhotoError } from './photoError.ts';
 
 export { PhotoError };
@@ -22,6 +22,7 @@ export const DEMO_LEVEL: LevelData = {
   name: '',
   greeting: '',
   difficulty: DEFAULT_DIFFICULTY,
+  scene: DEFAULT_SCENE,
   present: {
     message: 'This was the demo. Your own present is waiting behind the QR code on your christmas card.',
     hasPhoto: false,
@@ -73,6 +74,8 @@ export function parseLevel(value: unknown): LevelData | null {
     name: v.name.slice(0, 80),
     greeting: typeof v.greeting === 'string' ? v.greeting.slice(0, 400) : '',
     difficulty: isDifficulty(v.difficulty) ? v.difficulty : DEFAULT_DIFFICULTY,
+    // F11: a scene this build does not know (a newer server) or none at all (an older one) is the living room.
+    scene: sceneIdOf(v.scene),
   };
   const p = v.present as Record<string, unknown> | undefined;
   if (typeof p === 'object' && p !== null) {
@@ -126,10 +129,4 @@ export async function loadLevel(token: string | null, signal?: AbortSignal): Pro
         }
       : null,
   };
-}
-
-/** Items of the level for a difficulty (targets.json ids; the big present is always in). */
-export function itemsFor(difficulty: Difficulty): string[] {
-  const dropped = new Set(DROPPED_ITEMS[difficulty]);
-  return level.items.map((d) => d.id).filter((id) => !dropped.has(id));
 }

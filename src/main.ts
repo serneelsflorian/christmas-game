@@ -7,7 +7,8 @@ import '@fontsource/fredoka/latin-ext-600.css';
 import './style.css';
 import { getToken } from './token.ts';
 import { createGame, roomTagText, type Game } from './game.ts';
-import { itemsFor, loadLevel, type Loaded } from './level.ts';
+import { loadLevel, type Loaded } from './level.ts';
+import { itemsFor, sceneFor } from './scenes.ts';
 import { showStartCard } from './cards.ts';
 import { createPresent, type PresentSource } from './present.ts';
 import { createReveal, type Reveal } from './reveal.ts';
@@ -58,8 +59,11 @@ async function start() {
   const demo = loaded.kind === 'demo';
   // Start loading the present (photo fetched and decoded) now, with the level: never on the tap.
   present = createPresent(level, loaded.kind === 'recipient' ? loaded.fetchPhoto : null, demo);
-  const items = itemsFor(level.difficulty);
+  // F11: the recipient's room (an unknown or missing scene id is the living room).
+  const scene = sceneFor(level.scene);
+  const items = itemsFor(scene, level.difficulty);
   game = createGame(root, {
+    scene,
     items,
     intro: true,
     tagName: demo ? 'For you' : roomTagText(level.name),
@@ -75,7 +79,7 @@ async function start() {
   // preloaded present: no new API call).
   const intro = () => {
     root.classList.add('is-intro');
-    showStartCard(level, loaded.kind === 'demo' ? loaded.reason : null, items.length, () => {
+    showStartCard(level, scene, loaded.kind === 'demo' ? loaded.reason : null, items.length, () => {
       root.classList.remove('is-intro');
       g.begin();
     });
