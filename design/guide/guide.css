@@ -23,6 +23,8 @@
   min-width: 128px;
   padding-right: var(--s-3);
 }
+/* idle: a raised cream button inside the cream pill (like the side icon buttons: cream + --shadow-chip),
+   with a 1.5 px oat-deeper ring so it reads as a button and never as a disabled oat blank (review A13 / B13) */
 .help-chip {
   position: relative;
   width: 40px;
@@ -33,12 +35,14 @@
   padding: 0;
   border: 0;
   border-radius: var(--r-pill);
-  background: var(--c-oat);
+  background: var(--c-cream);
+  box-shadow: inset 0 0 0 1.5px var(--c-oat-deeper), var(--shadow-chip);
   color: var(--c-ink);
   cursor: pointer;
   transition: transform var(--dur-press) var(--ease-out), background-color 200ms;
 }
-/* tap area: the pill's whole right end, 48 x 52 (4 px past the pill's edge, 8 px into the counter) */
+/* tap area: 52 wide x 48 tall = the pill's whole right end (4 px to the pill's edge, 8 px into the counter,
+   the pill's full height) */
 .help-chip::after {
   content: '';
   position: absolute;
@@ -47,28 +51,30 @@
 .help-chip svg { display: block; }
 .help-chip .ic-lit { display: none; }
 .help-chip:active { transform: translateY(1px) scale(0.94); }
-.help-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-/* open: the help bubble hangs from it */
+.help-chip:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--c-oat-deeper), var(--focus-ring); }
+/* open: the help bubble belongs to it (gold-light, 2 px ink ring) */
 .help-chip[aria-expanded='true'] {
   background: var(--c-gold-light);
   box-shadow: inset 0 0 0 2px var(--c-ink);
 }
-/* nudge: lit bulb, gold-light chip, a warm ring that swells and fades every 2.4 s */
-.help-chip.is-nudge { background: var(--c-gold-light); }
+/* nudge: --c-gold chip (clearly darker than the cream idle chip, also in greyscale: L 0.51 vs 0.94), 2 px ink ring,
+   the lit bulb (cream glass + rays); every 2.4 s a 4 px ring (gold-deep between two ink lines) swells and fades */
+.help-chip.is-nudge { background: var(--c-gold); box-shadow: inset 0 0 0 2px var(--c-ink), var(--shadow-chip); }
 .help-chip.is-nudge .ic-off { display: none; }
 .help-chip.is-nudge .ic-lit { display: block; animation: nudge-bulb var(--dur-nudge) var(--ease-in-out) infinite; }
 .help-chip.is-nudge::before {
   content: '';
   position: absolute;
-  inset: -2px;
+  inset: -3px;
   border-radius: inherit;
-  border: 3px solid var(--c-gold-deep);
+  border: 4px solid var(--c-gold-deep);
+  box-shadow: 0 0 0 1.5px var(--c-ink), inset 0 0 0 1.5px var(--c-ink);
   animation: nudge-ring var(--dur-nudge) var(--ease-out) infinite;
   pointer-events: none;
 }
 @keyframes nudge-ring {
   0% { transform: scale(1); opacity: 0.95; }
-  45%, 100% { transform: scale(1.45); opacity: 0; }
+  45%, 100% { transform: scale(1.5); opacity: 0; }
 }
 @keyframes nudge-bulb {
   0%, 30%, 100% { transform: none; }
@@ -78,7 +84,8 @@
 /* all tidy / solved: the chip goes, the pill is the plain counter again */
 .counter-group.is-done { padding-right: 0; }
 .counter-group.is-done .help-chip { display: none; }
-.counter-group.is-done > .counter { padding-right: var(--s-4); background: var(--c-gold-light); }
+.counter-group.is-done > .counter { min-width: 136px; padding-right: var(--s-4); background: var(--c-gold-light); }
+/* the F3 bump (scale 1.12, 300 ms spring) moves to the whole pill: animate .counter-group, not the inner .counter */
 .counter-group.is-done { background: var(--c-gold-light); }
 
 /* ---------- top panels: coach ("how to play") and help bubble, in the toast slot ---------- */
@@ -113,6 +120,8 @@
   border-top-left-radius: 3px;
   transform: rotate(45deg);
 }
+/* placed lower by the placement rule (2.8): no tail; the open chip (gold-light + ink ring) still says where it came from */
+.guide-panel.is-free::before { display: none; }
 @keyframes guide-in {
   from { opacity: 0; translate: -50% -8px; }
 }
@@ -121,109 +130,78 @@
   to { opacity: 0; translate: -50% -8px; }
 }
 
-/* coach: tap-through, closes on the first action */
-.coach { pointer-events: none; }
-.coach-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+/* coach: tap-through; compact (two rows = 84 px) so it fits the gap above the highest starts with a notch too */
+.coach { pointer-events: none; padding: var(--s-2) var(--s-4) 10px var(--s-3); }
+.coach-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .coach-row {
   display: grid;
-  grid-template-columns: 32px 1fr;
+  grid-template-columns: 28px 1fr;
   align-items: center;
-  column-gap: var(--s-3);
+  column-gap: 10px;
   font-size: var(--fs-label);
   line-height: var(--lh-label);
   font-weight: var(--fw-medium);
   text-wrap: pretty;
 }
 .coach-ic {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--r-sm, 8px);
   background: var(--c-oat);
 }
-.coach-ic svg { display: block; }
+.coach-ic svg { display: block; width: 22px; height: 22px; }
 .coach-row.is-help { font-weight: var(--fw-semibold); }
 .coach-row.is-help .coach-ic { background: var(--c-gold-light); }
 
-/* help bubble: what's left + two choices */
-.help-bubble { width: min(296px, calc(100% - 32px)); padding: var(--s-3) var(--s-3) var(--s-3); }
+/* help bubble: what's left (one line) + two buttons side by side, 110 px tall in all */
+.help-bubble { width: min(320px, calc(100% - 32px)); padding: 10px var(--s-3) 14px; }
 .help-title {
-  margin: 0 var(--s-1) var(--s-3);
+  margin: 0 var(--s-1) 10px;
   font-size: var(--fs-label);
   line-height: var(--lh-label);
   font-weight: var(--fw-semibold);
   text-align: center;
+  white-space: nowrap;
 }
-.help-title small { display: block; font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: var(--fw-medium); color: var(--c-ink-soft); }
-.help-actions { display: grid; gap: var(--s-2); }
+.help-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+/* the F3 button (52 px, 2 px ink, 4 px ledge, centred label), at bubble size: 15 px label, 24 px icon */
 .guide-btn {
-  width: 100%;
-  height: var(--tap-min);
+  min-width: 0;
+  height: 52px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 var(--s-4) 0 10px;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 var(--s-2);
   border: 2px solid var(--c-ink);
   border-radius: var(--r-pill);
   background: var(--c-cream);
   color: var(--c-ink);
-  box-shadow: 0 3px 0 var(--c-oat-deeper);
-  font-size: var(--fs-label);
-  line-height: var(--lh-label);
-  font-weight: var(--fw-semibold);
-  cursor: pointer;
-  transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out);
-}
-.guide-btn svg { flex: none; display: block; }
-.guide-btn.is-main { background: var(--c-gold-light); box-shadow: 0 3px 0 var(--c-gold-deep); }
-.guide-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--c-oat-deeper); }
-.guide-btn.is-main:active { box-shadow: 0 1px 0 var(--c-gold-deep); }
-.guide-btn:focus-visible { outline: none; box-shadow: 0 3px 0 var(--c-oat-deeper), var(--focus-ring); }
-
-/* toasts: the game's top toast (style guide section 6) */
-.toast.toast--top { top: calc(var(--header-zone) + 8px); bottom: auto; }
-.toast .toast-ic { display: inline-block; vertical-align: -5px; margin-right: 6px; }
-
-/* ---------- lock note: a bubble on the locked present (CSS px, anchored like "Tap to open") ---------- */
-.lock-note {
-  position: absolute;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  height: var(--bubble-height);
-  padding: 0 var(--s-4) 0 10px;
-  border: 2px solid var(--c-ink);
-  border-radius: var(--r-pill);
-  background: var(--c-cream);
-  box-shadow: var(--shadow-chip);
+  box-shadow: var(--shadow-btn-secondary);
   font-size: var(--fs-label);
   line-height: var(--lh-label);
   font-weight: var(--fw-semibold);
   white-space: nowrap;
-  pointer-events: none;
-  transform: translate(-50%, calc(-100% - 8px));
-  animation: lock-note-in 280ms var(--ease-spring) both;
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out);
 }
-.lock-note svg { flex: none; display: block; }
-.lock-note::after {
-  content: '';
-  position: absolute;
-  left: calc(50% - 7px + var(--tail-dx, 0px));
-  bottom: -8px;
-  width: 14px;
-  height: 14px;
-  background: var(--c-cream);
-  border: 2px solid var(--c-ink);
-  border-top: 0;
-  border-left: 0;
-  border-bottom-right-radius: 3px;
-  transform: translateY(-1px) rotate(45deg);
-}
-@keyframes lock-note-in {
-  from { opacity: 0; transform: translate(-50%, calc(-100% - 8px)) scale(0.8); }
-}
+.guide-btn svg { flex: none; display: block; }
+.guide-btn.is-main { background: var(--c-gold-light); box-shadow: 0 4px 0 var(--c-gold-deep); }
+.guide-btn:active { transform: translateY(3px); box-shadow: var(--shadow-btn-secondary-pressed); }
+.guide-btn.is-main:active { box-shadow: 0 1px 0 var(--c-gold-deep); }
+.guide-btn:focus-visible { outline: none; box-shadow: var(--shadow-btn-secondary), var(--focus-ring); }
+.guide-btn.is-main:focus-visible { box-shadow: 0 4px 0 var(--c-gold-deep), var(--focus-ring); }
+/* below 360 px the two buttons stack (bubble 172 px tall) */
+@media (max-width: 359px) { .help-actions { grid-template-columns: 1fr; } }
+
+/* toasts: the game's top toast (style guide section 6); a toast moves to the bottom slot when the top slot would
+   cover what it must leave visible (placement rule, guide.md 2.8). Tip texts may wrap to two lines (long labels). */
+.toast.toast--top { top: calc(var(--header-zone) + 8px); bottom: auto; }
+.toast.toast--tip { max-width: min(320px, calc(100% - 32px)); white-space: normal; text-wrap: balance; }
+.toast.toast--tip b { font-weight: var(--fw-semibold); }
+.toast .toast-ic { display: inline-block; vertical-align: -5px; margin-right: 6px; }
 
 /* ---------- room units (inside the scene SVG / the scaled stage) ---------- */
 /* item ring ("needs tidying"): a soft gold halo, a dark edge and a cream core, plus one sparkle */
@@ -259,10 +237,12 @@
 
 /* ---------- jigsaw ---------- */
 .jig-cell.is-tip { position: relative; }
+/* inset 12 px: the outermost halo (3.5 + 3 + 5.5 = 12 px) ends exactly at the cell edge, so the tray scroller
+   (overflow hidden) never clips it (review A14) */
 .jig-cell.is-tip::before {
   content: '';
   position: absolute;
-  inset: 3px;
+  inset: 12px;
   border-radius: var(--r-md);
   box-shadow: 0 0 0 3.5px #E9B44C, 0 0 0 6.5px rgba(59, 42, 47, 0.85), 0 0 0 12px rgba(246, 215, 138, 0.55);
   pointer-events: none;
@@ -272,8 +252,9 @@
 .g-board { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
 .g-board .g-edge-slots path { fill: none; stroke: #E9B44C; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .g-board .g-edge-slots-under path { fill: none; stroke: #3B2A2F; stroke-opacity: 0.8; stroke-width: 5.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.g-board .g-edge-slots, .g-board .g-edge-slots-under { animation: edge-glow 1200ms var(--ease-in-out) 2 alternate both; }
-@keyframes edge-glow { from { opacity: 0.25; } }
+/* three half-cycles (.25 -> 1 -> .25 -> 1), so the glow ends at full opacity and stays while the coach shows */
+.g-board .g-edge-slots, .g-board .g-edge-slots-under { animation: edge-glow 1200ms var(--ease-in-out) 3 alternate both; }
+@keyframes edge-glow { from { opacity: 0.25; } to { opacity: 1; } }
 .g-board .g-slot-edge { fill: none; stroke: #3B2A2F; stroke-opacity: 0.85; stroke-width: 6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .g-board .g-slot-dash { fill: #F6D78A; fill-opacity: 0.4; stroke: #C28A2A; stroke-width: 3; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 
@@ -284,8 +265,13 @@
   .g-ring { animation: dim-in 150ms linear both; }
   .help-chip.is-nudge .ic-lit, .help-chip.is-nudge::before { animation: none; }
   .help-chip.is-nudge::before { transform: scale(1.18); opacity: 1; }
-  .guide-panel, .lock-note { animation-name: dim-in; animation-duration: 150ms; }
+  .guide-panel { animation: fade-in 150ms linear both; }
+  /* the leave rules have a higher specificity (0,2,0) than the ones above, so they need their own fade-only rule */
+  .guide-panel.is-leaving, .g-ring.is-leaving { animation: fade-out 150ms linear both; }
+  .toast.toast--tip { transition: opacity 150ms linear; }
 }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
 
 /* ======================= preview page only ======================= */
 html, body { height: 100%; }

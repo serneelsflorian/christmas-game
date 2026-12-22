@@ -41,7 +41,7 @@ Tuning knobs if Florian's playtest says otherwise: too hard → turn on the firs
 
 ## 3. Help system (normal)
 
-> **F18, superseded:** items 1 (stuck help after `idleMs`, repeat every `repeatMs`) and 2 (ring on lift after two wrong drops) are replaced by the player-triggered help of `docs/design/guide.md`: a bulb on the counter, rings on what is left, tips that light the area and then the spot (the ring below is the tip's spot ring), a nudge after 30 s, a coach on the first play. Item 3: the start toast and the decoy toast are replaced (coach row; basket note on the basket). Item 4: see guide.md section 9. `help.order` and `help.ring` are reused; `idleMs`, `repeatMs`, `wrongDropsForRing` are no longer read. Easy now gets help too.
+> **F18, superseded:** items 1 (stuck help after `idleMs`, repeat every `repeatMs`) and 2 (ring on lift after two wrong drops) are replaced by the player-triggered help of `docs/design/guide.md`: a bulb on the counter, rings on what is left, tips that light the area and then the spot (the ring below is the tip's spot ring), a nudge after 30 s, a coach on the first play. Item 3: the start toast is replaced by a coach row; the decoy toast by the basket ring + "Things with no spot go in the basket." on the first wrong drop of any thing (guide.md 3.1). Item 4: see guide.md section 9. `help.order` and `help.ring` are reused; `idleMs`, `repeatMs`, `wrongDropsForRing` are no longer read. Easy now gets help too.
 
 No ghosts at all in normal (`ghosts: "never"`), and **no ghost or highlight when an item is lifted** (in v1 the matching ghosts light up on grab; in normal that would give the answer away). Help is automatic, never a penalty:
 

@@ -191,10 +191,10 @@
   --dur-ring-breathe: 1200ms;/* item ring breathes twice after the pop */
   --ring-stagger: 25ms;      /* rings pop top to bottom */
   --dur-ring-out: 300ms;     /* rings fade */
-  --dur-guide-in: 240ms;     /* coach panel, help bubble, room notes: fade + 8 px slide */
+  --dur-guide-in: 240ms;     /* coach panel, help bubble: fade + 8 px slide */
   --dur-spot-move: 420ms;    /* spotlight narrows from the area (tip 1) to the spot (tip 2) */
   --dur-nudge: 2400ms;       /* one pulse of the nudging bulb */
-  --guide-rings-hold: 6s;    /* rings after a bulb tap (4 s at the start of a later play) */
+  --guide-rings-hold: 4s;    /* rings: 4 s at the start of a later play, and 4 s after the help bubble closes (they hold while it is open) */
 
   /* ---------- Room lighting (set --progress 0..1 from JS) ---------- */
   --progress: 0;
