@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28">
+<g stroke="#3B2A2F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M10.4 2.8 A1.8 1.8 0 1 1 13.6 2.8" fill="none" stroke-width="1.75"/>
+<path d="M12 3.6 V8" stroke-width="1.75"/>
+<path d="M3.8 10.6 Q4.8 6.2 9 6.2 Q12.8 6.4 13.8 10 Q17.4 9.8 19.4 11.6 L21 6.8 Q21.8 5.8 22.2 7.2 L21.8 14.8 Q23 19.8 20.6 23.2 Q17.2 26.8 12 26.4 Q6.2 25.8 4.6 20.8 Q3.4 16.8 5.4 13.8 Q3.4 12.8 3.8 10.6 Z" fill="#C63F38"/>
+<path d="M19.4 12 Q22.8 16.6 21.4 21 Q19 25.6 13.4 26.2 Q20 22 19.4 12 Z" fill="#9E2F2C" stroke="none"/>
+<path d="M5.6 14.6 Q4.8 21.4 10.4 24.2 Q14.6 25.6 17 23.2 Q11 22.4 9 15.4 Z" fill="#FFF8EE" stroke="none"/><path d="M10.6 15.2 Q16 12.4 21 14.6 Q19.8 21 13.4 20.8 Q11.2 19.4 10.6 15.2 Z" fill="#9E2F2C" stroke="#FFF8EE" stroke-width="1.75"/><path d="M4.4 9.4 L1.4 11.4 L4.8 12.8 Z" fill="#E9B44C" stroke-width="1.4000000000000001"/><circle cx="8.6" cy="9.8" r="1.5" fill="#3B2A2F" stroke="none"/>
+<path d="M3.8 10.6 Q4.8 6.2 9 6.2 Q12.8 6.4 13.8 10 Q17.4 9.8 19.4 11.6 L21 6.8 Q21.8 5.8 22.2 7.2 L21.8 14.8 Q23 19.8 20.6 23.2 Q17.2 26.8 12 26.4 Q6.2 25.8 4.6 20.8 Q3.4 16.8 5.4 13.8 Q3.4 12.8 3.8 10.6 Z" fill="none"/>
+
+<rect x="6" y="7.6" width="2.6" height="1.6" rx="0.8" fill="#FFFFFF" opacity="0.5" stroke="none"/>
+</g>
+</svg>

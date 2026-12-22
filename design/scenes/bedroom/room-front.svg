@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" overflow="visible">
+<title>Bedroom front layer: footboard, toy chest, bin front</title>
+<g stroke="#3B2A2F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<!-- footboard -->
+<rect x="110" y="468" width="14" height="118" rx="3" fill="#C48A5E"/>
+<rect x="266" y="468" width="14" height="118" rx="3" fill="#C48A5E"/>
+<path d="M124 486 Q195 470 266 486 V542 H124 Z" fill="#C48A5E"/>
+<path d="M134 494 Q195 480 256 494 V532 H134 Z" fill="#FFF8EE" stroke-width="1.75"/>
+<path d="M124 540 H266" stroke-width="2"/>
+<circle cx="117" cy="464" r="7" fill="#E9B44C"/><circle cx="273" cy="464" r="7" fill="#E9B44C"/>
+<path d="M114 461 a3 3 0 0 1 4 -2 M270 461 a3 3 0 0 1 4 -2" fill="none" stroke="#FFFFFF" stroke-width="1.5" opacity=".6"/>
+<!-- stocking hook on the left post: a gold hook and a little berry bow -->
+<path d="M112 486 H90 V492 a3 3 0 1 1 -6 0" fill="none" stroke="#3B2A2F" stroke-width="4.6"/><path d="M112 486 H90 V492 a3 3 0 1 1 -6 0" fill="none" stroke="#E9B44C" stroke-width="2.2"/>
+<path d="M117 480 l-6 -4 v8 z M117 480 l6 -4 v8 z" fill="#C63F38" stroke-width="1.5"/><circle cx="117" cy="480" r="2.4" fill="#9E2F2C" stroke-width="1.25"/>
+<!-- toy-chest -->
+<rect x="284" y="558" width="102" height="58" rx="4" fill="#4F84A6"/>
+<rect x="282" y="548" width="106" height="14" rx="5" fill="#7FB0CF"/>
+<path d="M286 572 H384 M286 604 H384" stroke="#FFF8EE" stroke-width="3"/>
+<rect x="313" y="580" width="44" height="18" rx="4" fill="#FFF8EE" stroke-width="1.75"/>
+<path d="M323 589 Q335 595 347 589" fill="none" stroke="#7E4E31" stroke-width="2.4"/>
+<rect x="329" y="556" width="12" height="11" rx="2.5" fill="#E9B44C" stroke-width="1.5"/>
+<g fill="#E9B44C" stroke-width="1.5"><path d="M284 606 V616 H294 Z M386 606 V616 H376 Z"/></g>
+<!-- bin -->
+<path d="M8 626 A39 10 0 0 0 86 626 L78 688 Q47 696 16 688 Z" fill="#F6D78A"/>
+<g stroke="#C28A2A" stroke-width="1.75" fill="none"><path d="M10 646 Q47 656 84 646 M12 662 Q47 672 82 662 M14 676 Q47 686 80 676"/><path d="M22 636 L25 690 M37 638 L38 693 M52 638 L52 694 M66 637 L65 692 M78 635 L75 689" stroke-dasharray="4 4"/></g>
+<path d="M8 626 A39 10 0 0 0 86 626 L78 688 Q47 696 16 688 Z" fill="none"/>
+<path d="M8 626 A39 10 0 0 0 86 626" fill="none" stroke-width="8"/><path d="M8 626 A39 10 0 0 0 86 626" fill="none" stroke="#E9B44C" stroke-width="5"/>
+</g>
+</svg>
