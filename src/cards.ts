@@ -4,6 +4,7 @@ import { art, svg } from './assets.ts';
 import type { DemoReason } from './level.ts';
 import type { LevelData } from './levelConfig.ts';
 import { artFor, type Scene } from './scenes.ts';
+import { timeCaption } from './rules.ts';
 
 // F11: the default greeting and the item strip come from the scene (scene.json defaultGreeting, startThumbs).
 const THUMB_HEIGHT = 28;
@@ -39,13 +40,12 @@ function thumbs(scene: Scene): HTMLElement {
  * onStart runs when "Start tidying" is tapped, after the card is gone.
  */
 /**
- * The caption says how long the card takes: a short level about a minute, the full tidy-up about
- * 2 minutes (F12 updates this to 3 with its longer tidy-up), and about 5 when the recipient has a
- * jigsaw after it (F14, style guide 14.3).
+ * The caption says how long the card takes: the mode's time target (F12, difficulty.md section 1:
+ * normal about 3 minutes, easy about a minute), or about 5 minutes when the recipient has a jigsaw
+ * after the tidy-up (F14, style guide 14.3).
  */
-export function startCaption(short: boolean, jigsaw: boolean): string {
-  if (jigsaw) return 'Takes about 5 minutes.';
-  return short ? 'Takes about a minute.' : 'Takes about 2 minutes.';
+export function startCaption(timeTargetSec: number, jigsaw: boolean): string {
+  return jigsaw ? 'Takes about 5 minutes.' : timeCaption(timeTargetSec);
 }
 
 export interface StartCardExtras {
@@ -57,7 +57,7 @@ export function showStartCard(
   lv: LevelData,
   scene: Scene,
   demo: DemoReason | null,
-  itemCount: number,
+  timeTargetSec: number,
   onStart: () => void,
   extras: StartCardExtras = {},
 ): void {
@@ -79,7 +79,7 @@ export function showStartCard(
   const btn = node('button', 'btn btn-primary', 'Start tidying');
   btn.type = 'button';
   card.append(btn);
-  card.append(node('p', 'caption', startCaption(itemCount < scene.layout.items.length, extras.jigsaw === true)));
+  card.append(node('p', 'caption', startCaption(timeTargetSec, extras.jigsaw === true)));
   layer.append(card);
   btn.addEventListener('click', () => {
     layer.remove();

@@ -3,9 +3,9 @@
  * Plain data, no runtime imports (one type-only import, erased): the server image copies this file
  * next to tokenFormat.ts and sceneList.ts.
  *
- * Difficulty picks which items of the scene's layout are in the level. "normal" is all of them.
- * Which items "easy" leaves out is per scene (F11): "dropped" in design/scenes/<id>/scene.json.
- * The big present is always in.
+ * Difficulty picks the level's items and rules (F12, docs/design/difficulty.md): per scene, the layout's
+ * per-item "modes" (design/targets.json version 2; src/rules.ts levelPlan). Normal: every item, one spot
+ * each, no ghosts, stuck help; easy: a few items with ghosts. The big present is always in.
  */
 import type { SceneId } from './sceneList.ts';
 
