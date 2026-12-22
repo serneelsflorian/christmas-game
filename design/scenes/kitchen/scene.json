@@ -36,15 +36,21 @@
   },
   "openArt": "items/gift-final-open.svg",
   "thumb": {
-    "_doc": "gen-thumb.mjs: draw the front layer (table cloth, chair, crate front) and the decoys in the crate, as the game stacks them.",
-    "front": true
+    "_doc": "gen-thumb.mjs: draw the front layer (table cloth, chair, crate front) and the decoys in the crate, as the game stacks them; crop [x, y, width, height] in room units to the upper part (garland to table), so the gingerbread house, the present and the fridge read at 64 px.",
+    "front": true,
+    "crop": [
+      0,
+      84,
+      390,
+      580
+    ]
   },
   "startThumbs": [
     "jar-cinnamon",
     "cutter-star",
     "spoon",
     "mitts",
-    "candy-jar"
+    "rolling-pin"
   ],
   "labels": {
     "bowl-medium": "Medium mixing bowl",
