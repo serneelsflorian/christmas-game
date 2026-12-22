@@ -38,7 +38,29 @@ function thumbs(scene: Scene): HTMLElement {
  * Shows the start card over the room. `demo` is null for a recipient's own level.
  * onStart runs when "Start tidying" is tapped, after the card is gone.
  */
-export function showStartCard(lv: LevelData, scene: Scene, demo: DemoReason | null, itemCount: number, onStart: () => void): void {
+/**
+ * The caption says how long the card takes: a short level about a minute, the full tidy-up about
+ * 2 minutes (F12 updates this to 3 with its longer tidy-up), and about 5 when the recipient has a
+ * jigsaw after it (F14, style guide 14.3).
+ */
+export function startCaption(short: boolean, jigsaw: boolean): string {
+  if (jigsaw) return 'Takes about 5 minutes.';
+  return short ? 'Takes about a minute.' : 'Takes about 2 minutes.';
+}
+
+export interface StartCardExtras {
+  /** F14: this recipient has a jigsaw photo. */
+  jigsaw?: boolean;
+}
+
+export function showStartCard(
+  lv: LevelData,
+  scene: Scene,
+  demo: DemoReason | null,
+  itemCount: number,
+  onStart: () => void,
+  extras: StartCardExtras = {},
+): void {
   const layer = node('div', 'card-layer start-layer');
   const card = node('section', 'card start-card');
   card.setAttribute('role', 'dialog');
@@ -57,7 +79,7 @@ export function showStartCard(lv: LevelData, scene: Scene, demo: DemoReason | nu
   const btn = node('button', 'btn btn-primary', 'Start tidying');
   btn.type = 'button';
   card.append(btn);
-  card.append(node('p', 'caption', itemCount < scene.layout.items.length ? 'Takes about a minute.' : 'Takes about 2 minutes.'));
+  card.append(node('p', 'caption', startCaption(itemCount < scene.layout.items.length, extras.jigsaw === true)));
   layer.append(card);
   btn.addEventListener('click', () => {
     layer.remove();

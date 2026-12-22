@@ -6,6 +6,7 @@ import { art, svg, svgParts } from './assets.ts';
 import type { Game } from './game.ts';
 import { PhotoError } from './photoError.ts';
 import { signature, type Present, type PresentSource } from './present.ts';
+import type { GateContext } from './jigsaw/step.ts';
 
 const T = {
   title: 'Your present',
@@ -67,7 +68,16 @@ function button(cls: string, act: string, label: string, icon = ''): HTMLButtonE
   return b;
 }
 
-export function createReveal(root: HTMLElement, game: Game, present: PresentSource): Reveal {
+export interface RevealOptions {
+  /**
+   * F14: asked at the gate (after the wiggle; reduced motion: after the scrim). A promise holds the
+   * opening until it resolves (the jigsaw), then F7 goes on from its gate with its timers counted
+   * from then; null goes on at once, exactly as without it.
+   */
+  interlude?: (ctx: GateContext) => Promise<void> | null;
+}
+
+export function createReveal(root: HTMLElement, game: Game, present: PresentSource, opts: RevealOptions = {}): Reveal {
   const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ac = new AbortController();
   const { signal } = ac;
@@ -309,7 +319,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
         an(rays, [{ opacity: 0 }, { opacity: 0.45 }], { duration: 200, delay: P });
         if (card) an(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: P });
       };
-      later(200, () => gate(myAttempt, t0, 0, 200));
+      later(200, () => atGate(myAttempt, null, stageCentre(), () => gate(myAttempt, t0, 0, 200)));
       return;
     }
     stage = makeStage();
@@ -344,7 +354,17 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     }
     const st = stage;
     addPop = (P) => pop(st, c, P);
-    later(GATE, () => gate(myAttempt, t0, WAIT_LABEL, GATE));
+    later(GATE, () => atGate(myAttempt, st, c, () => gate(myAttempt, t0, WAIT_LABEL, GATE)));
+  }
+
+  /** F14: the jigsaw interlude at the gate, if there is one; then the gate, its timers from the hand-over. */
+  function atGate(myAttempt: number, st: HTMLElement | null, c: { x: number; y: number }, now: () => void) {
+    if (myAttempt !== attempt) return;
+    const held = opts.interlude?.({ host: R, stage: st, scrim, centre: c, stageAt }) ?? null;
+    if (!held) return now();
+    void held.then(() => {
+      if (myAttempt === attempt) gate(myAttempt, performance.now(), WAIT_LABEL, 0);
+    });
   }
 
   /** 4 to 6: lid, burst, confetti, card rise, content, bow, tag swing. P is on the opening's timeline (ms from the tap). */
@@ -791,6 +811,8 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   // ---------- input ----------
   /** Tab and Shift+Tab stay inside the active part (photo viewer, reveal card or error card). */
   function trap(e: KeyboardEvent) {
+    // F14: the jigsaw dialog inside the overlay keeps Tab to itself (src/jigsaw/view.ts)
+    if (R.querySelector('[data-focus-trap]')) return;
     const scope = !viewer.hidden ? viewer : R.querySelector<HTMLElement>('.card-layer.is-on:not([inert])');
     if (!scope) return e.preventDefault();
     const stops = [...scope.querySelectorAll<HTMLElement>('button, [tabindex="0"]')].filter(

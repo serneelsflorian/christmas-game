@@ -6,6 +6,7 @@ import { DEFAULT_DIFFICULTY, FROM_MAX_LENGTH, isDifficulty, type LevelData } fro
 import { DEFAULT_SCENE, sceneIdOf } from './sceneList.ts';
 import { isValidToken } from './tokenFormat.ts';
 import { PhotoError } from './photoError.ts';
+import { JIGSAW_PLAY } from './jigsaw/config.ts';
 
 export { PhotoError };
 
@@ -115,10 +116,10 @@ export async function loadLevel(token: string | null, signal?: AbortSignal): Pro
   const data = parseLevel(body);
   if (!data) return demo('unavailable');
   // The photos come as blobs (shown through blob: URLs; the page CSP allows img-src blob:).
-  const fetchImage = (name: 'photo' | 'jigsaw') => async () => {
+  const fetchImage = (name: 'photo' | 'jigsaw', timeoutMs: number) => async () => {
     let r: Response;
     try {
-      r = await post(name, token, PHOTO_TIMEOUT_MS, signal);
+      r = await post(name, token, timeoutMs, signal);
     } catch {
       throw new PhotoError('network');
     }
@@ -132,7 +133,7 @@ export async function loadLevel(token: string | null, signal?: AbortSignal): Pro
   return {
     kind: 'recipient',
     level: data,
-    fetchPhoto: data.present?.hasPhoto === true ? fetchImage('photo') : null,
-    fetchJigsaw: data.jigsaw?.hasPhoto === true ? fetchImage('jigsaw') : null,
+    fetchPhoto: data.present?.hasPhoto === true ? fetchImage('photo', PHOTO_TIMEOUT_MS) : null,
+    fetchJigsaw: data.jigsaw?.hasPhoto === true ? fetchImage('jigsaw', JIGSAW_PLAY.fetchTimeoutMs) : null,
   };
 }
