@@ -227,10 +227,16 @@ const helpOrder = [
 // (the kitchen's rolling pin). server/scene.test.ts checks that no easy radius reaches another easy spot and that no
 // two easy items of one group have overlapping zones.
 const easyTargets = items.filter((i) => EASY.has(i.id) && !i.t.basket).map((i) => ({ id: i.id, x: i.t.x + i.w / 2, y: i.t.y + i.h / 2 }));
+// Raised minimums (F13 tester, PR 44): the carrot is the smallest easy drop; 32 still stays short of the top hat's
+// spot (34 away). Easy matches by group and every easy group has one spot, so the overlap with the hat's zone
+// cannot snap anything to the wrong spot. A minimum may never reach another easy spot (checked below).
+const EASY_SNAP_MIN = { carrot: 32 };
 function easySnap(it) {
   const me = easyTargets.find((e) => e.id === it.id);
   const nearest = Math.min(...easyTargets.filter((e) => e !== me).map((e) => Math.hypot(e.x - me.x, e.y - me.y)));
-  return Math.max(it.snap, Math.min(52, Math.max(32, Math.min(it.w, it.h)), Math.floor(nearest / 2)));
+  const r = Math.max(it.snap, EASY_SNAP_MIN[it.id] ?? 0, Math.min(52, Math.max(32, Math.min(it.w, it.h)), Math.floor(nearest / 2)));
+  if (r >= nearest) throw new Error(`easy snapRadius ${r} of ${it.id} reaches another easy spot (${nearest.toFixed(1)})`);
+  return r;
 }
 const json = {
   version: 2,

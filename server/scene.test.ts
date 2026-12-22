@@ -173,6 +173,8 @@ describe('scene folders (design/scenes/<id>/)', () => {
     for (const it of layout.items.filter((i) => i.modes?.includes('easy'))) {
       assert.ok(typeof it.easy?.snapRadius === 'number' && it.easy.snapRadius >= it.snapRadius, `${it.id} easy.snapRadius`);
     }
+    // F13 tester (PR 44): the carrot, the smallest easy drop, gets 32 instead of its floor 24 (still short of the top hat's spot)
+    assert.equal(layout.items.find((i) => i.id === 'carrot')?.easy?.snapRadius, 32);
     // the designer's calls (PR 43): the present on the doormat, the shovel's snap covers its whole length, the
     // lantern lights its glow group, the finale glow on the fanlight, the welly labels name their pattern
     assert.equal(layout.items.find((i) => i.id === 'gift-final')?.target.spot, 'doormat');
