@@ -39,7 +39,28 @@ function thumbs(scene: Scene): HTMLElement {
  * Shows the start card over the room. `demo` is null for a recipient's own level.
  * onStart runs when "Start tidying" is tapped, after the card is gone.
  */
-export function showStartCard(lv: LevelData, scene: Scene, demo: DemoReason | null, timeTargetSec: number, onStart: () => void): void {
+/**
+ * The caption says how long the card takes: the mode's time target (F12, difficulty.md section 1:
+ * normal about 3 minutes, easy about a minute), or about 5 minutes when the recipient has a jigsaw
+ * after the tidy-up (F14, style guide 14.3).
+ */
+export function startCaption(timeTargetSec: number, jigsaw: boolean): string {
+  return jigsaw ? 'Takes about 5 minutes.' : timeCaption(timeTargetSec);
+}
+
+export interface StartCardExtras {
+  /** F14: this recipient has a jigsaw photo. */
+  jigsaw?: boolean;
+}
+
+export function showStartCard(
+  lv: LevelData,
+  scene: Scene,
+  demo: DemoReason | null,
+  timeTargetSec: number,
+  onStart: () => void,
+  extras: StartCardExtras = {},
+): void {
   const layer = node('div', 'card-layer start-layer');
   const card = node('section', 'card start-card');
   card.setAttribute('role', 'dialog');
@@ -58,8 +79,7 @@ export function showStartCard(lv: LevelData, scene: Scene, demo: DemoReason | nu
   const btn = node('button', 'btn btn-primary', 'Start tidying');
   btn.type = 'button';
   card.append(btn);
-  // F12: the mode's time target (difficulty.md section 1): normal about 3 minutes, easy about a minute.
-  card.append(node('p', 'caption', timeCaption(timeTargetSec)));
+  card.append(node('p', 'caption', startCaption(timeTargetSec, extras.jigsaw === true)));
   layer.append(card);
   btn.addEventListener('click', () => {
     layer.remove();
