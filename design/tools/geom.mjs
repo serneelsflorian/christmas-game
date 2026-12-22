@@ -72,3 +72,22 @@ export function visibility(box, coverQuads = [], coverRects = [], step = 2) {
   }
   return { fraction: seen / (nx * ny), square: best * step };
 }
+
+/**
+ * Visibility of every start of one mode, the same way the game stacks them (difficulty.md section 6):
+ * a start is covered by every item drawn above it (later in items[] on the same layer, or any non-back item
+ * when it is on layer "back") and, when on layer "back", by the occluder rects. `items` = [{ it, s }] in items[] order
+ * (s = the start used in that mode; back = s.layer === 'back' in normal). Returns [{ fraction, square }].
+ * HIDDEN_MAX: a start counts as partly hidden when it is at most this visible.
+ */
+export const HIDDEN_MAX = 0.8;
+export function startVisibility(list, occluderRects, mode) {
+  const box = ({ it, s }) => ({ x: s.x, y: s.y, width: it.width, height: it.height, rotation: s.rotation ?? 0 });
+  const back = list.map(({ s }) => mode === 'normal' && s.layer === 'back');
+  const quads = list.map((e) => corners(box(e)));
+  const occl = occluderRects.map(([x, y, w, h]) => corners({ x, y, width: w, height: h }));
+  return list.map((e, i) => {
+    const above = quads.filter((q, j) => j !== i && ((back[i] && !back[j]) || (back[i] === back[j] && j > i)));
+    return visibility(box(e), [...above, ...(back[i] ? occl : [])]);
+  });
+}

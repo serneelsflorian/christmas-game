@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 32">
 <g stroke="#3B2A2F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
 <rect x="12.5" y="1.75" width="5" height="7" rx="2" fill="#7E4E31"/>
-<path d="M2.25 14 Q2.25 8 15 8 Q27.75 8 27.75 14 Q27.75 19 15 30.25 Q2.25 19 2.25 14 Z" fill="#4C9A75" stroke="none"/>
-<path d="M20 8.6 Q27.75 9.5 27.75 14 Q27.75 19 15 30.25 Q22 19 20 8.6 Z" fill="#2F7A5B" stroke="none"/>
-<path d="M2.6 15.5 Q15 20 27.4 15.5" fill="none" stroke="#F6D78A" stroke-width="3"/>
+<path d="M2.25 14 Q2.25 8 15 8 Q27.75 8 27.75 14 Q27.75 19 15 30.25 Q2.25 19 2.25 14 Z" fill="#C48A5E" stroke="none"/>
+<path d="M20 8.6 Q27.75 9.5 27.75 14 Q27.75 19 15 30.25 Q22 19 20 8.6 Z" fill="#A86E47" stroke="none"/>
+<path d="M2.6 15.5 Q15 20 27.4 15.5" fill="none" stroke="#F4C7B0" stroke-width="3"/>
 <path d="M2.25 14 Q2.25 8 15 8 Q27.75 8 27.75 14 Q27.75 19 15 30.25 Q2.25 19 2.25 14 Z" fill="none"/>
 <ellipse cx="8" cy="12" rx="1.6" ry="2.8" transform="rotate(60 8 12)" fill="#FFFFFF" opacity=".5" stroke="none"/>
 </g>

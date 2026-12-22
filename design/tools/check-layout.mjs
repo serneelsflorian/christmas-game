@@ -1,22 +1,31 @@
 // Checks design/targets.json against the layout rules in docs/design/style-guide.md section 8 and, for
-// schema version 2, docs/design/difficulty.md section 6.
+// schema version 2, docs/design/difficulty.md sections 4 to 8.
 //   node design/tools/check-layout.mjs        (no dependencies; exits 1 on any failure)
 // Rules (v2; per mode, with the starts of that mode: easy uses item.easy.start when present):
 //   1. Start boxes, rotated around their centre, keep >= START_GAP[mode] units clear of each other, except a
 //      start with `under: <id>` may overlap that item; every start keeps >= TARGET_CLEAR units clear of every target.
-//   2. Rotated start boxes stay inside one of startZones.
+//   2. Rotated start boxes stay inside one of startZones; normal starts use >= MIN_ZONES zones.
 //   3. Starts not on layer "back" do not overlap occluders, except occluders with itemsMayRest.
 //   4. Every start is >= MIN_VISIBLE of its box visible and shows an all-visible square >= MIN_SQUARE units
-//      (covered by: front occluders for layer-back starts; any item stacked above it).
-//   5. Partly hidden starts (visible < 90 %): normal >= HIDDEN.normal[0] and <= HIDDEN.normal[1]; easy none.
-//   6. Targets keep >= TARGET_GAP clear of each other (spots that share a key, the basket slots, may overlap),
+//      (covered by: front occluders for layer-back starts; any item stacked above it). geom.startVisibility.
+//   5. Partly hidden starts (visible <= HIDDEN_MAX, 80 %): normal HIDDEN.normal[0]..[1]; easy none. start.hidden
+//      must be set exactly on those.
+//   6. Targets keep >= TARGET_GAP clear of each other (spots that share a key, the basket, may overlap),
 //      sit inside safePlayRect, and none starts above room y TARGET_TOP (header rule, style guide section 6).
-//   7. Item art >= MIN_SIDE units on its short side and >= MIN_AREA units^2; art and ghost files exist;
-//      every easy item has a ghost.
+//   7. Item art >= MIN_SIDE units on its short side and >= MIN_AREA units^2; the art viewBox has the box's aspect
+//      ratio; art and ghost files exist; every easy item has a ghost and only easy items have one.
 //   8. Counts per mode (items, decoys), exactly one last item in every mode, non-decoy keys unique,
 //      basket slots >= decoys.
+//   9. `start.under` names an item of the same mode that comes LATER in items[] and whose start box overlaps.
+//  10. No start box covers a cue rect (cfg.cues: the spot cues drawn in room.svg / room-front.svg).
+//  11. Snap radius <= half the centre distance to the nearest other spot of the same group (look-alikes are tested).
+//  12. Normal starts are >= FAR_MIN units (centre to target centre) from their own spot; < FAR_WANT is reported.
+//  13. Hit boxes (AABB of the rotated art, padded to 44 CSS px at the smallest room scale 0.787 = 55.9 units):
+//      overlaps above HIT_REPORT of the smaller box are reported, above HIT_FAIL fail.
+//  14. Easy decor: modes.easy.otherItems "decor" => every normal-only non-decoy item has easy.decor; help.order
+//      lists every unlocked normal item once; target.lit names a group id in room-lit.svg.
 import { readFileSync, existsSync } from 'node:fs';
-import { corners, gap, bbox, overlaps, visibility } from './geom.mjs';
+import { corners, gap, bbox, overlaps, startVisibility, HIDDEN_MAX } from './geom.mjs';
 
 const START_GAP = { normal: 6, easy: 8 };
 const TARGET_CLEAR = 8;
@@ -26,14 +35,19 @@ const MIN_VISIBLE = 0.35, MIN_SQUARE = 16;
 const HIDDEN = { normal: [3, 6], easy: [0, 0] };
 const COUNTS = { normal: { items: [22, 26], decoys: [3, 5] }, easy: { items: [8, 10], decoys: [0, 0] } };
 const MIN_SIDE = 20, MIN_AREA = 450;
+const MIN_ZONES = 2;
+const FAR_MIN = 100, FAR_WANT = 150;
+const HIT = 44 / 0.787, HIT_REPORT = 0.25, HIT_FAIL = 0.5;
 
 const base = new URL('../', import.meta.url);
-const cfg = JSON.parse(readFileSync(new URL('targets.json', base), 'utf8'));
+const read = (p) => readFileSync(new URL(p, base), 'utf8');
+const cfg = JSON.parse(read('targets.json'));
 const errors = [];
 const info = [];
 const v2 = cfg.version === 2;
 
 const box = (it, s) => ({ x: s.x, y: s.y, width: it.width, height: it.height, rotation: s.rotation ?? 0 });
+const centre = (b) => [b.x + b.width / 2, b.y + b.height / 2];
 const targets = cfg.items.map((it) => ({ it, name: `${it.id} target (${it.target.spot})`, q: corners(it.target), t: it.target }));
 
 // 6. targets
@@ -47,18 +61,33 @@ for (let i = 0; i < targets.length; i++) {
   if (x < r.x || y < r.y || x + width > r.x + r.width || y + height > r.y + r.height) errors.push(`${targets[i].name} is outside safePlayRect`);
   if (y < TARGET_TOP) errors.push(`${targets[i].name} top ${y} < ${TARGET_TOP} (header zone)`);
 }
+// 11. snap radius vs same-group spots
+for (const a of cfg.items) {
+  if (a.decoy) continue;
+  let nearest = Infinity, who = '';
+  for (const b of cfg.items) {
+    if (b === a || b.decoy || b.group !== a.group || b.key === a.key) continue;
+    const [ax, ay] = centre(a.target), [bx, by] = centre(b.target);
+    const d = Math.hypot(ax - bx, ay - by);
+    if (d < nearest) { nearest = d; who = b.id; }
+  }
+  if (nearest < Infinity && a.snapRadius > nearest / 2 + 1e-9) errors.push(`${a.id}: snapRadius ${a.snapRadius} > half the distance (${(nearest / 2).toFixed(1)}) to ${who}'s spot`);
+}
 
 const modes = v2 ? ['normal', 'easy'] : ['normal'];
 const zones = v2 ? cfg.startZones.map((z) => [z.x, z.y, z.x + z.width, z.y + z.height]) : [[8, 584, 382, 808]];
 const occl = (cfg.occluders ?? []).map((o) => ({ ...o, quads: o.rects.map(([x, y, w, h]) => corners({ x, y, width: w, height: h })) }));
+const cues = (cfg.cues ?? []).map((c) => ({ ...c, q: corners({ x: c.rect[0], y: c.rect[1], width: c.rect[2], height: c.rect[3] }) }));
 for (const mode of modes) {
   const items = cfg.items.filter((it) => !v2 || it.modes.includes(mode));
   const S = items.map((it) => {
-    const s = mode === 'easy' && it.easy ? it.easy.start : it.start;
+    const s = mode === 'easy' && it.easy?.start ? it.easy.start : it.start;
     const back = mode === 'normal' && s.layer === 'back';
     return { it, s, back, name: `[${mode}] ${it.id} start`, q: corners(box(it, s)) };
   });
+  const vis = v2 ? startVisibility(S.map(({ it, s }) => ({ it, s })), occl.flatMap((o) => o.rects), mode) : [];
   let minStart = Infinity, hidden = 0;
+  const zonesUsed = new Set(), near = [];
   S.forEach((a, i) => {
     for (let j = i + 1; j < S.length; j++) {
       const b = S[j];
@@ -72,36 +101,83 @@ for (const mode of modes) {
       if (g < TARGET_CLEAR) errors.push(`${a.name} vs ${t.name}: ${g.toFixed(1)} < ${TARGET_CLEAR}`);
     }
     const bb = bbox(a.q).map((v) => +v.toFixed(1));
-    if (!zones.some((z) => bb[0] >= z[0] && bb[1] >= z[1] && bb[2] <= z[2] && bb[3] <= z[3])) errors.push(`${a.name}: rotated bbox ${bb.join(',')} is in no start zone`);
+    const zi = zones.findIndex((z) => bb[0] >= z[0] && bb[1] >= z[1] && bb[2] <= z[2] && bb[3] <= z[3]);
+    if (zi < 0) errors.push(`${a.name}: rotated bbox ${bb.join(',')} is in no start zone`); else zonesUsed.add(zi);
     if (!a.back) for (const o of occl) if (!o.itemsMayRest && o.quads.some((q) => overlaps(a.q, q))) errors.push(`${a.name} lies on top of occluder ${o.id} (use layer "back" or move it)`);
-    // 4. visibility: covered by occluders (back only) and by every item stacked above it
-    const above = S.filter((b, j) => b !== a && ((a.back && !b.back) || (a.back === b.back && j > i))).map((b) => b.q);
-    const covers = a.back ? occl.flatMap((o) => o.quads) : [];
-    const v = visibility(box(a.it, a.s), [...above, ...covers]);
-    if (v.fraction < 0.9) { hidden++; info.push(`${a.name}: ${(v.fraction * 100).toFixed(0)} % visible, square ${v.square}`); }
-    if (v.fraction < MIN_VISIBLE || v.square < MIN_SQUARE) errors.push(`${a.name}: only ${(v.fraction * 100).toFixed(0)} % visible (min ${MIN_VISIBLE * 100}), largest visible square ${v.square} (min ${MIN_SQUARE})`);
+    // 10. cues
+    for (const c of cues) if (overlaps(a.q, c.q)) errors.push(`${a.name} covers cue ${c.id}`);
+    // 9. under
+    if (a.s.under) {
+      const j = S.findIndex((b) => b.it.id === a.s.under);
+      if (j < 0) errors.push(`${a.name}: under "${a.s.under}" is not an item of this mode`);
+      else if (j < i) errors.push(`${a.name}: under "${a.s.under}" must come later in items[] (it is drawn above)`);
+      else if (!overlaps(a.q, S[j].q)) errors.push(`${a.name}: under "${a.s.under}" but the boxes do not overlap (stale)`);
+    }
+    // 4, 5. visibility
+    if (v2) {
+      const v = vis[i];
+      const isHidden = v.fraction <= HIDDEN_MAX;
+      if (isHidden) { hidden++; info.push(`${a.name}: ${(v.fraction * 100).toFixed(0)} % visible, square ${v.square} (partly hidden)`); }
+      if (mode === 'normal' && !!a.s.hidden !== isHidden) errors.push(`${a.name}: start.hidden is ${!!a.s.hidden} but it is ${(v.fraction * 100).toFixed(0)} % visible (hidden <= ${HIDDEN_MAX * 100} %)`);
+      if (v.fraction < MIN_VISIBLE || v.square < MIN_SQUARE) errors.push(`${a.name}: only ${(v.fraction * 100).toFixed(0)} % visible (min ${MIN_VISIBLE * 100}), largest visible square ${v.square} (min ${MIN_SQUARE})`);
+    }
+    // 12. distance to own spot
+    if (v2 && mode === 'normal') {
+      const [sx, sy] = centre(box(a.it, a.s)), [tx, ty] = centre(a.it.target);
+      const d = Math.hypot(sx - tx, sy - ty);
+      if (d < FAR_MIN) errors.push(`${a.name}: ${d.toFixed(0)} units from its own spot (min ${FAR_MIN})`);
+      else if (d < FAR_WANT) near.push(`${a.it.id} ${d.toFixed(0)}`);
+    }
   });
+  // 13. hit boxes
+  const hits = [];
+  if (v2) {
+    const hb = S.map((a) => { const [x0, y0, x1, y1] = bbox(a.q); const w = Math.max(HIT, x1 - x0), h = Math.max(HIT, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]; });
+    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
+      const A = hb[i], Bx = hb[j];
+      const ox = Math.min(A[2], Bx[2]) - Math.max(A[0], Bx[0]), oy = Math.min(A[3], Bx[3]) - Math.max(A[1], Bx[1]);
+      if (ox <= 0 || oy <= 0) continue;
+      const frac = (ox * oy) / Math.min((A[2] - A[0]) * (A[3] - A[1]), (Bx[2] - Bx[0]) * (Bx[3] - Bx[1]));
+      if (frac > HIT_FAIL) errors.push(`[${mode}] hit boxes of ${S[i].it.id} and ${S[j].it.id} overlap ${(frac * 100).toFixed(0)} % (max ${HIT_FAIL * 100})`);
+      else if (frac > HIT_REPORT) hits.push(`${S[i].it.id}/${S[j].it.id} ${(frac * 100).toFixed(0)} %`);
+    }
+  }
   if (v2) {
     const [lo, hi] = HIDDEN[mode];
     if (hidden < lo || hidden > hi) errors.push(`[${mode}] ${hidden} partly hidden starts, want ${lo}..${hi}`);
+    if (mode === 'normal' && zonesUsed.size < MIN_ZONES) errors.push(`[normal] starts use ${zonesUsed.size} start zone(s), want >= ${MIN_ZONES}`);
     const decoys = items.filter((i) => i.decoy).length, c = COUNTS[mode];
     if (items.length < c.items[0] || items.length > c.items[1]) errors.push(`[${mode}] ${items.length} items, want ${c.items.join('..')}`);
     if (decoys < c.decoys[0] || decoys > c.decoys[1]) errors.push(`[${mode}] ${decoys} decoys, want ${c.decoys.join('..')}`);
     if (items.filter((i) => i.last).length !== 1) errors.push(`[${mode}] needs exactly one last item`);
-    const slots = items.filter((i) => i.key === 'basket').length;
+    const slots = cfg.basket?.slots?.length ?? 0;
     if (slots < decoys) errors.push(`[${mode}] ${decoys} decoys but ${slots} basket slots`);
   }
-  info.push(`[${mode}] ${S.length} starts, closest pair ${minStart.toFixed(1)} units, ${hidden} partly hidden`);
+  info.push(`[${mode}] ${S.length} starts in ${zonesUsed.size} zone(s), closest pair ${minStart.toFixed(1)} units, ${hidden} partly hidden (<= ${HIDDEN_MAX * 100} % visible)`);
+  if (near.length) info.push(`[${mode}] starts ${FAR_MIN}..${FAR_WANT} units from their own spot: ${near.join(', ')}`);
+  if (hits.length) info.push(`[${mode}] hit-box overlaps > ${HIT_REPORT * 100} % of the smaller box (tie-break: nearest art edge): ${hits.join(', ')}`);
 }
-// 7, 8
+// 7, 8, 14
 const keys = new Map();
+const lit = v2 ? read(cfg.layers.lit) : '';
 for (const it of cfg.items) {
   if (Math.min(it.width, it.height) < MIN_SIDE || it.width * it.height < MIN_AREA) errors.push(`${it.id}: ${it.width}x${it.height} is below ${MIN_SIDE} units / ${MIN_AREA} units^2`);
   if (!existsSync(new URL(it.art, base))) errors.push(`${it.id}: missing art ${it.art}`);
+  else {
+    const vb = read(it.art).match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
+    if (Math.abs(vb[2] / vb[3] - it.width / it.height) > 0.02 * (it.width / it.height)) errors.push(`${it.id}: art viewBox ${vb[2]}x${vb[3]} does not match the box ${it.width}x${it.height}`);
+  }
   if (it.ghost && !existsSync(new URL(it.ghost, base))) errors.push(`${it.id}: missing ghost ${it.ghost}`);
   if (v2 && it.modes.includes('easy') && !it.ghost) errors.push(`${it.id} is in easy mode but has no ghost`);
+  if (v2 && !it.modes.includes('easy') && it.ghost) errors.push(`${it.id} has a ghost but is not in easy (ghosts are easy only)`);
   if (v2 && !it.decoy) { if (keys.has(it.key)) errors.push(`key ${it.key} used by ${keys.get(it.key)} and ${it.id}`); keys.set(it.key, it.id); }
   if (v2 && it.decoy && it.key !== 'basket') errors.push(`${it.id}: decoys use key "basket"`);
+  if (v2 && cfg.modes.easy.otherItems === 'decor' && !it.decoy && !it.modes.includes('easy') && !it.easy?.decor) errors.push(`${it.id}: normal-only item without easy.decor`);
+  if (v2 && it.target.lit && !lit.includes(`id="${it.target.lit}"`)) errors.push(`${it.id}: target.lit ${it.target.lit} is not a group in ${cfg.layers.lit}`);
+}
+if (v2) {
+  const order = cfg.modes.normal.help.order, want = cfg.items.filter((i) => i.modes.includes('normal') && !i.locked).map((i) => i.id);
+  if (order.length !== want.length || want.some((id) => order.filter((o) => o === id).length !== 1)) errors.push(`modes.normal.help.order must list every unlocked normal item once`);
 }
 
 if (errors.length) {

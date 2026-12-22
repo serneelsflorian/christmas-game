@@ -189,8 +189,8 @@ Lighting (the "room warms up" feedback), three layers, bottom to top:
 
 Rules:
 
-- Any item fits any free spot of its own group (e.g. either book fits either bottom gap). On drop, pick the nearest free spot of the group whose centre is within the snap radius of the item centre.
-- `gift-final` starts **locked**: its art is shown at `filter: saturate(var(--lock-saturate))` (.6, no opacity or brightness change) and it carries the lock badge (`ui/badge-lock.svg`, 20 × 20 room units at `targets.json` `lockBadge`, top-right corner, rotating with the item, never desaturated). It is not draggable. Trying to drag it gives a small wobble and the toast "Save the big present for last". When the other 11 are placed it unlocks (colour returns over 400 ms, the badge pops away: scale 1 → 0, 200 ms, three sparkles, its ghost pulses). Placing it makes the counter 12 / 12, the room fully lit, and shows the "Tap to open" bubble; tapping the gift or the bubble opens the reveal card.
+- Any item fits any free spot of its own group (e.g. either book fits either bottom gap). *(F12: easy mode only; normal matches by key, one spot per item, difficulty.md section 4.)* On drop, pick the nearest free spot of the group whose centre is within the snap radius of the item centre.
+- `gift-final` starts **locked**: its art is shown at `filter: saturate(var(--lock-saturate))` (.6, no opacity or brightness change) and it carries the lock badge (`ui/badge-lock.svg`, 20 × 20 room units at `targets.json` `lockBadge`, top-right corner, rotating with the item, never desaturated). It is not draggable. Trying to drag it gives a small wobble and the toast "Save the big present for last". When the other 11 are placed it unlocks (colour returns over 400 ms, the badge pops away: scale 1 → 0, 200 ms, three sparkles, its ghost pulses). Placing it makes the counter 12 / 12, the room fully lit, and shows the "Tap to open" bubble; tapping the gift or the bubble opens the reveal card. *(F12, superseded: it unlocks when every other item **of the mode** is placed, decoys included, and the counter reads n / total of the mode, e.g. 24 / 24 in normal; see difficulty.md section 1.)*
 - Placed items are fixed: once an item snaps into a spot it cannot be picked up again (no pointer events on placed items). Only Restart undoes placements.
 - Hit area: at least 44 × 44 CSS px around every item regardless of its art size (pad the element, centre the art). Thin books get a 44 px wide hit box.
 - Stacking: the dragged item is always on top; loose items sit above placed items.
@@ -215,7 +215,7 @@ All values are tokens in `tokens.css`.
 
 | Moment | Motion |
 |---|---|
-| Grab (pointerdown on an item) | Scale to `--lift-scale` 1.12, rotate to 0°, shadow `--shadow-item-lift`, 140 ms `--ease-out`. The item centre floats 24 px above the finger so it stays visible. Matching ghosts switch to active |
+| Grab (pointerdown on an item) | Scale to `--lift-scale` 1.12, rotate to 0°, shadow `--shadow-item-lift`, 140 ms `--ease-out`. The item centre floats 24 px above the finger so it stays visible. Matching ghosts switch to active *(F12: easy only; normal has no ghosts and nothing lights up on grab)* |
 | Drag | Follows the pointer 1:1, no lag, no smoothing |
 | Correct drop | Glide to the target 200 ms `--ease-out`, then settle: scale 1.12 → 0.94 → 1.04 → 1 over 280 ms. Three sparkles (`ui/sparkle.svg`) pop around the spot (520 ms, scale 0.2 → 1 with a −30° → 0° turn, fade). Counter bumps (scale 1.12, 300 ms `--ease-spring`). `--progress` updates |
 | Wrong drop | Glide back to where the drag started, 360 ms `--ease-in-out`, with a small wobble at the end (±4°, 2 swings). Ghost goes back to idle |
@@ -250,9 +250,9 @@ Copy tone: warm, short, second person, no exclamation overload (one per card at 
 
 ## 11. Accessibility
 
-- All text pairs meet WCAG AA (table in section 3). Item colours are never the only cue: shapes differ per group and ghosts show the shape.
+- All text pairs meet WCAG AA (table in section 3). Item colours are never the only cue: shapes differ per group and ghosts show the shape. *(F12: in normal, where there are no ghosts, every look-alike spot cue repeats the item's pattern, emblem or size and must work in greyscale; difficulty.md section 4.)*
 - Touch targets ≥ 44 × 44 px; items get padded hit boxes.
-- Buttons are real `<button>`s with labels (`aria-label` on icon buttons, `aria-pressed` on sound). The counter is `role="status"` with text like "3 of 12 tidied".
+- Buttons are real `<button>`s with labels (`aria-label` on icon buttons, `aria-pressed` on sound). The counter is `role="status"` with text like "3 of 12 tidied" *(F12: "n of total tidied" with the mode's total, e.g. "3 of 24 tidied")*.
 - Visible focus ring on every control (`--focus-ring`).
 - Reduced motion respected (section 9).
 - The scene SVG gets `role="img"` and a short label; items can expose `aria-label` ("Red bauble").
@@ -277,7 +277,7 @@ Gap check of issue #12 against sections 7 to 10. Already specified there: the co
 |---|---|
 | 0 | The placement is committed (state, `placed + 1`). `--progress` gets its new value at once, so the room brightens over the next 700 ms while the item glides. The track width transitions with it. |
 | 0 to 200 | Item glides to the spot (section 9). |
-| 200 | Counter number changes and the pill bumps (scale 1.12, 300 ms spring). Sparkles start. `aria-label` updates to "n of 12 tidied" (`role="status"`, polite). |
+| 200 | Counter number changes and the pill bumps (scale 1.12, 300 ms spring). Sparkles start. `aria-label` updates to "n of 12 tidied" (`role="status"`, polite). *(F12: "n of total tidied", total of the mode.)* |
 | 200 to 480 | Settle. |
 
 When the 11th item lands (all but the present), the unlock in section 8 starts at 480 ms.

@@ -16,16 +16,34 @@ const C = {
 };
 const f = (n) => +n.toFixed(1);
 // F12 cue helpers (docs/design/difficulty.md section 4)
-// sibling volume: same body hue and band colour as the book item that belongs next to it
-const sibling = (x, y, w, h, body, band) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${body}"/>
+// Every look-alike cue repeats the item's PATTERN, not only its hue, so it works in greyscale (difficulty.md section 4).
+// Motifs, centred on (cx, cy), about 10 units across. Shared by medallions, sibling-book labels and the items' own art.
+const motif = {
+  dots: (cx, cy, c = C.cream) => `<g fill="${c}" stroke="none"><circle cx="${cx - 2.6}" cy="${cy - 2}" r="1.6"/><circle cx="${cx + 2.4}" cy="${cy - 0.6}" r="1.6"/><circle cx="${cx - 1.2}" cy="${cy + 2.9}" r="1.6"/></g>`,
+  flake: (cx, cy, c = C.cream) => `<path d="M${cx} ${cy - 4.6} V${cy + 4.6} M${cx - 4} ${cy - 2.3} L${cx + 4} ${cy + 2.3} M${cx - 4} ${cy + 2.3} L${cx + 4} ${cy - 2.3}" fill="none" stroke="${c}" stroke-width="1.75"/>`,
+  holly: (cx, cy) => `<path d="M${cx - 5.5} ${cy - 1.5} Q${cx - 2} ${cy - 5} ${cx} ${cy + 1.5} Q${cx - 5} ${cy + 3} ${cx - 5.5} ${cy - 1.5} Z M${cx + 5.5} ${cy - 1.5} Q${cx + 2} ${cy - 5} ${cx} ${cy + 1.5} Q${cx + 5} ${cy + 3} ${cx + 5.5} ${cy - 1.5} Z" fill="${C.cream}" stroke="none"/><circle cx="${cx}" cy="${cy + 2.6}" r="1.9" fill="${C.berry}" stroke-width="1"/>`,
+  hollyDark: (cx, cy) => `<path d="M${cx - 5} ${cy - 1} Q${cx - 2} ${cy - 4.5} ${cx} ${cy + 1.5} Q${cx - 4.5} ${cy + 3} ${cx - 5} ${cy - 1} Z M${cx + 5} ${cy - 1} Q${cx + 2} ${cy - 4.5} ${cx} ${cy + 1.5} Q${cx + 4.5} ${cy + 3} ${cx + 5} ${cy - 1} Z" fill="${C.pine}" stroke-width="1"/><circle cx="${cx}" cy="${cy + 3}" r="1.8" fill="${C.berry}" stroke-width="1"/>`,
+  zigzag: (cx, cy) => `<path d="M${cx - 5.2} ${cy + 1.2} l2.6 -2.6 l2.6 2.6 l2.6 -2.6 l2.6 2.6" fill="none" stroke="${C.cream}" stroke-width="2"/>`,
+  dotsBand: (cx, cy) => `<path d="M${cx - 6} ${cy - 1.6} Q${cx} ${cy + 0.6} ${cx + 6} ${cy - 1.6}" fill="none" stroke="${C.berry}" stroke-width="2"/><g fill="${C.cream}" stroke="none"><circle cx="${cx - 3.4}" cy="${cy + 2.4}" r="1.4"/><circle cx="${cx}" cy="${cy + 3.2}" r="1.4"/><circle cx="${cx + 3.4}" cy="${cy + 2.4}" r="1.4"/></g>`,
+  star: (cx, cy, c = C.gold) => { const p = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.2 : 5, a = (Math.PI / 5) * i - Math.PI / 2; p.push(`${f(cx + r * Math.cos(a))},${f(cy + r * Math.sin(a))}`); } return `<polygon points="${p.join(' ')}" fill="${c}" stroke-width="1.25"/>`; },
+};
+// Medallion: an enamel disc (18 units, cream rim = light halo) in the item's hue with the item's motif.
+// Used on the mantel over each stocking hook and on the tree over each bauble spot.
+const cues = []; // cue rects [x, y, w, h] exported to room-geom.json (check-layout: no start may cover a cue)
+const cue = (id, x, y, w, h) => cues.push({ id, rect: [f(x), f(y), f(w), f(h)] });
+const medal = (id, cx, cy, fill, m) => { cue(id, cx - 8, cy - 8, 16, 16); return `<circle cx="${cx}" cy="${cy}" r="9" fill="${C.cream}" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="6.9" fill="${fill}" stroke="none"/>${m(cx, cy)}`; };
+// bauble cue: medallion on the branch above the spot plus a small gold hook below it, so "something hangs here"
+// (cx = spot x + 17, top = spot y; the bauble's loop meets the hook)
+const baubleCue = (id, cx, top, fill, m) => `<path d="M${cx} ${top - 6} V${top + 1} a2.4 2.4 0 1 0 2.4 2.4" fill="none" stroke="${C.goldDeep}" stroke-width="2"/>${medal(id, cx, top - 13, fill, m)}`;
+// stocking cue: medallion on the mantel front above the hook
+const stud = (id, cx, fill, m) => medal(id, cx, 325, fill, m);
+// sibling volume: same body hue and band colour as the book item that belongs next to it, and the same label emblem
+const sibling = (id, x, y, w, h, body, band, emblem) => { cue(id, x, y, w, h); return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${body}"/>
 <rect x="${x + 1}" y="${y + 5}" width="${w - 2}" height="4" fill="${band}" stroke="none"/><rect x="${x + 1}" y="${y + h - 10}" width="${w - 2}" height="4" fill="${band}" stroke="none"/>
-<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="none"/>`;
-// bauble bow: a small ribbon bow on the branch in the hue of the bauble that hangs there (cx = spot x + 17, top = spot y)
-const bow = (cx, top, fill) => `<path d="M${cx} ${top} l-7 -5 v9 z M${cx} ${top} l7 -5 v9 z" fill="${fill}" stroke-width="1.5"/><circle cx="${cx}" cy="${top}" r="2.2" fill="${fill}" stroke-width="1.5"/>`;
-// hook stud: an enamel stud on the mantel front, in the hue of the stocking that hangs below it
-const stud = (cx, fill) => `<circle cx="${cx}" cy="324" r="4.5" fill="${fill}" stroke-width="1.5"/>`;
-// card on the sill (decor, flat): x, width, height, hue. Sill top is y 244.
-const sillCard = (x, w, h, fill) => `<rect x="${x}" y="${244 - h}" width="${w}" height="${h}" rx="2" fill="${fill}" stroke-width="1.75"/>`;
+<rect x="${x + 2}" y="${y + h / 2 - 7}" width="${w - 4}" height="14" rx="1.5" fill="${C.cream}" stroke-width="1.5"/>${emblem(x + w / 2, y + h / 2)}
+<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="none"/>`; };
+// card on the sill (decor): x, width, height, hue, motif. Drawn like the card items: a back leaf (fold) behind the front. Sill top is y 244.
+const sillCard = (x, w, h, fill, m) => { cue('sill-card-' + x, x, 244 - h - 2, w + 4, h + 2); return `<path d="M${x + 3} ${245 - h} L${x + w + 3} ${243 - h} V244 H${x + 3} Z" fill="${C.stoneDeep}" stroke-width="1.75"/><rect x="${x}" y="${244 - h}" width="${w}" height="${h}" rx="2" fill="${fill}" stroke-width="1.75"/>${m(x + w / 2, 244 - h / 2)}`; };
 const WINDOW_DY = -22;
 
 function tier(cx, ay, by, w) {
@@ -99,8 +117,7 @@ ${[-40, 70, 180, 290, 400].map((x) => `<path d="M${x} 92 l-8 -6 v10 z M${x} 92 l
 </g>
 
 <!-- F12 card row on the sill: decor cards with two gaps, a narrow one (card-tall) and a wide one (card-wide) -->
-${sillCard(27, 18, 24, C.frostLight)}${sillCard(76, 17, 22, C.goldLight)}${sillCard(136, 18, 26, C.berryLight)}
-<path d="M31 230 h10 M80 232 h9 M140 228 h10" stroke-width="1.5"/>
+${sillCard(27, 18, 24, C.frostLight, (x, y) => motif.flake(x, y, C.frostDeep))}${sillCard(76, 17, 22, C.goldLight, (x, y) => `<path d="M${x} ${y - 5} L${x + 4.5} ${y + 3} H${x - 4.5} Z" fill="${C.pine}" stroke-width="1.25"/>`)}${sillCard(136, 18, 26, C.berryLight, (x, y) => motif.star(x, y, C.cream))}
 <!-- wreath -->
 <path d="M187 150 V184" stroke="${C.berryDeep}" stroke-width="2"/>
 <circle cx="187" cy="205" r="18" fill="none" stroke="${C.ink}" stroke-width="13"/>
@@ -111,20 +128,20 @@ ${[[172, 196], [200, 194], [178, 219], [203, 214]].map(([x, y]) => `<circle cx="
 <path d="M185 225 l-5 11 M189 225 l5 11" stroke="${C.berryDeep}" stroke-width="2.5"/>
 
 <!-- F12 photo spot: a nail and a paler patch of wallpaper where the frame hung (spot wall-frame 172,242 30x38) -->
-<rect x="174" y="248" width="26" height="30" rx="3" fill="${C.cream}" stroke="none" opacity=".6"/>
+${(cue('wall-frame-patch', 172, 242, 30, 38), '')}<rect x="174" y="248" width="26" height="30" rx="3" fill="${C.cream}" stroke="none" opacity=".6"/>
 <path d="M174 251 V275 Q174 278 177 278 H197 Q200 278 200 275" fill="none" stroke="${C.oatDeeper}" stroke-width="1.5"/>
 <circle cx="187" cy="245" r="2" fill="${C.goldDeep}" stroke-width="1.5"/>
-<!-- bookshelf. Target gaps (see targets.json): top shelf x272-306 holds shelf-top x274-298; bottom shelf x272-332 holds shelf-bottom-1 x276-300 and shelf-bottom-2 x304-328 (4 units clear on every side) -->
+<!-- bookshelf. Target gaps (see targets.json): top shelf x272-306 holds shelf-top x274-298; bottom shelf: x239-271 holds shelf-bottom-1 x243-267, x300-332 holds shelf-bottom-2 x304-328 (centres 61 apart, so the snap radius 28 keeps them apart) -->
 <rect x="214" y="140" width="160" height="152" rx="6" fill="${C.wood}"/>
 <rect x="222" y="148" width="144" height="136" fill="${C.woodDark}"/>
 <rect x="214" y="210" width="160" height="10" rx="2" fill="${C.woodLight}"/>
 <rect x="214" y="282" width="160" height="10" rx="2" fill="${C.woodLight}"/>
 <!-- top shelf decor books -->
 <rect x="225" y="162" width="16" height="48" rx="2" fill="${C.gold}"/>
-<rect x="241" y="156" width="17" height="54" rx="2" fill="${C.oatDeeper}"/>
-<path d="M229 170 h8 M229 200 h8 M245 166 h9 M245 200 h9" stroke-width="1.5"/>
+<rect x="241" y="156" width="15" height="54" rx="2" fill="${C.oatDeeper}"/>
+<path d="M229 170 h8 M229 200 h8 M244 166 h9 M244 200 h9" stroke-width="1.5"/>
 <!-- F12 series cue: the red volume's sibling stands left of its gap (berry, gold bands like book-red) -->
-${sibling(258, 160, 14, 50, C.berry, C.gold)}
+${sibling('sibling-red', 256, 160, 16, 50, C.berry, C.gold, (x, y) => motif.star(x, y))}
 <!-- snow globe -->
 <rect x="306" y="200" width="28" height="10" rx="3" fill="${C.woodDeep}"/>
 <circle cx="320" cy="187" r="14" fill="${C.frostLight}"/>
@@ -135,13 +152,13 @@ ${sibling(258, 160, 14, 50, C.berry, C.gold)}
 <rect x="344" y="162" width="14" height="48" rx="2" fill="${C.oatDeeper}"/>
 <path d="M347 170 h8 M347 200 h8" stroke-width="1.5"/>
 <!-- bottom shelf decor -->
-<rect x="226" y="270" width="30" height="12" rx="2" fill="${C.oatDeeper}"/>
-<rect x="229" y="259" width="25" height="11" rx="2" fill="${C.woodLight}"/>
-<path d="M231 276 h20 M233 264 h17" stroke-width="1.5"/>
+<rect x="271" y="270" width="28" height="12" rx="2" fill="${C.oatDeeper}"/>
+<rect x="274" y="259" width="22" height="11" rx="2" fill="${C.woodLight}"/>
+<path d="M276 276 h18 M278 264 h14" stroke-width="1.5"/>
 <!-- F12 series cues: green sibling left of shelf-bottom-1, blue sibling right of shelf-bottom-2 -->
-${sibling(258, 234, 14, 48, C.pine, C.gold)}
-${sibling(332, 232, 15, 50, C.frost, C.cream)}
-<rect x="347" y="238" width="15" height="44" rx="2" fill="${C.goldDeep}"/>
+${sibling('sibling-green', 223, 234, 16, 48, C.pine, C.gold, (x, y) => motif.hollyDark(x, y))}
+${sibling('sibling-blue', 332, 232, 16, 50, C.frost, C.cream, (x, y) => motif.flake(x, y, C.frostDeep))}
+<rect x="348" y="238" width="14" height="44" rx="2" fill="${C.goldDeep}"/>
 <path d="M351 246 h7" stroke-width="1.5"/>
 
 <!-- fireplace -->
@@ -160,22 +177,22 @@ ${sibling(332, 232, 15, 50, C.frost, C.cream)}
 <circle cx="286" cy="530" r="2" fill="${C.ember}" stroke="none"/><circle cx="304" cy="528" r="1.6" fill="${C.ember}" stroke="none"/>
 <rect x="204" y="554" width="180" height="16" rx="4" fill="${C.stoneDeep}"/>
 <!-- F12 toy stand on the hearth (spot hearth-stand: the toy soldier) -->
-<ellipse cx="357" cy="553" rx="14" ry="4.5" fill="${C.woodDeep}"/>
+${(cue('toy-stand', 343, 548, 28, 14), '')}<ellipse cx="357" cy="553" rx="14" ry="4.5" fill="${C.woodDeep}"/>
 <path d="M343 553 v4 a14 4.5 0 0 0 28 0 v-4" fill="${C.woodDeep}"/>
 <!-- mantel -->
 <rect x="202" y="316" width="184" height="16" rx="4" fill="${C.wood}"/>
 <path d="M206 320 H382" stroke="${C.woodLight}" stroke-width="2.5"/>
 <!-- stocking hooks (targets hang from these) -->
-<path d="M252 332 v6 a3 3 0 0 0 6 0" fill="none" stroke="${C.goldDeep}" stroke-width="2.5"/>
-<path d="M294 332 v6 a3 3 0 0 0 6 0" fill="none" stroke="${C.goldDeep}" stroke-width="2.5"/>
-<path d="M336 332 v6 a3 3 0 0 0 6 0" fill="none" stroke="${C.goldDeep}" stroke-width="2.5"/>
-<!-- F12 hook studs: berry (red stocking), frost (frost stocking), pine (green stocking) -->
-${stud(255, C.berry)}${stud(297, C.frost)}${stud(339, C.pine)}
+${[240, 290, 340].map((x) => `<path d="M${x} 332 v6 a3 3 0 0 0 6 0" fill="none" stroke="${C.goldDeep}" stroke-width="2.5"/>`).join('\n')}
+<!-- F12 hook medallions, pattern + hue of the stocking below: berry + dots (red), frost + snowflake (frost), pine + holly (green) -->
+${stud('stud-red', 243, C.berry, motif.dots)}${stud('stud-frost', 293, C.frost, (x, y) => motif.flake(x, y))}${stud('stud-green', 343, C.pine, motif.holly)}
 <!-- candles on the mantel -->
 <!-- F12: empty brass candle dish (spot mantel-candle, the pillar candle item goes here) -->
-<path d="M205 316 Q205 311 213 311 Q221 311 221 316 Z" fill="${C.gold}" stroke-width="1.75"/><path d="M213 311 v-4" stroke-width="1.75"/>
-<rect x="367" y="300" width="10" height="16" rx="2" fill="${C.cream}"/>
-<path d="M372 300 v-4"/>
+${(cue('candle-dish', 201, 309, 26, 9), '')}<ellipse cx="214" cy="314" rx="12.5" ry="3.6" fill="${C.goldDeep}" stroke-width="1.75"/><ellipse cx="214" cy="313" rx="8" ry="1.8" fill="${C.gold}" stroke="none"/><path d="M219 313.6 q1 2 2.4 1.4" fill="none" stroke="${C.cream}" stroke-width="1.5"/>
+<!-- decor candle: same pillar (cream, berry band) on the same dish, so the empty dish on the left reads as "a candle goes here" -->
+${(cue('decor-candle', 359, 286, 24, 32), '')}<ellipse cx="371" cy="314" rx="10.5" ry="3.2" fill="${C.goldDeep}" stroke-width="1.75"/>
+<rect x="364" y="294" width="14" height="20" rx="2.5" fill="${C.cream}"/><rect x="364" y="302" width="14" height="4.5" fill="${C.berry}" stroke-width="1.5"/><rect x="364" y="294" width="14" height="20" rx="2.5" fill="none"/>
+<path d="M371 294 v-4" stroke-width="2"/>
 
 <!-- rug -->
 <ellipse cx="200" cy="718" rx="180" ry="70" fill="${C.rug}"/>
@@ -192,13 +209,10 @@ ${tier(105, 278, 366, 44)}
   <path d="M56 412 Q100 436 152 402"/>
   <path d="M40 480 Q100 514 172 468"/>
 </g>
-${allBulbs.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3" fill="${bulbColors[i % 3]}" stroke-width="1.5"/>`).join('')}
-<circle cx="112" cy="303" r="4.5" fill="${C.gold}" stroke-width="1.5"/>
-<circle cx="124" cy="384" r="5" fill="${C.frost}" stroke-width="1.5"/>
-<circle cx="104" cy="464" r="5" fill="${C.berry}" stroke-width="1.5"/>
-<circle cx="152" cy="502" r="5" fill="${C.gold}" stroke-width="1.5"/>
-<!-- F12 bauble bows: one per tree spot, in the hue of the bauble that hangs there -->
-${bow(105, 318, C.cream)}${bow(87, 380, C.berry)}${bow(135, 428, C.gold)}${bow(77, 470, C.frost)}
+<!-- F12: fixed tree decor is neutral (gold lights only), so it never competes with the bauble cues -->
+${allBulbs.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="${C.goldLight}" stroke-width="1.5"/>`).join('')}
+<!-- F12 bauble cues: a medallion with the bauble's hue AND pattern plus a gold hook, one per tree spot -->
+${baubleCue('medal-snow', 105, 318, C.cream, (x, y) => motif.flake(x, y, C.frostDeep))}${baubleCue('medal-red', 87, 380, C.berry, motif.zigzag)}${baubleCue('medal-gold', 135, 428, C.gold, motif.dotsBand)}${baubleCue('medal-frost', 77, 470, C.frost, (x, y) => motif.flake(x, y))}
 <polygon points="105.0,259.0 109.0,268.5 119.3,269.4 111.5,276.1 113.8,286.1 105.0,280.8 96.2,286.1 98.5,276.1 90.7,269.4 101.0,268.5" fill="${C.gold}"/>
 <path d="M101 268 l-3 5" stroke="${C.white}" stroke-width="2" opacity=".7"/>
 <!-- short wooden planter: bottom at y556, 10 units above the present target (y566) -->
@@ -226,52 +240,81 @@ const lit = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" overf
 <circle cx="105" cy="272" r="30" fill="url(#lit-bulb)"/>
 ${allBulbs.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="url(#lit-bulb)"/>`).join('')}
 ${garlandBulbs.map(([x, y]) => `<circle cx="${x}" cy="${y + 4}" r="13" fill="url(#lit-bulb)"/>`).join('')}
-<circle cx="372" cy="292" r="18" fill="url(#lit-bulb)"/>
+<circle cx="371" cy="284" r="18" fill="url(#lit-bulb)"/>
 <g stroke="none">
   <path d="M294 466 C312 490 326 506 324 527 C322 547 307 554 294 554 C281 554 264 547 264 528 C264 511 277 504 281 491 C287 500 289 504 291 504 C291 492 287 481 294 466 Z" fill="${C.ember}"/>
   <path d="M294 494 C305 509 312 520 310 534 C308 547 301 552 294 552 C287 552 278 547 278 536 C278 525 285 520 287 512 C291 518 293 518 294 494 Z" fill="${C.flame}"/>
   <path d="M294 520 C300 528 302 534 301 540 C300 546 297 549 294 549 C291 549 287 546 287 541 C287 535 291 531 294 520 Z" fill="${C.glow}"/>
-  <path d="M372 285 C378 292 379 295 372 298 C365 295 366 292 372 285 Z" fill="${C.flame}"/>
+  <path d="M371 278 C377 285 378 288 371 291 C364 288 365 285 371 278 Z" fill="${C.flame}"/>
 </g>
 ${allBulbs.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2" fill="${C.glowCore}"/>`).join('')}
+<!-- F12: flame of the pillar candle, shown only once candle-pillar is placed (targets.json target.lit) -->
+<g id="lit-mantel-candle"><circle cx="214" cy="276" r="18" fill="url(#lit-bulb)"/><path d="M214 273 C220 280 221 283 214 286.5 C207 283 208 280 214 273 Z" fill="${C.flame}" stroke="none"/><path d="M214 279 C216.5 282 216.5 284 214 285.5 C211.5 284 211.5 282 214 279 Z" fill="${C.glow}" stroke="none"/></g>
 </svg>
 `;
 
 // F12 front layer: room art drawn ABOVE items whose start.layer is "back" (and decoys placed in the basket),
-// below every other item. Same viewBox. Its outline is mirrored as rects in targets.json "occluders" for check-layout.
-const front = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" overflow="visible">
-<title>Room front layer: armchair, coffee table, basket front</title>
-<g stroke="${C.ink}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-<!-- armchair, bottom-left, runs off the left edge (bleed). Seat top y 762 (spot armchair-seat: the teddy) -->
-<path d="M-70 770 V724 Q-70 700 -46 700 H48 Q72 700 72 724 V770 Z" fill="${C.frostDeep}"/>
-<rect x="-54" y="712" width="112" height="56" rx="14" fill="${C.frost}"/>
-<rect x="-60" y="760" width="130" height="24" rx="10" fill="${C.frost}"/>
-<rect x="-70" y="780" width="172" height="80" rx="8" fill="${C.frostDeep}"/>
-<path d="M-70 800 H102" stroke="${C.cream}" stroke-width="2.5" stroke-dasharray="1 7"/>
-<rect x="62" y="730" width="38" height="98" rx="16" fill="${C.frostDeep}"/>
-<ellipse cx="81" cy="738" rx="19" ry="8" fill="${C.frost}"/>
-<!-- coffee table with coasters (mug targets) and cookie plate (moved here from room.svg in F12) -->
-<rect x="122" y="662" width="12" height="46" rx="3" fill="${C.woodDeep}"/>
-<rect x="266" y="662" width="12" height="46" rx="3" fill="${C.woodDeep}"/>
-<rect x="128" y="688" width="144" height="8" rx="2" fill="${C.wood}"/>
-<rect x="108" y="652" width="184" height="14" rx="5" fill="${C.woodLight}"/>
-<path d="M114 657 H286" stroke="${C.cream}" stroke-width="2" opacity=".5"/>
-<!-- F12 coaster cue: coaster hue = mug body hue (cream for the cocoa mug, berry for the candy-stripe mug) -->
-<ellipse cx="149" cy="652" rx="19" ry="3.5" fill="${C.cream}" stroke-width="1.5"/>
-<ellipse cx="245" cy="652" rx="19" ry="3.5" fill="${C.berry}" stroke-width="1.5"/>
-<ellipse cx="197" cy="650" rx="18" ry="4.5" fill="${C.cream}" stroke-width="1.5"/>
-<circle cx="190" cy="643" r="6" fill="${C.woodLight}" stroke-width="1.5"/>
-<circle cx="203" cy="644" r="6" fill="${C.goldDeep}" stroke-width="1.5"/>
-<circle cx="189" cy="642" r="1" fill="${C.woodDark}" stroke="none"/><circle cx="204" cy="643" r="1" fill="${C.woodDark}" stroke="none"/>
-<!-- basket front half -->
-<path d="M302 588 Q342 600 382 588 L376 622 Q374 628 366 628 H318 Q310 628 308 622 Z" fill="${C.woodLight}"/>
+// below every other item. Same viewBox. The occluder rects in room-geom.json (read by gen-targets.mjs, copied to
+// targets.json "occluders") are GENERATED from these shapes, so the checker tests the real outline.
+// rr = rounded rect; its occluder is a cross of two rects that leaves out the rounded corners (inset rx * 0.3).
+const rr = (x, y, w, h, rx, fill, extra = '') => ({ kind: 'rr', x, y, w, h, rx, svg: `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}"${extra}/>` });
+const deco = (svg) => ({ kind: 'deco', svg }); // drawn, not an occluder (inside another shape, or flat on the table top)
+const poly = (rects, svg) => ({ kind: 'poly', rects, svg }); // hand-listed rects for a curved path
+const FRONT = [
+  { id: 'armchair', shapes: [
+    // back (top corners rounded; the bottom ones are under the seat and base)
+    rr(-70, 700, 142, 70, 24, C.frostDeep),
+    deco(`<rect x="-54" y="712" width="112" height="52" rx="14" fill="${C.frost}"/>`),
+    rr(-60, 760, 124, 24, 10, C.frost), // seat cushion (spot armchair-seat: the teddy sits on it, top y 762)
+    rr(-70, 780, 172, 80, 8, C.frostDeep), // base, runs off the bottom
+    deco(`<path d="M-70 800 H102" stroke="${C.cream}" stroke-width="2.5" stroke-dasharray="1 7"/>`),
+    // low rolled arm, 56 x 46: a front panel under a rolled top with a scroll curl on its face
+    rr(60, 758, 48, 34, 6, C.frostDeep),
+    rr(56, 746, 56, 24, 12, C.frost),
+    deco(`<circle cx="100" cy="758" r="8" fill="${C.frost}" stroke-width="1.75"/><path d="M100 758 m0 -3.5 a3.5 3.5 0 1 1 -3.5 3.5" fill="none" stroke="${C.frostDeep}" stroke-width="1.75"/><path d="M62 752 H90" stroke="${C.frostLight}" stroke-width="2.5"/>`),
+  ] },
+  { id: 'coffee-table', itemsMayRest: true, shapes: [
+    rr(122, 662, 12, 46, 3, C.woodDeep),
+    rr(266, 662, 12, 46, 3, C.woodDeep),
+    rr(128, 688, 144, 8, 2, C.wood),
+    rr(108, 652, 184, 14, 5, C.woodLight),
+    deco(`<path d="M114 657 H286" stroke="${C.cream}" stroke-width="2" opacity=".5"/>`),
+    // F12 coaster cues: shape + motif of the mug. Cocoa: cream tile with the mug's berry band and cream diamond.
+    // Candy: berry tile with cream candy stripes, cream rim as a light halo. Both rounded tiles, unlike the round cookie plate.
+    (cue('coaster-cocoa', 131, 645, 38, 13), cue('coaster-candy', 227, 645, 38, 13), cue('cookie-plate', 182, 635, 32, 20), deco(`<rect x="131" y="645" width="38" height="13" rx="4" fill="${C.cream}" stroke-width="1.5"/><rect x="132" y="649" width="36" height="5" fill="${C.berry}" stroke="none"/><path d="M150 648.6 l2.9 2.9 l-2.9 2.9 l-2.9 -2.9 z" fill="${C.cream}" stroke="none"/><rect x="131" y="645" width="38" height="13" rx="4" fill="none" stroke-width="1.5"/>`),
+    deco(`<rect x="227" y="645" width="38" height="13" rx="4" fill="${C.cream}" stroke-width="1.5"/><rect x="229.5" y="647.5" width="33" height="8" rx="2.5" fill="${C.berry}" stroke="none"/><g fill="${C.cream}" stroke="none">${[233, 241, 249, 257].map((x) => `<path d="M${x} 655.5 l4 -8 h3 l-4 8 z"/>`).join('')}</g><rect x="227" y="645" width="38" height="13" rx="4" fill="none" stroke-width="1.5"/>`)),
+    // cookie plate: round, oat with a gold rim, bigger cookies
+    deco(`<ellipse cx="198" cy="650" rx="16" ry="4.5" fill="${C.oat}" stroke-width="1.5"/><ellipse cx="198" cy="650" rx="11" ry="2.4" fill="none" stroke="${C.goldDeep}" stroke-width="1.25"/>
+<circle cx="191" cy="642" r="6.5" fill="${C.woodLight}" stroke-width="1.5"/><circle cx="204.5" cy="643" r="6.5" fill="${C.goldDeep}" stroke-width="1.5"/>
+<circle cx="189.5" cy="641" r="1" fill="${C.woodDark}" stroke="none"/><circle cx="193" cy="643.5" r="1" fill="${C.woodDark}" stroke="none"/><circle cx="205.5" cy="642" r="1" fill="${C.woodDark}" stroke="none"/>`),
+  ] },
+  { id: 'basket', shapes: [
+    poly([[304, 590, 76, 22], [308, 612, 68, 16]], `<path d="M302 588 Q342 600 382 588 L376 622 Q374 628 366 628 H318 Q310 628 308 622 Z" fill="${C.woodLight}"/>
 <g stroke="${C.woodDeep}" stroke-width="1.5" fill="none"><path d="M304 600 Q342 611 380 600 M306 612 Q342 622 378 612"/><path d="M318 594 v32 M330 596 v32 M342 597 v31 M354 596 v32 M366 594 v32"/></g>
 <path d="M302 588 Q342 600 382 588 L376 622 Q374 628 366 628 H318 Q310 628 308 622 Z" fill="none"/>
 <path d="M302 588 Q342 600 382 588" fill="none" stroke="${C.ink}" stroke-width="7"/>
-<path d="M302 588 Q342 600 382 588" fill="none" stroke="${C.wood}" stroke-width="3"/>
+<path d="M302 588 Q342 600 382 588" fill="none" stroke="${C.wood}" stroke-width="3"/>`),
+  ] },
+];
+const occluderRects = (sh) => {
+  if (sh.kind === 'poly') return sh.rects;
+  if (sh.kind !== 'rr') return [];
+  const k = Math.round(sh.rx * 0.3);
+  return k ? [[sh.x + k, sh.y, sh.w - 2 * k, sh.h], [sh.x, sh.y + k, sh.w, sh.h - 2 * k]] : [[sh.x, sh.y, sh.w, sh.h]];
+};
+const front = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" overflow="visible">
+<title>Room front layer: armchair, coffee table, basket front</title>
+<g stroke="${C.ink}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+${FRONT.map((o) => `<!-- ${o.id} -->\n` + o.shapes.map((sh) => sh.svg).join('\n')).join('\n')}
 </g>
 </svg>
 `;
+const geom = {
+  _doc: 'Generated by design/tools/gen-room.mjs. occluders: rects [x, y, w, h] of room-front.svg shapes (rounded corners left out). cues: bounding rects of the spot cues drawn in room.svg; no start may cover one.',
+  occluders: FRONT.map((o) => ({ id: o.id, ...(o.itemsMayRest ? { itemsMayRest: true } : {}), rects: o.shapes.flatMap(occluderRects) })),
+  cues,
+};
+writeFileSync(new URL('./room-geom.json', import.meta.url), JSON.stringify(geom, null, 1) + '\n');
 writeFileSync(OUT + 'room-front.svg', front);
 writeFileSync(OUT + 'room.svg', room);
 writeFileSync(OUT + 'room-lit.svg', lit);
