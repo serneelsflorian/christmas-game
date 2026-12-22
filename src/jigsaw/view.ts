@@ -187,13 +187,13 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   toast.setAttribute('aria-live', 'polite');
   const helpBtn = el('button', 'jig-help', JIGSAW_TEXT.help);
   helpBtn.type = 'button';
-  helpBtn.hidden = true;
+  helpBtn.classList.add('is-sr'); // a skip link until 60 s (section 14.4): focusable, shown on keyboard focus
   const dragLayer = el('div', 'jig-drag');
   dragLayer.setAttribute('aria-hidden', 'true');
   const fx = el('div', 'jig-fx');
   fx.setAttribute('aria-hidden', 'true');
-  // DOM order = tab order (section 10): Peek, music, the tray pieces, "Solve it for me"
-  root.append(hud, frame, tray, toast, helpBtn, dragLayer, fx);
+  // DOM order = tab order: "Solve it for me" first as a keyboard skip link (section 14.4), then Peek, music, the tray pieces
+  root.append(helpBtn, hud, frame, tray, toast, dragLayer, fx);
   host.append(root);
 
   // ---------- layout, grid, cut (grid, tray rows and cell are fixed for the whole play) ----------
@@ -307,7 +307,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     afterMs: opts.helpAfterMs ?? C.helpAfterMs,
     solvedBefore: opts.solvedBefore,
     onChange: (s) => {
-      helpBtn.hidden = !s.shown;
+      helpBtn.classList.toggle('is-sr', !s.shown);
       helpBtn.classList.toggle('is-hidden', s.dimmed);
     },
   });
@@ -679,9 +679,11 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
 
   // ---------- "Solve it for me": every remaining piece flies to its slot, 60 ms apart ----------
   function solveForMe() {
+    if (solved || helpBtn.hidden) return;
     // the button goes away: keep keyboard focus in the dialog, on the counter (it announces the progress)
     if (document.activeElement === helpBtn) counter.focus({ preventScroll: true });
     help.done();
+    helpBtn.hidden = true; // used once: out of the tab order too
     const rest = ([...scroller.children] as HTMLElement[]).map((c) => pieces.find((p) => p.cell === c)).filter((p): p is Piece => !!p && !p.placed);
     if (held) {
       const h = held;
