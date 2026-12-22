@@ -375,7 +375,8 @@ describe('scenes on a running server', () => {
   it('keeps a stored scene this build does not know when the edit form is saved without touching the picker', async () => {
     const page = await (await fetch(`${base}/admin/recipients/ffff0000`, { headers: { Cookie: cookie } })).text();
     assert.doesNotMatch(page, /name="scene" value="[^"]*" checked/, 'no scene radio is checked');
-    assert.match(page, /a scene this version does not know \(moon-base\)/);
+    // The note is inside the scene picker fieldset, right under its legend.
+    assert.match(page, /<fieldset>\s*<legend>Scene<\/legend>\s*<p class="hint">Scene not available in this version, saving keeps it\.<\/p>\s*<div class="scenes">/);
     // What a browser submits for this page: the text fields and the checked difficulty, no scene radio.
     const fields: Record<string, string> = { csrf, greeting: 'Hi Bram', message: '', from: '' };
     fields.difficulty = /name="difficulty" value="([^"]+)" checked/.exec(page)![1];
@@ -388,6 +389,6 @@ describe('scenes on a running server', () => {
     // Picking a scene replaces it.
     assert.equal((await adminForm('/admin/recipients/ffff0000', { ...fields, scene: 'living-room' })).status, 303);
     assert.equal(recipientsFile().recipients.find((r: Recipient) => r.id === 'ffff0000').scene, 'living-room');
-    assert.doesNotMatch(await (await fetch(`${base}/admin/recipients/ffff0000`, { headers: { Cookie: cookie } })).text(), /does not know/);
+    assert.doesNotMatch(await (await fetch(`${base}/admin/recipients/ffff0000`, { headers: { Cookie: cookie } })).text(), /Scene not available/);
   });
 });
