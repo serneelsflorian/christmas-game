@@ -4,6 +4,7 @@ import { art, svg } from './assets.ts';
 import type { DemoReason } from './level.ts';
 import type { LevelData } from './levelConfig.ts';
 import { artFor, type Scene } from './scenes.ts';
+import { timeCaption } from './rules.ts';
 
 // F11: the default greeting and the item strip come from the scene (scene.json defaultGreeting, startThumbs).
 const THUMB_HEIGHT = 28;
@@ -38,7 +39,7 @@ function thumbs(scene: Scene): HTMLElement {
  * Shows the start card over the room. `demo` is null for a recipient's own level.
  * onStart runs when "Start tidying" is tapped, after the card is gone.
  */
-export function showStartCard(lv: LevelData, scene: Scene, demo: DemoReason | null, itemCount: number, onStart: () => void): void {
+export function showStartCard(lv: LevelData, scene: Scene, demo: DemoReason | null, timeTargetSec: number, onStart: () => void): void {
   const layer = node('div', 'card-layer start-layer');
   const card = node('section', 'card start-card');
   card.setAttribute('role', 'dialog');
@@ -57,7 +58,8 @@ export function showStartCard(lv: LevelData, scene: Scene, demo: DemoReason | nu
   const btn = node('button', 'btn btn-primary', 'Start tidying');
   btn.type = 'button';
   card.append(btn);
-  card.append(node('p', 'caption', itemCount < scene.layout.items.length ? 'Takes about a minute.' : 'Takes about 2 minutes.'));
+  // F12: the mode's time target (difficulty.md section 1): normal about 3 minutes, easy about a minute.
+  card.append(node('p', 'caption', timeCaption(timeTargetSec)));
   layer.append(card);
   btn.addEventListener('click', () => {
     layer.remove();

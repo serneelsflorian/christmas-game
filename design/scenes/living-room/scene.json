@@ -1,5 +1,5 @@
 {
-  "_doc": "F11 scene config for the living room (scene 1). Paths are relative to this folder. The layout (item boxes, targets, starts) is the file named by \"layout\"; item art paths inside it (\"art\", \"ghost\", and \"openArt\"/\"startThumbs\" here) are relative to \"artRoot\". The living room keeps its original files in place (design/targets.json, design/assets/), so its rendering is unchanged; a new scene keeps everything in its own folder (see ../README.md). The game reads this file through src/scenes.ts; design/tools/check-layout.mjs and gen-thumb.mjs read it too. F12: the layout is targets.json version 2; its per-item \"modes\" is the source of truth for which items each difficulty plays. \"dropped\" is kept only so the current build (src/scenes.ts itemsFor) shows the same 8 easy items until it reads \"modes\"; check-layout.mjs fails if dropped.<mode> differs from the items whose modes exclude that mode. \"startBand\" applies to version 1 layouts only (v2 starts are checked against the layout's startZones).",
+  "_doc": "F11 scene config for the living room (scene 1). Paths are relative to this folder. The layout (item boxes, targets, starts) is the file named by \"layout\"; item art paths inside it (\"art\", \"ghost\", \"layers\", and \"openArt\"/\"startThumbs\" here) are relative to \"artRoot\". The living room keeps its original files in place (design/targets.json, design/assets/), so its rendering is unchanged; a new scene keeps everything in its own folder (see ../README.md). The game reads this file through src/scenes.ts; design/tools/check-layout.mjs and gen-thumb.mjs read it too. F12: the layout is targets.json version 2; its per-item \"modes\" is the source of truth for which items each difficulty plays (the build reads it, src/rules.ts), so this file has no \"dropped\" (version 1 layouts only). \"startBand\" applies to version 1 layouts only (v2 starts are checked against the layout's startZones).",
   "id": "living-room",
   "layout": "../../targets.json",
   "room": "../../assets/room.svg",
@@ -13,28 +13,6 @@
   "roomLabel": "A cosy living room the morning after the party. Put everything back where it belongs.",
   "defaultGreeting": "The party was lovely, but the living room is a mess. Put everything back in its place and your present will be waiting under the tree.",
   "presentPlace": "under the tree",
-  "dropped": {
-    "_doc": "Generated from the layout: easy = every item whose v2 modes excludes easy (the 8 easy items remain), normal = none. Never the last item (the big present). Drop this once the build reads modes.",
-    "normal": [],
-    "easy": [
-      "book-blue",
-      "stocking-green",
-      "spinning-top",
-      "card-wide",
-      "paper-ball",
-      "bauble-snow",
-      "bauble-frost",
-      "mug-candy",
-      "stocking-frost",
-      "candle-pillar",
-      "photo-frame",
-      "teddy",
-      "toy-soldier",
-      "card-tall",
-      "yarn-ball",
-      "ribbon-spool"
-    ]
-  },
   "glow": {
     "_doc": "Finale glow centre (the tree), in room units.",
     "x": 105,

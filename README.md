@@ -28,8 +28,10 @@ download the printable A4 QR sheet (print at 100% scale). `/` redirects to `/adm
 
 **Level and present** (`/admin/recipients/<id>`, "Level and present…" in the list) sets, per recipient:
 the greeting on the start card (one paragraph, max 200 characters; empty = the standard text), the difficulty
-(normal: all 12 things; easy: 8 things, without the blue bauble, blue book, candy cane mug and green stocking;
-per scene in `design/scenes/<id>/scene.json`), the scene (F11: picked with a thumbnail, also when adding a
+(F12, `docs/design/difficulty.md`: normal: 24 things, about 3 minutes: each thing has exactly one spot marked by a
+clue in the room, no ghost outlines, 4 things that belong nowhere go in the basket, 5 start partly hidden, and a
+hint ring shows a spot after 25 s without progress or after 2 wrong drops of the same thing; easy: the 8 things of
+before with ghost outlines, the other things already in place; per scene in the layout's per-item `modes`), the scene (F11: picked with a thumbnail, also when adding a
 recipient; only the living room exists so far, and a recipient without a stored scene plays the living room;
 adding a scene: `design/scenes/README.md`), the present message (plain text, max 280 characters and 4 line breaks, which
 the admin enforces; line breaks are kept), who the present is from ("Signed by": the card ends with

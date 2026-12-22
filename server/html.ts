@@ -60,7 +60,8 @@ const ADMIN_CSS = `
 export function difficultyLabel(d: Difficulty): string {
   const counts = new Set(SCENES.map((sc) => sc.things[d]));
   const n = counts.size === 1 ? [...counts][0] : null;
-  if (d === 'normal') return n === null ? 'Normal (all things)' : `Normal (all ${n} things)`;
+  // F12 (difficulty.md section 9): normal takes a first-time adult about 3 minutes in every scene.
+  if (d === 'normal') return n === null ? 'Normal (about 3 min)' : `Normal (${n} things, about 3 min)`;
   return n === null ? 'Easy (fewer things)' : `Easy (${n} things)`;
 }
 

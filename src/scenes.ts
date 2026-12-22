@@ -6,41 +6,14 @@
 // entry in REGISTRY below. The Record type makes the build fail when an id has no entry.
 import { sceneIdOf, type SceneId } from './sceneList.ts';
 import type { Difficulty } from './levelConfig.ts';
+import { itemIdsFor, levelPlan, type Dropped, type LevelPlan, type SceneLayout } from './rules.ts';
 // Scene 1, the living room: its original files, referenced in place (rendering unchanged).
 import livingRoomConfig from '../design/scenes/living-room/scene.json';
 import livingRoomLayout from '../design/targets.json';
 import livingRoomRaw from '../design/assets/room.svg?raw';
 import livingRoomLitRaw from '../design/assets/room-lit.svg?raw';
 
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** One item of a scene layout (targets.json "items"). */
-export interface ItemDef {
-  id: string;
-  group: string;
-  art: string;
-  ghost: string;
-  width: number;
-  height: number;
-  target: Box & { spot: string };
-  snapRadius: number;
-  start: { x: number; y: number; rotation: number };
-  locked?: boolean;
-  last?: boolean;
-  bubble?: { x: number; y: number };
-  lockBadge?: { x: number; y: number; size: number };
-}
-
-/** A scene's layout file (targets.json); room units, viewBox [0, 0, width, height]. */
-export interface SceneLayout {
-  viewBox: number[];
-  items: ItemDef[];
-}
+export type { Box, ItemDef, SceneLayout } from './rules.ts';
 
 /** A scene's scene.json (see design/scenes/living-room/scene.json for what each field means). */
 export interface SceneConfig {
@@ -49,7 +22,8 @@ export interface SceneConfig {
   roomLabel: string;
   defaultGreeting: string;
   presentPlace: string;
-  dropped: Record<Difficulty, string[]>;
+  /** Version 1 layouts only: items each difficulty leaves out. A v2 layout's per-item "modes" decides instead. */
+  dropped?: Dropped;
   glow: { x: number; y: number };
   openArt: string;
   startThumbs: string[];
@@ -63,6 +37,8 @@ export interface Scene {
   /** Room and lit-room SVG markup. */
   room: string;
   roomLit: string;
+  /** F12: the front furniture layer (layout layers.front), or '' for a version 1 layout. */
+  roomFront: string;
 }
 
 const REGISTRY: Record<SceneId, Scene> = {
@@ -72,6 +48,7 @@ const REGISTRY: Record<SceneId, Scene> = {
     layout: livingRoomLayout as SceneLayout,
     room: livingRoomRaw,
     roomLit: livingRoomLitRaw,
+    roomFront: '',
   },
 };
 
@@ -83,7 +60,14 @@ export function sceneFor(id: unknown): Scene {
 // Item and ghost art of every scene, keyed by path. The living room's lives in design/assets/,
 // a new scene's in design/scenes/<id>/items/ and targets/ (its room art is imported above).
 const ART = import.meta.glob(
-  ['../design/assets/items/*.svg', '../design/assets/targets/*.svg', '../design/scenes/*/items/*.svg', '../design/scenes/*/targets/*.svg'],
+  [
+    '../design/assets/items/*.svg',
+    '../design/assets/targets/*.svg',
+    '../design/assets/room-front.svg',
+    '../design/scenes/*/items/*.svg',
+    '../design/scenes/*/targets/*.svg',
+    '../design/scenes/*/room-front.svg',
+  ],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>;
 
@@ -108,6 +92,16 @@ export function artFor(scene: Scene, path: string): string {
 
 /** Items of the level for a difficulty (layout ids; the big present is always in). */
 export function itemsFor(scene: Scene, difficulty: Difficulty): string[] {
-  const dropped = new Set(scene.config.dropped[difficulty] ?? []);
-  return scene.layout.items.filter((d) => d.last || !dropped.has(d.id)).map((d) => d.id);
+  return itemIdsFor(scene.layout, scene.config.dropped, difficulty);
+}
+
+/** F12: the level's rules (items, starts, matching, ghosts, help, easy decor, basket) for a difficulty. */
+export function planFor(scene: Scene, difficulty: Difficulty): LevelPlan {
+  return levelPlan(scene.layout, scene.config.dropped, difficulty);
+}
+
+// F12: each v2 scene's front layer, found by its layout's layers.front (in ART above).
+for (const sc of Object.values(REGISTRY)) {
+  const front = sc.layout.layers?.front;
+  if (front) sc.roomFront = artFor(sc, front);
 }

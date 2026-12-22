@@ -145,6 +145,67 @@ button {
   }
 }
 
+/* ---------- F12: hint ring (difficulty.md section 3): rounded rect, gold dashes over a dark edge ---------- */
+.hint-ring {
+  position: absolute;
+  transform-origin: center;
+  pointer-events: none;
+}
+
+.hint-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hint-ring-edge {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-width: 5.5;
+  stroke-opacity: 0.85;
+}
+
+.hint-ring-dash {
+  fill: var(--c-gold-light);
+  fill-opacity: 0.35;
+  stroke: var(--c-gold-deep);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 5;
+}
+
+/* "not here" shake on a look-alike spot (section 7): the ring at 0 -> 40 % -> 0, never at rest */
+.hint-ring.is-shake {
+  opacity: 0;
+}
+
+/* ---------- F12: easy decor (the items easy leaves out, drawn in place; not interactive) and the hint
+   ring: both above the front furniture (z 1, later in the tree) and below the items ---------- */
+.stage > .decor,
+.stage > .rings {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.decor-item {
+  position: absolute;
+  filter: var(--shadow-item-rest);
+}
+
+/* ---------- F12: front furniture layer (room-front.svg). Things can hide behind it. ----------
+   Dimmed like the room (the multiply dim is under the stage), within a few % of it. Items on the back
+   layer (z 1, earlier in the tree) are under it; every other item (z >= 1, later) is above it. */
+.stage > .front {
+  z-index: 1;
+  pointer-events: none;
+  filter: brightness(calc(1 - 0.19 * (1 - var(--progress))));
+  transition: filter var(--dur-brighten) var(--ease-in-out);
+}
+
+.stage > .items--back .item {
+  z-index: 1;
+}
+
 /* ---------- items ---------- */
 .stage > .items {
   pointer-events: none;

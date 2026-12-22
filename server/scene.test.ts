@@ -12,6 +12,7 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_SCENE, SCENES } from '../src/sceneList.ts';
+import { itemIdsFor, type SceneLayout } from '../src/rules.ts';
 import { difficultyLabel } from './html.ts';
 import { levelOf, RecipientStore, sceneOf, validateScene, ValidationError, type Recipient } from './store.ts';
 
@@ -37,19 +38,35 @@ describe('scene folders (design/scenes/<id>/)', () => {
       const dir = path.join(SCENES_DIR, id);
       const cfg = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
       assert.equal(cfg.id, id);
-      const layout = JSON.parse(readFileSync(path.join(dir, cfg.layout), 'utf8')) as { viewBox: number[]; items: Record<string, unknown>[] };
+      const layout = JSON.parse(readFileSync(path.join(dir, cfg.layout), 'utf8')) as SceneLayout;
       for (const f of [cfg.room, cfg.roomLit]) assert.ok(existsSync(path.join(dir, f)), f);
       const art = (p: string) => path.join(dir, cfg.artRoot, p);
-      const ids = layout.items.map((i) => i.id as string);
+      const ids = layout.items.map((i) => i.id);
+      const v2 = layout.version === 2;
       assert.equal(layout.items.filter((i) => i.last).length, 1, 'one last item (the big present)');
       for (const it of layout.items) {
-        assert.ok(existsSync(art(it.art as string)), `${it.id} art`);
-        assert.ok(existsSync(art(it.ghost as string)), `${it.id} ghost`);
-        assert.equal(typeof cfg.labels[it.id as string], 'string', `${it.id} label`);
+        assert.ok(existsSync(art(it.art)), `${it.id} art`);
+        // F12: ghosts are an easy-mode feature in a v2 layout (every easy item has one, no other item);
+        // in a v1 layout every item has one.
+        const wantsGhost = !v2 || !!it.modes?.includes('easy');
+        if (wantsGhost) assert.ok(it.ghost && existsSync(art(it.ghost)), `${it.id} ghost`);
+        else assert.equal(it.ghost, undefined, `${it.id} is not in easy and has no ghost`);
+        assert.equal(typeof cfg.labels[it.id], 'string', `${it.id} label`);
       }
       assert.ok(existsSync(art(cfg.openArt)), 'openArt');
       for (const t of cfg.startThumbs) assert.ok(ids.includes(t), `startThumbs ${t}`);
+      if (v2) {
+        // The per-item modes decide; the front layer is found by layers.front, room and lit match scene.json.
+        assert.ok(existsSync(art(layout.layers!.front)), 'layers.front');
+        assert.equal(path.resolve(art(layout.layers!.room)), path.resolve(dir, cfg.room), 'layers.room');
+        assert.equal(path.resolve(art(layout.layers!.lit)), path.resolve(dir, cfg.roomLit), 'layers.lit');
+        for (const it of layout.items) {
+          assert.ok(it.modes?.includes('normal') || it.modes?.includes('easy'), `${it.id} is in a mode`);
+          if (it.last) assert.deepEqual([...it.modes!].sort(), ['easy', 'normal'], 'the big present is in every mode');
+        }
+      }
       for (const d of ['normal', 'easy']) {
+        if (v2 && !cfg.dropped) continue; // v2 needs no "dropped" (check-layout compares one that is left)
         assert.ok(Array.isArray(cfg.dropped[d]), `dropped.${d}`);
         for (const x of cfg.dropped[d]) {
           assert.ok(ids.includes(x), `dropped.${d} ${x}`);
@@ -83,13 +100,14 @@ describe('scene folders (design/scenes/<id>/)', () => {
     for (const sc of SCENES) {
       const dir = path.join(SCENES_DIR, sc.id);
       const cfg = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
-      const layout = JSON.parse(readFileSync(path.join(dir, cfg.layout), 'utf8')) as { items: { id: string }[] };
+      const layout = JSON.parse(readFileSync(path.join(dir, cfg.layout), 'utf8')) as SceneLayout;
       for (const d of ['normal', 'easy'] as const) {
-        assert.equal(sc.things[d], layout.items.filter((i) => !cfg.dropped[d].includes(i.id)).length, `${sc.id} ${d}`);
+        // the game's own item list (src/rules.ts): v2 per-item modes, v1 items minus scene.json dropped
+        assert.equal(sc.things[d], itemIdsFor(layout, cfg.dropped, d).length, `${sc.id} ${d}`);
       }
     }
-    // With one item count across all scenes the label shows it; the living room's labels are unchanged.
-    assert.equal(difficultyLabel('normal'), 'Normal (all 12 things)');
+    // With one item count across all scenes the label shows it (F12: normal 24 things, about 3 minutes).
+    assert.equal(difficultyLabel('normal'), 'Normal (24 things, about 3 min)');
     assert.equal(difficultyLabel('easy'), 'Easy (8 things)');
   });
 
@@ -97,7 +115,14 @@ describe('scene folders (design/scenes/<id>/)', () => {
     const cfg = JSON.parse(readFileSync(path.join(SCENES_DIR, 'living-room', 'scene.json'), 'utf8'));
     assert.equal(path.join(SCENES_DIR, 'living-room', cfg.layout), path.join(ROOT, 'design', 'targets.json'));
     assert.equal(path.join(SCENES_DIR, 'living-room', cfg.room), path.join(ROOT, 'design', 'assets', 'room.svg'));
-    assert.deepEqual(cfg.dropped, { _doc: cfg.dropped._doc, normal: [], easy: ['bauble-frost', 'book-blue', 'mug-candy', 'stocking-green'] });
+    // F12: the layout's modes decide. Easy is exactly the v1 easy set (the 8 items easy players had before);
+    // normal is every item of the layout (24, the 4 decoys and the present included).
+    const layout = JSON.parse(readFileSync(path.join(ROOT, 'design', 'targets.json'), 'utf8')) as SceneLayout;
+    assert.equal(layout.version, 2);
+    assert.equal(cfg.dropped, undefined, 'no dropped: the build reads modes');
+    assert.deepEqual(itemIdsFor(layout, cfg.dropped, 'easy').sort(), ['bauble-gold', 'bauble-red', 'book-green', 'book-red', 'gift-final', 'gift-small', 'mug-cocoa', 'stocking-red']);
+    assert.deepEqual(itemIdsFor(layout, cfg.dropped, 'normal'), layout.items.map((i) => i.id));
+    assert.equal(layout.items.filter((i) => i.decoy).length, 4);
   });
 
   it('ships the scene list and the thumbnails in the runner image', () => {
