@@ -336,10 +336,10 @@ Music is the game's only sound: public-domain christmas melodies played by our o
 
 | File | Drawing (24 grid, F3 icon rules: ink, 2.5 stroke, round caps and joins) |
 |---|---|
-| `ui/icon-music-on.svg` | Two beamed eighth notes: stems at x 9.5 and 19.5, rising to a slanted beam (9.5, 6.75 → 19.5, 4.5), a second beam 3 units lower at stroke 2, and filled ink note heads (ellipses 2.75 × 2.25) at (6.75, 17.25) and (16.75, 15) |
-| `ui/icon-music-off.svg` | The same notes with a diagonal slash from (3.5, 3.5) to (20.5, 20.5): a 6-unit cream (`#FFF8EE`) knockout stroke under the 2.5-unit ink slash, so the slash reads as cutting through the notes on the cream button |
+| `ui/icon-music-on.svg` | Two beamed eighth notes: stems at x 9.5 and 19.5, rising to a slanted beam (9.5, 6.75 → 19.5, 4.5), a second beam **4 units lower** (9.5, 10.75 → 19.5, 8.5) at stroke 2, so the beams keep a clear 1.75-unit gap at 24 px, and filled ink note heads (ellipses 2.75 × 2.25) at (6.75, 17.25) and (16.75, 15) |
+| `ui/icon-music-off.svg` | The same notes with a diagonal ink slash from (4, 4) to (20, 20). The gap around the slash is a **mask** (`<mask id="cg-music-off-cut">`, a 4-unit black stroke along the slash), so it is transparent: the button's own fill shows through on cream, oat and gold-light alike, with no halo |
 
-The two icons share the same notes, so toggling changes only the slash. The off icon only ever shows on a cream (or oat) button, so the cream knockout always matches its background.
+The two icons share the same notes, so toggling changes only the slash. Checked at 24 px, DPR 1, on cream, oat and gold-light (preview, section "Icons"). The mask id is fixed, so several copies of the icon on one page share it (identical definitions; fine). If the game puts the icons in a sprite, keep one copy of the mask.
 
 ### 14.2 In the HUD
 
@@ -359,10 +359,10 @@ The two icons share the same notes, so toggling changes only the slash. The off 
 
 ### 14.3 On the start card
 
-- The HUD is hidden under the start card, so the card carries its own copy of the toggle: the same 44 px button in the card's **top-right corner**, 12 px inside the border (`.music-card`: top 12, right 12). Fill `--c-oat` with no shadow when off (a cream chip would disappear on the cream card), `--c-gold-light` when on.
-- **Measured at 360, 375 and 430 px** (card-relative, border box): button x 254 to 298, y 14 to 58 on the 312 px card. It clears the bow (x 96 to 216, bottom y 34), the eyebrow text (x 66 to 246, so 8 px clear at 360; the Dutch "EEN KERSTKAART VOOR" is no wider) and the title, which starts at y 64 even with "Maximiliaan-Johannes". See `#room?state=start` in the preview.
+- The HUD is hidden under the start card, so the card carries its own copy of the toggle in the card's **top-right corner**, 8 px inside the border (`.music-card`: top 8, right 8). It is drawn at 36 px (`--bubble-height`, the same 24 px icon) with a 44 px tap area (`::after`, inset −4), so it keeps clear of the header text. Fill `--c-oat` with no shadow when off (a cream chip would disappear on the cream card), `--c-gold-light` when on.
+- **Measured** (viewport px): at 360 the button is 20 px clear of the eyebrow text ("A CHRISTMAS CARD FOR" ends at x 270, the button starts at 290) and 17 px above the title's first line; at 375 it is 27 px clear, at 430 35 px. The Dutch "EEN KERSTKAART VOOR" is no wider. See `#room?state=start` in the preview.
 - **DOM order:** after the caption, so "Start tidying" stays the first stop after the card. It is absolutely positioned, so the DOM order does not move it.
-- The caption becomes "Takes about 2 minutes. Music is optional." ("Duurt ongeveer 2 minuten. Muziek is optioneel."). Use "Takes about a minute." with the same tail on short levels.
+- The caption says how long the card takes, and nothing about music (the icon is enough): "Takes about 3 minutes." ("Duurt ongeveer 3 minuten.") for the normal 24-item tidy-up (F12), and **"Takes about 5 minutes." ("Duurt ongeveer 5 minuten.") when the recipient has a jigsaw** (F14). Short levels: "Takes about a minute." ("Duurt ongeveer een minuut."). All fit one line at 360 in both languages. Preview: `#room?state=start` and `#room?state=start&jigsaw=1`.
 - The card button and the HUD button are one setting: toggling either updates both.
 
 ### 14.4 Behaviour

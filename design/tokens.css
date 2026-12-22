@@ -167,7 +167,9 @@
   --jig-min-body: 44px;      /* smallest piece body on the board (doc only; the grid formula uses it) */
   --jig-outline: 1.75px;     /* piece outline, non-scaling */
   --jig-ghost-opacity: 0.3;  /* easy mode: the photo shows faintly on the board */
-  --jig-tray-cell: 88px;     /* tray cell; pieces are scaled down to fit 82 px */
+  --jig-tray-cell: 88px;     /* tray cell, minimum: the engine sets clamp(88, (W - 20) / 3.55 - 4, 104) per phone */
+  --jig-tray-cell-max: 104px;
+  --jig-target-body: 58px;   /* normal mode: piece count = board area / 58^2, clamped to 16 .. 35 (doc only) */
   --lift-scale-jig: 1.06;    /* a lifted piece (items use --lift-scale 1.12) */
   --dur-peek: 140ms;         /* peek photo fades in / out */
   --dur-jig-lock: 280ms;     /* lid clunks shut, lock badge pops on (spring) */
@@ -176,7 +178,7 @@
   --dur-jig-seam: 400ms;     /* solved: outlines fade, seamless photo fades in */
   --dur-jig-glint: 700ms;    /* solved: light sweeps across the photo */
   --jig-hold: 1400ms;        /* solved: from the last snap to the hand-over to the present */
-  --jig-help-after: 120s;    /* "Solve it for me" appears (at once if solved before on this device) */
+  --jig-help-after: 60s;     /* "Solve it for me" appears (at once if solved before on this device) */
 
   /* ---------- F15: music toggle (style guide section 14) ---------- */
   --dur-music-bob: 1.6s;     /* "now playing": icon sways +-6 deg while music plays */

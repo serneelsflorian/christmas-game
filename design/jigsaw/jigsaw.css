@@ -9,6 +9,7 @@
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none; /* no iOS image callout / loupe on the 350 ms hold */
   background:
     radial-gradient(circle at 12% 18%, rgba(255, 248, 238, 0.9) 0 2px, transparent 3px),
     radial-gradient(circle at 78% 9%, rgba(255, 248, 238, 0.8) 0 2.5px, transparent 3.5px),
@@ -62,6 +63,20 @@
 
 .jig-ghost {
   opacity: 0;
+}
+
+/* peek and solved show the seamless photo: the dashed outlines go, or their outer half shows around the photo */
+.jig-slots {
+  transition: opacity var(--dur-peek) var(--ease-out);
+}
+
+.is-peek .jig-slots,
+.is-solved .jig-slots {
+  opacity: 0;
+}
+
+.is-solved .jig-slots {
+  transition: opacity var(--dur-jig-seam) var(--ease-in-out);
 }
 
 .is-easy .jig-ghost {
@@ -131,7 +146,7 @@
   width: var(--box-w);
   height: var(--box-h);
   outline: none;
-  touch-action: pan-x;
+  touch-action: none; /* the engine decides lift or tray scroll itself, so the browser never cancels a drag */
   cursor: grab;
   -webkit-tap-highlight-color: transparent;
 }
@@ -158,6 +173,12 @@
   position: relative;
 }
 
+/* a placed piece leaves a hole; the column collapses once all its cells are holes */
+.jig-cell.is-hole,
+.jig-cell.is-empty {
+  pointer-events: none;
+}
+
 .jig-cell .piece {
   left: calc(50% - var(--box-w) / 2);
   top: calc(50% - var(--box-h) / 2);
@@ -178,11 +199,25 @@
   pointer-events: none;
 }
 
+/* the drag layer holds the lifted piece and every flight (spill, wrong drop), above the tray, so nothing is clipped.
+   Position: transform translate3d from script (compositor only); the WAAPI motions use the separate translate / scale / rotate. */
 .jig-drag .piece {
+  left: 0;
+  top: 0;
   margin: calc(var(--box-h) / -2) 0 0 calc(var(--box-w) / -2);
+}
+
+.jig-drag .piece.is-lifted {
   scale: var(--lift-scale-jig);
   filter: drop-shadow(0 10px 8px rgba(59, 42, 47, 0.3));
   cursor: grabbing;
+  will-change: transform;
+}
+
+.jig-drag .piece.is-flying {
+  scale: var(--tray-scale);
+  filter: drop-shadow(0 2px 0 rgba(59, 42, 47, 0.18));
+  will-change: transform;
 }
 
 .jig-placed .piece {
@@ -201,7 +236,7 @@
   right: -2px;
   bottom: 0;
   height: var(--tray-h);
-  padding: var(--s-2) 0 calc(var(--safe-bottom) + var(--s-2));
+  padding: 18px 0 calc(var(--safe-bottom) + var(--s-2)); /* 18 top: room for the lower half of the tray-edge pill */
   background: var(--c-cream);
   border: 2px solid var(--c-ink);
   border-bottom: 0;
@@ -217,27 +252,44 @@
   grid-template-rows: repeat(var(--tray-rows), var(--jig-tray-cell));
   grid-auto-columns: var(--jig-tray-cell);
   gap: var(--s-1);
-  padding: 0 calc(var(--safe-right) + var(--s-3)) 0 calc(var(--safe-left) + var(--s-3));
+  /* left 20: a swipe that starts on the tray stays clear of the iOS back-swipe edge */
+  padding: 0 calc(var(--safe-right) + var(--s-3)) 0 calc(var(--safe-left) + 20px);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: contain;
-  touch-action: pan-x;
+  touch-action: pan-x; /* native pan only on the tray background; pieces are touch-action: none */
   scrollbar-width: none;
-  --fade-l: #000;
-  --fade-r: #000;
-  mask-image: linear-gradient(to right, var(--fade-l) 0, #000 28px, #000 calc(100% - 36px), var(--fade-r) 100%);
 }
 
 .jig-tray-scroll::-webkit-scrollbar {
   display: none;
 }
 
-.jig-tray.has-more .jig-tray-scroll {
-  --fade-r: transparent;
+/* edge fades: plain gradient overlays (no mask-image, which repaints the whole tray on every scroll frame in WebKit) */
+.jig-tray-fade {
+  position: absolute;
+  top: 18px;
+  bottom: calc(var(--safe-bottom) + var(--s-2));
+  width: 28px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fade) var(--ease-out);
 }
 
-.jig-tray.has-less .jig-tray-scroll {
-  --fade-l: transparent;
+.jig-tray-fade.is-l {
+  left: 2px;
+  background: linear-gradient(to right, var(--c-cream), rgba(255, 248, 238, 0));
+}
+
+.jig-tray-fade.is-r {
+  right: 2px;
+  width: 36px;
+  background: linear-gradient(to left, var(--c-cream), rgba(255, 248, 238, 0));
+}
+
+.jig-tray.has-less .jig-tray-fade.is-l,
+.jig-tray.has-more .jig-tray-fade.is-r {
+  opacity: 1;
 }
 
 .is-solved .jig-tray {
@@ -263,12 +315,14 @@
   pointer-events: none;
 }
 
-/* ---------- "Solve it for me" + toast, just above the tray ---------- */
+/* ---------- the tray-edge pill: hint toast, then "Solve it for me", one 36 px pill centred on the tray's top edge ----------
+   Its upper half sits in the 24 px gap above the tray, its lower half in the tray's 18 px top padding, so it never covers the
+   board or a piece. Only one shows at a time (the engine's syncHelp). */
 .jig-help {
   position: absolute;
   z-index: 5;
   left: 50%;
-  bottom: calc(var(--tray-h) + var(--s-3));
+  top: calc(100% - var(--tray-h) - 18px);
   height: var(--bubble-height);
   padding: 0 var(--s-4);
   translate: -50% 0;
@@ -303,7 +357,15 @@
 }
 
 .jig-toast {
-  bottom: calc(var(--tray-h) + var(--s-3));
+  top: calc(100% - var(--tray-h) - 18px);
+  bottom: auto;
+  height: var(--bubble-height);
+  padding: 6px var(--s-4);
+  border: 2px solid var(--c-ink);
+  white-space: nowrap;
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @keyframes jig-pop {
@@ -352,13 +414,23 @@
   to { rotate: 6deg; }
 }
 
-/* on the start card: same button, oat fill (a cream chip would vanish on the cream card), top-right corner */
+/* on the start card: oat fill (a cream chip would vanish on the cream card), top-right corner. Drawn 36 px (24 px icon,
+   the --bubble-height) with a 44 px tap area, 8 px inside the border, so it keeps >= 16 px clear of the eyebrow and the
+   title at 360 px. */
 .card .music-card {
   position: absolute;
-  top: var(--s-3);
-  right: var(--s-3);
+  top: var(--s-2);
+  right: var(--s-2);
+  width: var(--bubble-height);
+  height: var(--bubble-height);
   background: var(--c-oat);
   box-shadow: none;
+}
+
+.card .music-card::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 
 .card .music-card[aria-pressed='true'] {

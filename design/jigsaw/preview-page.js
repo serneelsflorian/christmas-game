@@ -1,8 +1,9 @@
 // Page script of design/jigsaw-preview.html (built by design/build-jigsaw-preview.mjs).
 // Views: #play (live jigsaw at device size), #room (F15 music toggle on the HUD and the start card), default: gallery.
-// Params (in the hash after "?" or in the query): mode=easy, photo=portrait|landscape|square|tall|wide|tiny|fail,
+// Params (in the hash after "?" or in the query): mode=easy, photo=portrait|landscape|square|tall|wide|tiny|fail|slow,
 // state=intro|start|mid|drag|peek|help|solved|present (frozen frames; default: live from the gate),
-// seed=<n>, safe=<top>,<bottom>, help=<seconds> ("Solve it for me" delay), solvedBefore=1, music=on.
+// seed=<n>, safe=<top>,<bottom>, help=<seconds> ("Solve it for me" delay), solvedBefore=1, music=on,
+// jigsaw=1 (#room start card: the caption for a recipient with a jigsaw).
 /* global Jigsaw, ASSETS */
 (function () {
   'use strict';
@@ -19,10 +20,9 @@
   // ---------- copy (EN; NL in docs/design/jigsaw.md section 9) ----------
   const T = {
     oneMore: 'One more thing…',
-    puzzleBody: 'Your present is locked with a little puzzle. Put the photo back together to open it.',
+    puzzleBody: 'Your present is locked with a puzzle. Put the photo back together to open it.',
     puzzleBtn: 'Solve the puzzle',
-    hint: 'Drag the pieces onto the photo. Edges first.',
-    lost: 'The puzzle got lost in the post, so here is your present straight away.',
+    hint: 'Drag the pieces into the frame.',
   };
 
   // ---------- sample photo: a christmas scene drawn on a canvas (no external images) ----------
@@ -105,7 +105,8 @@
       if (!b) return;
       const on = b.getAttribute('aria-pressed') !== 'true';
       document.querySelectorAll('.music').forEach((m) => { m.setAttribute('aria-pressed', on); m.innerHTML = on ? ASSETS.icons.musicOn : ASSETS.icons.musicOff; });
-      const t = document.querySelector('.screen > .toast, .jig-toast');
+      if (on && J && document.querySelector('.jig')) { J.showToast('♪ Now playing: Deck the Halls', 2500); return; }
+      const t = document.querySelector('.screen > .toast');
       if (t && on) { t.textContent = '♪ Now playing: Deck the Halls'; t.classList.add('is-shown'); setTimeout(() => t.classList.remove('is-shown'), 2500); }
     });
   }
@@ -134,7 +135,7 @@
         <p class="card-body">The party was lovely, but the living room is a mess. Put everything back in its place and your present will be waiting under the tree.</p>
         <div class="thumbs" aria-hidden="true">${ASSETS.thumbs}</div>
         <button class="btn btn-primary" type="button">Start tidying</button>
-        <p class="caption">Takes about 2 minutes. Music is optional.</p></section></div>`;
+        <p class="caption">${P.jigsaw === '1' ? 'Takes about 5 minutes.' : 'Takes about 3 minutes.'}</p></section></div>`;
     } else {
       scr.innerHTML = ASSETS.roomMid + `<header class="hud">
         <button class="icon-btn" type="button" aria-label="Start over">${ASSETS.icons.restart}</button>
@@ -158,26 +159,43 @@
     scr.append(stage);
     document.body.append(scr);
     wireMusic(scr);
-    const photo = P.photo === 'fail' ? null : makePhoto(P.photo || 'portrait');
     const gift = makeGift(2.25);
     stage.append(gift);
     const seed = P.seed != null ? +P.seed : (crypto.getRandomValues(new Uint32Array(1))[0]);
     window.__seed = seed;
 
+    // the game starts this when the level starts (with the present fetch); here, when the page opens.
+    // photo=fail: the image never loads. photo=slow: it is ready only 3 s after the gate. Either way the present opens at once.
+    let photo = null;
+    const ready = (async () => {
+      if (P.photo === 'fail') throw new Error('photo failed');
+      const raw = makePhoto(P.photo === 'slow' ? 'portrait' : P.photo || 'portrait');
+      if (P.photo === 'slow') await sleep(3600);
+      photo = await Jigsaw.prepareBitmap(raw, innerWidth, innerHeight, safe);
+      window.__bitmap = photo;
+      return photo;
+    })().catch((e) => { window.__photoError = String(e); return null; });
+
     const start = (st) => startJigsaw(scr, stage, gift, photo, seed, st);
-    if (!P.state || P.state === 'intro') return intro(scr, stage, gift, photo, start);
+    if (!P.state || P.state === 'intro') return intro(scr, stage, gift, () => photo, start, ready);
+    await ready;
+    if (!photo) return;
     if (P.state === 'present') return start('present');
     start(P.state);
   }
 
-  async function intro(scr, stage, gift, photo, start) {
+  async function intro(scr, stage, gift, getPhoto, start, ready) {
     const lid = gift.querySelector('.stage-lid'), lock = gift.querySelector('.stage-lock');
     if (!frozen && !reduced) {
       // F7 steps 1 to 3 happened before (tap, fly, wiggle). From the gate:
       gift.animate([{ rotate: '0deg' }, { rotate: '-7deg' }, { rotate: '7deg' }, { rotate: '-5deg' }, { rotate: '4deg' }, { rotate: '-2deg' }, { rotate: '0deg' }], { duration: 600, easing: IN_OUT });
       await sleep(600);
     }
-    if (!photo) return photoFailed(scr, stage, gift);
+    // in the game the bitmap was prepared while they tidied (minutes); the preview opens at the gate, so it waits for it,
+    // except with photo=slow, which shows the "not ready at the gate" case
+    if (P.photo !== 'slow') await ready;
+    // the gate: the jigsaw plays only if its bitmap is ready now. Failed or still loading: F7 goes on at once, silently.
+    if (!getPhoto()) { window.__jigsawSkipped = true; console.info('[jigsaw] photo not ready at the gate: skipped'); return openPresent(stage, gift); }
     // gate: the lid hops and clunks shut, the lock badge pops on
     lock.style.opacity = 1;
     if (!frozen && !reduced) {
@@ -212,18 +230,6 @@
       setTimeout(() => layer.remove(), reduced ? 0 : 200);
       start('live');
     }, { once: true });
-  }
-
-  async function photoFailed(scr, stage, gift) {
-    const pill = el('p', 'reveal-status', T.lost);
-    pill.setAttribute('role', 'status');
-    const c = stageCentre();
-    pill.style.top = c.y + 32 * 2.25 + 28 + 'px';
-    stage.append(pill);
-    if (frozen) return;
-    await sleep(2500);
-    pill.remove();
-    openPresent(stage, gift);
   }
 
   function startJigsaw(scr, stage, gift, photo, seed, state) {
@@ -285,18 +291,15 @@
     root.animate([{ backgroundColor: 'rgba(43,28,36,0)' }, { backgroundColor: 'rgba(43,28,36,0)' }], { duration: 1 });
     const focusFirst = () => root.querySelector('.jig-cell .piece')?.focus({ preventScroll: true });
     if (reduced) { J.showToast(T.hint, 4000); focusFirst(); return; }
-    const cells = [...root.querySelectorAll('.jig-cell')];
+    // each piece on screen flies from the board centre in the engine's drag layer (above the tray, never clipped),
+    // then moves into its cell when it lands
     let n = 0;
-    for (const c of cells) {
-      const r = c.getBoundingClientRect();
-      if (r.left > innerWidth) continue;
-      const piece = c.querySelector('.piece');
-      const dx = to.x - (r.left + r.width / 2), dy = to.y - (r.top + r.height / 2);
-      piece.animate([{ translate: `${dx}px ${dy}px`, rotate: `${(n % 2 ? 1 : -1) * (20 + (n * 37) % 60)}deg`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { translate: '0 0', rotate: '0deg', opacity: 1 }], { duration: 360, delay: 420 + n * 18, easing: EASE_OUT, fill: 'backwards' });
+    for (const p of J.pieces.slice().sort((a, b) => [...a.cell.parentNode.children].indexOf(a.cell) - [...b.cell.parentNode.children].indexOf(b.cell))) {
+      if (p.cell.getBoundingClientRect().left > innerWidth) continue;
+      J.flyIn(p, to, { delay: 420 + n * 18, rotate: (n % 2 ? 1 : -1) * (20 + (n * 37) % 60), duration: 360 });
       n++;
     }
-    setTimeout(() => J.showToast(T.hint, 4000), 420 + n * 18 + 360);
-    setTimeout(focusFirst, 420);
+    setTimeout(() => { J.showToast(T.hint, 4000); focusFirst(); }, 420 + n * 18 + 360);
   }
 
   function sparkleAround(stage, c, frozenFrame) {
@@ -352,6 +355,9 @@
       <button class="btn btn-primary" type="button">Replay this preview</button></section>`;
     stage.append(layer);
     layer.querySelector('.card').animate([{ opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1 }], { duration: reduced ? 200 : 520, easing: EASE_OUT, fill: 'backwards' });
+    const title = layer.querySelector('.card-title');
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true }); // after the hand-over, focus goes to the F7 card (F7 owns this in the game)
     layer.querySelector('.btn').addEventListener('click', () => location.reload());
     window.__revealed = true;
   }
@@ -364,12 +370,12 @@
     const fr = (src, w, h, label) => `<figure><iframe src="${src}" width="${w}" height="${h}" loading="lazy" title="${label}"></iframe><figcaption>${label}</figcaption></figure>`;
     document.body.innerHTML = `<main class="g">
       <h1>F14 photo jigsaw + F15 music toggle</h1>
-      <p>Spec: <code>docs/design/jigsaw.md</code> and style guide §14. Live, at your device size: <a href="#play">#play</a> (normal) · <a href="#play?mode=easy">#play?mode=easy</a> · <a href="#play?photo=landscape">landscape photo</a> · <a href="#play?photo=tall">9:16 photo</a> · <a href="#play?photo=fail">photo fails</a> · <a href="#play?state=start&help=5">help after 5 s</a>. Open in a new tab for the full flow from the gate. Reload for a new cut (or <code>&seed=7</code>).</p>
+      <p>Spec: <code>docs/design/jigsaw.md</code> and style guide §14. Live, at your device size: <a href="#play">#play</a> (normal) · <a href="#play?mode=easy">#play?mode=easy</a> · <a href="#play?photo=landscape">landscape photo</a> · <a href="#play?photo=tall">9:16 photo</a> · <a href="#play?photo=fail">photo fails</a> · <a href="#play?photo=slow">photo not ready at the gate</a> · <a href="#play?state=start&help=5">help after 5 s</a>. Open in a new tab for the full flow from the gate. Reload for a new cut (or <code>&seed=7</code>).</p>
       <h2>Flow at 390×844 (normal, 3:4 photo, seed 7)</h2><div class="row">${frames.map(([s, l]) => fr(`#play?state=${s}&seed=7&safe=47,34`, 390, 844, l)).join('')}</div>
       <h2>Easy mode (12 pieces, ghost on the board)</h2><div class="row">${['start', 'mid', 'peek'].map((s) => fr(`#play?state=${s}&mode=easy&seed=7&safe=47,34`, 390, 844, s)).join('')}</div>
       <h2>Mid-solve at every size</h2><div class="row">${sizes.map(([w, h, sa, l]) => fr(`#play?state=mid&seed=7&safe=${sa}`, w, h, l)).join('')}</div>
       <h2>Photo shapes at 360×740 (start)</h2><div class="row">${['portrait', 'landscape', 'square', 'tall', 'wide', 'tiny'].map((ph) => fr(`#play?state=start&seed=7&photo=${ph}`, 360, 740, ph)).join('')}</div>
-      <h2>F15 music toggle</h2><div class="row">${fr('#room?state=start', 390, 844, 'Start card, music off')}${fr('#room?state=start&music=on', 390, 844, 'Start card, music on')}${fr('#room?state=hud', 390, 844, 'HUD, music off')}${fr('#room?state=hud&music=on', 390, 844, 'HUD, music on + now playing')}</div>
+      <h2>F15 music toggle</h2><div class="row">${fr('#room?state=start', 360, 740, 'Start card at 360, music off')}${fr('#room?state=start&jigsaw=1', 390, 844, 'Start card, with a jigsaw')}${fr('#room?state=start&music=on', 390, 844, 'Start card, music on')}${fr('#room?state=hud', 390, 844, 'HUD, music off')}${fr('#room?state=hud&music=on', 390, 844, 'HUD, music on + now playing')}</div>
       <h2>Icons</h2><div class="icons">${['musicOff', 'musicOn', 'peek', 'piece'].map((k) => `<figure><span class="icon-btn">${ASSETS.icons[k]}</span><figcaption>${k}</figcaption></figure>`).join('')}</div>
     </main>`;
   }
