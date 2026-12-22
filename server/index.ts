@@ -546,7 +546,8 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     if (!r) return send(404, renderMessage('Not found', 'No recipient with that id.'));
     if (method === 'GET') {
       const saved = url.searchParams.get('saved');
-      const notice = saved === null ? undefined : (SAVED_NOTICES[saved] ?? 'Saved.');
+      // Own keys only: ?saved=constructor must not reach Object.prototype (it gets the plain "Saved.", as any other value).
+      const notice = saved === null ? undefined : Object.hasOwn(SAVED_NOTICES, saved) ? SAVED_NOTICES[saved] : 'Saved.';
       return send(200, editPage(r, session.csrf, { notice }));
     }
     if (form) {

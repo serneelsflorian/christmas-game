@@ -59,6 +59,8 @@ export const JIGSAW_TEXT = {
   title: 'Put the photo together to open your present',
   dialog: 'Photo jigsaw',
   skip: 'Skip the puzzle',
+  /** Shown when the present is tapped while the photo is still loading (after 300 ms, like the level's loading note). */
+  loading: 'Getting your puzzle ready…',
   solved: 'Well done!',
   progress: (placed: number, total: number) => `${placed} of ${total} pieces in place`,
 } as const;

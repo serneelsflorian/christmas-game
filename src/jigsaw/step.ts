@@ -4,7 +4,7 @@
 // time or does not decode: the present opens right away, exactly as without F14.
 import type { Difficulty } from '../levelConfig.ts';
 import type { Game } from '../game.ts';
-import { JIGSAW_PIECES, JIGSAW_PLAY } from './config.ts';
+import { JIGSAW_PIECES, JIGSAW_PLAY, JIGSAW_TEXT } from './config.ts';
 import { createJigsawView, type JigsawImage, type JigsawView } from './view.ts';
 
 export interface JigsawSource {
@@ -15,7 +15,9 @@ export interface JigsawSource {
 }
 
 /**
- * Starts fetching and decoding the jigsaw photo now. A large photo is scaled down once (long side
+ * Starts fetching and decoding the jigsaw photo now. The photo is always redrawn once through a
+ * canvas: that applies its EXIF orientation the same way in every browser (the pieces then never
+ * depend on how an SVG <image> treats it) and scales a large photo down (long side
  * JIGSAW_PLAY.imageMaxPx) so that dragging stays smooth on phones. Any failure resolves to null.
  */
 export function createJigsawSource(fetchJigsaw: (() => Promise<Blob>) | null): JigsawSource {
@@ -25,6 +27,11 @@ export function createJigsawSource(fetchJigsaw: (() => Promise<Blob>) | null): J
     if (disposed) URL.revokeObjectURL(url);
     else urls.push(url);
     return url;
+  };
+  const revoke = (url: string) => {
+    URL.revokeObjectURL(url);
+    const i = urls.indexOf(url);
+    if (i !== -1) urls.splice(i, 1);
   };
 
   async function decode(blob: Blob): Promise<HTMLImageElement> {
@@ -38,20 +45,22 @@ export function createJigsawSource(fetchJigsaw: (() => Promise<Blob>) | null): J
   async function loadOnce(): Promise<JigsawImage | null> {
     if (!fetchJigsaw) return null;
     const img = await decode(await fetchJigsaw());
-    const long = Math.max(img.naturalWidth, img.naturalHeight);
-    if (long <= JIGSAW_PLAY.imageMaxPx) return { url: img.src, width: img.naturalWidth, height: img.naturalHeight };
-    const k = JIGSAW_PLAY.imageMaxPx / long;
+    // naturalWidth/Height and drawImage both follow the EXIF orientation (image-orientation: from-image).
+    const original = { url: img.src, width: img.naturalWidth, height: img.naturalHeight };
+    const k = Math.min(1, JIGSAW_PLAY.imageMaxPx / Math.max(img.naturalWidth, img.naturalHeight));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.naturalWidth * k);
-    canvas.height = Math.round(img.naturalHeight * k);
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * k));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * k));
     const ctx = canvas.getContext('2d');
-    if (!ctx) return { url: img.src, width: img.naturalWidth, height: img.naturalHeight };
+    if (!ctx) return original;
     ctx.fillStyle = '#fff'; // a transparent PNG gets a plain background instead of black in the JPEG
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const small = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-    if (!small) return { url: img.src, width: img.naturalWidth, height: img.naturalHeight };
-    return { url: track(URL.createObjectURL(small)), width: canvas.width, height: canvas.height };
+    const drawn = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    if (!drawn) return original; // keep the original (its blob: URL stays until dispose)
+    const url = track(URL.createObjectURL(drawn));
+    revoke(original.url); // the decoded original is no longer needed
+    return { url, width: canvas.width, height: canvas.height };
   }
 
   const ready = loadOnce().catch(() => null);
@@ -85,6 +94,19 @@ export function createJigsawStep(root: HTMLElement, game: Game, source: JigsawSo
   let waiting = false;
   let view: JigsawView | null = null;
   let generation = 0;
+  let note: HTMLElement | null = null;
+
+  function showNote() {
+    note = root.ownerDocument.createElement('p');
+    note.className = 'loading-note';
+    note.setAttribute('role', 'status');
+    note.textContent = JIGSAW_TEXT.loading;
+    root.append(note);
+  }
+  function hideNote() {
+    note?.remove();
+    note = null;
+  }
 
   function close() {
     view?.destroy();
@@ -98,13 +120,17 @@ export function createJigsawStep(root: HTMLElement, game: Game, source: JigsawSo
       if (waiting || view) return;
       waiting = true;
       const gen = generation;
-      // A photo that is still loading gets a short wait; one that is not there by then is skipped.
-      let timer = 0;
-      const late = new Promise<null>((resolve) => (timer = window.setTimeout(() => resolve(null), JIGSAW_PLAY.loadWaitMs)));
+      // A photo that is still loading gets a short wait (with a note, like the level's loading note,
+      // which fades in after 300 ms so a photo that is already here shows nothing); one that is not
+      // there by then is skipped.
+      showNote();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), JIGSAW_PLAY.loadWaitMs)));
       void Promise.race([source.load(), late]).then((image) => {
-        window.clearTimeout(timer);
+        clearTimeout(timer);
+        if (gen !== generation) return; // reset or destroyed meanwhile (they cleared the wait)
         waiting = false;
-        if (gen !== generation) return; // reset or destroyed meanwhile
+        hideNote();
         if (!image) {
           passed = true;
           return next();
@@ -122,10 +148,13 @@ export function createJigsawStep(root: HTMLElement, game: Game, source: JigsawSo
       generation++;
       passed = false;
       waiting = false;
+      hideNote();
       if (view) close();
     },
     destroy() {
       generation++;
+      waiting = false;
+      hideNote();
       view?.destroy();
       view = null;
     },
