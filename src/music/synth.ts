@@ -6,7 +6,7 @@
 // browsers, iOS Safari first, only let audio start from a user gesture.
 import { midiToFrequency } from './notes.ts';
 import { createTapResume } from './resume.ts';
-import { usePlaybackSession } from './session.ts';
+import { releasePlaybackSession, usePlaybackSession } from './session.ts';
 import { createSequencer } from './sequencer.ts';
 
 /** Master volume when playing (0..1). Gentle: background music on a phone speaker. */
@@ -29,7 +29,11 @@ export interface Synth {
   resume(): void;
   readonly playing: boolean;
   readonly state: AudioContextState | 'none';
-  /** On, but the context is waiting for a tap to run again (iOS interrupted, or a refused resume). */
+  /**
+   * On, but the context is not running: waiting for a tap (our own start or resume, which any tap
+   * retries) or interrupted from outside (another app's audio, a call, Siri), which only an explicit
+   * turn-on (the toggle, "Start tidying") brings back, so a stray tap never pauses the other audio.
+   */
   readonly blocked: boolean;
   /** While blocked: a number for this wait (a new one each time it starts waiting); else 0. */
   readonly blockedEpisode: number;
@@ -40,23 +44,46 @@ export function audioSupported(): boolean {
   return typeof window !== 'undefined' && !!(window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioContextCtor }).webkitAudioContext);
 }
 
-export function createSynth(): Synth {
+/** For the node tests: fakes instead of the browser's AudioContext, navigator and document. */
+export interface SynthDeps {
+  AudioContext?: AudioContextCtor;
+  navigator?: unknown;
+  target?: EventTarget;
+}
+
+export function createSynth(deps: SynthDeps = {}): Synth {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
   const seq = createSequencer();
-  let timer = 0;
-  let stopTimer = 0;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let stopTimer: ReturnType<typeof setTimeout> | undefined;
   let stopping = false; // fading out, the suspend still to come
   let wanted = false;
   let paused = false;
-  const tap = createTapResume(document, () => ctx, () => wanted && !paused);
+  // F17 review: the context stopped running without us asking (iOS 'interrupted' by another app's
+  // audio, a call, Siri): only an explicit start() resumes it, never the tap-anywhere fallback
+  let outside = false;
+  let blockSeq = 0;
+  let blockId = 0; // the current wait for a tap, 0 when none
+  const nav = () => deps.navigator ?? navigator;
+  const tap = createTapResume(deps.target ?? document, () => ctx, () => wanted && !paused && !outside);
+
+  const isBlocked = () => wanted && !paused && (tap.armed || outside);
+  /** Our own start or resume that has not run yet: any tap tries again (unless interrupted from outside). */
+  function waitForTap() {
+    if (!outside) tap.arm();
+    if (isBlocked() && blockId === 0) blockId = ++blockSeq;
+  }
+  function unblocked() {
+    tap.disarm();
+    outside = false;
+    blockId = 0;
+  }
 
   function ensure(): AudioContext {
     if (ctx) return ctx;
-    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: AudioContextCtor }).webkitAudioContext;
-    // iOS: 'playback' plays with the ring/silent switch on (the music only starts after an explicit tap);
-    // set before the context exists, so it starts in that session
-    usePlaybackSession(navigator);
+    const Ctor =
+      deps.AudioContext ?? window.AudioContext ?? (window as unknown as { webkitAudioContext: AudioContextCtor }).webkitAudioContext;
     ctx = new Ctor();
     master = ctx.createGain();
     master.gain.value = 0;
@@ -65,12 +92,16 @@ export function createSynth(): Synth {
     lp.type = 'lowpass';
     lp.frequency.value = 2600;
     master.connect(lp).connect(ctx.destination);
-    // iOS 'interrupted' (a call, Siri, another app's audio) or a suspend we did not ask for: the
-    // next tap anywhere resumes it; running again: nothing to wait for
+    // Running again: nothing to wait for. Stopped without us asking while on (iOS 'interrupted' by
+    // a call, Siri, another app's audio): blocked until an explicit turn-on; while our own start or
+    // resume is still waiting for its tap, that wait goes on.
     ctx.addEventListener('statechange', () => {
       if (!ctx) return;
-      if (ctx.state === 'running' || ctx.state === 'closed') tap.disarm();
-      else if (wanted && !paused) tap.arm();
+      if (ctx.state === 'running' || ctx.state === 'closed') unblocked();
+      else if (wanted && !paused && !tap.armed) {
+        outside = true;
+        if (blockId === 0) blockId = ++blockSeq;
+      }
     });
     return ctx;
   }
@@ -112,9 +143,9 @@ export function createSynth(): Synth {
     seq.tick(c.currentTime, (midi, at, dur) => voice(c, midi, at, dur));
   }
   function startTicking() {
-    window.clearInterval(timer);
+    clearInterval(timer);
     schedule();
-    timer = window.setInterval(schedule, TICK_MS);
+    timer = setInterval(schedule, TICK_MS);
   }
 
   function fadeTo(value: number, seconds: number) {
@@ -128,18 +159,21 @@ export function createSynth(): Synth {
 
   return {
     start() {
-      window.clearTimeout(stopTimer);
+      clearTimeout(stopTimer);
       const keep = stopping;
       stopping = false;
+      // iOS: 'playback' plays with the ring/silent switch on (the music only starts after an explicit
+      // tap); set on every turn-on, before the context exists, so it starts in that session
+      usePlaybackSession(nav());
       const c = ensure();
       wanted = true;
       paused = false;
       // resume() must run inside the tap (iOS); a rejected promise is the browser saying no
       if (c.state !== 'running') {
-        tap.arm(); // until it really runs, every later tap tries again
+        waitForTap(); // until it really runs, every later tap tries again (not after an outside interruption)
         void c.resume().then(
-          () => c.state !== 'running' && tap.arm(),
-          () => tap.arm(),
+          () => c.state !== 'running' && waitForTap(),
+          () => waitForTap(),
         );
       }
       seq.startAt(c.currentTime, keep); // keep: never before the notes the fade-out still plays
@@ -151,18 +185,23 @@ export function createSynth(): Synth {
       if (!wanted) return;
       wanted = false;
       fadeTo(0, FADE_OUT_S);
-      window.clearTimeout(stopTimer);
+      clearTimeout(stopTimer);
       stopping = true;
-      stopTimer = window.setTimeout(() => {
+      stopTimer = setTimeout(() => {
         stopping = false;
-        window.clearInterval(timer);
-        if (ctx && !wanted) void ctx.suspend().catch(() => {});
+        clearInterval(timer);
+        if (wanted) return;
+        unblocked();
+        if (ctx) void ctx.suspend().catch(() => {});
+        releasePlaybackSession(nav()); // music off: the page keeps no playback session
       }, FADE_OUT_S * 1000 + 50);
     },
     pause() {
       if (!ctx || paused) return;
       paused = true;
-      window.clearInterval(timer);
+      tap.disarm(); // hidden: no wait for a tap (an outside interruption is remembered)
+      blockId = 0;
+      clearInterval(timer);
       if (master) {
         master.gain.cancelScheduledValues(ctx.currentTime);
         master.gain.setValueAtTime(0, ctx.currentTime);
@@ -174,11 +213,15 @@ export function createSynth(): Synth {
       paused = false;
       if (!wanted) return;
       const c = ctx;
+      if (outside) {
+        blockId = ++blockSeq; // interrupted from outside: a new wait that only an explicit turn-on ends (start)
+        return;
+      }
       // iOS may never settle resume() outside a gesture: arm the tap fallback right away
-      if (c.state !== 'running') tap.arm();
+      if (c.state !== 'running') waitForTap();
       void c.resume().then(
-        () => c.state !== 'running' && tap.arm(),
-        () => tap.arm(),
+        () => c.state !== 'running' && waitForTap(),
+        () => waitForTap(),
       );
       // the cursor stays: notes scheduled before the pause still play, the next tick continues after them
       fadeTo(MUSIC_VOLUME, RESUME_FADE_S);
@@ -191,17 +234,18 @@ export function createSynth(): Synth {
       return ctx ? ctx.state : 'none';
     },
     get blocked() {
-      return wanted && !paused && tap.armed;
+      return isBlocked();
     },
     get blockedEpisode() {
-      return wanted && !paused && tap.armed ? tap.episode : 0;
+      return isBlocked() ? blockId : 0;
     },
     destroy() {
       wanted = false;
-      window.clearInterval(timer);
-      window.clearTimeout(stopTimer);
+      clearInterval(timer);
+      clearTimeout(stopTimer);
       stopping = false;
-      tap.disarm();
+      unblocked();
+      if (ctx) releasePlaybackSession(nav());
       void ctx?.close().catch(() => {});
       ctx = null;
       master = null;

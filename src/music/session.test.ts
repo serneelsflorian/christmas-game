@@ -38,3 +38,26 @@ test('a session that refuses the type (throws or keeps its own) reports false', 
   };
   assert.equal(usePlaybackSession(ignoring), false);
 });
+
+test("releasePlaybackSession: 'playback' back to 'auto'; any other type, no API or a throwing setter left alone", async () => {
+  const { releasePlaybackSession } = await import('./session.ts');
+  const nav = { audioSession: { type: 'playback' } };
+  releasePlaybackSession(nav);
+  assert.equal(nav.audioSession.type, 'auto');
+  const other = { audioSession: { type: 'ambient' } };
+  releasePlaybackSession(other);
+  assert.equal(other.audioSession.type, 'ambient');
+  releasePlaybackSession({});
+  releasePlaybackSession(undefined);
+  const throwing = {
+    audioSession: {
+      get type() {
+        return 'playback';
+      },
+      set type(_v: string) {
+        throw new Error('not allowed');
+      },
+    },
+  };
+  assert.doesNotThrow(() => releasePlaybackSession(throwing));
+});

@@ -2,7 +2,8 @@
 // the ring/silent switch, which most iPhones have on, so the music stayed silent after the tap that
 // turned it on. The music is off by default and only ever plays after that explicit tap, so it asks
 // for 'playback': audible with the switch on (other audio, a podcast, pauses meanwhile). Set before
-// the AudioContext is created, inside the same tap. Pure: the node tests pass a fake navigator.
+// the AudioContext is created, inside the same tap, on every turn-on; back to 'auto' once the music is
+// off, so the page keeps no playback session. Pure: the node tests pass a fake navigator.
 
 export const MUSIC_SESSION_TYPE = 'playback';
 
@@ -19,5 +20,16 @@ export function usePlaybackSession(nav: unknown): boolean {
     return session.type === MUSIC_SESSION_TYPE;
   } catch {
     return false; // not settable here
+  }
+}
+
+/** Music off: puts a 'playback' session back to 'auto' (the browser's default). Never throws. */
+export function releasePlaybackSession(nav: unknown): void {
+  const session = (nav as { audioSession?: AudioSessionLike } | null | undefined)?.audioSession;
+  if (!session || session.type !== MUSIC_SESSION_TYPE) return;
+  try {
+    session.type = 'auto';
+  } catch {
+    /* not settable here */
   }
 }

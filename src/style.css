@@ -211,6 +211,8 @@ button {
   transition: opacity var(--dur-brighten) var(--ease-in-out);
 }
 
+/* The shade turns paints black by their fill / stroke attributes. So the front art (room-front.svg, every
+   scene) uses attribute paints only: no ids, no url() paints (gradients, patterns) and no inline style fills. */
 .front-shade [fill]:not([fill='none']) {
   fill: #000;
 }
