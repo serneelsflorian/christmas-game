@@ -643,6 +643,19 @@ button {
   transform: translate(-50%, 0);
 }
 
+/* F12 tester fix (designer spec): every game toast sits at the top, under the HUD, in the wall band. Room y 0 to 112
+   is decor only in every scene, so it covers no start or target; the bottom strip covered bottom-row starts.
+   Fades in and slides 8 px down. The jigsaw's own .jig-toast keeps the base rule above. */
+.toast--top {
+  top: calc(var(--header-zone) + 8px);
+  bottom: auto;
+  transform: translate(-50%, -8px);
+}
+
+.toast--top.is-shown {
+  transform: translate(-50%, 0);
+}
+
 /* ---------- "Tap to open" bubble: left/top = tail tip in CSS px ---------- */
 .bubble {
   position: absolute;
@@ -1384,6 +1397,11 @@ button {
   .reveal-rays svg,
   .name-tag--room.is-swing {
     animation: none;
+  }
+  .toast--top,
+  .toast--top.is-shown {
+    transform: translate(-50%, 0);
+    transition: opacity 200ms var(--ease-out);
   }
 }
 

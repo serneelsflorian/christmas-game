@@ -149,7 +149,7 @@ const startCentre = (p: PlayDef) => ({ x: p.start.x + p.def.width / 2, y: p.star
 const RING_PULSE_MS = 800;
 const RING_PULSES = 3;
 const RING_FADE_MS = 200;
-// One line, so it does not cover the bottom of the room (designer, PR 36; the F3 toast has no top position).
+// One line (designer, PR 36). Game toasts show at the top, under the HUD (.toast--top).
 const TOAST_START_KEY = 'Every thing has its own spot.';
 const TOAST_START_GROUP = 'Put everything back where it belongs';
 const TOAST_DECOY = 'Things without a spot go in the basket';
@@ -258,7 +258,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const hudSpacer = el('span', 'hud-spacer');
   hud.append(restartBtn, counter, hudSpacer);
 
-  const toast = el('p', 'toast');
+  // every game toast at the top, under the HUD (room y 0 to 112 is decor only in every scene)
+  const toast = el('p', 'toast toast--top');
   toast.setAttribute('role', 'status');
   toast.setAttribute('aria-live', 'polite');
 
