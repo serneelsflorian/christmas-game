@@ -163,3 +163,36 @@ Measured with [`f18lag.cjs`](f18lag.cjs): living room, iPhone 13 profile, CPU 4x
   - `will-change: transform` on `.g-rings` makes it worse.
 - **Smallest fix that measures clean:** `.g-tip.is-held, .g-tip.is-held * { animation: none }`, which stops the held ring's animations. That gives 0 paints during the drag in tip 1 and tip 2. Tip 2 still runs one layout per frame from the `.g-spot` pulse.
 - **Remaining cost:** while a tip shows and nothing is held, the room still repaints every frame (the twinkle and the pulse). That drains battery and can stutter. Better: run the twinkle and pulse on a small composited HTML element, or keep them finite like the ring's two breaths.
+
+## Retest: PR 54 at head 06a07f5 — PASS (22 Dec)
+
+PR 54 fixes the drag lag and adds a compact help bubble.
+
+- **Lag** ([`f18lag.cjs`](f18lag.cjs), CPU 4x throttled):
+
+  | Case | Paints | Layouts |
+  |---|---|---|
+  | Drag, no tip | 0 | 0 |
+  | Drag, tip 1 | 0 | 0 |
+  | Drag, tip 2 | 0 | 0 |
+  | Idle, tip 1 | 0 | 0 |
+  | Idle, tip 2 | 0 | 0 |
+
+  Before the fix, a drag with a tip on made 542 paints and 271 layouts. The rings are now small HTML boxes (`.g-ring-fx`), animated by transform and opacity only.
+- **Full F18 suite** ([`f18test.cjs`](f18test.cjs), updated for the `.g-spot` box): 69 of 70 pass. The results are in [`retest-pr54/f18-results.json`](retest-pr54/f18-results.json). The suite covers:
+  - the coach, the bulb, the tip ladder, the decoy and the easy look-alike;
+  - timings for the nudge, the stuck toast, drags and tips;
+  - the placement rule over 60 frames with notch insets;
+  - the jigsaw guide;
+  - 10 regression plays.
+
+  Unit tests: 209 of 209 pass.
+- **Compact bubble** ([`compact.cjs`](compact.cjs), [`retest-pr54/compact-sweep.json`](retest-pr54/compact-sweep.json)): 5 rooms in normal mode with everything loose, at 3 sizes, each with and without insets.
+  - The compact bubble (76 px, buttons only, still 52 px tall) is used only in the 3 porch frames where the full one fits nowhere: 360×740 with safe 24, and 390×664 with safe 0 and safe 20.
+  - In those frames the cover drops from 43 %, 35 % and 77 % to 0 %.
+  - Every other frame keeps the full 110 px bubble with its title.
+  - The worst cover with everything loose is now 19.9 %. With 8 left it is still 18 %.
+  - It is readable: see `retest-pr54/screenshots/compact-porch-390x664-safe20-0.png`.
+  - Note: the compact form has no visible count title. That is fine for a short screen, but a different look from the full bubble.
+- **Unchanged:** G2. The landscape jigsaw coach still overlaps the edge rows by 2 px, which is minor and was reported before.
+- **Still open:** one look on a real iPhone. The lag only showed up on a phone, and this pass is measured in Chromium paint traces.

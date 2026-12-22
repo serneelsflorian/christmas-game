@@ -88,7 +88,10 @@ const SEEN_ALL = () => { for (const k of ['tidy-normal', 'tidy-easy', 'jigsaw-no
       const rect = e => { if (!e) return null; const r = e.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; };
       const chip = document.querySelector('.hud .help-chip');
       const area = document.querySelector('.g-spotlight .g-area-edge');
-      const spot = document.querySelector('.g-tip ~ .g-spot rect.edge, .rings .g-spot rect.edge, svg .g-spot rect.edge');
+      const spotBox = e => e.querySelector('rect.edge')?.hasAttribute('x') ? (r => ({ x: +r.getAttribute('x'), y: +r.getAttribute('y'), w: +r.getAttribute('width'), h: +r.getAttribute('height') }))(e.querySelector('rect.edge')) : { x: parseFloat(e.style.left), y: parseFloat(e.style.top), w: parseFloat(e.style.width), h: parseFloat(e.style.height) };
+      const spotEls = [...document.querySelectorAll('.g-spot')];
+      const tipSpotEl = spotEls.length ? spotEls[spotEls.length - 1] : null;
+      const spot = tipSpotEl;
       const tipc = document.querySelector('.g-tip circle.core');
       return {
         rings: document.querySelectorAll('.g-ring-set .g-ring:not(.is-leaving)').length,
@@ -99,9 +102,9 @@ const SEEN_ALL = () => { for (const k of ['tidy-normal', 'tidy-easy', 'jigsaw-no
         chip: chip ? { nudge: chip.classList.contains('is-nudge'), expanded: chip.getAttribute('aria-expanded'), rect: rect(chip), shown: getComputedStyle(chip).display !== 'none' && chip.getBoundingClientRect().width > 0 } : null,
         spotlight: !!document.querySelector('.g-spotlight'),
         area: area ? { cx: +area.getAttribute('cx'), cy: +area.getAttribute('cy'), r: +area.getAttribute('r') } : null,
-        spot: spot ? { x: +spot.getAttribute('x'), y: +spot.getAttribute('y'), w: +spot.getAttribute('width'), h: +spot.getAttribute('height') } : null,
+        spot: spot ? spotBox(spot) : null,
         spots: document.querySelectorAll('.g-spot').length,
-        spotsAll: [...document.querySelectorAll('.g-spot rect.edge')].map(r => ({ x: +r.getAttribute('x'), y: +r.getAttribute('y'), w: +r.getAttribute('width'), h: +r.getAttribute('height') })),
+        spotsAll: spotEls.map(spotBox),
         tipRing: tipc ? { cx: +tipc.getAttribute('cx'), cy: +tipc.getAttribute('cy'), held: document.querySelector('.g-tip').classList.contains('is-held') } : null,
         badgeHop: !!document.querySelector('.item .badge.is-hop'),
       };

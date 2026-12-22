@@ -1,0 +1,782 @@
+[
+ {
+  "scene": "living-room",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 70,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "living-room",
+  "w": 320,
+  "h": 110,
+  "safe": "47/34",
+  "compact": false,
+  "top": 117,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "living-room",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 70,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "living-room",
+  "w": 320,
+  "h": 110,
+  "safe": "24/0",
+  "compact": false,
+  "top": 94,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "living-room",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 70,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "living-room",
+  "w": 320,
+  "h": 110,
+  "safe": "20/0",
+  "compact": false,
+  "top": 90,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "kitchen",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 238,
+  "cover": 0.199,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "kitchen",
+  "w": 320,
+  "h": 110,
+  "safe": "47/34",
+  "compact": false,
+  "top": 241,
+  "cover": 0.142,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "kitchen",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 210,
+  "cover": 0.17,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "kitchen",
+  "w": 320,
+  "h": 110,
+  "safe": "24/0",
+  "compact": false,
+  "top": 210,
+  "cover": 0.17,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "kitchen",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 190,
+  "cover": 0.133,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "kitchen",
+  "w": 320,
+  "h": 110,
+  "safe": "20/0",
+  "compact": false,
+  "top": 190,
+  "cover": 0.133,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "attic",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 70,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "attic",
+  "w": 320,
+  "h": 110,
+  "safe": "47/34",
+  "compact": false,
+  "top": 217,
+  "cover": 0.174,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "attic",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 202,
+  "cover": 0.136,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "attic",
+  "w": 320,
+  "h": 110,
+  "safe": "24/0",
+  "compact": false,
+  "top": 202,
+  "cover": 0.136,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "attic",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 182,
+  "cover": 0.144,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "attic",
+  "w": 320,
+  "h": 110,
+  "safe": "20/0",
+  "compact": false,
+  "top": 182,
+  "cover": 0.144,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "porch",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 70,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "porch",
+  "w": 320,
+  "h": 110,
+  "safe": "47/34",
+  "compact": false,
+  "top": 253,
+  "cover": 0.186,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "porch",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 70,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "porch",
+  "w": 320,
+  "h": 76,
+  "safe": "24/0",
+  "compact": true,
+  "top": 94,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "porch",
+  "w": 320,
+  "h": 76,
+  "safe": "0",
+  "compact": true,
+  "top": 70,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "porch",
+  "w": 320,
+  "h": 76,
+  "safe": "20/0",
+  "compact": true,
+  "top": 90,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "bedroom",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 70,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "bedroom",
+  "w": 320,
+  "h": 110,
+  "safe": "47/34",
+  "compact": false,
+  "top": 117,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "bedroom",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 70,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "bedroom",
+  "w": 320,
+  "h": 110,
+  "safe": "24/0",
+  "compact": false,
+  "top": 94,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "bedroom",
+  "w": 320,
+  "h": 110,
+  "safe": "0",
+  "compact": false,
+  "top": 70,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ },
+ {
+  "scene": "bedroom",
+  "w": 320,
+  "h": 110,
+  "safe": "20/0",
+  "compact": false,
+  "top": 90,
+  "cover": 0,
+  "title": "23 things left, then the big present",
+  "titleFont": "15px",
+  "titleOneLine": true,
+  "bs": [
+   [
+    142,
+    52,
+    "Give me a tip",
+    true
+   ],
+   [
+    142,
+    52,
+    "How to play",
+    true
+   ]
+  ]
+ }
+]
