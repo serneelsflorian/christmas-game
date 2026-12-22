@@ -243,6 +243,7 @@ So tip 1 ends only on a correct drop of its thing, a grab of a different thing, 
 - `createStuckHelp` and `createWrongDrops` in `src/rules.ts` are replaced by a pure, DOM-free `createGuide()` state machine (idle clock, nudge, stuck toast once, the tip machine of 4.1, the once-flags) driven by fake timers in tests, like `src/jigsaw/help.ts`. `pickHelpItem` is reused for 4.1 rule 3 with `after = -1`.
 - **Storage** (`src/storage.ts` `readKey` / `writeKey`, never throwing): `cg-guide:tidy-normal`, `cg-guide:tidy-easy`, `cg-guide:jigsaw-normal`, `cg-guide:jigsaw-easy` = `"seen"`, written after the coach has shown **4 s** or at the **first correct drop / placed piece**, whichever comes first (not when it is merely shown or closed). Blocked storage: remember it in memory for the page session, so "Play again" doesn't show it twice. Same for demo links. Scene does not matter: the rules are the same in every room.
 - No analytics.
+- **Coach flag (for Florian and the tester):** open a card as `/play/?coach#<token>` (any link, with `?coach` put in front of the `#`). The coach then shows again on the first play of each mode on that page, as on a fresh device; "Play again" on the same page does not repeat it, and a reload with the flag shows it again. `?coach=0` is off. It is a query parameter, never part of the `#fragment`: the token format and `getToken()` (which reads `location.hash` only) are unchanged, so printed QR codes and old links work exactly as before. It ignores the stored `cg-guide:*` values for that page; it does not delete them. Code: `src/guide/coach.ts`.
 
 ## 6. Layers (game)
 
@@ -344,7 +345,24 @@ Each line is pass or fail, at 360 × 740, 390 × 844, 390 × 664, each with and 
 24. Blocked storage (Safari private): the coach shows on the first play, not again after "Play again" in that session; no error.
 25. No timers fire after all tidy / solved, after restart, or after `destroy()` (unit tests on `createGuide()` with fake timers cover N1 to N3, R1, R2, B1, L1, the coach-seen rule and every row of the 4.1 table).
 
-## 13. Open questions for Florian
+## 13. As built (F18 builder)
+
+Code: `src/guide/config.ts` (constants and copy, section 5 and 8), `src/guide/guide.ts` (`createGuide()`, the pure state machine of section 4), `src/guide/coach.ts` (once per device per mode, the coach flag, the seen rule), `src/guide/geometry.ts` (ring radius, area, holes, the placement rule of 2.8), `src/guide/dom.ts` (chip, bubble, coach, placement); wired into `src/game.ts` and `src/jigsaw/view.ts`. Unit tests: `src/guide/guide.test.ts`. Decided by Florian: nudge 30 s normal / 20 s easy (question 1); coach once per device per mode (question 2).
+
+Readings where this document left a choice:
+
+1. **Tip text by how the tip came.** "Here is the spot." (decoy: "This one has no spot. It goes here.") only when the bulb turns tip 1 into tip 2. A tip that starts at level 2 from "Give me a tip" (easy, the present, a thing asked about before) says "Take the {label} into the light."; for a decoy, the decoy text.
+2. **Jigsaw tips have two levels in both modes** and the nudge is 30 s in both (3.2 and `nudgeMs.jigsaw` make no mode difference).
+3. **The bulb during the coach** closes the coach and then does what the bulb does (rings + bubble). **The bulb while the bubble is open** only closes it (rings hold 4 s).
+4. **A press on the locked present** counts as a press on a thing: it closes the coach and the bubble, then L1.
+5. **Screen-reader text:** the coach rows and the bubble title are announced once through a separate polite `sr-only` status region (not the visible toast), so the toast slot keeps its own priority; tip, lock, basket and stuck texts go through the toast's `role="status"`.
+6. **The stuck toast** that comes due while the slot is taken (a tip, the coach, the bubble, a toast) is checked again every second (`stuckRetryMs`), still once per play.
+7. **A coach and a toast at once:** the toast is placed first, then the coach by 2.8 with the toast's box added to what it must leave visible.
+8. **Jigsaw wrong drop** (for N2) is any lifted piece let go off its slot (the jigsaw has no minimum move).
+9. **Jigsaw tab order:** the F14 "Solve it for me" skip link stays first in the DOM (jigsaw.md 14.4, visually hidden before 60 s), then Peek, Help, music, the tray pieces.
+10. **The jigsaw bubble** sits in the top slot with its tail on the chip (nothing in the room to avoid there); the jigsaw coach is centred on the board without a tail.
+
+## 14. Open questions for Florian
 
 1. Is **30 s** (normal) / **20 s** (easy) right for the bulb to start glowing?
 2. Coach **once per device per mode** (proposed), or on every first play of each card (a shared family phone would then see it per recipient)?
