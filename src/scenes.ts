@@ -6,12 +6,19 @@
 // entry in REGISTRY below. The Record type makes the build fail when an id has no entry.
 import { sceneIdOf, type SceneId } from './sceneList.ts';
 import type { Difficulty } from './levelConfig.ts';
-import { levelPlan, type Dropped, type LevelPlan, type SceneLayout } from './rules.ts';
+import { isV2, levelPlan, type Dropped, type LevelPlan, type SceneLayout } from './rules.ts';
 // Scene 1, the living room: its original files, referenced in place (rendering unchanged).
 import livingRoomConfig from '../design/scenes/living-room/scene.json';
 import livingRoomLayout from '../design/targets.json';
 import livingRoomRaw from '../design/assets/room.svg?raw';
 import livingRoomLitRaw from '../design/assets/room-lit.svg?raw';
+import livingRoomFrontRaw from '../design/assets/room-front.svg?raw';
+// Scene 2, the christmas kitchen (F13): everything in its own folder.
+import kitchenConfig from '../design/scenes/kitchen/scene.json';
+import kitchenLayout from '../design/scenes/kitchen/targets.json';
+import kitchenRaw from '../design/scenes/kitchen/room.svg?raw';
+import kitchenLitRaw from '../design/scenes/kitchen/room-lit.svg?raw';
+import kitchenFrontRaw from '../design/scenes/kitchen/room-front.svg?raw';
 
 export type { Box, ItemDef, SceneLayout } from './rules.ts';
 
@@ -37,7 +44,7 @@ export interface Scene {
   /** Room and lit-room SVG markup. */
   room: string;
   roomLit: string;
-  /** F12: the front furniture layer (layout layers.front), or '' for a version 1 layout. */
+  /** F12: the front furniture layer (the file the layout's layers.front names), or '' for a version 1 layout. */
   roomFront: string;
 }
 
@@ -48,9 +55,23 @@ const REGISTRY: Record<SceneId, Scene> = {
     layout: livingRoomLayout as SceneLayout,
     room: livingRoomRaw,
     roomLit: livingRoomLitRaw,
-    roomFront: '',
+    roomFront: livingRoomFrontRaw,
+  },
+  'kitchen': {
+    id: 'kitchen',
+    config: kitchenConfig as SceneConfig,
+    layout: kitchenLayout as SceneLayout,
+    room: kitchenRaw,
+    roomLit: kitchenLitRaw,
+    roomFront: kitchenFrontRaw,
   },
 };
+
+// A version 2 layout needs its front furniture layer (difficulty.md section 6): refuse to build without it
+// rather than show floating furniture and fully visible "hidden" starts.
+for (const sc of Object.values(REGISTRY)) {
+  if (isV2(sc.layout) && !sc.roomFront) throw new Error(`Scene ${sc.id}: a version 2 layout needs room-front.svg`);
+}
 
 /** The scene for an id from the level; an unknown or missing id is the living room. */
 export function sceneFor(id: unknown): Scene {
@@ -63,10 +84,8 @@ const ART = import.meta.glob(
   [
     '../design/assets/items/*.svg',
     '../design/assets/targets/*.svg',
-    '../design/assets/room-front.svg',
     '../design/scenes/*/items/*.svg',
     '../design/scenes/*/targets/*.svg',
-    '../design/scenes/*/room-front.svg',
   ],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>;
@@ -93,10 +112,4 @@ export function artFor(scene: Scene, path: string): string {
 /** F12: the level's rules (items, starts, matching, ghosts, help, easy decor, basket) for a difficulty. */
 export function planFor(scene: Scene, difficulty: Difficulty): LevelPlan {
   return levelPlan(scene.layout, scene.config.dropped, difficulty);
-}
-
-// F12: each v2 scene's front layer, found by its layout's layers.front (in ART above).
-for (const sc of Object.values(REGISTRY)) {
-  const front = sc.layout.layers?.front;
-  if (front) sc.roomFront = artFor(sc, front);
 }

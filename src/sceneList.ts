@@ -11,6 +11,7 @@ export const SCENES = [
   // things: items in the level per difficulty, the present and decoys included (F12: the layout's per-item
   // "modes", or for a version 1 layout its items minus scene.json "dropped"; server/scene.test.ts checks them)
   { id: 'living-room', name: 'Living room', things: { normal: 24, easy: 8 } },
+  { id: 'kitchen', name: 'Christmas kitchen', things: { normal: 24, easy: 8 } },
 ] as const;
 
 export type SceneId = (typeof SCENES)[number]['id'];
