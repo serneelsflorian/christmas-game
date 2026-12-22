@@ -19,6 +19,7 @@ import {
   accepts,
   centre,
   findSpot,
+  tipSpotFor,
   frontOccluders,
   isFree,
   isWrongDrop,
@@ -35,7 +36,7 @@ import { GUIDE, GUIDE_TEXT, coachKey } from './guide/config.ts';
 import { createGuide, type Tip } from './guide/guide.ts';
 import { coachForced, createCoachMemory, createCoachTracker, type CoachMemory } from './guide/coach.ts';
 import { boxRect, circleRect, ringRadius, rotatedBox, spotHole, tipArea, type Circle, type Rect } from './guide/geometry.ts';
-import { buildBubble, buildCoach, checkGuideCover, counterGroup, panelText, placeBySlot, type SlotFrame } from './guide/dom.ts';
+import { announce, buildBubble, buildCoach, checkGuideCover, counterGroup, panelText, placeBySlot, type SlotFrame } from './guide/dom.ts';
 import { readSafe } from './jigsaw/view.ts';
 import { deviceStore } from './storage.ts';
 
@@ -474,8 +475,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     () => {
       if (drag) cancelDrag();
       // F18: the idle clock is stopped while the turn note shows, and starts again after it
-      if (landscape.matches) guide.pause();
-      else if (!document.hidden) guide.resume();
+      syncGuidePause();
     },
     { signal },
   );
@@ -762,8 +762,12 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   /** Is this thing still to be tidied and free to move (the locked present is not)? */
   const isLoose = (it: Item) => it.state !== 'placed' && !(it.def.locked && !othersDone());
-  /** Where a thing goes: its spot, or the whole basket for a decoy (F12 rule). */
-  const placeOf = (it: Item): Box => (it.def.decoy && plan.basket ? plan.basket : it.def.target);
+  /**
+   * Where a tip points (review round 1): the thing's own spot while free, else a free spot that takes it (easy:
+   * a look-alike may sit in its own spot); for a decoy the whole basket (F12 rule).
+   */
+  const placeOf = (it: Item): Box =>
+    tipSpotFor(plan.matching, { key: it.play.key, group: it.def.group, spot: it.def.target.spot }, spots)?.box ?? (it.def.decoy && plan.basket ? plan.basket : it.def.target);
   /** The ring around a thing where it lies (its start: a wrong drop glides it back there), room units. */
   const ringOf = (it: Item): Circle => {
     const c = startCentre(it.play);
@@ -781,7 +785,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       return !!it && isLoose(it);
     },
     present: () => (present && present.state !== 'placed' && othersDone() ? present.def.id : null),
-    slotFree: () => !coachEl && !helpOpen && toastKind === null,
+    slotFree: () => drag === null && !coachEl && !helpOpen && toastKind === null,
     onNudge: (on) => chip.classList.toggle('is-nudge', on),
     onTip: (tip, prev) => renderTip(tip, prev),
     onStuck: () => showToast(GUIDE_TEXT.stuck, 3000, 'stuck'),
@@ -817,6 +821,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
   /** Rings on every thing still to tidy (decoys too), top to bottom; the locked present's badge hops instead. */
   function showRings() {
+    // never while a thing is held (guide.md 2.2): a second finger on the bulb, or the start timer, mid-drag
+    if (drag) return;
     window.clearTimeout(ringsTimer);
     removeRings(true);
     const list = items.filter(isLoose).map((it) => ({ it, c: ringOf(it) }));
@@ -1002,7 +1008,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       toast.classList.remove('is-shown', 'toast--tip');
     }
     showRings();
-    guideLive.textContent = helpBubble.el.querySelector('.help-title')?.textContent ?? '';
+    announce(guideLive, helpBubble.el.querySelector('.help-title')?.textContent ?? '');
     relayoutGuide();
     if (byKeyboard) helpBubble.tipBtn.focus({ preventScroll: true });
   }
@@ -1051,7 +1057,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     'keydown',
     (ev) => {
       // Tab past the last button closes it and returns focus to the chip (guide.md section 10)
-      if (ev.key === 'Tab' && !ev.shiftKey && document.activeElement === helpBubble.howBtn) {
+      // Shift+Tab before the first button does the same, so focus never strands behind it
+      const out = ev.shiftKey ? helpBubble.tipBtn : helpBubble.howBtn;
+      if (ev.key === 'Tab' && document.activeElement === out) {
         ev.preventDefault();
         closeHelp({ rings: 'hold', focusChip: true });
       }
@@ -1061,6 +1069,11 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   // ---------- coach (2.6) ----------
   let coachEl: HTMLElement | null = null;
+  /** The idle clock (and the stuck toast) stop while the page is hidden, the turn note or a coach shows. */
+  function syncGuidePause() {
+    if (document.hidden || landscape.matches || coachEl) guide.pause();
+    else guide.resume();
+  }
   let coachAuto = false;
   let coachTimer = 0;
   function showCoach(auto: boolean) {
@@ -1076,7 +1089,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     root.append(coachEl);
     if (!ringsGroup) showRings();
     else window.clearTimeout(ringsTimer); // the rings hold for as long as the coach shows
-    guideLive.textContent = panelText(coachEl);
+    announce(guideLive, panelText(coachEl));
+    syncGuidePause();
     relayoutGuide();
     if (auto) coachTracker.shown();
   }
@@ -1095,6 +1109,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     if (coachAuto) coachTracker.hidden();
     if (!keepRings) removeRings(false);
     if (!guide.running) guide.begin();
+    syncGuidePause();
     relayoutGuide();
   }
 
@@ -1104,6 +1119,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     (ev) => {
       const byKeyboard = ev.detail === 0;
       if (helpOpen) {
+        guide.bulb(); // no tip shows while the bubble is open: this only restarts the idle clock (N1)
         closeHelp({ rings: 'hold' });
         return;
       }
@@ -1276,6 +1292,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     hideEventToast();
     disarmRestart();
     // F18: a press on a thing closes the coach and the bubble (and picks the thing up); rings never show while held
+    playGrabbed = true;
     closeCoach();
     closeHelp({ rings: 'drop' });
     removeRings(false);
@@ -1734,8 +1751,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     () => {
       if (document.hidden) cancelDrag();
       // F18: the idle clock restarts when the page becomes visible again
-      if (document.hidden) guide.pause();
-      else if (!landscape.matches) guide.resume();
+      syncGuidePause();
     },
     { signal },
   );
@@ -1757,6 +1773,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     if (!signal.aborted) syncTag();
   });
   let begun = false;
+  /** A thing was pressed in this play: the start rings (still pending) never show then. */
+  let playGrabbed = false;
   /**
    * After "Start tidying" (guide.md 3.1): the rings pop on every thing to tidy (+200 ms). First play on this
    * device in this mode: the coach panel follows (+300 ms) and the idle clock starts when it closes. Later
@@ -1765,13 +1783,16 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   function begin() {
     if (begun) return;
     begun = true;
+    playGrabbed = false;
     const first = coachMemory.shouldShow(COACH_KEY);
     later(GUIDE.ringsInMs, () => {
+      if (playGrabbed || drag) return;
       showRings();
       if (!first) releaseRings(GUIDE.startRingsMs);
     });
     if (first) coachTimer = window.setTimeout(() => showCoach(true), GUIDE.coachInMs);
     else guide.begin();
+    syncGuidePause();
   }
   if (!opts.intro) begin();
 

@@ -72,6 +72,17 @@ export function resolveStaticPath(distDir: string, urlPath: string): string | nu
   return file;
 }
 
+/**
+ * Where "/play" redirects to: "/play/" plus the request's query string (F18: /play?coach#<token> keeps its
+ * ?coach flag; the #fragment never reaches the server and the browser carries it over). Only the query is
+ * kept, re-serialised by the URL parser (no CR / LF, no "#"), and the target always starts with the prefix,
+ * so it can never point at another host.
+ */
+export function slashRedirectLocation(prefix: string, search: string): string {
+  const q = search.startsWith('?') && search.length > 1 ? search.replace(/[\r\n#]/g, '') : '';
+  return `${prefix}/${q}`;
+}
+
 export function createStaticHandler(distDirInput: string) {
   const distDir = path.resolve(distDirInput);
   /** urlPath is the request path with the game prefix (/play or /christmas-game) removed. */

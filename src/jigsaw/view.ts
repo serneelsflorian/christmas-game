@@ -22,7 +22,7 @@ import { GUIDE, GUIDE_TEXT, coachKey } from '../guide/config.ts';
 import { createGuide, type Tip } from '../guide/guide.ts';
 import { createCoachTracker, type CoachMemory } from '../guide/coach.ts';
 import { jigArea, trayScrollFor, type Circle } from '../guide/geometry.ts';
-import { buildBubble, buildCoach, counterGroup, panelText, placeBySlot } from '../guide/dom.ts';
+import { announce, buildBubble, buildCoach, counterGroup, panelText, placeBySlot } from '../guide/dom.ts';
 
 export interface JigsawImage {
   /** A blob: URL of the photo already cropped to the board's shape (the page CSP allows img-src blob:). */
@@ -120,6 +120,8 @@ export function readSafe(host: HTMLElement): Safe {
 export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): JigsawView {
   const C = JIGSAW_PLAY;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** The landscape turn note (style.css) shows: the F18 idle clock pauses. */
+  const landscape = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
   const LIFT = reduced ? C.liftReduced : C.lift;
   const id = ++instances;
   const { image } = opts;
@@ -676,6 +678,9 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   // ---------- keyboard: Enter or Space places the focused piece; Tab stays inside (focus trap) ----------
   function placeFromTray(p: Piece) {
     if (p.placed || solved || p === held) return;
+    // like a pointer drop: the coach and the bubble close; commit() ends the tip and restarts the idle clock
+    closeCoach();
+    closeHelp(false);
     commit(p, centreOf(p.el), trayScale);
   }
   scroller.addEventListener(
@@ -795,6 +800,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
       else {
         showToast(JIGSAW_TEXT.hint, C.hintMs);
         guide?.begin();
+        syncGuidePause();
       }
     };
     if (reduced || !from) {
@@ -966,7 +972,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     helpBubble.setTitle(GUIDE_TEXT.piecesLeft(total - placedCount));
     helpBubble.el.classList.remove('is-leaving');
     root.append(helpBubble.el);
-    live.textContent = helpBubble.el.querySelector('.help-title')?.textContent ?? '';
+    announce(live, helpBubble.el.querySelector('.help-title')?.textContent ?? '');
     placeHelp();
     if (byKeyboard) helpBubble.tipBtn.focus({ preventScroll: true });
   }
@@ -996,7 +1002,8 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     root.append(coachEl);
     placeCoach();
     showEdgeGlow();
-    live.textContent = panelText(coachEl);
+    announce(live, panelText(coachEl));
+    syncGuidePause();
     if (auto) coachTracker?.shown();
   }
   /** No tail, vertically centred on the board (its middle rows), so the top and bottom edge rows stay in view. */
@@ -1012,13 +1019,23 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     hideEdgeGlow();
     if (coachAuto) coachTracker?.hidden();
     if (guide && !guide.running) guide.begin();
+    syncGuidePause();
+  }
+  /** The idle clock stops while the page is hidden, the turn note or a coach shows (like the room, game.ts). */
+  function syncGuidePause() {
+    if (!guide) return;
+    if (document.hidden || landscape.matches || coachEl) guide.pause();
+    else guide.resume();
   }
   if (guideOn && chip && helpBubble) {
     chip.addEventListener(
       'click',
       (ev) => {
         if (solved) return;
-        if (helpOpen) return closeHelp(false);
+        if (helpOpen) {
+          guide!.bulb(); // no tip shows while the bubble is open: this only restarts the idle clock (N1)
+          return closeHelp(false);
+        }
         closeCoach();
         if (!guide!.running) guide!.begin();
         if (guide!.bulb() === 'tip2') return;
@@ -1045,7 +1062,9 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     helpBubble.el.addEventListener(
       'keydown',
       (ev) => {
-        if (ev.key === 'Tab' && !ev.shiftKey && document.activeElement === helpBubble.howBtn) {
+        // Tab past the last button, or Shift+Tab before the first, closes it and returns focus to the chip
+        const out = ev.shiftKey ? helpBubble.tipBtn : helpBubble.howBtn;
+        if (ev.key === 'Tab' && document.activeElement === out) {
           ev.preventDefault();
           closeHelp(true);
         }
@@ -1095,11 +1114,11 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     () => {
       if (document.hidden) cancelDrag();
       // F18: the idle clock restarts when the page becomes visible again
-      if (document.hidden) guide?.pause();
-      else guide?.resume();
+      syncGuidePause();
     },
     { signal },
   );
+  landscape.addEventListener('change', syncGuidePause, { signal });
 
   return {
     root,

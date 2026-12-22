@@ -7,7 +7,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { GAME_PATH, INTERNET_PATHS, isInternetPath, isOffListInternetRequest } from './internet.ts';
-import { resolveStaticPath } from './static.ts';
+import { resolveStaticPath, slashRedirectLocation } from './static.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (name: string): string => readFileSync(path.join(ROOT, name), 'utf8');
@@ -104,5 +104,26 @@ describe('static paths', () => {
     for (const p of ['/../private/recipients.json', '/%2e%2e/private/x', '/..%2f..%2fetc%2fpasswd', '/.env', '/a/%00', '/%ZZ', '/a\\..\\b']) {
       assert.equal(resolveStaticPath(dist, p), null, p);
     }
+  });
+});
+
+describe('the /play -> /play/ redirect (F18 coach flag)', () => {
+  const loc = (raw: string) => slashRedirectLocation('/play', new URL(raw, 'http://localhost').search);
+  it('keeps the query string, so /play?coach#<token> keeps its flag', () => {
+    assert.equal(loc('/play?coach'), '/play/?coach');
+    assert.equal(loc('/play?coach=1&x=2'), '/play/?coach=1&x=2');
+  });
+  it('adds nothing without a query', () => {
+    assert.equal(loc('/play'), '/play/');
+    assert.equal(loc('/play?'), '/play/');
+  });
+  it('never leaves the prefix and never carries CR / LF or a fragment', () => {
+    for (const raw of ['/play?//evil.example', '/play?%0d%0aSet-Cookie:x=1', '/play?a#frag', '/play?http://evil.example/']) {
+      const l = loc(raw);
+      assert.ok(l.startsWith('/play/?') || l === '/play/', l);
+      assert.ok(!/[\r\n#]/.test(l), l);
+      assert.equal(new URL(l, 'http://localhost').host, 'localhost', l);
+    }
+    assert.equal(slashRedirectLocation('/play', '?a\r\nb#c'), '/play/?abc', 'stripped');
   });
 });

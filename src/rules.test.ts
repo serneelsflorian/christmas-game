@@ -17,6 +17,7 @@ import {
   placeBox,
   spotsFor,
   timeCaption,
+  tipSpotFor,
   wrongSpotNear,
   type HitCandidate,
   type ItemDef,
@@ -161,6 +162,26 @@ test('wrong drop: a real move without a snap counts, a tap does not (F18: no rin
   assert.equal(isWrongDrop({ x: 0, y: 0 }, { x: 40, y: 0 }, false), true);
   assert.equal(isWrongDrop({ x: 0, y: 0 }, { x: 5, y: 5 }, false), false);
   assert.equal(isWrongDrop({ x: 0, y: 0 }, { x: 200, y: 0 }, true), false);
+});
+
+test('F18 tip spot: the own spot while free; easy: a free look-alike spot once a look-alike took it (review round 1)', () => {
+  const easy = levelPlan(layout, undefined, 'easy');
+  const spots = spotsFor(easy);
+  const red = byId('bauble-red');
+  const ref = { key: easy.items.find((p) => p.def.id === 'bauble-red')!.key, group: red.group, spot: red.target.spot };
+  assert.equal(tipSpotFor('group', ref, spots)?.id, 'tree-1', 'its own spot while free');
+  // the gold bauble dropped on tree-1 (group matching takes it there)
+  spots.find((s) => s.id === 'tree-1')!.filled = 1;
+  assert.equal(tipSpotFor('group', ref, spots)?.id, 'tree-2', 'never the taken spot: the free one of its group');
+  spots.find((s) => s.id === 'tree-2')!.filled = 1;
+  assert.equal(tipSpotFor('group', ref, spots), null, 'no free spot takes it');
+  // normal: key matching, decoys go to the basket
+  const normal = levelPlan(layout, undefined, 'normal');
+  const ns = spotsFor(normal);
+  const decoy = normal.items.find((p) => p.def.decoy)!;
+  assert.equal(tipSpotFor('key', { key: decoy.key, group: decoy.def.group, spot: decoy.def.target.spot }, ns)?.id, 'basket');
+  const book = normal.items.find((p) => p.def.id === 'book-red')!;
+  assert.equal(tipSpotFor('key', { key: book.key, group: book.def.group, spot: book.def.target.spot }, ns)?.id, 'shelf-top');
 });
 
 test('"not here" shake: a look-alike spot within 1.5 x the snap radius, normal only', () => {

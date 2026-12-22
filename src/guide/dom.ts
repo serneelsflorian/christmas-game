@@ -123,3 +123,21 @@ export function placeBySlot(e: HTMLElement, f: SlotFrame, boxes: readonly Rect[]
 export function checkGuideCover(what: string, r: SlotResult): void {
   if (r.cover > GUIDE.coverMax) console.warn(`[guide] ${what} covers ${(r.cover * 100).toFixed(0)} % of a ring or thing (max ${GUIDE.coverMax * 100} %)`);
 }
+
+const pendingAnnounce = new WeakMap<HTMLElement, number>();
+/**
+ * Says `text` in a live region, also when it equals what the region already holds (a bubble reopened with the
+ * same title): clear it now, set it on the next frame, so screen readers see a change.
+ */
+export function announce(region: HTMLElement, text: string): void {
+  const prev = pendingAnnounce.get(region);
+  if (prev !== undefined) cancelAnimationFrame(prev);
+  region.textContent = '';
+  pendingAnnounce.set(
+    region,
+    requestAnimationFrame(() => {
+      pendingAnnounce.delete(region);
+      region.textContent = text;
+    }),
+  );
+}

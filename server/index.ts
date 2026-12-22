@@ -18,7 +18,7 @@ import { renderConfirmRemove, renderEdit, renderIndex, renderLogin, renderMessag
 import { GAME_PATH, isOffListInternetRequest, rateKey } from './internet.ts';
 import { MultipartError, multipartBoundary, parseMultipart } from './multipart.ts';
 import { cleanPhoto, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
-import { createStaticHandler, notFound } from './static.ts';
+import { createStaticHandler, notFound, slashRedirectLocation } from './static.ts';
 import { type ImageKind, levelOf, qrBaseName, type Recipient, RecipientStore, ValidationError } from './store.ts';
 import { isSceneId } from '../src/sceneList.ts';
 
@@ -816,7 +816,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   }
   for (const prefix of GAME_PREFIXES) {
     if (pathname === prefix) {
-      res.writeHead(301, { 'Cache-Control': 'no-cache', Location: `${prefix}/` }).end();
+      res.writeHead(301, { 'Cache-Control': 'no-cache', Location: slashRedirectLocation(prefix, url.search) }).end();
       return;
     }
     if (pathname.startsWith(`${prefix}/`)) {

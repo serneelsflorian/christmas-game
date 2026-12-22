@@ -228,6 +228,21 @@ export function findSpot(
   return best;
 }
 
+/**
+ * F18 (guide.md 2.4): the spot a tip points at. The item's own spot while it is free; else the first free
+ * spot that takes it (easy matches by group, so a look-alike may already sit in its own spot). Decoys: the
+ * basket (their target spot is "basket"). Null when no spot takes it.
+ */
+export function tipSpotFor(
+  matching: 'key' | 'group',
+  item: { key: string; group: string; spot: string },
+  spots: readonly SpotState[],
+): SpotState | null {
+  const own = spots.find((s) => s.id === item.spot);
+  if (own && isFree(own) && accepts(matching, item, own)) return own;
+  return spots.find((s) => isFree(s) && accepts(matching, item, s)) ?? null;
+}
+
 /** Where an item is drawn once in this spot: a basket slot (the next free one, in slots[] order) or the spot box. */
 export function placeBox(spot: SpotState): Box {
   return spot.slots ? spot.slots[Math.min(spot.filled, spot.slots.length - 1)] : spot.box;
