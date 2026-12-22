@@ -12,39 +12,42 @@ const lrPresent = JSON.parse(readFileSync(new URL('../../targets.json', DIR), 'u
 const occluders = geom.occluders;
 
 // The crate: one spot for every decoy (target box = its opening; slots = where placed decoys are drawn, first free first).
-const BASKET = { x: 308, y: 564, width: 76, height: 40 };
-const SLOTS = [[311, 562], [345, 562], [319, 572], [339, 574]].map(([x, y]) => ({ x, y, width: 34, height: 32 }));
+// F13 review: the crate is x 300-386 (front rim y 590); back-row slots stick out well above the rim, front row >= 18 units.
+const BASKET = { x: 304, y: 562, width: 78, height: 40 };
+const SLOTS = [[306, 552], [346, 552], [318, 563], [340, 565]].map(([x, y]) => ({ x, y, width: 34, height: 32 }));
 
 const T = (spot, x, y) => ({ spot, x, y });
 const B = (spot) => ({ spot, ...BASKET, basket: true });
 // id, group, art size, target (spot, x, y), snapRadius, normal start [x, y, rotation, layer?]
-// Snap radius <= half the distance to the nearest spot of the same group (jars 42 apart, cutters 40, utensils 44, bowls 57 / 45).
-// Unique things get a forgiving radius (the tea towel 44: anywhere on the oven bar's middle and right part).
+// Snap radius <= half the distance to the nearest spot of the same group (jars 48 apart, cutters 48, utensils 50, bowls 57 / 45).
+// Unique things get a forgiving radius (the tea towel 48 from the middle of the oven bar: anywhere on the bar).
+// Jars: the label plate is fixed to the shelf lip under its slot, its centre 23 from the jar's centre (inside the snap).
 const items = [
   // --- hidden first (array order = stacking order of loose items, later on top) ---
-  { id: 'bowl-medium', group: 'bowl', w: 40, h: 26, t: T('mat-medium', 74, 398), snap: 22, start: [118, 668, -24, 'back'] },
-  { id: 'cutter-tree', group: 'cutter', w: 30, h: 30, t: T('peg-tree', 202, 274), snap: 20, start: [236, 664, 28, 'back'] },
-  { id: 'jar-cloves', group: 'jar', w: 24, h: 32, t: T('rack-3', 247, 190), snap: 21, start: [32, 684, 64, 'back'] },
-  { id: 'recipe-card', group: 'card', w: 36, h: 46, t: T('fridge-clip', 336, 248), snap: 32, start: [300, 716, -28] },
-  { id: 'ribbon-offcut', group: 'decoy', w: 34, h: 24, t: B('basket'), snap: 40, decoy: true, start: [186, 750, -30] },
+  { id: 'bowl-medium', group: 'bowl', w: 40, h: 26, t: T('mat-medium', 74, 398), snap: 22, start: [118, 657, -22, 'back'] },
+  { id: 'cutter-tree', group: 'cutter', w: 30, h: 30, t: T('peg-tree', 202, 274), snap: 24, start: [236, 659, 200, 'back'] },
+  { id: 'jar-cloves', group: 'jar', w: 24, h: 32, t: T('rack-3', 253, 189), snap: 24, start: [16, 684, 64, 'back'] },
+  { id: 'recipe-card', group: 'card', w: 36, h: 46, t: T('fridge-clip', 336, 248), snap: 32, start: null, follow: ['tea-towel', -18, 22, -28] },
+  { id: 'ribbon-offcut', group: 'decoy', w: 34, h: 24, t: B('basket'), snap: 40, decoy: true, start: null, follow: ['egg-carton', 26, -14, -30] },
   // --- the rest ---
-  { id: 'tea-towel', group: 'towel', w: 28, h: 44, t: T('oven-bar', 212, 461), snap: 44, start: [318, 694, 34] },
-  { id: 'egg-carton', group: 'decoy', w: 40, h: 24, t: B('basket'), snap: 40, decoy: true, start: [160, 764, -22] },
-  { id: 'jar-cinnamon', group: 'jar', w: 24, h: 32, t: T('rack-1', 163, 190), snap: 21, start: null },
-  { id: 'jar-ginger', group: 'jar', w: 24, h: 32, t: T('rack-2', 205, 190), snap: 21, start: [157, 602, 84] },
+  { id: 'tea-towel', group: 'towel', w: 28, h: 44, t: T('oven-bar', 192, 461), snap: 48, start: null, rot: 34 },
+  { id: 'egg-carton', group: 'decoy', w: 40, h: 24, t: B('basket'), snap: 40, decoy: true, start: null, rot: -22 },
+  // off-floor starts (F13 review): lying on the fridge top, on the window sill, on top of the spice rack, on the table top
+  { id: 'jar-cinnamon', group: 'jar', w: 24, h: 32, t: T('rack-1', 157, 189), snap: 24, start: [360, 111, 92] },
+  { id: 'jar-ginger', group: 'jar', w: 24, h: 32, t: T('rack-2', 205, 189), snap: 24, start: [157, 600, 84] },
   { id: 'bowl-large', group: 'bowl', w: 50, h: 30, t: T('mat-large', 12, 394), snap: 26, start: null },
   { id: 'bowl-small', group: 'bowl', w: 30, h: 22, t: T('mat-small', 124, 402), snap: 22, start: null },
-  { id: 'cutter-star', group: 'cutter', w: 30, h: 30, t: T('peg-star', 162, 274), snap: 20, start: null },
-  { id: 'cutter-bell', group: 'cutter', w: 30, h: 30, t: T('peg-bell', 242, 274), snap: 20, start: [30, 202, 24] },
-  { id: 'spoon', group: 'utensil', w: 22, h: 64, t: T('rail-spoon', 23, 284), snap: 22, start: null },
-  { id: 'spatula', group: 'utensil', w: 22, h: 64, t: T('rail-spatula', 67, 284), snap: 22, start: null },
-  { id: 'whisk', group: 'utensil', w: 22, h: 64, t: T('rail-whisk', 111, 284), snap: 22, start: null },
+  { id: 'cutter-star', group: 'cutter', w: 30, h: 30, t: T('peg-star', 154, 274), snap: 24, start: null },
+  { id: 'cutter-bell', group: 'cutter', w: 30, h: 30, t: T('peg-bell', 250, 274), snap: 24, start: [9, 208, 92] },
+  { id: 'spoon', group: 'utensil', w: 22, h: 64, t: T('rail-spoon', 15, 284), snap: 25, start: null },
+  { id: 'spatula', group: 'utensil', w: 22, h: 64, t: T('rail-spatula', 65, 284), snap: 25, start: [244, 118, -86] },
+  { id: 'whisk', group: 'utensil', w: 22, h: 64, t: T('rail-whisk', 115, 284), snap: 25, start: [168, 118, 94] },
   { id: 'mitts', group: 'mitts', w: 40, h: 48, t: T('fridge-hook', 320, 376), snap: 32, start: null },
   { id: 'rolling-pin', group: 'pin', w: 106, h: 22, t: T('pin-brackets', 160, 322), snap: 36, start: null },
-  { id: 'tin-lid', group: 'lid', w: 46, h: 20, t: T('cookie-tin', 237, 388), snap: 26, start: null },
+  { id: 'tin-lid', group: 'lid', w: 46, h: 20, t: T('cookie-tin', 237, 388), snap: 26, start: [49, 212, -24] },
   { id: 'candy-jar', group: 'candy', w: 28, h: 36, t: T('sill-doily', 106, 202), snap: 30, start: null },
   { id: 'baking-tray', group: 'tray', w: 64, h: 22, t: T('cooling-rack', 163, 392), snap: 32, start: null },
-  { id: 'baking-paper', group: 'decoy', w: 30, h: 28, t: B('basket'), snap: 40, decoy: true, start: null },
+  { id: 'baking-paper', group: 'decoy', w: 30, h: 28, t: B('basket'), snap: 40, decoy: true, start: [9, 633, 28] },
   { id: 'paper-crown', group: 'decoy', w: 36, h: 24, t: B('basket'), snap: 40, decoy: true, start: null },
   { id: 'gift-final', group: 'present', w: 72, h: 64, t: T('table-mat', 202, 566), snap: 52, start: null },
 ];
@@ -52,11 +55,17 @@ const EASY = new Set(['jar-cinnamon', 'bowl-large', 'cutter-star', 'spoon', 'mit
 const GHOSTS = { 'jar-cinnamon': 'ghost-jar', 'bowl-large': 'ghost-bowl', 'cutter-star': 'ghost-cutter-star', spoon: 'ghost-spoon', mitts: 'ghost-mitts', 'rolling-pin': 'ghost-rolling-pin', 'baking-tray': 'ghost-tray', 'gift-final': 'ghost-gift-final' };
 const allowOverlap = { 'recipe-card': 'tea-towel', 'ribbon-offcut': 'egg-carton' }; // key starts partly under the value
 
-// Zones [x0, y0, x1, y1]: the floor; the window sill left of the doily (things lying on it); the table top between the
-// gingerbread house and the present's mat. Auto-packed starts use the floor only.
-const ZONES = [[8, 566, 382, 808], [12, 196, 98, 238], [144, 556, 194, 632]];
+// Zones [x0, y0, x1, y1] (F13 review: none nests in another, so check-layout's zone count is honest; the tablecloth's
+// hanging drape is in no zone and is no longer itemsMayRest):
+//   0 floor and rug in front of the table (below the drape's scallops)   1 floor right of the table, by the crate
+//   2 floor under the table and the chair (only layer-back starts, hidden behind the drape or the chair seat)
+//   3 window sill (left of the doily)   4 table top between the gingerbread house and the present's mat
+//   5 top board of the spice rack   6 fridge top, right of the poinsettia   7 the chair seat (in front of the chair back)
+// Auto-packed starts (normal and easy) use the floor zones 0 and 1 only.
+const ZONES = [[8, 670, 382, 808], [308, 642, 384, 808], [8, 634, 306, 706], [8, 200, 100, 241], [146, 596, 194, 630], [144, 112, 290, 165], [354, 112, 390, 142], [0, 624, 54, 670]];
+const FLOOR = [ZONES[0], ZONES[1]];
 const START_GAP = 6, TARGET_GAP = 8, FAR = Number(process.env.FAR ?? 150);
-let seed = Number(process.env.SEED ?? 1); // 1: every start placed, all >= 150 from their spot, hit overlaps <= 30 % (pairs with `under` 45 %)
+let seed = Number(process.env.SEED ?? 46); // 46: every start placed (F13 review round 1 layout); search with DRY=1 SEED=n
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const tq = items.map((it) => corners({ ...it.t, width: it.t.basket ? BASKET.width : it.w, height: it.t.basket ? BASKET.height : it.h }));
 const cueQ = geom.cues.map((c) => corners({ x: c.rect[0], y: c.rect[1], width: c.rect[2], height: c.rect[3] }));
@@ -66,11 +75,25 @@ const HIT = 44 / 0.787, HIT_MAX = Number(process.env.HIT ?? 0.3);
 const hitBox = (q) => { const [x0, y0, x1, y1] = bbox(q); const w = Math.max(HIT, x1 - x0), h = Math.max(HIT, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]; };
 const hitOverlap = (qa, qb) => { const A = hitBox(qa), Bx = hitBox(qb); const ox = Math.min(A[2], Bx[2]) - Math.max(A[0], Bx[0]), oy = Math.min(A[3], Bx[3]) - Math.max(A[1], Bx[1]); return ox <= 0 || oy <= 0 ? 0 : (ox * oy) / Math.min((A[2] - A[0]) * (A[3] - A[1]), (Bx[2] - Bx[0]) * (Bx[3] - Bx[1])); };
 const near = (q, p, g) => { const a = bbox(q), b = bbox(p); return a[0] - g <= b[2] && b[0] - g <= a[2] && a[1] - g <= b[3] && b[1] - g <= a[3]; };
-const occl = occluders.filter((o) => !o.itemsMayRest).flatMap((o) => o.rects.map((r) => corners({ x: r[0], y: r[1], width: r[2], height: r[3] })));
+const inZone = (bb, zs) => zs.some((z) => bb[0] >= z[0] && bb[1] >= z[1] && bb[2] <= z[2] && bb[3] <= z[3]);
+const occl = occluders.flatMap((o) => o.rects.map((r) => corners({ x: r[0], y: r[1], width: r[2], height: r[3] })));
+// Start look (difficulty.md section 8, check-layout rule 15): >= 20 deg off square, or a tall thing lying on its side.
+// Bowls are tipped over (150-160 deg), never square upside down; long things never stand upright.
+const OFF = [-58, -46, -36, -27, 27, 36, 46, 58, 154, -154, 158, -158];
+const rotFor = (it) => {
+  if (it.id === 'gift-final') return 4 + Math.round(rnd() * 2);
+  const opts = it.h > it.w ? [...OFF, 90, -90, 90, -90] : OFF;
+  const r = opts[Math.floor(rnd() * opts.length)] + Math.round((rnd() - 0.5) * 6);
+  if (Math.abs(Math.abs(r) - 90) <= 8) return r; // lying on its side (tall things only)
+  const m = ((r % 90) + 90) % 90; // keep >= 20 deg off square after the jitter
+  return m < 20 ? r + (20 - m) : m > 70 ? r - (m - 70) : r;
+};
 const placed = [];
 for (const it of items) if (it.start) placed.push({ it, q: corners({ x: it.start[0], y: it.start[1], width: it.w, height: it.h, rotation: it.start[2] }) });
-const order = items.filter((it) => !it.start).sort((a, b) => b.w * b.h - a.w * a.h);
-const ROTS = [-90, 90, -90, 90, 180, -24, 24, -32, 32, 62, -62];
+// A follower (start.under its leader) is packed together with its leader: fixed offset and rotation (partly under it).
+const followerOf = (it) => items.find((f) => f.follow && f.follow[0] === it.id);
+const followQ = (f, x, y) => corners({ x: x + f.follow[1], y: y + f.follow[2], width: f.w, height: f.h, rotation: f.follow[3] });
+const order = items.filter((it) => !it.start && !it.follow).sort((a, b) => (b.w * b.h + (followerOf(b) ? 1e4 : 0)) - (a.w * a.h + (followerOf(a) ? 1e4 : 0)));
 for (const it of order) {
   const [tx, ty] = centreT(it);
   let cands = [];
@@ -80,25 +103,27 @@ for (const it of order) {
   const c = cands[Math.floor(rnd() * Math.min(4, cands.length))];
   it.start = [c.x, c.y, c.rot];
   placed.push({ it, q: c.q });
+  const fo = followerOf(it);
+  if (fo) { fo.start = [c.x + fo.follow[1], c.y + fo.follow[2], fo.follow[3]]; placed.push({ it: fo, q: followQ(fo, c.x, c.y) }); }
 }
 function place(it, tx, ty, far) {
   const cands = [];
-  const z = ZONES[0];
-  for (let cy = z[1]; cy <= z[3]; cy += 3) for (let cx = z[0]; cx <= z[2]; cx += 3) {
+  for (let cy = 566; cy <= 808; cy += 3) for (let cx = 8; cx <= 384; cx += 3) {
     const x = Math.round(cx - it.w / 2 + (rnd() - 0.5) * 4), y = Math.round(cy - it.h / 2 + (rnd() - 0.5) * 4);
-    const rot = it.id === 'gift-final' ? 5 : ROTS[Math.floor(rnd() * ROTS.length)] + Math.round((rnd() - 0.5) * 8);
+    const rot = it.rot ?? rotFor(it);
     if (Math.hypot(x + it.w / 2 - tx, y + it.h / 2 - ty) < far) continue;
     const q = corners({ x, y, width: it.w, height: it.h, rotation: rot });
-    const bb = bbox(q);
-    if (bb[0] < z[0] || bb[1] < z[1] || bb[2] > z[2] || bb[3] > z[3]) continue;
-    if (tq.some((t) => near(q, t, TARGET_GAP) && gap(q, t) < TARGET_GAP)) continue;
-    if (cueQ.some((c) => near(q, c, 0) && overlaps(q, c))) continue;
-    if (occl.some((o) => near(q, o, 2) && gap(q, o) < 2)) continue; // visible starts stay off the chair and the crate
+    const fo = followerOf(it), qs = fo ? [q, followQ(fo, x, y)] : [q];
+    if (fo && Math.hypot(x + fo.follow[1] + fo.w / 2 - centreT(fo)[0], y + fo.follow[2] + fo.h / 2 - centreT(fo)[1]) < far) continue;
+    if (!qs.every((qq) => inZone(bbox(qq), FLOOR))) continue;
+    if (qs.some((qq) => tq.some((t) => near(qq, t, TARGET_GAP) && gap(qq, t) < TARGET_GAP))) continue;
+    if (qs.some((qq) => cueQ.some((c) => near(qq, c, 0) && overlaps(qq, c)))) continue;
+    if (qs.some((qq) => occl.some((o) => near(qq, o, 2) && gap(qq, o) < 2))) continue; // visible starts stay off the table, chair and crate
     let ming = 99, bad = false;
-    for (const p of placed) {
-      if (hitOverlap(q, p.q) > HIT_MAX) { bad = true; break; }
-      if (!near(q, p.q, 60)) continue;
-      const g = gap(q, p.q);
+    for (const p of placed) for (const qq of qs) {
+      if (hitOverlap(qq, p.q) > HIT_MAX) { bad = true; break; }
+      if (!near(qq, p.q, 60)) continue;
+      const g = gap(qq, p.q);
       if (g < START_GAP) { bad = true; break; }
       ming = Math.min(ming, g);
     }
@@ -106,25 +131,31 @@ function place(it, tx, ty, far) {
   }
   return cands;
 }
-// ---- easy starts: floor only, airier (gap 14), nothing hidden ----
+// ---- easy starts: floor and rug only (zones 0 and 1), airier (gap 14), nothing hidden, same start look and
+// distance rules as normal (>= 100 from the own spot, 150 where it fits) ----
 {
   const placedE = [];
   for (const it of items.filter((i) => EASY.has(i.id)).sort((a, b) => b.w * b.h - a.w * a.h)) {
-    const cands = [];
-    const z = ZONES[0];
-    for (let cy = z[1]; cy <= z[3]; cy += 4) for (let cx = z[0]; cx <= z[2]; cx += 4) {
-      const rot = it.id === 'gift-final' ? 4 : ROTS[Math.floor(rnd() * ROTS.length)];
-      const x = Math.round(cx - it.w / 2), y = Math.round(cy - it.h / 2);
-      const q = corners({ x, y, width: it.w, height: it.h, rotation: rot });
-      const bb = bbox(q);
-      if (bb[0] < z[0] || bb[1] < z[1] || bb[2] > z[2] || bb[3] > z[3]) continue;
-      if (tq.some((t) => near(q, t, TARGET_GAP) && gap(q, t) < TARGET_GAP)) continue;
-      if (cueQ.some((c) => near(q, c, 0) && overlaps(q, c))) continue;
-      if (occl.some((o) => near(q, o, 0) && overlaps(q, o))) continue;
-      if (placedE.some((p) => near(q, p, 14) && gap(q, p) < 14)) continue;
-      let ming = 99;
-      for (const p of placedE) ming = Math.min(ming, gap(q, p));
-      cands.push({ x, y, rot, q, score: -Math.min(ming, 60) + rnd() * 30 });
+    const [tx, ty] = centreT(it);
+    let cands = [];
+    for (const far of [150, 125, 100]) {
+      cands = [];
+      for (let cy = 566; cy <= 808; cy += 4) for (let cx = 8; cx <= 384; cx += 4) {
+        const rot = rotFor(it);
+        const x = Math.round(cx - it.w / 2), y = Math.round(cy - it.h / 2);
+        if (Math.hypot(x + it.w / 2 - tx, y + it.h / 2 - ty) < far) continue;
+        const q = corners({ x, y, width: it.w, height: it.h, rotation: rot });
+        if (!inZone(bbox(q), FLOOR)) continue;
+        if (tq.some((t) => near(q, t, TARGET_GAP) && gap(q, t) < TARGET_GAP)) continue;
+        if (cueQ.some((c) => near(q, c, 0) && overlaps(q, c))) continue;
+        if (occl.some((o) => near(q, o, 2) && gap(q, o) < 2)) continue;
+        if (placedE.some((p) => near(q, p, 14) && gap(q, p) < 14)) continue;
+        if (placedE.some((p) => hitOverlap(q, p) > 0.25)) continue;
+        let ming = 99;
+        for (const p of placedE) ming = Math.min(ming, gap(q, p));
+        cands.push({ x, y, rot, q, score: -Math.min(ming, 60) + rnd() * 30 });
+      }
+      if (cands.length) break;
     }
     if (!cands.length) { console.error('could not place (easy)', it.id); continue; }
     cands.sort((m, n) => m.score - n.score);
@@ -195,11 +226,13 @@ const json = {
     return o;
   }),
 };
-writeFileSync(new URL('targets.json', DIR), JSON.stringify(json, null, 2) + '\n');
+const DRY = !!process.env.DRY; // DRY=1: print only (seed search)
+if (!DRY) writeFileSync(new URL('targets.json', DIR), JSON.stringify(json, null, 2) + '\n');
 // scene.json "dropped" follows the layout's modes (check-layout fails otherwise)
 const sceneUrl = new URL('scene.json', DIR);
 const scene = JSON.parse(readFileSync(sceneUrl, 'utf8'));
 scene.dropped = { _doc: scene.dropped?._doc, normal: [], easy: json.items.filter((i) => !i.modes.includes('easy')).map((i) => i.id) };
-writeFileSync(sceneUrl, JSON.stringify(scene, null, 2) + '\n');
+if (!DRY) writeFileSync(sceneUrl, JSON.stringify(scene, null, 2) + '\n');
 console.log('kitchen targets.json v2:', json.items.length, 'items;', json.items.filter((i) => i.modes.includes('easy')).length, 'in easy');
-for (const it of items) console.log(it.id.padEnd(14), JSON.stringify(it.start), (it.vis * 100).toFixed(0) + '% visible sq ' + it.sq, 'dist', r(Math.hypot(it.start[0] + it.w / 2 - centreT(it)[0], it.start[1] + it.h / 2 - centreT(it)[1])), it.easy ? 'easy ' + JSON.stringify(it.easy) : '');
+const dist = (s, it) => r(Math.hypot(s[0] + it.w / 2 - centreT(it)[0], s[1] + it.h / 2 - centreT(it)[1]));
+for (const it of items) console.log(it.id.padEnd(14), JSON.stringify(it.start), (it.vis * 100).toFixed(0) + '% visible sq ' + it.sq, 'dist', dist(it.start, it), it.easy ? 'easy ' + JSON.stringify(it.easy) + ' dist ' + dist(it.easy, it) : '');

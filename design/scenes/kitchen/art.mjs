@@ -24,7 +24,7 @@ export const motif = {
     return `<polygon points="${p.join(' ')}" fill="${c}" stroke="none"/>`;
   },
   // zigzag line
-  zigzag: (cx, cy, c = C.berry, s = 1) => `<path d="M${f(cx - 4.8 * s)} ${f(cy + 1.4 * s)} l${f(2.4 * s)} ${f(-2.8 * s)} l${f(2.4 * s)} ${f(2.8 * s)} l${f(2.4 * s)} ${f(-2.8 * s)} l${f(2.4 * s)} ${f(2.8 * s)}" fill="none" stroke="${c}" stroke-width="${f(1.9 * s)}"/>`,
+  zigzag: (cx, cy, c = C.berry, s = 1, sw = 1.9) => `<path d="M${f(cx - 4.8 * s)} ${f(cy + 1.4 * s)} l${f(2.4 * s)} ${f(-2.8 * s)} l${f(2.4 * s)} ${f(2.8 * s)} l${f(2.4 * s)} ${f(-2.8 * s)} l${f(2.4 * s)} ${f(2.8 * s)}" fill="none" stroke="${c}" stroke-width="${f(sw * s)}"/>`,
   // three dots in a triangle
   dots: (cx, cy, c = C.cream, s = 1) => `<g fill="${c}" stroke="none"><circle cx="${f(cx - 2.6 * s)}" cy="${f(cy - 1.6 * s)}" r="${f(1.55 * s)}"/><circle cx="${f(cx + 2.6 * s)}" cy="${f(cy - 1.6 * s)}" r="${f(1.55 * s)}"/><circle cx="${f(cx)}" cy="${f(cy + 2.5 * s)}" r="${f(1.55 * s)}"/></g>`,
   // two diagonal candy stripes
@@ -38,7 +38,8 @@ export const motif = {
 // The pattern sets: [hue, motif, motif colour]. Spice jar labels and their shelf plates; utensil grips and their rail medallions.
 export const SPICE = {
   cinnamon: { hue: C.berry, m: (x, y, s) => motif.star(x, y, C.cream, s) },
-  ginger: { hue: C.gold, m: (x, y, s) => motif.zigzag(x, y, C.berry, s) },
+  // berry-deep on gold is about 5 : 1 (berry was 2.7 : 1, below the 3 : 1 cue minimum); 2.4 units wide on the plate
+  ginger: { hue: C.gold, m: (x, y, s) => motif.zigzag(x, y, C.berryDeep, s, 2.5) },
   cloves: { hue: C.pine, m: (x, y, s) => motif.dots(x, y, C.cream, s) },
 };
 export const UTENSIL = {
