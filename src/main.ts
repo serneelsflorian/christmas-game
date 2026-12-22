@@ -13,6 +13,8 @@ import { showStartCard } from './cards.ts';
 import { createPresent, type PresentSource } from './present.ts';
 import { createReveal, type Reveal } from './reveal.ts';
 import { createJigsawSource, createJigsawStep, type JigsawSource, type JigsawStep } from './jigsaw/step.ts';
+import { createMusic } from './music/music.ts';
+import { deviceStore } from './storage.ts';
 import { art, svg } from './assets.ts';
 
 const root = document.getElementById('app');
@@ -25,6 +27,16 @@ let reveal: Reveal | null = null;
 let jigsawSource: JigsawSource | null = null;
 let jigsaw: JigsawStep | null = null;
 let restartToIntro: (() => void) | null = null;
+
+// F15: one music setting for the whole page; it survives "Play again" and a new link in the tab.
+// Its toast goes to the jigsaw while that shows, otherwise to the room.
+const music = createMusic({
+  store: deviceStore(),
+  icons: { on: svg(art.iconMusicOn, 'width="24" height="24"'), off: svg(art.iconMusicOff, 'width="24" height="24"') },
+  toast: (text, ms) => {
+    if (!jigsaw?.toast(text, ms)) game?.toast(text, ms);
+  },
+});
 
 function teardown() {
   current?.abort();
@@ -78,6 +90,7 @@ async function start() {
     items,
     intro: true,
     tagName: demo ? 'For you' : roomTagText(level.name),
+    hudEnd: music.button('hud'),
     onReveal: () => reveal?.open(),
     onRestart: () => {
       reveal?.reset();
@@ -90,6 +103,7 @@ async function start() {
   if (jigsawSource) jigsaw = createJigsawStep(jigsawSource, {
       difficulty: level.difficulty,
       token,
+      musicButton: () => music.button('hud'),
       icons: {
         peek: svg(art.iconPeek, 'width="24" height="24"'),
         piece: svg(art.iconPiece, 'width="24" height="24"'),
@@ -110,10 +124,11 @@ async function start() {
       loaded.kind === 'demo' ? loaded.reason : null,
       items.length,
       () => {
+        music.startIfOn(); // inside the tap: a remembered "on" may start now, never on load
         root.classList.remove('is-intro');
         g.begin();
       },
-      { jigsaw: fetchJigsaw !== null },
+      { jigsaw: fetchJigsaw !== null, musicButton: music.button('card') },
     );
   };
   restartToIntro = intro;

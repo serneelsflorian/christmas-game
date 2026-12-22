@@ -1,0 +1,116 @@
+// F15: the music toggle (docs/design/style-guide.md section 14). Off by default; the choice is
+// remembered on the device (localStorage "cg-music" = "on" | "off"). Turning it on is the user
+// gesture that creates or resumes the AudioContext; a remembered "on" starts playing only on the
+// "Start tidying" tap, never on load. One setting, several buttons (room HUD, start card, jigsaw
+// HUD), always in step. The music keeps playing through the scenes, the jigsaw and the reveal; it
+// pauses while the page is hidden.
+import { readKey, writeKey, type KeyValueStore } from '../storage.ts';
+import { audioSupported, createSynth, type Synth } from './synth.ts';
+
+export const MUSIC_KEY = 'cg-music';
+export const MUSIC_TEXT = {
+  label: 'Music',
+  nowPlaying: (title: string) => `♪ Now playing: ${title}`,
+} as const;
+export const NOW_PLAYING_MS = 2500;
+
+/** The remembered choice: on only if "on" was stored; anything else (nothing, junk, no storage) is off. */
+export function readMusicPref(store: KeyValueStore | null): boolean {
+  return readKey(store, MUSIC_KEY) === 'on';
+}
+
+export function writeMusicPref(store: KeyValueStore | null, on: boolean): void {
+  writeKey(store, MUSIC_KEY, on ? 'on' : 'off');
+}
+
+export interface Music {
+  readonly on: boolean;
+  /** A new toggle button, kept in step with the others ('card': the start card's corner chip). */
+  button(variant: 'hud' | 'card'): HTMLButtonElement;
+  /** Inside the "Start tidying" tap: starts a remembered "on" (no toast). */
+  startIfOn(): void;
+  destroy(): void;
+}
+
+export interface MusicOptions {
+  store: KeyValueStore | null;
+  /** Shows the "♪ Now playing" toast wherever the player is (room or jigsaw). */
+  toast: (text: string, ms: number) => void;
+  /** Inline SVG markup of the two icons (src/assets.ts). */
+  icons: { on: string; off: string };
+  /** For tests and the browser check: a different synth. */
+  synth?: () => Synth;
+}
+
+export function createMusic(opts: MusicOptions): Music {
+  const supported = audioSupported();
+  let on = supported && readMusicPref(opts.store);
+  let synth: Synth | null = null;
+  const buttons = new Set<HTMLButtonElement>();
+  const ac = new AbortController();
+
+  const getSynth = () => (synth ??= (opts.synth ?? createSynth)());
+
+  function paint() {
+    const playing = synth?.playing ?? false;
+    for (const b of [...buttons]) {
+      if (!b.isConnected && b.dataset.mounted === '1') {
+        buttons.delete(b); // a button whose screen is gone
+        continue;
+      }
+      if (b.isConnected) b.dataset.mounted = '1';
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('is-playing', on && playing);
+      b.innerHTML = on ? opts.icons.on : opts.icons.off;
+    }
+  }
+
+  function toggle() {
+    on = !on;
+    writeMusicPref(opts.store, on);
+    if (on) {
+      const title = getSynth().start();
+      opts.toast(MUSIC_TEXT.nowPlaying(title), NOW_PLAYING_MS);
+    } else synth?.stop();
+    paint();
+  }
+
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (!synth) return;
+      if (document.hidden) synth.pause();
+      else if (on) synth.resume();
+      paint();
+    },
+    { signal: ac.signal },
+  );
+
+  return {
+    get on() {
+      return on;
+    },
+    button(variant) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = variant === 'card' ? 'icon-btn music music-card' : 'icon-btn music';
+      b.setAttribute('aria-label', MUSIC_TEXT.label);
+      if (!supported) b.hidden = true; // no Web Audio: no toggle at all
+      b.addEventListener('click', toggle);
+      buttons.add(b);
+      paint();
+      return b;
+    },
+    startIfOn() {
+      if (!on || (synth?.playing ?? false)) return;
+      getSynth().start();
+      paint();
+    },
+    destroy() {
+      ac.abort();
+      synth?.destroy();
+      synth = null;
+      buttons.clear();
+    },
+  };
+}
