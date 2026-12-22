@@ -2,7 +2,7 @@
 // the help chip in the counter pill, the help bubble, the coach panel and the placement rule applied to
 // a panel or a top toast (docs/design/guide.md 2.1, 2.5, 2.6, 2.8). Styles: the F18 block of src/style.css.
 import { GUIDE, GUIDE_TEXT } from './config.ts';
-import { placeInSlot, type Rect, type SlotResult } from './geometry.ts';
+import { placeInSlot, placeInSlots, type Rect, type SlotResult } from './geometry.ts';
 
 export interface GuideIcons {
   hint: string;
@@ -95,16 +95,27 @@ export interface SlotFrame {
  * Places a panel or a toast by the rule of 2.8 (top slot first, then lower in 4 px steps) and returns the
  * result. A panel in the top slot points its tail at the chip; lower it has none (.is-free).
  */
-export function placeBySlot(e: HTMLElement, f: SlotFrame, boxes: readonly Rect[], kind: 'panel' | 'toast', chip?: HTMLElement | null): SlotResult {
+export function placeBySlot(
+  e: HTMLElement,
+  f: SlotFrame,
+  boxes: readonly Rect[],
+  kind: 'panel' | 'toast',
+  chip?: HTMLElement | null,
+  /** The panel has a compact form (.is-compact, the help bubble): a second size candidate, used only when the full one fits nowhere. */
+  compact = false,
+): SlotResult {
   const top0 = f.safeTop + 60 + (kind === 'panel' ? GUIDE.panelGap : GUIDE.toastGap);
-  const r = placeInSlot({
-    top0,
-    maxBottom: f.height - f.safeBottom - GUIDE.placeBottomGap,
-    width: e.offsetWidth,
-    height: e.offsetHeight,
-    centreX: f.width / 2,
-    boxes,
-  });
+  const slot = { top0, maxBottom: f.height - f.safeBottom - GUIDE.placeBottomGap, centreX: f.width / 2, boxes };
+  let r: SlotResult;
+  if (compact) {
+    e.classList.remove('is-compact');
+    const full = { width: e.offsetWidth, height: e.offsetHeight };
+    e.classList.add('is-compact');
+    const small = { width: e.offsetWidth, height: e.offsetHeight };
+    const pick = placeInSlots(slot, [full, small]);
+    e.classList.toggle('is-compact', pick.size === 1);
+    r = pick;
+  } else r = placeInSlot({ ...slot, width: e.offsetWidth, height: e.offsetHeight });
   e.style.top = `${r.y}px`;
   if (kind === 'panel') {
     e.classList.toggle('is-free', r.free);

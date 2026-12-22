@@ -2135,6 +2135,19 @@ button {
 .guide-btn.is-main:focus-visible { box-shadow: 0 4px 0 var(--c-gold-deep), var(--focus-ring); }
 /* below 360 px the two buttons stack (bubble 172 px tall) */
 @media (max-width: 359px) { .help-actions { grid-template-columns: 1fr; } }
+/* compact bubble (2.8): only when the full one fits nowhere (a room that fills a short screen, e.g. the porch at
+   390 x 664): the title is hidden visually (the counter pill shows the count; screen readers still get it), the
+   buttons stay full size. 76 px tall (136 px stacked). */
+.help-bubble.is-compact { padding: var(--s-2) var(--s-3) 12px; }
+.help-bubble.is-compact .help-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 /* toasts: the game's top toast (style guide section 6); a toast moves to the bottom slot when the top slot would
    cover what it must leave visible (placement rule, guide.md 2.8). Tip texts may wrap to two lines (long labels). */
@@ -2144,11 +2157,16 @@ button {
 
 /* ---------- room units (inside the scene SVG / the scaled stage) ---------- */
 /* item ring ("needs tidying"): a soft gold halo, a dark edge and a cream core, plus one sparkle */
-.g-ring { transform-box: fill-box; transform-origin: center; animation: ring-pop var(--dur-ring-pop) var(--ease-spring) both, ring-breathe var(--dur-ring-breathe) var(--ease-in-out) var(--dur-ring-pop) 2; }
+.g-ring { position: absolute; transform-origin: center; animation: ring-pop var(--dur-ring-pop) var(--ease-spring) both, ring-breathe var(--dur-ring-breathe) var(--ease-in-out) var(--dur-ring-pop) 2; }
 .g-ring .halo { fill: none; stroke: #F6D78A; stroke-opacity: 0.6; stroke-width: 9; }
 .g-ring .edge { fill: none; stroke: #3B2A2F; stroke-opacity: 0.85; stroke-width: 5; }
 .g-ring .core { fill: none; stroke: #FFF8EE; stroke-width: 2.5; }
-.g-ring .spark { transform-box: fill-box; transform-origin: center; animation: spark-twinkle 1600ms var(--ease-in-out) infinite; }
+/* every ring is a small HTML box with its own SVG (.g-ring-fx); pop, breathe, twinkle and leave are transforms and
+   opacity on HTML, so the compositor runs them and the room is never repainted for a ring (F18 lag fix) */
+.g-ring-fx, .g-ring-set, .g-tip { position: absolute; inset: 0; pointer-events: none; }
+.g-ring > svg { position: absolute; left: 0; top: 0; display: block; }
+.g-spark { position: absolute; transform-origin: center; animation: spark-twinkle 1600ms var(--ease-in-out) infinite; }
+.g-spark svg { display: block; }
 /* the tip's thing: gold core, slightly thicker, wobbling art */
 .g-ring.is-tip .core { stroke: #E9B44C; stroke-width: 3.5; }
 .g-ring.is-tip .halo { stroke-opacity: 0.85; stroke-width: 11; }
@@ -2165,7 +2183,9 @@ button {
 /* spot ring (tip level 2): the F12 hint ring, held (pulsing until the thing is dropped) */
 .g-spot .edge { fill: none; stroke: #3B2A2F; stroke-width: 5.5; stroke-opacity: 0.85; }
 .g-spot .dash { fill: #F6D78A; fill-opacity: 0.35; stroke: #C28A2A; stroke-width: 2.5; stroke-dasharray: 6 5; }
-.g-spot { transform-box: fill-box; transform-origin: center; animation: spot-pulse 800ms var(--ease-in-out) infinite alternate; }
+/* HTML box with its own SVG (.g-ring-fx): the pulse is a transform, composited */
+.g-spot { position: absolute; transform-origin: center; animation: spot-pulse 800ms var(--ease-in-out) infinite alternate; }
+.g-spot svg { display: block; }
 @keyframes spot-pulse { from { transform: scale(0.96); } to { transform: scale(1.04); } }
 
 /* spotlight (tips): the room outside the light dims; the holes are soft-edged circles in a mask */
@@ -2199,7 +2219,7 @@ button {
 
 /* ---------- reduced motion: no pop, breathe, twinkle, pulse or wobble; fades only ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .g-ring, .g-ring .spark, .g-spot, .item .badge.is-hop, .jig-cell.is-tip::before,
+  .g-ring, .g-spark, .g-spot, .item .badge.is-hop, .jig-cell.is-tip::before,
   .g-board .g-edge-slots, .g-board .g-edge-slots-under { animation: none; }
   .g-ring { animation: dim-in 150ms linear both; }
   .help-chip.is-nudge .ic-lit, .help-chip.is-nudge::before { animation: none; }
@@ -2218,7 +2238,6 @@ button {
   z-index: 2;
   pointer-events: none;
 }
-.g-rings,
 .g-spotlight {
   position: absolute;
   inset: 0;
@@ -2227,6 +2246,9 @@ button {
   overflow: visible;
   pointer-events: none;
 }
+/* while anything is held, the ring, sparkle and spot animations pause (rings already leaving still fade out): a drag
+   frame then paints and lays out nothing, with a tip on too (F18 lag fix) */
+.is-holding .g-ring-fx :not(.is-leaving) { animation-play-state: paused; }
 /* while the tip's thing is held, its gold ring and its hole fade (200 ms); the place hole stays */
 .g-tip,
 .g-thing-hole {

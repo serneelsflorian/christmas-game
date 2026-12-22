@@ -150,6 +150,22 @@ export function placeInSlot(i: SlotInput): SlotResult {
 }
 
 /**
+ * The placement rule over size candidates (2.8, the help bubble's compact form): each size in order is placed
+ * by placeInSlot (top slot first, then lower); the first size with a passing candidate wins, so a smaller form
+ * is used only when the full one fits nowhere. If none passes, the least bad over all sizes (ties: the earlier
+ * size). `size` is the index of the chosen size.
+ */
+export function placeInSlots(i: Omit<SlotInput, 'width' | 'height'>, sizes: readonly { width: number; height: number }[]): SlotResult & { size: number } {
+  let best: (SlotResult & { size: number }) | null = null;
+  for (let k = 0; k < sizes.length; k++) {
+    const r = placeInSlot({ ...i, ...sizes[k] });
+    if (r.ok) return { ...r, size: k };
+    if (!best || r.cover < best.cover) best = { ...r, size: k };
+  }
+  return best ?? { y: i.top0, cover: 0, free: false, ok: true, size: 0 };
+}
+
+/**
  * Jigsaw tip 1 (3.2): the tray's scrollLeft that brings a cell fully into view, at least `padLeft` px from
  * the left fade and `padRight` px from the right one. Unchanged when it is already in view.
  */

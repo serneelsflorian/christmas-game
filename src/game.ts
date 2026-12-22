@@ -241,12 +241,13 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   );
   const decorLayer = el('div', 'decor');
   const ringLayer = el('div', 'rings');
-  // F18: one SVG in room units for the item rings, the tip's gold ring and the spot / basket rings (guide.md 2.2)
-  const ringSvg = document.createElementNS(SVG_NS, 'svg');
-  ringSvg.setAttribute('class', 'g-rings');
-  ringSvg.setAttribute('viewBox', `0 0 ${ROOM_W} ${ROOM_H}`);
-  ringSvg.setAttribute('aria-hidden', 'true');
-  ringLayer.append(ringSvg);
+  // F18: the item rings, the tip's gold ring and the spot / basket rings (guide.md 2.2), in room units. Each is a small
+  // HTML box with its own SVG, animated by transform and opacity only (pop, breathe, twinkle, pulse, leave): the
+  // compositor runs them, so neither a drag nor a waiting tip repaints the room (lag fix; a stage-sized SVG with
+  // animated children repainted the whole room every frame)
+  const ringFx = el('div', 'g-ring-fx');
+  ringFx.setAttribute('aria-hidden', 'true');
+  ringLayer.append(ringFx);
   const itemLayer = el('div', 'items');
   // F18: the tip spotlight, right after the items in the tree (z 2): above resting items, below tags and held things (2.3)
   const spotLayer = el('div', 'spotlight');
@@ -799,7 +800,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   // ---------- item rings (2.2) ----------
   /** The rings on screen, by item id (their rest circles, for the placement rule). */
   const ringsShown = new Map<string, Circle>();
-  let ringsGroup: SVGGElement | null = null;
+  let ringsGroup: HTMLElement | null = null;
   let ringsTimer = 0;
   function ringMarkup(c: Circle, cls: string, delay: number) {
     const k = Math.SQRT1_2;
@@ -807,17 +808,20 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const sx = c.cx + c.r * k - ss / 2;
     const sy = c.cy - c.r * k - ss / 2;
     const at = `cx="${c.cx}" cy="${c.cy}" r="${c.r}"`;
+    // the box is the ring's circle box (its centre is the transform origin); the strokes overflow it
+    const box = `left:${c.cx - c.r}px;top:${c.cy - c.r}px;width:${2 * c.r}px;height:${2 * c.r}px`;
     return (
-      `<g class="g-ring${cls ? ` ${cls}` : ''}" style="animation-delay:${delay}ms,${delay + ms('--dur-ring-pop', 280)}ms">` +
-      `<circle class="halo" ${at}/><circle class="edge" ${at}/><circle class="core" ${at}/>` +
-      `<g class="spark"><svg x="${sx}" y="${sy}" width="${ss}" height="${ss}" viewBox="${sparkle.viewBox}" overflow="visible">${sparkle.inner}</svg></g></g>`
+      `<div class="g-ring${cls ? ` ${cls}` : ''}" style="${box};animation-delay:${delay}ms,${delay + ms('--dur-ring-pop', 280)}ms">` +
+      `<svg width="${2 * c.r}" height="${2 * c.r}" viewBox="${c.cx - c.r} ${c.cy - c.r} ${2 * c.r} ${2 * c.r}" overflow="visible">` +
+      `<circle class="halo" ${at}/><circle class="edge" ${at}/><circle class="core" ${at}/></svg>` +
+      `<div class="g-spark" style="left:${sx - (c.cx - c.r)}px;top:${sy - (c.cy - c.r)}px;width:${ss}px;height:${ss}px">` +
+      `<svg width="${ss}" height="${ss}" viewBox="${sparkle.viewBox}" overflow="visible">${sparkle.inner}</svg></div></div>`
     );
   }
-  function svgGroup(cls: string, html: string): SVGGElement {
-    const g = document.createElementNS(SVG_NS, 'g');
-    g.setAttribute('class', cls);
-    g.innerHTML = html; // generated markup: numbers and the static sparkle asset only
-    return g;
+  function fxBox(cls: string, html: string): HTMLElement {
+    const d = el('div', cls);
+    d.innerHTML = html; // generated markup: numbers and the static sparkle asset only
+    return d;
   }
   /** Rings on every thing still to tidy (decoys too), top to bottom; the locked present's badge hops instead. */
   function showRings() {
@@ -828,8 +832,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const list = items.filter(isLoose).map((it) => ({ it, c: ringOf(it) }));
     list.sort((a, b) => a.c.cy - b.c.cy || a.c.cx - b.c.cx);
     const stagger = ms('--ring-stagger', 25);
-    ringsGroup = svgGroup('g-ring-set', list.map(({ c }, i) => ringMarkup(c, '', i * stagger)).join(''));
-    ringSvg.prepend(ringsGroup);
+    ringsGroup = fxBox('g-ring-set', list.map(({ c }, i) => ringMarkup(c, '', i * stagger)).join(''));
+    ringFx.prepend(ringsGroup);
     for (const { it, c } of list) ringsShown.set(it.def.id, c);
     if (present && present.state === 'locked') hopBadge();
     relayoutGuide();
@@ -862,13 +866,18 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   // ---------- spot ring (tip 2) and basket ring (B1): the F12 hint ring in room units (2.4.2) ----------
   const SPOT_RING = plan.help?.ring ?? scene.layout.modes?.normal.help?.ring ?? { shape: 'rounded-rect' as const, pad: 4, rx: 8 };
-  function spotRingG(b: Box): SVGGElement {
+  /** The spot / basket ring: a small HTML box with its own SVG, so its pulse (a transform) is composited. */
+  function spotRingG(b: Box): HTMLElement {
     const p = SPOT_RING.pad;
-    const at = `x="${b.x - p}" y="${b.y - p}" width="${b.width + 2 * p}" height="${b.height + 2 * p}" rx="${SPOT_RING.rx}"`;
-    return svgGroup('g-spot', `<rect class="edge" ${at}/><rect class="dash" ${at}/>`);
+    const w = b.width + 2 * p;
+    const h = b.height + 2 * p;
+    const at = `width="${w}" height="${h}" rx="${SPOT_RING.rx}"`;
+    const d = fxBox('g-spot', `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" overflow="visible"><rect class="edge" ${at}/><rect class="dash" ${at}/></svg>`);
+    Object.assign(d.style, { left: `${b.x - p}px`, top: `${b.y - p}px`, width: `${w}px`, height: `${h}px` });
+    return d;
   }
   const spotRingRect = (b: Box) => toScreen(boxRect({ x: b.x - SPOT_RING.pad, y: b.y - SPOT_RING.pad, width: b.width + 2 * SPOT_RING.pad, height: b.height + 2 * SPOT_RING.pad }));
-  let basketRing: SVGGElement | null = null;
+  let basketRing: HTMLElement | null = null;
   let basketTimer = 0;
   function hideBasketRing() {
     window.clearTimeout(basketTimer);
@@ -877,8 +886,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
 
   // ---------- tips: gold ring, spotlight, spot ring, text (2.3, 2.4, 4.1) ----------
-  let tipRing: SVGGElement | null = null;
-  let tipSpot: SVGGElement | null = null;
+  let tipRing: HTMLElement | null = null;
+  let tipSpot: HTMLElement | null = null;
   let spotSvg: SVGSVGElement | null = null;
   /** The tip's thing is held: its gold ring and its hole are faded out. */
   let tipHeld = false;
@@ -958,13 +967,13 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       const placeHole = tip.level === 1 ? tipArea(it.def.id, place) : spotHole(place);
       spotSvg = buildSpotlight({ thing: thingHole, place: placeHole, area: tip.level === 1 });
       spotLayer.append(spotSvg);
-      tipRing = svgGroup('g-tip', ringMarkup(ring, 'is-tip', 0));
-      ringSvg.append(tipRing);
+      tipRing = fxBox('g-tip', ringMarkup(ring, 'is-tip', 0));
+      ringFx.append(tipRing);
     }
     if (tip.level === 2) {
       tipSpot?.remove();
       tipSpot = spotRingG(place);
-      ringSvg.append(tipSpot);
+      ringFx.append(tipSpot);
       tipPlace = spotRingRect(place);
     } else {
       const a = tipArea(it.def.id, place);
@@ -1201,7 +1210,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     }
     for (const p of [coachEl, helpOpen ? helpBubble.el : null]) {
       if (!p) continue;
-      const r = placeBySlot(p, f, [...roomBoxes(), ...(toastRect ? [toastRect] : [])], 'panel', chip);
+      const r = placeBySlot(p, f, [...roomBoxes(), ...(toastRect ? [toastRect] : [])], 'panel', chip, p === helpBubble.el);
       if (import.meta.env.DEV) checkGuideCover(p === coachEl ? 'coach' : 'help bubble', r);
     }
   }
@@ -1317,6 +1326,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const lift = ev.pointerType === 'mouse' ? 0 : FINGER_LIFT / scale;
     const dur = ms('--dur-lift', 140);
     const instant = dur === 0;
+    // while anything is held, every ring, sparkle and spot animation is paused: the drag frames paint nothing
+    root.classList.add('is-holding');
     drag = {
       item: it,
       pointerId: ev.pointerId,
@@ -1410,6 +1421,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     if (!drag) return;
     const { item: it, pointerId, raf, gx, gy, px, py } = drag;
     drag = null;
+    root.classList.remove('is-holding');
     cancelAnimationFrame(raf);
     if (it.el.hasPointerCapture(pointerId)) it.el.releasePointerCapture(pointerId);
     for (const s of spots) s.ghost?.classList.remove('is-active');
@@ -1428,7 +1440,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       if (guide.wrongDrop(it.def.id).first && MODE === 'normal' && plan.basket) {
         hideBasketRing();
         basketRing = spotRingG(plan.basket);
-        ringSvg.append(basketRing);
+        ringFx.append(basketRing);
         basketTimer = window.setTimeout(hideBasketRing, GUIDE.basketTextMs);
         showToast(GUIDE_TEXT.basket(basketWord), GUIDE.basketTextMs, 'basket');
       }
