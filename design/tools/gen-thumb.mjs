@@ -5,11 +5,10 @@
 //   node design/tools/gen-thumb.mjs              (every scene folder)
 //   node design/tools/gen-thumb.mjs living-room  (one scene)
 // Re-run it after changing a scene's room art or layout, and commit the result.
-// F13 "thumb": { "front": true } in scene.json is accepted but no longer needed: every v2 layout gets the front layer
-// and the basket (F12 build, above), the living room included.
 // F13 review opt-in (scene.json "thumb": { "crop": [x, y, width, height] }, room units): the thumbnail shows only that
 // part of the room (for a focal point at 64 px); its height follows the crop's aspect ratio (128 px wide).
-// Without a crop the thumbnail shows the whole room.
+// Scenes without a crop (the living room) render exactly as before. (F13's earlier "thumb.front" opt-in is no longer
+// read: since F12 every v2 layout draws its front layer as above.)
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';

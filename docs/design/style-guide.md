@@ -342,7 +342,7 @@ Music is the game's only sound: public-domain christmas melodies played by our o
 | `ui/icon-music-on.svg` | Two beamed eighth notes: stems at x 9.5 and 19.5, rising to a slanted beam (9.5, 6.75 → 19.5, 4.5), a second beam **4 units lower** (9.5, 10.75 → 19.5, 8.5) at stroke 2, so the beams keep a clear 1.75-unit gap at 24 px, and filled ink note heads (ellipses 2.75 × 2.25) at (6.75, 17.25) and (16.75, 15) |
 | `ui/icon-music-off.svg` | The same notes with a diagonal ink slash from (4, 4) to (20, 20). The gap around the slash is a **mask** (`<mask id="cg-music-off-cut">`, a 4-unit black stroke along the slash), so it is transparent: the button's own fill shows through on cream, oat and gold-light alike, with no halo |
 
-The two icons share the same notes, so toggling changes only the slash. Checked at 24 px, DPR 1, on cream, oat and gold-light (preview, section "Icons"). The mask id is fixed, so several copies of the icon on one page share it (identical definitions; fine). If the game puts the icons in a sprite, keep one copy of the mask.
+The two icons share the same notes, so toggling changes only the slash. Checked at 24 px, DPR 1, on cream, oat and gold-light (preview, section "Icons"). Each inline copy of the icon on one page needs its **own unique mask id** (for example a suffix per copy, `cg-music-off-cut-hud`, `cg-music-off-cut-start`): with a shared id, `mask="url(#…)"` resolves to the first copy in the document, and when that copy is hidden (`display: none`) the other copies lose their mask too. If the game puts the icons in a sprite with `<use>`, keep one visible copy of the mask outside any hidden element.
 
 ### 14.2 In the HUD
 

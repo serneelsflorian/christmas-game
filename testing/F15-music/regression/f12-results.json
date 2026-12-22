@@ -1,0 +1,67 @@
+[
+ {
+  "n": "1a Normal: 24 items (counter 0 / 24), 4 decoys, 5 partly hidden starts (3 behind the front furniture layer), no ghosts, \"Every thing has its own spot.\" toast",
+  "p": true,
+  "d": "{\"items\":24,\"back\":[\"book-blue\",\"stocking-green\",\"spinning-top\"],\"ghosts\":0,\"decor\":0,\"toast\":\"Every thing has its own spot.\",\"front\":true,\"lit\":\"none\"}; counter \"0 / 24\"; decoys spinning-top,paper-ball,yarn-ball,ribbon-spool; hidden book-blue,stocking-green,spinning-top,card-wide,paper-ball"
+ },
+ {
+  "n": "1b Exact spot per item: a red bauble dropped on the gold and frost baubles' spots glides back with a \"not here\" shake",
+  "p": true,
+  "d": "after drop on tree-2: loose, shake ring seen true"
+ },
+ {
+  "n": "1c Plain taps are not wrong drops; after 2 real wrong drops the next lift shows the hint ring on the item's own spot",
+  "p": true,
+  "d": "ring after 3 taps: 0; after 1 wrong drop: 0; after 2: {\"left\":66,\"top\":376,\"w\":42,\"h\":48} (target 70,380)"
+ },
+ {
+  "n": "1d Decoys only go in the basket: a decoy on a spot glides back with \"Things without a spot go in the basket\"; the teddy in the basket glides back; the decoy in the basket is placed behind its front half and counts",
+  "p": true,
+  "d": "toast \"Things without a spot go in the basket\"; yarn after spot loose; teddy after basket moving; yarn {\"state\":\"placed\",\"back\":true}; counter 1 / 24"
+ },
+ {
+  "n": "1e The pillar candle's flame is off until the candle is placed, then lit",
+  "p": true,
+  "d": "before none, after inline"
+ },
+ {
+  "n": "1f Stuck help: a hint ring after 25 s idle, then again 20 s later (next item in the help order)",
+  "p": true,
+  "d": "rings at 24.5 s @138px,548px; 44.4 s @168px,238px after the last correct drop"
+ },
+ {
+  "n": "1g Normal completed with touch at 390x844 to the reveal (no jigsaw recipient)",
+  "p": true,
+  "d": "counter \"All tidy!\"; reveal true; pointercancel 0; console none; total session 91 s"
+ },
+ {
+  "n": "5a Caption normal without jigsaw: \"Takes about 3 minutes.\"",
+  "p": true,
+  "d": "\"Takes about 3 minutes.\""
+ },
+ {
+  "n": "1h Normal with a jigsaw photo: tidy 24 by touch, then the puzzle card, the jigsaw and the reveal (F14 regression)",
+  "p": true,
+  "d": "puzzle card true; reveal true; console none"
+ },
+ {
+  "n": "5b Caption normal with jigsaw: \"Takes about 5 minutes.\"",
+  "p": true,
+  "d": "\"Takes about 5 minutes.\""
+ },
+ {
+  "n": "6a Token and demo behaviour: unknown token -> demo-unknown (playable), no token -> demo, real token -> recipient; found:false body unchanged; level API unchanged (normal, living-room)",
+  "p": true,
+  "d": "unknown demo-unknown (counter 0 / 24); none demo-none; Carl recipient; found:false {\"found\":false}; Carl level {\"found\":true,\"name\":\"Carl\",\"greeting\":\"\",\"difficulty\":\"normal\",\"scene\":\"living-room\",\"present\":{\"message\":\"Cinema voucher\",\"hasPhoto\":true}}"
+ },
+ {
+  "n": "6b F11 admin: the scene picker with thumbnails still works; difficulty labels updated",
+  "p": true,
+  "d": "{\"scenes\":[\"living-room*\"],\"thumbs\":true,\"diff\":[\"Normal (24 things, about 3 min)\",\"Easy (8 things)\"]}"
+ },
+ {
+  "n": "6c Easy + jigsaw (Bert): tidy, jigsaw, reveal; F7 back to the room and reopen work",
+  "p": true,
+  "d": "reveal true \"For Bert Your present Your present is still being wrapped. Come back soon! With love, Florian Back to the room Play again\"; reopen true"
+ }
+]

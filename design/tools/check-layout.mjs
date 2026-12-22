@@ -38,6 +38,8 @@
 //      flat on the floor) is exempt. Easy starts fail (F13 review); normal starts are reported only, because the
 //      living room's normal layout predates the rule. START_LOOK_GRANDFATHERED lists easy starts that predate it:
 //      they are reported, not failed (living room; fix them in its generator, then empty the list).
+//  16. Toast clear: no start (normal or easy; top of the rotated bounding box) and no target top edge above room y
+//      TOAST_CLEAR_Y. Toasts sit at the top, under the header (style guide section 6), and fail, not report.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,6 +57,9 @@ const MIN_ZONES = 2;
 const FAR_MIN = 100, FAR_WANT = 150;
 const HIT = 44 / 0.787, HIT_REPORT = 0.25, HIT_FAIL = 0.5;
 const START_OFF = 20;
+// Toasts sit under the header (style guide section 6: top calc(var(--header-zone) + 8px)). On the smallest phone
+// (390x664 CSS px, room scale 0.787) a toast covers room y up to ~142, so nothing to pick up or aim at goes above it.
+const TOAST_CLEAR_Y = 142;
 const START_LOOK_GRANDFATHERED = { 'living-room': ['bauble-red', 'mug-cocoa', 'gift-small'] };
 
 const START_GAP_V1 = 8, EDGE = 8;
@@ -87,6 +92,8 @@ for (let i = 0; i < targets.length; i++) {
   const { x, y, width, height } = targets[i].t, r = cfg.safePlayRect;
   if (x < r.x || y < r.y || x + width > r.x + r.width || y + height > r.y + r.height) errors.push(`${targets[i].name} is outside safePlayRect`);
   if (v2 && y < TARGET_TOP) errors.push(`${targets[i].name} top ${y} < ${TARGET_TOP} (header zone)`);
+  // 16. toast clear (targets)
+  if (y < TOAST_CLEAR_Y) errors.push(`${targets[i].name} top ${y} < ${TOAST_CLEAR_Y} (rule 16, toast zone)`);
 }
 // 11. snap radius vs same-group spots
 for (const a of cfg.items) {
@@ -133,6 +140,8 @@ for (const mode of modes) {
     }
     const bb = bbox(a.q).map((v) => +v.toFixed(1));
     const zi = zones.findIndex((z) => bb[0] >= z[0] && bb[1] >= z[1] && bb[2] <= z[2] && bb[3] <= z[3]);
+    // 16. toast clear (starts): the top of the rotated bounding box
+    if (bb[1] < TOAST_CLEAR_Y) errors.push(`${a.name}: rotated bbox top ${bb[1]} < ${TOAST_CLEAR_Y} (rule 16, toast zone)`);
     if (zi < 0) errors.push(`${a.name}: rotated bbox ${bb.join(',')} is in no start zone`); else zonesUsed.add(zi);
     if (v2 && !a.back) for (const o of occl) if (!o.itemsMayRest && o.quads.some((q) => overlaps(a.q, q))) errors.push(`${a.name} lies on top of occluder ${o.id} (use layer "back" or move it)`);
     // 10. cues

@@ -1861,9 +1861,59 @@ button {
   pointer-events: none;
 }
 
+/* ---------- F15 music toggle (style guide section 14) ---------- */
+/* no Web Audio: the HUD keeps the button's place so the counter stays centred */
+.icon-btn.music.is-spacer {
+  visibility: hidden;
+}
+
+.icon-btn.music svg {
+  transform-origin: 50% 80%;
+}
+
+.icon-btn.music[aria-pressed='true'] {
+  background: var(--c-gold-light);
+}
+
+/* "now playing": the notes sway gently while the music plays */
+.icon-btn.music.is-playing svg {
+  animation: music-bob var(--dur-music-bob) var(--ease-in-out) infinite alternate;
+}
+
+@keyframes music-bob {
+  from {
+    rotate: -6deg;
+  }
+  to {
+    rotate: 6deg;
+  }
+}
+
+/* on the start card: oat fill (a cream chip would vanish on the cream card), top-right corner, 36 px with a 44 px tap area */
+.card .music-card {
+  position: absolute;
+  top: var(--s-2);
+  right: var(--s-2);
+  width: var(--bubble-height);
+  height: var(--bubble-height);
+  background: var(--c-oat);
+  box-shadow: none;
+}
+
+.card .music-card::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.card .music-card[aria-pressed='true'] {
+  background: var(--c-gold-light);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .jig-glint::after,
   .is-solved .jig-glint::after,
+  .icon-btn.music.is-playing svg,
   .jig-help {
     animation: none;
   }

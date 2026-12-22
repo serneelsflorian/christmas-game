@@ -97,6 +97,8 @@ export interface GameOptions {
    * caller shows the start card again and calls begin() when it is closed, as on a first visit.
    */
   onRestart?: () => void;
+  /** F15: the HUD's right slot (the music toggle); default an empty spacer. */
+  hudEnd?: HTMLElement;
 }
 
 /** Screen box (CSS px, relative to the game root) of something in the room. */
@@ -127,6 +129,8 @@ export interface Game {
   showOpened(): void;
   /** After an error card closes: the present stays closed, the "Tap to open" bubble gets focus. */
   focusBubble(): void;
+  /** F15: a toast in the room ("♪ Now playing"). */
+  toast(text: string, holdMs: number): void;
 }
 
 /** F5 room tag: the first name only (split on the first space), at most 10 characters, else 9 and "…". */
@@ -255,8 +259,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   counterBar.setAttribute('aria-hidden', 'true');
   const counterSr = el('span', 'sr-only');
   counter.append(counterRow, counterBar, counterSr);
-  const hudSpacer = el('span', 'hud-spacer');
-  hud.append(restartBtn, counter, hudSpacer);
+  hud.append(restartBtn, counter, opts.hudEnd ?? el('span', 'hud-spacer'));
 
   // every game toast at the top, under the HUD (room y 0 to 112 is decor only in every scene)
   const toast = el('p', 'toast toast--top');
@@ -1264,5 +1267,6 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     setInert,
     showOpened,
     focusBubble: () => bubble.focus({ preventScroll: true }),
+    toast: showToast,
   };
 }
