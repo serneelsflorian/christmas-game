@@ -13,6 +13,7 @@ export const SCENES = [
   { id: 'living-room', name: 'Living room', things: { normal: 24, easy: 8 } },
   { id: 'kitchen', name: 'Christmas kitchen', things: { normal: 24, easy: 8 } },
   { id: 'attic', name: 'Christmas attic', things: { normal: 24, easy: 8 } },
+  { id: 'porch', name: 'Snowy porch', things: { normal: 24, easy: 8 } },
 ] as const;
 
 export type SceneId = (typeof SCENES)[number]['id'];
