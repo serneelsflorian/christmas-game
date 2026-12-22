@@ -1325,3 +1325,112 @@ button {
     animation: none;
   }
 }
+
+/* ---------- F14: photo jigsaw (src/jigsaw/). Plain defaults, meant to be restyled. ----------
+   Sizes and counts: src/jigsaw/config.ts. Everything you see is here. */
+/* above the HUD and bubble (5), like the reveal; under the landscape note (9) */
+.jigsaw {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  outline: none;
+}
+
+.jigsaw-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--c-oat);
+  animation: scrim-in var(--dur-fade) var(--ease-out) both;
+}
+
+.jigsaw-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.jigsaw-title {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--s-5));
+  left: var(--s-6);
+  right: var(--s-6);
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+  color: var(--c-ink);
+  pointer-events: none;
+}
+
+.jigsaw-skip {
+  position: absolute;
+  bottom: calc(var(--safe-bottom) + var(--s-4));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 var(--s-4);
+}
+
+.jigsaw-skip[hidden] {
+  display: none;
+}
+
+/* the empty board: where the photo goes */
+.jigsaw-board {
+  fill: var(--c-cream);
+  stroke: var(--c-oat-deeper);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+
+/* a faint copy of the photo on the board as a guide; 0 hides it */
+.jigsaw-hint {
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+.jigsaw-piece {
+  stroke: rgba(59, 42, 47, 0.45);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  cursor: grab;
+  transition: transform var(--dur-snap) var(--ease-out);
+}
+
+.jigsaw-piece.is-dragging {
+  cursor: grabbing;
+  transition: none;
+  stroke: var(--c-gold-deep);
+  stroke-width: 2;
+}
+
+.jigsaw-piece.is-placed {
+  cursor: default;
+  stroke: rgba(59, 42, 47, 0.18);
+}
+
+/* solved: the seams fade, the photo stays (the guide copy turns opaque under the pieces and closes the hairline gaps) */
+.jigsaw.is-solved .jigsaw-hint {
+  opacity: 1;
+  transition: opacity var(--dur-brighten) var(--ease-out);
+}
+
+.jigsaw.is-solved .jigsaw-piece {
+  stroke-opacity: 0;
+  transition:
+    transform var(--dur-snap) var(--ease-out),
+    stroke-opacity var(--dur-brighten) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jigsaw-scrim {
+    animation: none;
+  }
+  .jigsaw-piece,
+  .jigsaw.is-solved .jigsaw-piece,
+  .jigsaw.is-solved .jigsaw-hint {
+    transition: none;
+  }
+}
