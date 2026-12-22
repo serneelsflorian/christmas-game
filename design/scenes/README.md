@@ -33,5 +33,10 @@ The living room (scene 1) keeps its original files in place (`design/targets.jso
    `room-lit.svg?raw`). The build fails until it is there. Item art is found by the glob in that file.
 5. `npm test` (checks every scene's folder, thumbnail, art paths, labels, counts, and that the registry imports the files `scene.json` names) and `npm run build`.
 
+A v2 scene can keep its own generators in its folder (the kitchen: `gen-room.mjs`, `gen-items.mjs`, `gen-targets.mjs`,
+see `docs/design/scenes/kitchen.md`), preview it with `node design/build-difficulty-preview.mjs <id>`
+(`design/scene-preview-<id>.html`), and set `"thumb": { "front": true }` in `scene.json` so `gen-thumb.mjs` also draws
+its front layer and the decoys in their basket slots.
+
 Never rename or remove a scene id once a recipient may have it: the server treats an unknown id as
 `living-room`.

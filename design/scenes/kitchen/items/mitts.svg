@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 48">
+<g stroke="#3B2A2F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M11 6 Q20 -3 29 6" fill="none" stroke-width="2.5"/><path d="M11 6 Q20 -1.5 29 6" fill="none" stroke="#FFF8EE" stroke-width="1.25"/>
+<g transform="translate(17.5 5)">
+<path d="M2 10 V20 Q-2.5 20 -2.5 26.5 Q-2.5 32 2.5 32 V33 Q2.5 40.5 10.5 40.5 Q18.5 40.5 18.5 33 V10 Z" fill="#C63F38"/>
+<path d="M14.5 10.5 H18.25 V33 Q18.25 40.25 10.5 40.25 Q15 37 14.5 31 Z" fill="#9E2F2C" stroke="none"/>
+<g fill="#FFF8EE" stroke="none"><circle cx="7" cy="17" r="1.4"/><circle cx="12.5" cy="21" r="1.4"/><circle cx="7.5" cy="27" r="1.4"/><circle cx="13" cy="31.5" r="1.4"/><circle cx="9" cy="35.5" r="1.4"/></g>
+<path d="M2 10 V20 Q-2.5 20 -2.5 26.5 Q-2.5 32 2.5 32 V33 Q2.5 40.5 10.5 40.5 Q18.5 40.5 18.5 33 V10 Z" fill="none"/>
+<rect x="1" y="4.5" width="18.5" height="7.5" rx="2.5" fill="#FFF8EE"/>
+<path d="M4 8.2 H16.5" stroke="#E7D7C1" stroke-width="2"/>
+</g>
+<g transform="translate(2.5 3) translate(20.5 0) scale(-1 1)">
+<path d="M2 10 V20 Q-2.5 20 -2.5 26.5 Q-2.5 32 2.5 32 V33 Q2.5 40.5 10.5 40.5 Q18.5 40.5 18.5 33 V10 Z" fill="#C63F38"/>
+<path d="M14.5 10.5 H18.25 V33 Q18.25 40.25 10.5 40.25 Q15 37 14.5 31 Z" fill="#9E2F2C" stroke="none"/>
+<g fill="#FFF8EE" stroke="none"><circle cx="7" cy="17" r="1.4"/><circle cx="12.5" cy="21" r="1.4"/><circle cx="7.5" cy="27" r="1.4"/><circle cx="13" cy="31.5" r="1.4"/><circle cx="9" cy="35.5" r="1.4"/></g>
+<path d="M2 10 V20 Q-2.5 20 -2.5 26.5 Q-2.5 32 2.5 32 V33 Q2.5 40.5 10.5 40.5 Q18.5 40.5 18.5 33 V10 Z" fill="none"/>
+<rect x="1" y="4.5" width="18.5" height="7.5" rx="2.5" fill="#FFF8EE"/>
+<path d="M4 8.2 H16.5" stroke="#E7D7C1" stroke-width="2"/>
+</g>
+<rect x="8" y="16" width="2.2" height="7" rx="1.1" fill="#FFFFFF" opacity="0.45" stroke="none"/>
+</g>
+</svg>

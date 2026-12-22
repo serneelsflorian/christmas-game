@@ -197,6 +197,10 @@ New items (`design/assets/items/`): `bauble-snow`, `stocking-frost`, `candle-pil
 
 Hidden starts (`start.hidden`): blue book behind the armchair arm (56 % visible), green stocking behind the coffee table (64 %), spinning top behind the table's left leg and shelf (50 %), wide card under the present (73 %), wrapping paper under the teddy (73 %). On the mantel: the toy soldier and the tall card, both lying on their side; on the hearth left of the firebox: the frost bauble. Every other start is on the floor or rug, at least 100 units (all but the candy mug at least 150) from its own spot.
 
+### Scene 2: christmas kitchen (F13)
+
+Applied in `design/scenes/kitchen/`, notes in `docs/design/scenes/kitchen.md`: 24 things in normal (4 look-alike groups: spice jars by label pattern, mixing bowls by mat size, cookie cutters by silhouette, utensils by rail medallion; 4 decoys for the crate; 5 partly hidden starts), 8 in easy, ≈ 4 min estimated. Its art and layout have their own generators in the scene folder (`gen-room.mjs`, `gen-items.mjs`, `gen-targets.mjs`, sharing `design/tools/geom.mjs`); the preview is `node design/build-difficulty-preview.mjs kitchen` → `design/scene-preview-kitchen.html`.
+
 ## 12. Open questions
 
 1. Florian: is about 3.5 minutes right for the oldest normal-mode recipients, or should the stuck help start at 15 s?
