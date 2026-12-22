@@ -1,0 +1,380 @@
+/* F14 photo jigsaw (docs/design/jigsaw.md). Uses the F3 tokens and the F3 .hud / .icon-btn / .counter / .toast
+   classes unchanged. Builder: copy this file next to src/style.css. */
+
+.jig {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 248, 238, 0.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 9%, rgba(255, 248, 238, 0.8) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 88% 44%, rgba(255, 248, 238, 0.8) 0 2px, transparent 3px),
+    radial-gradient(circle at 5% 52%, rgba(255, 248, 238, 0.8) 0 3px, transparent 4px),
+    radial-gradient(circle at 64% 4%, rgba(255, 248, 238, 0.7) 0 2px, transparent 3px),
+    var(--c-jig-scrim);
+}
+
+/* ---------- board ---------- */
+.jig-frame {
+  position: absolute;
+  padding: var(--jig-mat);
+  background: var(--c-cream);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
+}
+
+.jig-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--c-jig-board);
+  border-radius: 3px;
+}
+
+.jig-slots {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.jig-slot-lines path {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-opacity: 0.24;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-opacity var(--dur-fade) var(--ease-out);
+}
+
+/* a lifted piece is near the board: the outlines firm up a little */
+.jig-board.is-near .jig-slot-lines path {
+  stroke-opacity: 0.4;
+}
+
+.jig-ghost {
+  opacity: 0;
+}
+
+.is-easy .jig-ghost {
+  opacity: var(--jig-ghost-opacity);
+}
+
+.jig-placed {
+  position: absolute;
+  inset: 0;
+}
+
+/* the whole photo, seamless: shown while peeking and once solved */
+.jig-full {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+  border-radius: 3px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-peek) var(--ease-out);
+}
+
+.is-peek .jig-full {
+  opacity: 1;
+}
+
+.is-solved .jig-full {
+  opacity: 1;
+  transition: opacity var(--dur-jig-seam) var(--ease-in-out) 200ms;
+}
+
+.jig-glint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.jig-glint::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: skewX(-12deg);
+  opacity: 0;
+}
+
+.is-solved .jig-glint::after {
+  animation: jig-glint var(--dur-jig-glint) var(--ease-in-out) 400ms both;
+}
+
+@keyframes jig-glint {
+  from { left: -60%; opacity: 1; }
+  to { left: 130%; opacity: 1; }
+}
+
+/* ---------- pieces ---------- */
+.piece {
+  position: absolute;
+  width: var(--box-w);
+  height: var(--box-h);
+  outline: none;
+  touch-action: pan-x;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.piece svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* hit area = the piece's body box (pad stays transparent to hits on the board side) */
+.piece-line {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-width: var(--jig-outline);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-opacity var(--dur-jig-seam) var(--ease-in-out);
+}
+
+.jig-cell {
+  position: relative;
+}
+
+.jig-cell .piece {
+  left: calc(50% - var(--box-w) / 2);
+  top: calc(50% - var(--box-h) / 2);
+  scale: var(--tray-scale);
+  filter: drop-shadow(0 2px 0 rgba(59, 42, 47, 0.18));
+}
+
+.jig-cell .piece:focus-visible {
+  outline: 3px solid var(--c-gold-deep);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+.jig-drag {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+
+.jig-drag .piece {
+  margin: calc(var(--box-h) / -2) 0 0 calc(var(--box-w) / -2);
+  scale: var(--lift-scale-jig);
+  filter: drop-shadow(0 10px 8px rgba(59, 42, 47, 0.3));
+  cursor: grabbing;
+}
+
+.jig-placed .piece {
+  pointer-events: none;
+  cursor: default;
+}
+
+.is-solved .piece-line {
+  stroke-opacity: 0;
+}
+
+/* ---------- tray (bottom sheet, scrolls sideways) ---------- */
+.jig-tray {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: 0;
+  height: var(--tray-h);
+  padding: var(--s-2) 0 calc(var(--safe-bottom) + var(--s-2));
+  background: var(--c-cream);
+  border: 2px solid var(--c-ink);
+  border-bottom: 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  box-shadow: 0 -4px 14px rgba(30, 18, 26, 0.22);
+  transition: transform 280ms var(--ease-in) 300ms;
+}
+
+.jig-tray-scroll {
+  height: 100%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--tray-rows), var(--jig-tray-cell));
+  grid-auto-columns: var(--jig-tray-cell);
+  gap: var(--s-1);
+  padding: 0 calc(var(--safe-right) + var(--s-3)) 0 calc(var(--safe-left) + var(--s-3));
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  --fade-l: #000;
+  --fade-r: #000;
+  mask-image: linear-gradient(to right, var(--fade-l) 0, #000 28px, #000 calc(100% - 36px), var(--fade-r) 100%);
+}
+
+.jig-tray-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.jig-tray.has-more .jig-tray-scroll {
+  --fade-r: transparent;
+}
+
+.jig-tray.has-less .jig-tray-scroll {
+  --fade-l: transparent;
+}
+
+.is-solved .jig-tray {
+  transform: translateY(calc(100% + 16px));
+}
+
+/* ---------- HUD in the jigsaw ---------- */
+.jig-hud .icon-btn[aria-pressed='true'],
+.icon-btn.music[aria-pressed='true'] {
+  background: var(--c-gold-light);
+}
+
+.jig-peek {
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    box-shadow var(--dur-press),
+    background-color var(--dur-press),
+    opacity var(--dur-fade);
+}
+
+.is-solved .jig-peek {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- "Solve it for me" + toast, just above the tray ---------- */
+.jig-help {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(var(--tray-h) + var(--s-3));
+  height: var(--bubble-height);
+  padding: 0 var(--s-4);
+  translate: -50% 0;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--r-pill);
+  background: var(--c-cream);
+  box-shadow: var(--shadow-chip);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  animation: jig-pop 280ms var(--ease-spring) both;
+  transition: opacity var(--dur-fade);
+}
+
+/* 44 px tap area around the 36 px pill */
+.jig-help::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.jig-help:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.jig-help.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.jig-toast {
+  bottom: calc(var(--tray-h) + var(--s-3));
+}
+
+@keyframes jig-pop {
+  from { scale: 0.8; opacity: 0; }
+}
+
+.jig-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.jig-sparkle {
+  position: absolute;
+  display: block;
+}
+
+.jig-sparkle svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---------- puzzle card ("One more thing…") under the locked present: the F7 error-card frame ---------- */
+.puzzle-card {
+  padding: 60px var(--s-6) var(--s-6);
+}
+
+.puzzle-card .card-body {
+  margin-bottom: var(--s-6);
+}
+
+/* ---------- F15 music toggle ---------- */
+.icon-btn.music svg {
+  transform-origin: 50% 80%;
+}
+
+/* "now playing": the notes sway gently while the music plays */
+.icon-btn.music[aria-pressed='true'] svg {
+  animation: music-bob var(--dur-music-bob) var(--ease-in-out) infinite alternate;
+}
+
+@keyframes music-bob {
+  from { rotate: -6deg; }
+  to { rotate: 6deg; }
+}
+
+/* on the start card: same button, oat fill (a cream chip would vanish on the cream card), top-right corner */
+.card .music-card {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+  background: var(--c-oat);
+  box-shadow: none;
+}
+
+.card .music-card[aria-pressed='true'] {
+  background: var(--c-gold-light);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jig-glint::after,
+  .is-solved .jig-glint::after,
+  .icon-btn.music[aria-pressed='true'] svg {
+    animation: none;
+  }
+  .jig-help {
+    animation: none;
+  }
+  .jig-tray {
+    transition-duration: 0ms;
+  }
+}
