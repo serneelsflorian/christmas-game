@@ -65,14 +65,17 @@ items['tree-star'] = svg(30, 30, `
 <circle cx="15" cy="14.6" r="2.6" fill="${C.cream}" stroke-width="1.5"/>`);
 ghosts['ghost-star'] = ghost(30, 30, STAR);
 
-// ---------- slippers (52 x 28): a pair seen from the front, berry with cream fluffy cuffs ----------
-const slipper = (x) => `<path d="M${x + 2} 22 Q${x + 1} 12 ${x + 6} 7 Q${x + 12} 2.6 ${x + 18} 7 Q${x + 23} 12 ${x + 22} 22 Q${x + 22} 26 ${x + 12} 26 Q${x + 2} 26 ${x + 2} 22 Z" fill="${C.berry}"/>
-<path d="M${x + 17} 8 Q${x + 22.6} 13 ${x + 21.75} 22 Q${x + 21.75} 25.75 ${x + 13} 25.75 Q${x + 19} 22 ${x + 17} 8 Z" fill="${C.berryDeep}" stroke="none"/>
-<path d="M${x + 2} 22 Q${x + 1} 12 ${x + 6} 7 Q${x + 12} 2.6 ${x + 18} 7 Q${x + 23} 12 ${x + 22} 22 Q${x + 22} 26 ${x + 12} 26 Q${x + 2} 26 ${x + 2} 22 Z" fill="none"/>
-<path d="M${x + 4} 15 Q${x + 12} 20 ${x + 20} 15 Q${x + 21} 19 ${x + 18} 20.4 Q${x + 12} 23 ${x + 6} 20.4 Q${x + 3} 19 ${x + 4} 15 Z" fill="${C.cream}" stroke-width="1.75"/>
-<circle cx="${x + 12}" cy="9" r="3.4" fill="${C.cream}" stroke-width="1.75"/>
-${hi(x + 6, 9, 2, 4, 0.45)}`;
-items.slippers = svg(52, 28, slipper(2) + slipper(27));
+// ---------- slippers (52 x 28): a pair in profile, toes right (heel, toe box, fluffy cream cuff, a pompom on the toe),
+// frost-deep like the mat they belong on; never berry and never round (review B10: the old berry domes read as baubles) ----------
+const SLIP = (x, y) => `M${x + 1.4} ${y - 2.4} Q${x} ${y - 9.6} ${x + 4} ${y - 11.6} L${x + 14} ${y - 12} Q${x + 24} ${y - 14.6} ${x + 30} ${y - 8.6} Q${x + 34.4} ${y - 4.6} ${x + 32.6} ${y - 1.4} Q${x + 31.6} ${y} ${x + 28} ${y} H${x + 3.4} Q${x + 1.4} ${y} ${x + 1.4} ${y - 2.4} Z`;
+const slipper = (x, y) => `<path d="${SLIP(x, y)}" fill="${C.frostDeep}"/>
+<path d="M${x + 24} ${y - 11.4} Q${x + 33.6} ${y - 5.6} ${x + 32.4} ${y - 1.6} Q${x + 31.4} ${y - 0.25} ${x + 28} ${y - 0.25} H${x + 18} Q${x + 30} ${y - 3} ${x + 24} ${y - 11.4} Z" fill="${C.soot}" stroke="none" opacity=".55"/>
+<path d="M${x + 1.6} ${y - 1.6} H${x + 32.2}" stroke="${C.soot}" stroke-width="3"/>
+<path d="${SLIP(x, y)}" fill="none"/>
+<path d="M${x + 2.4} ${y - 10.4} Q${x + 3} ${y - 14.6} ${x + 8.6} ${y - 14.2} Q${x + 14.6} ${y - 14.6} ${x + 16} ${y - 11} Q${x + 15} ${y - 8} ${x + 9} ${y - 8.4} Q${x + 3} ${y - 7.8} ${x + 2.4} ${y - 10.4} Z" fill="${C.cream}" stroke-width="1.75"/>
+<circle cx="${x + 25}" cy="${y - 12.6}" r="3.6" fill="${C.cream}" stroke-width="1.75"/>
+${hi(x + 18, y - 9.4, 5, 1.8, 0.45)}`;
+items.slippers = svg(52, 28, slipper(2, 19.6) + slipper(16.4, 26.4));
 
 // ---------- letter to Santa (34 x 24): cream envelope, berry heart seal, gold star stamp ----------
 items.letter = svg(34, 24, `
@@ -199,26 +202,27 @@ items['plush-reindeer'] = plush('reindeer', C.wood,
 ${hi(9.6, 11, 1.6, 4, 0.45)}`);
 ghosts['ghost-plush'] = ghost(PLUSH_W, PLUSH_H, PLUSH.bunny);
 
-// ---------- ornaments (24 x 28): silhouette = the tag's; a gold cap and loop on top ----------
+// ---------- ornaments (24 x 28): silhouette and pattern = the tag's glyph (art.mjs ORN), plus one shade and a
+// highlight; a hanging loop (and on the pinecone a gold cap) at the top centre ----------
 const ORN_SHADE = {
-  zigzag: 'M17 8.2 A10 10 0 0 1 12 26.4 Q20.6 21 17 8.2 Z',
-  dots: 'M15 7 Q18.2 8 18.6 13.4 Q18.8 19.6 22.4 22.2 Q23.4 24.4 21 24.6 H14.6 Q19.4 20 15 7 Z',
-  stripes: 'M15 7.6 Q19.6 10 19.6 17 Q19.6 22.4 12 27.4 Q17.4 20 15 7.6 Z',
+  cone: 'M15.4 8 Q20.6 8 19 10.4 L16.6 11 Q21.8 11.6 20.4 14.4 L17.4 15 Q21.2 15.8 19.8 18.6 L17 19.2 Q19.4 19.8 18 22.6 L15.8 23.2 Q16.8 23.6 15.4 25.8 L12.4 27.2 Q16.6 18 15.4 8 Z',
+  bird: 'M19.4 12 Q22.8 16.6 21.4 21 Q19 25.6 13.4 26.2 Q20 22 19.4 12 Z',
+  bell: 'M15 9 Q18.2 10 18.6 14.6 Q18.8 20.2 22.4 22.6 Q23.4 24.6 21 24.8 H14.6 Q19.4 20 15 9 Z',
 };
-const orn = (p) => svg(ORN_W, ORN_H, `
-<path d="M10.4 2.8 A1.8 1.8 0 1 1 13.6 2.8" fill="none" stroke-width="1.75"/>
+const LOOP = '<path d="M10.4 2.8 A1.8 1.8 0 1 1 13.6 2.8" fill="none" stroke-width="1.75"/>';
+const orn = (k) => { const p = ORN[k]; return svg(ORN_W, ORN_H, `
+${LOOP}
+${k === 'bird' ? '<path d="M12 3.6 V8" stroke-width="1.75"/>' : ''}
 <path d="${p.d}" fill="${p.hue}"/>
-<path d="${ORN_SHADE[p.m]}" fill="${p.deep}" stroke="none"/>
-${p.m === 'zigzag' ? `<path d="M3 15.4 H21 V20.6 H3 Z" fill="${C.berryDeep}" stroke="none"/>${motif.zigzag(8.2, 18, p.mc, 0.82)}${motif.zigzag(15.8, 18, p.mc, 0.82)}` : ''}
-${p.m === 'dots' ? `${motif.dots(12, 16.6, p.mc, 1.1)}<circle cx="12" cy="25.6" r="2.4" fill="${C.goldDeep}" stroke-width="1.5"/>` : ''}
-${p.m === 'stripes' ? `${motif.stripes(12, 17, p.mc, 1.05)}` : ''}
+<path d="${ORN_SHADE[k]}" fill="${p.deep}" stroke="none"/>
+${p.pattern(k === 'cone' ? 2.4 : 1.75)}
 <path d="${p.d}" fill="none"/>
-<rect x="8.6" y="3.6" width="6.8" height="4" rx="1.2" fill="${C.goldLight}" stroke-width="1.75"/>
-${hi(6, 10, 2, 4, 0.5)}`);
-items['orn-bauble'] = orn(ORN.bauble);
-items['orn-bell'] = orn(ORN.bell);
-items['orn-drop'] = orn(ORN.drop);
-ghosts['ghost-ornament'] = ghost(ORN_W, ORN_H, ORN.bauble.d + ' M8.6 3.6 H15.4 V7.6 H8.6 Z');
+${k === 'cone' ? `<rect x="8.6" y="3.6" width="6.8" height="4" rx="1.2" fill="${C.goldLight}" stroke-width="1.75"/>` : ''}
+${k === 'bell' ? hi(6.4, 13, 2, 5, 0.5) : k === 'bird' ? hi(6, 7.6, 2.6, 1.6, 0.5) : ''}`); };
+items['orn-cone'] = orn('cone');
+items['orn-bird'] = orn('bird');
+items['orn-bell'] = orn('bell');
+ghosts['ghost-ornament'] = ghost(ORN_W, ORN_H, ORN.cone.d + ' M8.6 3.6 H15.4 V7.6 H8.6 Z');
 
 // ---------- decoys: belong nowhere in the room, so they go in the bin ----------
 // crumpled paper (snow, crease lines)
@@ -247,16 +251,17 @@ items.crayon = svg(36, 20, `
 <rect x="23.4" y="6" width="5" height="8" fill="${C.cream}" stroke-width="1.75"/>
 <path d="M21 7.6 L22.6 6 H29 L34.4 10 L29 14 H22.6 L20.4 12 L22 10 Z" fill="none"/></g>
 ${hi(4, 7.4, 3, 1.4, 0.5)}`);
-// empty juice box (kraft, a bent straw, one squashed corner)
-items['juice-box'] = svg(22, 34, `
-<path d="M3 10 L5 8 H17 L19 10.6 V30 Q19 32 17 32 H5 Q3 32 3 30 Z" fill="${C.oatDeeper}"/>
-<path d="M15 9 H17 L18.75 10.6 V30 Q18.75 31.75 17 31.75 H13 Q16 22 15 9 Z" fill="${C.woodLight}" stroke="none"/>
-<path d="M3 10 L5 8 H17 L19 10.6 V30 Q19 32 17 32 H5 Q3 32 3 30 Z" fill="none"/>
-<rect x="5.6" y="15" width="9.6" height="11" rx="2" fill="${C.cream}" stroke-width="1.75"/>
-<circle cx="10.4" cy="20.6" r="2.4" fill="${C.oatDeeper}" stroke="none"/>
-<path d="M12 8 V2.6 L16.6 1.4" fill="none" stroke="${C.ink}" stroke-width="4.4"/><path d="M12 8 V2.6 L16.6 1.4" fill="none" stroke="${C.frostLight}" stroke-width="2"/>
-<path d="M3.4 30 L6 27" stroke="${C.woodDeep}" stroke-width="1.5"/>
-${hi(5, 11, 1.8, 3, 0.45)}`);
+// popped balloon (dusk, 34 x 22): a limp, torn scrap of rubber with its knot and a curly cream string. Not a drink and
+// not like any group: nothing in the room is its home (review B3: the old juice box looked like it went on the coaster)
+const POP = 'M3 11.4 Q3.4 5.4 9.6 6 Q13.4 2 19 4.6 Q24.6 5.4 23.6 10.4 L21.4 13.4 Q17.6 16.6 14 14.4 L11.6 17 L10 14.6 Q6.6 17.2 4.4 15.4 Q2.6 14 3 11.4 Z';
+items.balloon = svg(34, 22, `
+<path d="M22.6 14.6 Q25.8 15.4 26 18 Q26.4 20.4 29.4 19.4 Q31.6 18.4 31.2 15.6" fill="none" stroke="${C.ink}" stroke-width="3.6"/><path d="M22.6 14.6 Q25.8 15.4 26 18 Q26.4 20.4 29.4 19.4 Q31.6 18.4 31.2 15.6" fill="none" stroke="${C.cream}" stroke-width="1.6"/>
+<path d="${POP}" fill="${C.dusk}"/>
+<path d="M17 5 Q24.4 5.6 23.4 10.4 L21.2 13.2 Q18 15.6 14.6 14 Q21 11 17 5 Z" fill="${C.ink}" opacity=".35" stroke="none"/>
+<path d="M8 9.4 L11 11.4 L9.4 13 M14.6 8 L17.6 9.6" fill="none" stroke="${C.ink}" stroke-width="1.5"/>
+<path d="${POP}" fill="none"/>
+<path d="M20.6 12.6 L24.4 14.6 L21.2 16.6 Z" fill="${C.dusk}" stroke-width="1.75"/>
+${hi(6, 8, 3.6, 1.6, 0.45)}`);
 
 for (const [id, s] of Object.entries(items)) writeFileSync(new URL(`items/${id}.svg`, DIR), s);
 for (const [id, s] of Object.entries(ghosts)) writeFileSync(new URL(`targets/${id}.svg`, DIR), s);

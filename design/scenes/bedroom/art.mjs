@@ -20,12 +20,9 @@ export const f = (n) => +(+n).toFixed(2);
 // Filled motifs have no stroke; line motifs use a 2.5 stroke at s = 1 (cue strokes >= 2.4).
 export const motif = {
   dots: (cx, cy, c, s = 1) => `<g fill="${c}" stroke="none"><circle cx="${f(cx - 2.7 * s)}" cy="${f(cy - 1.7 * s)}" r="${f(1.8 * s)}"/><circle cx="${f(cx + 2.7 * s)}" cy="${f(cy - 1.7 * s)}" r="${f(1.8 * s)}"/><circle cx="${f(cx)}" cy="${f(cy + 2.6 * s)}" r="${f(1.8 * s)}"/></g>`,
-  zigzag: (cx, cy, c, s = 1) => `<path d="M${f(cx - 4.8 * s)} ${f(cy + 1.4 * s)} l${f(2.4 * s)} ${f(-2.8 * s)} l${f(2.4 * s)} ${f(2.8 * s)} l${f(2.4 * s)} ${f(-2.8 * s)} l${f(2.4 * s)} ${f(2.8 * s)}" fill="none" stroke="${c}" stroke-width="${f(2.5 * s)}" stroke-linecap="round" stroke-linejoin="round"/>`,
   star: (cx, cy, c, s = 1) => { const p = []; for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.2 : 5.2) * s, a = (Math.PI / 5) * i - Math.PI / 2; p.push(`${f(cx + r * Math.cos(a))} ${f(cy + 0.4 * s + r * Math.sin(a))}`); } return `<path d="M${p.join(' L')} Z" fill="${c}" stroke="none"/>`; },
   // two horizontal bars
   bands: (cx, cy, c, s = 1) => `<path d="M${f(cx - 4.6 * s)} ${f(cy - 2.4 * s)} H${f(cx + 4.6 * s)} M${f(cx - 4.6 * s)} ${f(cy + 2.4 * s)} H${f(cx + 4.6 * s)}" fill="none" stroke="${c}" stroke-width="${f(2.5 * s)}" stroke-linecap="round"/>`,
-  // three diagonal bars (candy stripes)
-  stripes: (cx, cy, c, s = 1) => `<path d="M${f(cx - 5 * s)} ${f(cy + 1 * s)} L${f(cx - 1 * s)} ${f(cy - 4 * s)} M${f(cx - 2 * s)} ${f(cy + 4 * s)} L${f(cx + 2.6 * s)} ${f(cy - 1.8 * s)} M${f(cx + 1.6 * s)} ${f(cy + 4.6 * s)} L${f(cx + 5 * s)} ${f(cy + 0.4 * s)}" fill="none" stroke="${c}" stroke-width="${f(2.5 * s)}" stroke-linecap="round"/>`,
   heart: (cx, cy, c, s = 1) => `<path transform="translate(${f(cx)} ${f(cy)}) scale(${f(s)})" d="M0 4.6 L-4.2 0.4 Q-5.8 -1.6 -4.4 -3.4 Q-2.4 -5.4 0 -2.6 Q2.4 -5.4 4.4 -3.4 Q5.8 -1.6 4.2 0.4 Z" fill="${c}" stroke="none"/>`,
 };
 
@@ -49,17 +46,40 @@ export const PLUSH = {
   // reindeer: antlers (two branched), head, sitting body
   reindeer: 'M8.6 11.6 L4.4 7.4 L2.4 8.6 L1.4 5.6 L4.4 4.6 L3.4 1.6 L6.4 1.2 L7.6 4.2 L10.8 8.6 Q13 7.4 16 7.4 Q19 7.4 21.2 8.6 L24.4 4.2 L25.6 1.2 L28.6 1.6 L27.6 4.6 L30.6 5.6 L29.6 8.6 L27.6 7.4 L23.4 11.6 Q24.6 14 24 17 Q23.2 19.6 21.6 20.8 Q28.4 24 28.4 31.4 Q30 37 25.8 38.8 H6.2 Q2 37 3.6 31.4 Q3.6 24 10.4 20.8 Q8.8 19.6 8 17 Q7.4 14 8.6 11.6 Z',
 };
-// Ornaments (the little tree in the window): three silhouettes (round bauble / bell / teardrop) AND three patterns
-// (zigzag / dots / stripes). The tag above each hook shows the same silhouette, hue and pattern. Paths in a 24 x 28 box,
-// hanging loop at the top centre.
+// Ornaments (the little tree in the window): three silhouettes that no earlier scene uses as ornaments (a pinecone, a
+// little bird, a bell with a bow), each with its own inner pattern (cream-tipped scales / cream wing / berry bow), so
+// they differ by outline AND pattern at any rotation, in greyscale and for red-green colour blindness. The tag above
+// each hook draws the same glyph (orn.glyph) with an ink outline. Paths in a 24 x 28 box, hanging loop at the top centre.
 export const ORN_W = 24, ORN_H = 28;
+const coneOutline = (() => {
+  // scale tips (y, half width): a scalloped edge, widest in the upper middle, tapering to a point
+  const rows = [[9.4, 7.2], [13.6, 8.6], [17.8, 8], [21.8, 6.2], [25.2, 3.6]];
+  const R = [];
+  const py = 7;
+  for (const [y, hw] of rows) R.push(`Q${f(12 + hw + 1.6)} ${f(y - 2.6)} ${f(12 + hw)} ${f(y + 0.6)} L${f(12 + hw * 0.62)} ${f(y + 1.2)}`);
+  // left side: walk from the bottom point back up (mirror of the right side)
+  const left = rows.slice().reverse().map(([y, hw], i, a) => {
+    const prev = a[i + 1]; // the row above
+    const nx = prev ? 12 - prev[1] * 0.62 : 12 - 3.2, ny = prev ? prev[0] + 1.2 : py;
+    return `L${f(12 - hw * 0.62)} ${f(y + 1.2)} L${f(12 - hw)} ${f(y + 0.6)} Q${f(12 - hw - 1.6)} ${f(y - 2.6)} ${f(nx)} ${f(ny)}`;
+  });
+  return `M${f(12 - 3.2)} ${py} H${f(12 + 3.2)} ${R.join(' ')} L12 27.6 ${left.join(' ')} Z`;
+})();
 export const ORN = {
-  bauble: { hue: C.berry, deep: C.berryDeep, light: C.berryLight, m: 'zigzag', mc: C.cream, d: 'M12 6.4 A10 10 0 1 1 11.99 6.4 Z' },
-  bell: { hue: C.gold, deep: C.goldDeep, light: C.goldLight, m: 'dots', mc: C.berryDeep, d: 'M12 6 Q18.2 6 18.6 13.4 Q18.8 19.6 22.4 22.2 Q23.4 24.4 21 24.6 H3 Q0.6 24.4 1.6 22.2 Q5.2 19.6 5.4 13.4 Q5.8 6 12 6 Z' },
-  drop: { hue: C.frostDeep, deep: C.soot, light: C.frost, m: 'stripes', mc: C.cream, d: 'M12 6 Q19.6 9 19.6 17 Q19.6 22.4 12 27.4 Q4.4 22.4 4.4 17 Q4.4 9 12 6 Z' },
+  cone: { hue: C.wood, deep: C.woodDeep, d: coneOutline,
+    // cream (snowy) scale tips in three rows: each a 3.4-wide arc, 2.4 stroke
+    pattern: (sw = 2.4) => `<path d="M6.4 14.4 Q8.4 12.2 10.4 14.4 M13.6 14.4 Q15.6 12.2 17.6 14.4 M8.2 19.4 Q10.2 17.2 12.2 19.4 M14.4 19.4 Q16.4 17.2 18.4 19.4 M10 24 Q12 22 14 24" fill="none" stroke="${C.cream}" stroke-width="${sw}" stroke-linecap="round"/>` },
+  bird: { hue: C.berry, deep: C.berryDeep,
+    d: 'M3.8 10.6 Q4.8 6.2 9 6.2 Q12.8 6.4 13.8 10 Q17.4 9.8 19.4 11.6 L21 6.8 Q21.8 5.8 22.2 7.2 L21.8 14.8 Q23 19.8 20.6 23.2 Q17.2 26.8 12 26.4 Q6.2 25.8 4.6 20.8 Q3.4 16.8 5.4 13.8 Q3.4 12.8 3.8 10.6 Z',
+    // a cream breast and a berry-deep wing with a cream edge; gold beak; ink eye
+    pattern: (sw = 1.5) => `<path d="M5.6 14.6 Q4.8 21.4 10.4 24.2 Q14.6 25.6 17 23.2 Q11 22.4 9 15.4 Z" fill="${C.cream}" stroke="none"/><path d="M10.6 15.2 Q16 12.4 21 14.6 Q19.8 21 13.4 20.8 Q11.2 19.4 10.6 15.2 Z" fill="${C.berryDeep}" stroke="${C.cream}" stroke-width="${sw}"/><path d="M4.4 9.4 L1.4 11.4 L4.8 12.8 Z" fill="${C.gold}" stroke-width="${sw * 0.8}"/><circle cx="8.6" cy="9.8" r="1.5" fill="${C.ink}" stroke="none"/>` },
+  bell: { hue: C.gold, deep: C.goldDeep,
+    d: 'M12 8 Q18.2 8 18.6 14.6 Q18.8 20.2 22.4 22.6 Q23.4 24.6 21 24.8 H3 Q0.6 24.6 1.6 22.6 Q5.2 20.2 5.4 14.6 Q5.8 8 12 8 Z',
+    // a berry bow on its crown (two 6-unit loops and a knot) and a gold-deep clapper
+    pattern: (sw = 1.5) => `<circle cx="12" cy="25.6" r="2.6" fill="${C.goldDeep}" stroke-width="${sw}"/><path d="M12 8 Q8.6 3.4 5 4 Q2.2 5 3 8.4 Q4.4 11.6 12 8 Z M12 8 Q15.4 3.4 19 4 Q21.8 5 21 8.4 Q19.6 11.6 12 8 Z" fill="${C.berry}" stroke-width="${sw}"/><circle cx="12" cy="7.6" r="2.4" fill="${C.berryDeep}" stroke-width="${sw}"/>` },
 };
-// A cue tag: cream halo (w x h, ink 1.5 edge), a hue tile inside, the motif on it.
-export const tag = (cx, cy, p, { w = 18, h = 16, s = 1 } = {}) => `<rect x="${f(cx - w / 2)}" y="${f(cy - h / 2)}" width="${w}" height="${h}" rx="3.5" fill="${C.cream}" stroke-width="1.5"/><rect x="${f(cx - w / 2 + 2.2)}" y="${f(cy - h / 2 + 2.2)}" width="${f(w - 4.4)}" height="${f(h - 4.4)}" rx="2" fill="${p.hue}" stroke="none"/>${motif[p.m](cx, cy, p.mc, s)}`;
+// The tag glyph: silhouette in the ornament's hue, its pattern, an ink outline (sw = outline width in glyph units).
+export const ornGlyph = (p, sw) => `<path d="${p.d}" fill="${p.hue}" stroke="none"/>${p.pattern(sw)}<path d="${p.d}" fill="none" stroke="${C.ink}" stroke-width="${sw}"/>`;
 
 // ---------- spot geometry (room units, top-left + size), shared by gen-room.mjs (cues) and gen-targets.mjs ----------
 export const BASE = 516; // skirting top; the floor starts at 528
@@ -67,7 +87,7 @@ export const WIN = { cx: 195, x0: 146, x1: 244, y0: 94, y1: 316, dy: -2 }; // wi
 export const SPOT = {
   // the little tree on the window sill: star on top, two ornament hooks on the middle tier, one on the bottom tier
   'tree-top': [180, 156, 30, 30],
-  'orn-bauble': [158, 214, ORN_W, ORN_H], 'orn-bell': [208, 214, ORN_W, ORN_H], 'orn-drop': [183, 258, ORN_W, ORN_H],
+  'orn-cone': [158, 214, ORN_W, ORN_H], 'orn-bell': [208, 214, ORN_W, ORN_H], 'orn-bird': [183, 258, ORN_W, ORN_H],
   // book shelf (left wall): three gaps in the row, 48 apart, label card at the back of each gap
   'gap-dots': [8, 186, 22, 50], 'gap-bands': [56, 192, 22, 44], 'gap-stars': [104, 198, 22, 38],
   // dressing gown on its hook (left wall, under the shelf)
@@ -87,7 +107,7 @@ export const SPOT = {
   'slipper-mat': [12, 552, 52, 28],
   // the train engine at the front of the train on the track (rug)
   'track-front': [92, 744, 50, 34],
-  // the present on the star rug at the foot of the bed
-  'star-rug': [159, 590, 72, 64],
+  // the present on the red rug at the foot of the bed
+  'gift-rug': [159, 590, 72, 64],
 };
 export const BED = { head: [128, 262, 338], quiltBack: [136, 254, 392], quiltFront: [116, 274, 484], foot: [110, 280, 472, 586] };

@@ -5,7 +5,7 @@
 // header zone (room y < 112) holds decor only. Spot boxes come from art.mjs (SPOT), so cues and targets share one
 // source. Original art (style guide section 1): a child's room the night before christmas.
 import { writeFileSync } from 'node:fs';
-import { C, f, motif, tag, BOOK, PLUSH, ORN, SPOT, BASE, WIN, BED } from './art.mjs';
+import { C, f, motif, ornGlyph, BOOK, PLUSH, ORN, SPOT, BASE, WIN, BED } from './art.mjs';
 
 const OUT = new URL('./', import.meta.url);
 const cues = [];
@@ -53,25 +53,31 @@ add(`<path d="M${W.x0} ${W.y1} V${archY} A${RO} ${RO} 0 0 1 ${W.x1} ${archY} V${
 <path d="${glass}" fill="none" stroke-width="2"/>
 <path d="M${W.cx} ${W.y0 + 8} V${W.y1 - 6} M${gx0} ${archY + 24} H${gx1}" stroke="${C.cream}" stroke-width="4"/>
 <path d="M${W.x0} ${W.y1} V${archY} A${RO} ${RO} 0 0 1 ${W.x1} ${archY} V${W.y1}" fill="none"/>`);
-// sill (its top is a start zone left and right of the pot)
-add(`<rect x="${W.x0 - 16}" y="${W.y1}" width="${W.x1 - W.x0 + 32}" height="12" rx="3" fill="${C.cream}"/>
-<path d="M${W.x0 - 14} ${W.y1 + 12} H${W.x1 + 14}" stroke="${C.creamDeep}" stroke-width="3"/>`);
 // curtains: cream with a berry hem, tied back, on a wooden rod (the rod is in the header zone)
 const curtain = (side) => {
+  // tied back at y 232; below the tie the curtain falls OUTWARD, behind the outer ends of the sill, so the sill top
+  // left and right of the tree (start zones 2 and 3) is bare painted wood, not fabric (F13 bedroom review B1)
   const xo = side < 0 ? W.x0 - 20 : W.x1 + 20, xi = side < 0 ? W.x0 + 10 : W.x1 - 10;
-  const tie = 244;
-  const d = `M${xo} 86 H${xi} Q${xi + side * -2} 170 ${xi + side * -16} ${tie} Q${xi + side * -6} 290 ${xi + side * -2} ${W.y1 + 24} H${xo - side * 4} Q${xo} ${tie + 40} ${xo} 86 Z`;
+  const tie = 232, bot = W.y1 + 8, bi = xo - side * 6, bo = xo + side * 12; // bottom inner / outer x (behind the sill)
+  const d = `M${xo} 86 H${xi} Q${xi + side * -2} 160 ${xi + side * -10} ${tie} Q${xi + side * 8} 262 ${bi} ${bot} H${bo} Q${xo + side * 4} ${tie + 20} ${xo} 86 Z`;
   return `<path d="${d}" fill="${C.cream}"/>
-<path d="M${xo + side * -6} 96 Q${xo + side * -8} 170 ${xi + side * -20} ${tie - 4} M${xo + side * -12} 96 Q${xo + side * -14} 160 ${xi + side * -18} ${tie - 30}" fill="none" stroke="${C.creamDeep}" stroke-width="2"/>
-<path d="M${xi + side * -2} ${W.y1 + 16} Q${(xi + xo) / 2} ${W.y1 + 20} ${xo - side * 4} ${W.y1 + 16} L${xo - side * 4} ${W.y1 + 24} H${xi + side * -2} Z" fill="${C.berry}" stroke="none"/>
+<path d="M${xo + side * -6} 96 Q${xo + side * -8} 170 ${xi + side * -14} ${tie - 4} M${xo + side * -12} 96 Q${xo + side * -14} 160 ${xi + side * -12} ${tie - 30}" fill="none" stroke="${C.creamDeep}" stroke-width="2"/>
+<path d="M${bi - side * 1} ${bot - 12} Q${(bi + bo) / 2} ${bot - 9} ${bo + side * 1} ${bot - 12} L${bo} ${bot} H${bi} Z" fill="${C.berry}" stroke="none"/>
 <path d="${d}" fill="none"/>
-<path d="M${xo - side * 2} ${tie - 4} Q${xi + side * -10} ${tie + 6} ${xi + side * -18} ${tie - 2}" fill="none" stroke="${C.ink}" stroke-width="6"/><path d="M${xo - side * 2} ${tie - 4} Q${xi + side * -10} ${tie + 6} ${xi + side * -18} ${tie - 2}" fill="none" stroke="${C.berry}" stroke-width="3.4"/>`;
+<path d="M${xo - side * 2} ${tie - 4} Q${xi + side * -6} ${tie + 6} ${xi + side * -12} ${tie - 2}" fill="none" stroke="${C.ink}" stroke-width="6"/><path d="M${xo - side * 2} ${tie - 4} Q${xi + side * -6} ${tie + 6} ${xi + side * -12} ${tie - 2}" fill="none" stroke="${C.berry}" stroke-width="3.4"/>`;
 };
 add(curtain(-1) + curtain(1));
+// the sill, drawn over the curtains' lower ends: a top face (things rest on it at y W.y1) and a 14-deep front face,
+// 182 wide (x 104 to 286), so a thing lying on it left or right of the tree visibly lies on wood, not fabric
+const SILL = { x0: W.x0 - 42, x1: W.x1 + 42 };
+add(`<path d="M${SILL.x0 + 5} ${W.y1 - 6} H${SILL.x1 - 5} L${SILL.x1} ${W.y1 + 2} H${SILL.x0} Z" fill="${C.cream}"/>
+<rect x="${SILL.x0 - 2}" y="${W.y1 + 2}" width="${SILL.x1 - SILL.x0 + 4}" height="14" rx="3" fill="${C.oat}"/>
+<path d="M${SILL.x0 + 2} ${W.y1 + 6} H${SILL.x1 - 2}" stroke="${C.white}" stroke-width="2" opacity=".6"/>`);
 add(`<rect x="${W.x0 - 34}" y="80" width="${W.x1 - W.x0 + 68}" height="7" rx="3.5" fill="${C.woodDeep}"/><circle cx="${W.x0 - 36}" cy="83.5" r="5.5" fill="${C.wood}"/><circle cx="${W.x1 + 36}" cy="83.5" r="5.5" fill="${C.wood}"/>`);
 
 // ---------- the little tree on the sill: pot, three tiers, gold bulbs (decor), a bare tip (the star), three hooks with
-// a pattern tag above each (tag centre 22 from its spot centre: inside the snap radius 24) ----------
+// a tag above each (22 x 26 cream card, its bottom edge 2 above the spot's top, so 16 from the spot centre: inside the
+// snap radius 24; the card centre is 29 from the spot centre) ----------
 const TT = { cx: WIN.cx, tip: 180 + WIN.dy };
 const tiers = [[180, 220, 30], [200, 258, 44], [226, 298, 56]]; // apex y, base y, half width
 const tierPath = ([a, b, hw]) => `M${TT.cx} ${a} Q${TT.cx + hw * 0.4} ${(a + b) / 2 - 4} ${TT.cx + hw} ${b} Q${TT.cx} ${b + 7} ${TT.cx - hw} ${b} Q${TT.cx - hw * 0.4} ${(a + b) / 2 - 4} ${TT.cx} ${a} Z`;
@@ -83,17 +89,21 @@ ${[...tiers].reverse().map((t) => `<path d="${tierPath(t)}" fill="${C.pine}"/><p
 const treeBulbs = [[176, 210], [214, 206], [158, 248], [236, 250], [174, 254], [146, 288], [244, 290], [214, 292], [176, 292], [195, 240]].map(([x, y]) => [x, y + WIN.dy]);
 add(`<path transform="translate(0 ${WIN.dy})" d="M168 212 Q195 222 222 206 M152 250 Q195 262 240 248 M142 290 Q195 302 248 288" fill="none" stroke="${C.goldLight}" stroke-width="1.75"/>
 ${treeBulbs.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.8" fill="${C.goldLight}" stroke-width="1.25"/>`).join('')}`);
-// the bare tip: a little gold spring holder, where the star clips on
-{ const s = S('tree-top'); cue('tree-tip', TT.cx - 5, s.y + 12, 10, 14);
-  add(`<path d="M${TT.cx} ${TT.tip + 2} V${s.y + 14}" stroke="${C.ink}" stroke-width="5"/><path d="M${TT.cx} ${TT.tip + 2} V${s.y + 14}" stroke="${C.gold}" stroke-width="2.6"/>
-<path d="M${TT.cx - 4} ${s.y + 22} Q${TT.cx} ${s.y + 19} ${TT.cx + 4} ${s.y + 22} M${TT.cx - 4} ${s.y + 17} Q${TT.cx} ${s.y + 14} ${TT.cx + 4} ${s.y + 17}" fill="none" stroke="${C.goldDeep}" stroke-width="2"/>`); }
-for (const [id, p] of [['orn-bauble', ORN.bauble], ['orn-bell', ORN.bell], ['orn-drop', ORN.drop]]) {
-  const s = S(id), ty = s.y - 7;
-  cue('tag-' + id, s.cx - 9, ty - 8, 18, 16 + 7);
-  // the tag shows the ornament's silhouette (in its hue) with its pattern on a cream card
-  add(`<path d="M${s.cx} ${ty + 8} V${s.y + 5}" stroke="${C.ink}" stroke-width="4.4"/><path d="M${s.cx} ${ty + 8} V${s.y + 4} a2.4 2.4 0 1 0 2.4 2.4" fill="none" stroke="${C.gold}" stroke-width="2"/>
-<rect x="${s.cx - 9}" y="${ty - 8}" width="18" height="16" rx="3.5" fill="${C.cream}" stroke-width="1.5"/>
-<g transform="translate(${f(s.cx - 6.2)} ${f(ty - 7.2)}) scale(.52)"><path d="${p.d}" fill="${p.hue}" stroke="none"/>${motif[p.m](12, 17, p.mc, 1.15)}</g>`);
+// the bare tip: a cream clip plate (14 x 16, ink edge) with a gold spring holder on it, where the star clips on
+{ const s = S('tree-top'); cue('tree-tip', TT.cx - 7, s.y + 10, 14, 16);
+  add(`<path d="M${TT.cx} ${TT.tip + 2} V${s.y + 20}" stroke="${C.ink}" stroke-width="5"/><path d="M${TT.cx} ${TT.tip + 2} V${s.y + 20}" stroke="${C.gold}" stroke-width="2.6"/>
+<rect x="${TT.cx - 7}" y="${s.y + 10}" width="14" height="16" rx="5" fill="${C.cream}" stroke-width="1.5"/>
+<path d="M${TT.cx} ${s.y + 24} V${s.y + 13}" stroke="${C.ink}" stroke-width="4.6"/><path d="M${TT.cx} ${s.y + 24} V${s.y + 13}" stroke="${C.gold}" stroke-width="2.4"/>
+<path d="M${TT.cx - 4.5} ${s.y + 22} Q${TT.cx} ${s.y + 18.6} ${TT.cx + 4.5} ${s.y + 22} M${TT.cx - 4.5} ${s.y + 17.4} Q${TT.cx} ${s.y + 14} ${TT.cx + 4.5} ${s.y + 17.4}" fill="none" stroke="${C.ink}" stroke-width="4"/><path d="M${TT.cx - 4.5} ${s.y + 22} Q${TT.cx} ${s.y + 18.6} ${TT.cx + 4.5} ${s.y + 22} M${TT.cx - 4.5} ${s.y + 17.4} Q${TT.cx} ${s.y + 14} ${TT.cx + 4.5} ${s.y + 17.4}" fill="none" stroke="${C.goldDeep}" stroke-width="2"/>`); }
+const TAG = { w: 22, h: 26, g: 0.74 }; // card size; glyph scale (the 24 x 25 glyph, loop left out, is 17.8 x 18.5)
+for (const [id, p] of [['orn-cone', ORN.cone], ['orn-bird', ORN.bird], ['orn-bell', ORN.bell]]) {
+  const s = S(id), ty = s.y - 2 - TAG.h; // card top
+  cue('tag-' + id, s.cx - TAG.w / 2, ty, TAG.w, TAG.h + 2);
+  // the card shows the ornament (silhouette in its hue, its pattern, an ink outline 1.2 units at room scale) above
+  // a gold hook
+  add(`<path d="M${s.cx} ${s.y - 3} V${s.y + 4} a2.4 2.4 0 1 0 2.4 2.4" fill="none" stroke="${C.ink}" stroke-width="4.4"/><path d="M${s.cx} ${s.y - 3} V${s.y + 4} a2.4 2.4 0 1 0 2.4 2.4" fill="none" stroke="${C.gold}" stroke-width="2"/>
+<rect x="${s.cx - TAG.w / 2}" y="${ty}" width="${TAG.w}" height="${TAG.h}" rx="4" fill="${C.cream}" stroke-width="1.5"/>
+<g transform="translate(${f(s.cx - 12 * TAG.g)} ${f(ty + TAG.h / 2 - 16.4 * TAG.g)}) scale(${TAG.g})">${ornGlyph(p, f(1.2 / TAG.g))}</g>`);
 }
 
 // ---------- book shelf (left wall): a row of books with three gaps, a label card at the back of each gap ----------
@@ -128,12 +138,14 @@ add(`<rect x="${NS.x + 4}" y="${NS.top + 10}" width="8" height="${BASE + 24 - NS
 <path d="M${NS.x + 4} ${NS.top} H${NS.x + NS.w - 4} L${NS.x + NS.w} ${NS.top + 10} H${NS.x} Z" fill="${C.woodLight}"/>
 <rect x="${NS.x - 2}" y="${NS.top + 8}" width="${NS.w + 4}" height="6" rx="2" fill="${C.wood}"/>`);
 { const d = S('nightstand-doily'), c = S('nightstand-coaster');
-  cue('doily', d.cx - 24, NS.top + 1, 48, 19); cue('coaster', c.cx - 13, NS.top + 2, 26, 10);
-  // doily: cream lace, scalloped edge hanging over the front; coaster: a round frost tile with a cream ring
+  cue('doily', d.cx - 24, NS.top + 1, 48, 19); cue('coaster', c.cx - 13, NS.top - 3, 26, 15);
+  // doily: cream lace, scalloped edge hanging over the front; coaster: a round frost tile with the wet ring of a glass
+  // (an ink-edged cream ring the size of the tumbler's foot) and a milk drop beside it: a glass stands here
   const sc = []; for (let x = d.cx - 22; x <= d.cx + 22; x += 5.5) sc.push(`<circle cx="${f(x)}" cy="${NS.top + 15}" r="3"/>`);
   add(`<g fill="${C.cream}" stroke-width="1.5">${sc.join('')}</g><path d="M${d.cx - 24} ${NS.top + 14} L${d.cx - 20} ${NS.top + 3} H${d.cx + 20} L${d.cx + 24} ${NS.top + 14} Z" fill="${C.cream}" stroke-width="1.5"/>
 <path d="M${d.cx - 16} ${NS.top + 8} H${d.cx + 16}" stroke="${C.creamDeep}" stroke-width="1.75" stroke-dasharray="2 3"/>
-<ellipse cx="${c.cx}" cy="${NS.top + 6.5}" rx="13" ry="4.5" fill="${C.frost}" stroke-width="1.75"/><ellipse cx="${c.cx}" cy="${NS.top + 6.5}" rx="7" ry="2.2" fill="none" stroke="${C.cream}" stroke-width="1.75"/>`); }
+<ellipse cx="${c.cx}" cy="${NS.top + 6.5}" rx="13" ry="4.5" fill="${C.frost}" stroke-width="1.75"/><ellipse cx="${c.cx}" cy="${NS.top + 6}" rx="7.4" ry="2.4" fill="none" stroke="${C.ink}" stroke-width="3.6"/><ellipse cx="${c.cx}" cy="${NS.top + 6}" rx="7.4" ry="2.4" fill="none" stroke="${C.cream}" stroke-width="1.6"/>
+<path d="M${c.cx + 9} ${NS.top - 2.6} Q${c.cx + 12.4} ${NS.top + 1.6} ${c.cx + 9} ${NS.top + 2.4} Q${c.cx + 5.6} ${NS.top + 1.6} ${c.cx + 9} ${NS.top - 2.6} Z" fill="${C.cream}" stroke-width="1.25"/>`); }
 
 // ---------- cubby tower (right wall): three cubbies, each with the painted outline of its plush animal ----------
 const CT = { x: 300, w: 68, top: 150, boards: [214, 278, 342] };
@@ -194,11 +206,14 @@ add(`<path d="M${qb0} ${qby} H${qb1} L${qf1} ${qfy} H${qf0} Z" fill="${C.cream}"
 <path d="M${qb0} ${qby} H${qb1} L${qf1} ${qfy} H${qf0} Z" fill="none" stroke="${C.berry}" stroke-width="5"/>
 <path d="M${qb0} ${qby} H${qb1} L${qf1} ${qfy} H${qf0} Z" fill="none"/>
 <path d="M${qb0 - 1} ${qby - 2} H${qb1 + 1} L${f(qx(0.12, 1))} ${f(qy(0.12))} H${f(qx(0.12, -1))} Z" fill="${C.snow}"/>`);
-// pillow (under the teddy's spot; the furniture cue: a pillow takes the teddy)
+// pillow (under the teddy's spot; the furniture cue: a pillow takes the teddy) with a teddy head embroidered on it
+// (wood, 24 x 19, the teddy's ears and muzzle), so the pillow says "teddy", not "any soft toy" (review B4)
 { const s = S('pillow');
-  cue('pillow', 152, s.b - 12, 86, 18);
+  cue('pillow', 152, s.b - 25, 86, 31);
   add(`<path d="M150 ${s.b - 10} Q148 ${s.b - 24} 160 ${s.b - 26} Q195 ${s.b - 32} 230 ${s.b - 26} Q242 ${s.b - 24} 240 ${s.b - 10} Q242 ${s.b + 6} 230 ${s.b + 6} Q195 ${s.b + 10} 160 ${s.b + 6} Q148 ${s.b + 6} 150 ${s.b - 10} Z" fill="${C.snow}"/>
-<path d="M176 ${s.b - 6} Q195 ${s.b} 214 ${s.b - 6}" fill="none" stroke="${C.creamDeep}" stroke-width="2.4"/>`); }
+<path d="M162 ${s.b - 2} Q195 ${s.b + 4} 228 ${s.b - 2}" fill="none" stroke="${C.creamDeep}" stroke-width="2.4"/>
+<g transform="translate(195 ${s.b - 10})" fill="${C.wood}" stroke="none"><circle cx="-6.6" cy="-5.6" r="3.6"/><circle cx="6.6" cy="-5.6" r="3.6"/><ellipse cx="0" cy="0" rx="8.4" ry="7.4"/></g>
+<g transform="translate(195 ${s.b - 10})" fill="${C.snow}" stroke="none"><circle cx="-6.6" cy="-5.8" r="1.5"/><circle cx="6.6" cy="-5.8" r="1.5"/><ellipse cx="0" cy="2.4" rx="3.6" ry="2.6"/><circle cx="-3.2" cy="-1.8" r="1.1"/><circle cx="3.2" cy="-1.8" r="1.1"/></g>`); }
 
 // ---------- floor: boards, the dark space under the bed, rugs ----------
 const boards = [528, 552, 580, 612, 648, 690, 738, 790, 850];
@@ -213,17 +228,19 @@ add(`<ellipse cx="200" cy="772" rx="206" ry="92" fill="${C.rug}"/>
 <ellipse cx="200" cy="772" rx="158" ry="62" fill="none" stroke="${C.rugLine}" stroke-width="4"/>`);
 const [fx0, fx1, fTop, fBot] = BED.foot;
 add(`<path d="M${qf0 + 4} ${qfy} H${qf1 - 4} L${fx1 - 10} ${fBot} H${fx0 + 10} Z" fill="${C.woodDark}" stroke="none"/>`);
-// slipper mat (right of the bed's foot): two dashed slipper outlines on it
+// slipper mat (left of the bed's foot): the two soles of the slippers, toes right like the item, as ink dashed outlines
+// on a pale tile (ink on frostLight 9 : 1; review A6: the old frost-deep dashes on frost were 1.7 : 1)
 { const s = S('slipper-mat'), my = s.b - 2;
   cue('slipper-mat', s.x - 6, my - 8, s.w + 12, 18);
+  const sole = (x, y) => `<path d="M${x} ${y} Q${x} ${y - 3} ${x + 6} ${y - 3} H${x + 13} Q${x + 21} ${y - 4.2} ${x + 21} ${y} Q${x + 21} ${y + 4.2} ${x + 13} ${y + 3} H${x + 6} Q${x} ${y + 3} ${x} ${y} Z" fill="${C.frostLight}" stroke="${C.ink}" stroke-width="1.75" stroke-dasharray="3 2"/>`;
   add(`<ellipse cx="${s.cx}" cy="${my}" rx="${s.w / 2 + 8}" ry="9" fill="${C.frost}"/>
-<ellipse cx="${s.cx}" cy="${my}" rx="${s.w / 2 + 3}" ry="6" fill="none" stroke="${C.cream}" stroke-width="1.5" stroke-dasharray="2 3"/>
-<ellipse cx="${s.cx - 12}" cy="${my - 0.5}" rx="10" ry="3.6" fill="none" stroke="${C.frostDeep}" stroke-width="2.4" stroke-dasharray="3 2.5"/><ellipse cx="${s.cx + 12}" cy="${my - 0.5}" rx="10" ry="3.6" fill="none" stroke="${C.frostDeep}" stroke-width="2.4" stroke-dasharray="3 2.5"/>`); }
-// star rug at the foot of the bed (the present's place)
-{ const s = S('star-rug'), ry = s.b - 4;
-  cue('star-rug', s.cx - 46, ry - 12, 92, 24);
-  add(`<ellipse cx="${s.cx}" cy="${ry}" rx="54" ry="13" fill="${C.berry}"/><ellipse cx="${s.cx}" cy="${ry}" rx="46" ry="9" fill="none" stroke="${C.cream}" stroke-width="2" stroke-dasharray="3 3"/>
-<g transform="translate(${s.cx} ${ry}) scale(1.9 .6)">${motif.star(0, -0.6, C.gold, 1.6)}</g>`); }
+<ellipse cx="${s.cx}" cy="${my}" rx="${s.w / 2 + 3}" ry="6.4" fill="none" stroke="${C.cream}" stroke-width="1.5" stroke-dasharray="2 3"/>
+${sole(s.cx - 22, my - 2)}${sole(s.cx + 1, my + 1.4)}`); }
+// the present's rug at the foot of the bed: plain berry with a cream border (no motif, so nothing but the present
+// suggests itself here; review A1 / B2: the old gold star matched the tree-top star)
+{ const s = S('gift-rug'), ry = s.b - 4;
+  cue('gift-rug', s.cx - 46, ry - 12, 92, 24);
+  add(`<ellipse cx="${s.cx}" cy="${ry}" rx="54" ry="13" fill="${C.berry}"/><ellipse cx="${s.cx}" cy="${ry}" rx="48" ry="10" fill="none" stroke="${C.cream}" stroke-width="3"/><ellipse cx="${s.cx}" cy="${ry}" rx="40" ry="6.6" fill="none" stroke="${C.cream}" stroke-width="1.5" stroke-dasharray="3 3"/>`); }
 // train rug with a wooden track loop; two carriages wait on it, the front one's coupling hook is empty (the engine)
 const TR = { x0: 52, x1: 348, back: 774, front: 802 };
 const trackD = `M${TR.x0 + 16} ${TR.back} H${TR.x1 - 16} A14 14 0 0 1 ${TR.x1 - 16} ${TR.front} H${TR.x0 + 16} A14 14 0 0 1 ${TR.x0 + 16} ${TR.back} Z`;

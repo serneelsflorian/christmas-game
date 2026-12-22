@@ -28,57 +28,62 @@ const sz = (spot) => ({ w: SPOT[spot][2], h: SPOT[spot][3] });
 // id, group, art size (= its spot's size), target, snapRadius, start.
 //   start: [x, y, rotation, layer?] hand-placed; rest: [zone, surface y, rotation, x preference ('left' | 'right' | x)];
 //   follow: [leader, dx, dy, rotation] = a start.under pair packed with its leader; otherwise packed on the floor with rot.
-// Look-alike spots: books and ornaments 48 to 51 apart (snap 24), cubbies 72 apart (snap 30). The dressing gown (long)
+//   side: 'L' / 'R' = a packed floor start whose centre lies left of x SIDE_L / right of x SIDE_R (review A3: spread the
+//   floor starts left and right; the engine goes right so it stays >= 150 from its spot without lying on the track).
+// Look-alike spots: books and ornaments 48 to 51 apart (snap 24), cubbies 64 apart (snap 30). The dressing gown (long)
 // gets 40, so a drop anywhere on its drawn length counts. Decoys 40, present 52.
 const items = [
   // --- partly hidden (array order = stacking order of loose items, later on top) ---
   { id: 'gown', group: 'gown', ...sz('gown-hook'), t: T('gown-hook'), snap: 40, start: [150, 501, 68, 'back'] },
   { id: 'book-bands', group: 'book', ...sz('gap-bands'), t: T('gap-bands'), snap: 24, start: [244, 534, -106, 'back'] },
-  { id: 'orn-bell', group: 'ornament', ...sz('orn-bell'), t: T('orn-bell'), snap: 24, start: [294, 528, -38, 'back'] },
-  { id: 'plush-penguin', group: 'plush', ...sz('cubby-penguin'), t: T('cubby-penguin'), snap: 30, rest: [5, 552, 74, 'right'] },
-  { id: 'paper-ball', group: 'decoy', w: 28, h: 26, t: B(), snap: 40, decoy: true, start: null, follow: ['stocking', 30, 40, 41] },
+  // the bell is half down behind the toy chest's lid at its right end (only its crown and bow show over the lid)
+  { id: 'orn-bell', group: 'ornament', ...sz('orn-bell'), t: T('orn-bell'), snap: 24, start: [354, 531, -38, 'back'] },
+  { id: 'plush-penguin', group: 'plush', ...sz('cubby-penguin'), t: T('cubby-penguin'), snap: 30, rest: [5, 552, 74, 'left'] },
+  { id: 'paper-ball', group: 'decoy', w: 28, h: 26, t: B(), snap: 40, decoy: true, start: null, follow: ['teddy', -14, 34, 41] },
   { id: 'crayon', group: 'decoy', w: 36, h: 20, t: B(), snap: 40, decoy: true, start: null, rot: -34 },
   { id: 'wrapper', group: 'decoy', w: 34, h: 20, t: B(), snap: 40, decoy: true, start: null, follow: ['gift-final', -20, 54, 28] },
   // --- off the floor, resting on real surfaces [zone, surface y, rotation, x preference] ---
-  { id: 'plush-reindeer', group: 'plush', ...sz('cubby-reindeer'), t: T('cubby-reindeer'), snap: 30, rest: [1, 476, -28, 'left'] },
-  { id: 'engine', group: 'engine', ...sz('track-front'), t: T('track-front'), snap: 30, start: null, rot: -24 },
+  { id: 'engine', group: 'engine', ...sz('track-front'), t: T('track-front'), snap: 30, start: null, rot: -24, side: 'R' },
   { id: 'nightlight', group: 'nightlight', ...sz('socket'), t: T('socket'), snap: 26, rest: [1, 448, 38, 'right'] },
-  { id: 'orn-drop', group: 'ornament', ...sz('orn-drop'), t: T('orn-drop'), snap: 24, rest: [1, 476, 44, 'right'] },
+  { id: 'orn-bird', group: 'ornament', ...sz('orn-bird'), t: T('orn-bird'), snap: 24, rest: [1, 476, 44, 'left'] },
   { id: 'letter', group: 'letter', ...sz('mailbox-slot'), t: T('mailbox-slot'), snap: 28, rest: [2, 316, 24, 'left'] },
   { id: 'cookies', group: 'cookies', ...sz('nightstand-doily'), t: T('nightstand-doily'), snap: 26, rest: [3, 316, -22, 'right'] },
   { id: 'book-stars', group: 'book', ...sz('gap-stars'), t: T('gap-stars'), snap: 24, rest: [4, 407, 76, 'left'] },
   { id: 'plush-bunny', group: 'plush', ...sz('cubby-bunny'), t: T('cubby-bunny'), snap: 30, start: null, rot: -64 },
+  { id: 'plush-reindeer', group: 'plush', ...sz('cubby-reindeer'), t: T('cubby-reindeer'), snap: 30, start: null, rot: -28, side: 'L' },
   { id: 'milk', group: 'milk', ...sz('nightstand-coaster'), t: T('nightstand-coaster'), snap: 24, start: null, rot: 112 },
   // --- the rest, packed on the floor; each with its own start rotation (tilts 20 to 60, sides 65 to 80 / 100 to 115) ---
   { id: 'stocking', group: 'stocking', ...sz('bedpost-hook'), t: T('bedpost-hook'), snap: 30, start: null, rot: -66 },
-    { id: 'teddy', group: 'teddy', ...sz('pillow'), t: T('pillow'), snap: 30, start: null, rot: 34 },
-    { id: 'tree-star', group: 'star', ...sz('tree-top'), t: T('tree-top'), snap: 24, start: null, rot: 36 },
-  { id: 'orn-bauble', group: 'ornament', ...sz('orn-bauble'), t: T('orn-bauble'), snap: 24, start: null, rot: 128 },
+  { id: 'teddy', group: 'teddy', ...sz('pillow'), t: T('pillow'), snap: 30, start: null, rot: 34, side: 'L' },
+  // a five-point star repeats every 72 deg and is mirror-symmetric every 36 deg: 54 is 18 off its nearest symmetric
+  // pose, the most a five-point star can be (and 36 off square); easy uses -54 (review A2)
+  { id: 'tree-star', group: 'star', ...sz('tree-top'), t: T('tree-top'), snap: 24, start: null, rot: 54 },
+  { id: 'orn-cone', group: 'ornament', ...sz('orn-cone'), t: T('orn-cone'), snap: 24, start: null, rot: 128 },
   { id: 'slippers', group: 'slippers', ...sz('slipper-mat'), t: T('slipper-mat'), snap: 30, start: null, rot: -24 },
   { id: 'book-dots', group: 'book', ...sz('gap-dots'), t: T('gap-dots'), snap: 24, start: null, rot: -58 },
-          { id: 'juice-box', group: 'decoy', w: 22, h: 34, t: B(), snap: 40, decoy: true, start: null, rot: 108 },
-  { id: 'gift-final', group: 'present', ...sz('star-rug'), t: T('star-rug'), snap: 52, start: null, rot: -20 },
+  { id: 'balloon', group: 'decoy', w: 34, h: 22, t: B(), snap: 40, decoy: true, start: null, rot: 32 },
+  { id: 'gift-final', group: 'present', ...sz('gift-rug'), t: T('gift-rug'), snap: 52, start: null, rot: 18 },
 ];
-const EASY = new Set(['teddy', 'stocking', 'tree-star', 'engine', 'book-dots', 'plush-bunny', 'orn-bauble', 'gift-final']);
-const GHOSTS = { teddy: 'ghost-teddy', stocking: 'ghost-stocking', 'tree-star': 'ghost-star', engine: 'ghost-engine', 'book-dots': 'ghost-book', 'plush-bunny': 'ghost-plush', 'orn-bauble': 'ghost-ornament', 'gift-final': 'ghost-gift-final' };
+const EASY = new Set(['teddy', 'stocking', 'tree-star', 'engine', 'book-dots', 'plush-bunny', 'orn-cone', 'gift-final']);
+const GHOSTS = { teddy: 'ghost-teddy', stocking: 'ghost-stocking', 'tree-star': 'ghost-star', engine: 'ghost-engine', 'book-dots': 'ghost-book', 'plush-bunny': 'ghost-plush', 'orn-cone': 'ghost-ornament', 'gift-final': 'ghost-gift-final' };
 const LIT = { nightlight: 'lit-nightlight' };
 const allowOverlap = Object.fromEntries(items.filter((i) => i.follow).map((i) => [i.id, i.follow[0]]));
 // easy: fixed start looks (rule 15: >= 20 deg off square, or a tall thing on its side, never within 5 of +-90)
-const EASY_ROT = { teddy: -32, stocking: 72, 'tree-star': 34, engine: 26, 'book-dots': -68, 'plush-bunny': 28, 'orn-bauble': -46, 'gift-final': 20 };
+const EASY_ROT = { teddy: -32, stocking: 64, 'tree-star': -54, engine: 26, 'book-dots': -68, 'plush-bunny': 28, 'orn-cone': -46, 'gift-final': 22 };
 
 // Zones [x0, y0, x1, y1], real horizontal surfaces only, none nests in another, none above room y TOP_MIN:
 //   0 the floor in front of the bed (auto-packed starts, normal and easy)
 //   1 the quilt on the bed (its top, seen from the foot of the bed)
-//   2 / 3 the window sill, left / right of the tree's pot
+//   2 / 3 the window sill (x 104 to 286, drawn over the curtains' lower ends), left / right of the tree's pot
 //   4 the free end of the desk top, between the lamp and the mailbox
 //   5 the lid of the toy chest under the desk (itemsMayRest)
 //   6 the floor under the bed (layer back, behind the footboard)
 //   7 the floor behind the toy chest (layer back)
 // The tops of the book shelf and the cubby tower are not zones: a thing lying there would reach above room y 142.
-const ZONES = [[2, 588, 388, 808], [128, 404, 262, 478], [124, 268, 179, 316], [211, 268, 268, 316], [296, 356, 341, 408], [284, 496, 388, 554], [110, 500, 282, 588], [282, 516, 390, 602]];
+const ZONES = [[2, 588, 388, 808], [128, 404, 262, 478], [128, 264, 176, 316], [214, 264, 266, 316], [296, 356, 341, 408], [284, 496, 388, 554], [110, 500, 282, 588], [282, 500, 390, 602]];
 if (ZONES.some((z) => z[1] < TOP_MIN)) throw new Error('a start zone reaches above room y ' + TOP_MIN);
 const START_GAP = 6, TARGET_GAP = 8, FAR = Number(process.env.FAR ?? 150);
-let seed = Number(process.env.SEED ?? 1);
+let seed = Number(process.env.SEED ?? 2);
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const tq = items.map((it) => corners({ ...it.t, width: it.t.basket ? BASKET.width : it.w, height: it.t.basket ? BASKET.height : it.h }));
 const cueQ = geom.cues.map((c) => corners({ x: c.rect[0], y: c.rect[1], width: c.rect[2], height: c.rect[3] }));
@@ -96,6 +101,32 @@ const okBase = (q, placedQ, gapTo, ocGap) => {
   if (occl.some((o) => near(q, o, ocGap) && gap(q, o) < ocGap)) return false;
   return !placedQ.some((p) => near(q, p, gapTo) && gap(q, p) < gapTo);
 };
+// ---- review round 1 constraints on the packed (floor) starts, normal and easy ----
+// the engine and the broken crayon never start on the train track (its band, x 38 to 362, y 758 to 810): an engine
+// on the rails reads as placed, crayon halves read as track pieces (A11 / B9)
+const TRACK = corners({ x: 38, y: 758, width: 324, height: 52 }), OFF_TRACK = new Set(['engine', 'crayon']);
+// the tree-top star keeps >= 60 clear of the present's rug (A1 / B2)
+const rugCue = geom.cues.find((c) => c.id === 'gift-rug').rect;
+const RUG = corners({ x: rugCue[0], y: rugCue[1], width: rugCue[2], height: rugCue[3] });
+const STAR_RUG_GAP = 60, SIDE_L = 170, SIDE_R = 220;
+// the present's lock badge (lockBadge box in the item's units, rotating with it) stays inside the room (x 4 to 386,
+// A5 / B7) and >= 20 clear of every other start, so its centre is >= 30 from them (A4 / B8)
+const LB = lrPresent.lockBadge, GW = SPOT['gift-rug'][2], GH = SPOT['gift-rug'][3], BADGE_X = [4, 386], BADGE_GAP = 20;
+const badgeQ = (x, y, rot) => {
+  const cx = x + GW / 2, cy = y + GH / 2, a = (rot * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
+  return [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => { const dx = x + LB.x + u * LB.size - cx, dy = y + LB.y + v * LB.size - cy; return [cx + dx * c - dy * sn, cy + dx * sn + dy * c]; });
+};
+const badgeInside = (bq) => { const b = bbox(bq); return b[0] >= BADGE_X[0] && b[2] <= BADGE_X[1]; };
+// extra test for a packed start q of item it (x, y, rot = its box), against the other starts of the same mode (qs) and
+// the present's badge (bq, once the present is placed); side preferences apply in normal only
+const extraOk = (it, q, x, y, rot, qs, bq, easy = false) => {
+  if (OFF_TRACK.has(it.id) && overlaps(q, TRACK)) return false;
+  if (it.id === 'tree-star' && gap(q, RUG) < STAR_RUG_GAP) return false;
+  if (it.side && !easy) { const b = bbox(q), cx = (b[0] + b[2]) / 2; if (it.side === 'L' ? cx >= SIDE_L : cx <= SIDE_R) return false; }
+  if (it.id === 'gift-final') { const b = badgeQ(x, y, rot); return badgeInside(b) && qs.every((p) => gap(b, p) >= BADGE_GAP); }
+  return !bq || gap(q, bq) >= BADGE_GAP;
+};
+let presentBadge = null;
 const placed = [];
 for (const it of items) if (it.start) placed.push({ it, q: corners({ x: it.start[0], y: it.start[1], width: it.w, height: it.h, rotation: it.start[2] }) });
 // things resting on a surface: the rotated box's lowest point sits on the surface (y), inside its zone
@@ -119,8 +150,9 @@ for (const it of items.filter((i) => i.rest)) {
 }
 const followerOf = (it) => items.find((f) => f.follow && f.follow[0] === it.id);
 const followQ = (f, x, y) => corners({ x: x + f.follow[1], y: y + f.follow[2], width: f.w, height: f.h, rotation: f.follow[3] });
-// the big things first (present, gown), then a start.under pair, then by size
-const prio = (it) => it.w * it.h + (it.id === 'gift-final' ? 3e4 : it.id === 'gown' ? 2e4 : followerOf(it) ? 1e4 : 0);
+// the big things first (present, then the engine, which must find a place >= 150 from its spot and off the track), then
+// a start.under pair, then by size
+const prio = (it) => it.w * it.h + (it.id === 'gift-final' ? 3e4 : it.id === 'engine' ? 2.5e4 : it.id === 'gown' ? 2e4 : followerOf(it) ? 1e4 : 0);
 const order = items.filter((it) => !it.start && !it.follow).sort((a, b) => prio(b) - prio(a));
 const floorPlaced = () => placed.filter((p) => inZone(bbox(p.q), ZONES[0]));
 for (const it of order) {
@@ -132,6 +164,7 @@ for (const it of order) {
   const c = cands[Math.floor(rnd() * Math.min(4, cands.length))];
   it.start = [c.x, c.y, c.rot];
   placed.push({ it, q: c.q });
+  if (it.id === 'gift-final') presentBadge = badgeQ(c.x, c.y, c.rot);
   const fo = followerOf(it);
   if (fo) { fo.start = [c.x + fo.follow[1], c.y + fo.follow[2], fo.follow[3]]; placed.push({ it: fo, q: followQ(fo, c.x, c.y) }); }
 }
@@ -149,6 +182,8 @@ function place(it, tx, ty, far) {
     if (!qs.every((qq) => inZone(bbox(qq), z))) continue;
     if (!qs.every((qq) => okBase(qq, [], 0, 5))) continue; // visible starts stay off the furniture art
     if (qs.some((qq) => binQ.some((o) => near(qq, o, 4) && gap(qq, o) < 4))) continue;
+    if (!extraOk(it, q, x, y, rot, placed.map((p) => p.q), presentBadge)) continue;
+    if (fo && !extraOk(fo, qs[1], 0, 0, 0, [], presentBadge)) continue;
     let ming = 99, bad = false;
     for (const p of placed) for (const qq of qs) {
       if (hitOverlap(qq, p.q) > HIT_MAX) { bad = true; break; }
@@ -167,9 +202,11 @@ function place(it, tx, ty, far) {
 }
 // ---- easy starts: the open floor only, airier (gap 14), nothing hidden, the start look of rule 15, >= 150 units from
 // the own spot, >= 30 clear of the bin ----
+let easyBadge = null;
 {
   const placedE = [];
-  for (const it of items.filter((i) => EASY.has(i.id)).sort((a, b) => b.w * b.h - a.w * a.h)) {
+  const prioE = (it) => it.w * it.h + (it.id === 'gift-final' ? 3e4 : it.id === 'engine' ? 2e4 : it.id === 'tree-star' ? 1e4 : 0); // the present, then the two with the most constraints
+  for (const it of items.filter((i) => EASY.has(i.id)).sort((a, b) => prioE(b) - prioE(a))) {
     const z = [ZONES[0][0], 620, ZONES[0][2], ZONES[0][3]];
     const [tx, ty] = centreT(it);
     let cands = [];
@@ -184,6 +221,7 @@ function place(it, tx, ty, far) {
         if (!okBase(q, placedE, 14, 10)) continue;
         if (binQ.some((o) => near(q, o, 30) && gap(q, o) < 30)) continue;
         if (placedE.some((p) => hitOverlap(q, p) > 0.25)) continue;
+        if (!extraOk(it, q, x, y, rot, placedE, easyBadge, true)) continue;
         let ming = 99;
         for (const p of placedE) ming = Math.min(ming, gap(q, p));
         cands.push({ x, y, rot, q, score: -Math.min(ming, 60) + rnd() * 30 });
@@ -194,7 +232,19 @@ function place(it, tx, ty, far) {
     cands.sort((m, n) => m.score - n.score);
     const c = cands[0];
     it.easy = [c.x, c.y, c.rot];
+    if (it.id === 'gift-final') easyBadge = badgeQ(c.x, c.y, c.rot);
     placedE.push(c.q);
+  }
+}
+// ---- the present's lock badge: inside the room and clear of the other starts, in both modes ----
+{
+  const g = items.find((i) => i.id === 'gift-final');
+  for (const [mode, s, others] of [['normal', g.start, items.filter((i) => i !== g).map((i) => i.start)], ['easy', g.easy, items.filter((i) => i !== g && i.easy).map((i) => i.easy)]]) {
+    const b = badgeQ(s[0], s[1], s[2]), bb = bbox(b);
+    if (!badgeInside(b)) console.error(`BADGE: ${mode} lock badge x ${bb[0].toFixed(1)} to ${bb[2].toFixed(1)} leaves the room (${BADGE_X.join(' to ')})`);
+    const near = Math.min(...items.filter((i) => i !== g && (mode === 'normal' ? i.start : i.easy)).map((i) => { const o = mode === 'normal' ? i.start : i.easy; return gap(b, corners({ x: o[0], y: o[1], width: i.w, height: i.h, rotation: o[2] })); }));
+    if (near < BADGE_GAP) console.error(`BADGE: ${mode} lock badge only ${near.toFixed(1)} from another start`);
+    console.log(`${mode} lock badge centre ${((bb[0] + bb[2]) / 2).toFixed(1)}, ${((bb[1] + bb[3]) / 2).toFixed(1)}; x ${bb[0].toFixed(1)} to ${bb[2].toFixed(1)}; nearest other start ${near.toFixed(1)}`);
   }
 }
 // ---- toast rule: nothing above room y TOP_MIN ----

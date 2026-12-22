@@ -39,11 +39,11 @@
           "tree-star",
           "slippers",
           "plush-penguin",
-          "plush-reindeer",
-          "orn-drop",
+          "orn-bird",
           "book-stars",
           "plush-bunny",
-          "orn-bauble",
+          "plush-reindeer",
+          "orn-cone",
           "book-dots",
           "gown",
           "book-bands",
@@ -51,7 +51,7 @@
           "paper-ball",
           "crayon",
           "wrapper",
-          "juice-box"
+          "balloon"
         ],
         "ring": {
           "shape": "rounded-rect",
@@ -202,37 +202,37 @@
     {
       "id": "tree-tip",
       "rect": [
-        190,
-        168,
-        10,
-        14
+        188,
+        166,
+        14,
+        16
       ]
     },
     {
-      "id": "tag-orn-bauble",
+      "id": "tag-orn-cone",
       "rect": [
-        161,
-        199,
-        18,
-        23
+        159,
+        186,
+        22,
+        28
+      ]
+    },
+    {
+      "id": "tag-orn-bird",
+      "rect": [
+        184,
+        230,
+        22,
+        28
       ]
     },
     {
       "id": "tag-orn-bell",
       "rect": [
-        211,
-        199,
-        18,
-        23
-      ]
-    },
-    {
-      "id": "tag-orn-drop",
-      "rect": [
+        209,
         186,
-        243,
-        18,
-        23
+        22,
+        28
       ]
     },
     {
@@ -293,9 +293,9 @@
       "id": "coaster",
       "rect": [
         84,
-        404,
+        399,
         26,
-        10
+        15
       ]
     },
     {
@@ -338,9 +338,9 @@
       "id": "pillow",
       "rect": [
         152,
-        384,
+        371,
         86,
-        18
+        31
       ]
     },
     {
@@ -353,7 +353,7 @@
       ]
     },
     {
-      "id": "star-rug",
+      "id": "gift-rug",
       "rect": [
         149,
         638,
@@ -394,16 +394,16 @@
       "height": 74
     },
     {
-      "x": 124,
-      "y": 268,
-      "width": 55,
-      "height": 48
+      "x": 128,
+      "y": 264,
+      "width": 48,
+      "height": 52
     },
     {
-      "x": 211,
-      "y": 268,
-      "width": 57,
-      "height": 48
+      "x": 214,
+      "y": 264,
+      "width": 52,
+      "height": 52
     },
     {
       "x": 296,
@@ -425,9 +425,9 @@
     },
     {
       "x": 282,
-      "y": 516,
+      "y": 500,
       "width": 108,
-      "height": 86
+      "height": 102
     }
   ],
   "order": "any; the present (last: true) unlocks when every other item of the level is placed",
@@ -509,8 +509,8 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 294,
-        "y": 528,
+        "x": 354,
+        "y": 531,
         "rotation": -38,
         "layer": "back",
         "hidden": true
@@ -538,7 +538,7 @@
       },
       "snapRadius": 30,
       "start": {
-        "x": 348,
+        "x": 292,
         "y": 511,
         "rotation": 74
       },
@@ -567,10 +567,10 @@
       },
       "snapRadius": 40,
       "start": {
-        "x": 352,
-        "y": 662,
+        "x": 9,
+        "y": 762,
         "rotation": 41,
-        "under": "stocking",
+        "under": "teddy",
         "hidden": true
       }
     },
@@ -595,8 +595,8 @@
       },
       "snapRadius": 40,
       "start": {
-        "x": 280,
-        "y": 775,
+        "x": 315,
+        "y": 630,
         "rotation": -34
       }
     },
@@ -621,37 +621,10 @@
       },
       "snapRadius": 40,
       "start": {
-        "x": 256,
-        "y": 742,
+        "x": 270,
+        "y": 723,
         "rotation": 28,
         "under": "gift-final"
-      }
-    },
-    {
-      "id": "plush-reindeer",
-      "group": "plush",
-      "key": "cubby-reindeer",
-      "art": "items/plush-reindeer.svg",
-      "width": 32,
-      "height": 40,
-      "modes": [
-        "normal"
-      ],
-      "target": {
-        "spot": "cubby-reindeer",
-        "x": 318,
-        "y": 238,
-        "width": 32,
-        "height": 40
-      },
-      "snapRadius": 30,
-      "start": {
-        "x": 136,
-        "y": 430,
-        "rotation": -28
-      },
-      "easy": {
-        "decor": true
       }
     },
     {
@@ -675,14 +648,14 @@
       },
       "snapRadius": 30,
       "start": {
-        "x": 227,
-        "y": 664,
+        "x": 228,
+        "y": 674,
         "rotation": -24
       },
       "easy": {
         "start": {
-          "x": 261,
-          "y": 763,
+          "x": 329,
+          "y": 643,
           "rotation": 26
         }
       }
@@ -716,17 +689,17 @@
       }
     },
     {
-      "id": "orn-drop",
+      "id": "orn-bird",
       "group": "ornament",
-      "key": "orn-drop",
-      "art": "items/orn-drop.svg",
+      "key": "orn-bird",
+      "art": "items/orn-bird.svg",
       "width": 24,
       "height": 28,
       "modes": [
         "normal"
       ],
       "target": {
-        "spot": "orn-drop",
+        "spot": "orn-bird",
         "x": 183,
         "y": 258,
         "width": 24,
@@ -734,7 +707,7 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 202,
+        "x": 135,
         "y": 443,
         "rotation": 44
       },
@@ -761,7 +734,7 @@
       },
       "snapRadius": 28,
       "start": {
-        "x": 128,
+        "x": 132,
         "y": 286,
         "rotation": 24
       },
@@ -788,7 +761,7 @@
       },
       "snapRadius": 26,
       "start": {
-        "x": 224,
+        "x": 222,
         "y": 285,
         "rotation": -22
       },
@@ -844,16 +817,43 @@
       },
       "snapRadius": 30,
       "start": {
-        "x": 112,
-        "y": 689,
+        "x": 265,
+        "y": 620,
         "rotation": -64
       },
       "easy": {
         "start": {
-          "x": 226,
-          "y": 680,
+          "x": 214,
+          "y": 696,
           "rotation": 28
         }
+      }
+    },
+    {
+      "id": "plush-reindeer",
+      "group": "plush",
+      "key": "cubby-reindeer",
+      "art": "items/plush-reindeer.svg",
+      "width": 32,
+      "height": 40,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "cubby-reindeer",
+        "x": 318,
+        "y": 238,
+        "width": 32,
+        "height": 40
+      },
+      "snapRadius": 30,
+      "start": {
+        "x": 135,
+        "y": 684,
+        "rotation": -28
+      },
+      "easy": {
+        "decor": true
       }
     },
     {
@@ -875,8 +875,8 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 116,
-        "y": 591,
+        "x": 62,
+        "y": 774,
         "rotation": 112
       },
       "easy": {
@@ -904,15 +904,15 @@
       },
       "snapRadius": 30,
       "start": {
-        "x": 322,
-        "y": 622,
+        "x": 312,
+        "y": 744,
         "rotation": -66
       },
       "easy": {
         "start": {
-          "x": 138,
-          "y": 657,
-          "rotation": 72
+          "x": 154,
+          "y": 661,
+          "rotation": 64
         }
       }
     },
@@ -937,14 +937,14 @@
       },
       "snapRadius": 30,
       "start": {
-        "x": 335,
-        "y": 753,
+        "x": 23,
+        "y": 728,
         "rotation": 34
       },
       "easy": {
         "start": {
-          "x": 27,
-          "y": 745,
+          "x": 251,
+          "y": 629,
           "rotation": -32
         }
       }
@@ -970,23 +970,23 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 248,
-        "y": 613,
-        "rotation": 36
+        "x": 243,
+        "y": 747,
+        "rotation": 54
       },
       "easy": {
         "start": {
-          "x": 255,
-          "y": 629,
-          "rotation": 34
+          "x": 15,
+          "y": 733,
+          "rotation": -54
         }
       }
     },
     {
-      "id": "orn-bauble",
+      "id": "orn-cone",
       "group": "ornament",
-      "key": "orn-bauble",
-      "art": "items/orn-bauble.svg",
+      "key": "orn-cone",
+      "art": "items/orn-cone.svg",
       "ghost": "targets/ghost-ornament.svg",
       "width": 24,
       "height": 28,
@@ -995,7 +995,7 @@
         "easy"
       ],
       "target": {
-        "spot": "orn-bauble",
+        "spot": "orn-cone",
         "x": 158,
         "y": 214,
         "width": 24,
@@ -1003,8 +1003,8 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 65,
-        "y": 711,
+        "x": 201,
+        "y": 707,
         "rotation": 128
       },
       "easy": {
@@ -1034,8 +1034,8 @@
       },
       "snapRadius": 30,
       "start": {
-        "x": 170,
-        "y": 687,
+        "x": 75,
+        "y": 701,
         "rotation": -24
       },
       "easy": {
@@ -1064,24 +1064,24 @@
       "snapRadius": 24,
       "start": {
         "x": 110,
-        "y": 639,
+        "y": 627,
         "rotation": -58
       },
       "easy": {
         "start": {
-          "x": 299,
-          "y": 711,
+          "x": 335,
+          "y": 679,
           "rotation": -68
         }
       }
     },
     {
-      "id": "juice-box",
+      "id": "balloon",
       "group": "decoy",
       "key": "basket",
-      "art": "items/juice-box.svg",
-      "width": 22,
-      "height": 34,
+      "art": "items/balloon.svg",
+      "width": 34,
+      "height": 22,
       "decoy": true,
       "modes": [
         "normal"
@@ -1096,15 +1096,15 @@
       },
       "snapRadius": 40,
       "start": {
-        "x": 223,
-        "y": 711,
-        "rotation": 108
+        "x": 175,
+        "y": 671,
+        "rotation": 32
       }
     },
     {
       "id": "gift-final",
       "group": "present",
-      "key": "star-rug",
+      "key": "gift-rug",
       "art": "items/gift-final.svg",
       "ghost": "targets/ghost-gift-final.svg",
       "width": 72,
@@ -1114,7 +1114,7 @@
         "easy"
       ],
       "target": {
-        "spot": "star-rug",
+        "spot": "gift-rug",
         "x": 159,
         "y": 590,
         "width": 72,
@@ -1122,15 +1122,15 @@
       },
       "snapRadius": 52,
       "start": {
-        "x": 276,
-        "y": 688,
-        "rotation": -20
+        "x": 290,
+        "y": 669,
+        "rotation": 18
       },
       "easy": {
         "start": {
-          "x": 306,
-          "y": 644,
-          "rotation": 20
+          "x": 254,
+          "y": 724,
+          "rotation": 22
         }
       },
       "locked": true,

@@ -19,15 +19,15 @@
       "paper-ball",
       "crayon",
       "wrapper",
-      "plush-reindeer",
       "nightlight",
-      "orn-drop",
+      "orn-bird",
       "letter",
       "cookies",
       "book-stars",
+      "plush-reindeer",
       "milk",
       "slippers",
-      "juice-box"
+      "balloon"
     ]
   },
   "glow": {
@@ -56,7 +56,7 @@
   "labels": {
     "plush-penguin": "Penguin",
     "book-bands": "Green striped book",
-    "orn-bell": "Gold bell",
+    "orn-bell": "Gold bell with a bow",
     "paper-ball": "Crumpled paper",
     "gown": "Dressing gown",
     "plush-reindeer": "Reindeer",
@@ -72,11 +72,11 @@
     "tree-star": "Tree-top star",
     "slippers": "Slippers",
     "book-dots": "Red spotty book",
-    "orn-bauble": "Red zigzag bauble",
-    "orn-drop": "Blue striped drop",
     "wrapper": "Sweet wrapper",
     "crayon": "Broken crayon",
-    "juice-box": "Empty juice box",
-    "gift-final": "Big present"
+    "gift-final": "Big present",
+    "orn-cone": "Snowy pinecone",
+    "orn-bird": "Little red bird",
+    "balloon": "Popped balloon"
   }
 }
