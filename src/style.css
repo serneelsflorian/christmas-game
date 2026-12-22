@@ -2188,10 +2188,18 @@ button {
 .g-spot svg { display: block; }
 @keyframes spot-pulse { from { transform: scale(0.96); } to { transform: scale(1.04); } }
 
-/* spotlight (tips): the room outside the light dims; the holes are soft-edged circles in a mask */
-.g-dim { fill: #2B1C24; opacity: 0.5; /* = --c-guide-dim */ animation: dim-in 300ms var(--ease-out) both; }
+/* spotlight (tips): the room outside the light dims (--c-guide-dim, rgba(43, 28, 36, 0.5)); the holes are soft-edged
+   circles. The dim is painted once per tip into canvases (src/guide/spotlight.ts, no SVG mask): dim-in, the
+   narrowing, the held thing's hole and the fade at the tip's end only move or fade layers already painted (F18 lag fix) */
+.g-dim-box { position: absolute; transform-origin: 0 0; will-change: opacity; animation: dim-in 300ms var(--ease-out) both; }
+.g-dim-box canvas, .g-dim-window { position: absolute; display: block; }
+.g-dim-window { overflow: hidden; }
+/* the dim around the narrowing's window: whole canvas pixels, so its clear window's edge meets the window's clip */
+.g-dim-canvas.is-crisp { image-rendering: pixelated; }
 @keyframes dim-in { from { opacity: 0; } }
 .g-area-edge { fill: none; stroke: #FFF8EE; stroke-opacity: 0.9; stroke-width: 2.5; stroke-dasharray: 2 7; }
+.g-area-box { position: absolute; pointer-events: none; }
+.g-area-box svg { display: block; overflow: visible; }
 
 
 /* ---------- jigsaw ---------- */
@@ -2209,6 +2217,8 @@ button {
   animation: ring-breathe var(--dur-ring-breathe) var(--ease-in-out) infinite;
 }
 .g-board { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+/* the tip's light over the board: its own layer (faded as one at the tip's end), the dim canvas clipped to the board */
+.g-board-light { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; will-change: opacity; }
 .g-board .g-edge-slots path { fill: none; stroke: #E9B44C; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .g-board .g-edge-slots-under path { fill: none; stroke: #3B2A2F; stroke-opacity: 0.8; stroke-width: 5.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 /* three half-cycles (.25 -> 1 -> .25 -> 1), so the glow ends at full opacity and stays while the coach shows */
@@ -2232,8 +2242,9 @@ button {
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
 
-/* game wiring (not in the reference CSS): the rings and spotlight SVGs fill the stage; the spotlight layer is z 2,
-   after the items in the tree, so held things (z 3, z 4) and the name tags (z 3) stay undimmed (guide.md 2.3, 6) */
+/* game wiring (not in the reference CSS): the rings and the spotlight fill the stage; the spotlight layer is z 2,
+   after the items in the tree, so held things (z 3, z 4) and the name tags (z 3) stay undimmed (guide.md 2.3, 6).
+   .g-spotlight is its own composited layer (will-change: opacity) so the 200 ms fade at the tip's end repaints nothing */
 .stage > .spotlight {
   z-index: 2;
   pointer-events: none;
@@ -2241,22 +2252,22 @@ button {
 .g-spotlight {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
   pointer-events: none;
+  will-change: opacity;
 }
 /* while anything is held, the ring, sparkle and spot animations pause (rings already leaving still fade out): a drag
    frame then paints and lays out nothing, with a tip on too (F18 lag fix) */
 .is-holding .g-ring-fx :not(.is-leaving) { animation-play-state: paused; }
-/* while the tip's thing is held, its gold ring and its hole fade (200 ms); the place hole stays */
+/* while the tip's thing is held, its gold ring and its hole fade (200 ms); the place hole stays. The hole fades out
+   as its patch (the dim that fills it again, painted once) fades in: an opacity on its own layer */
 .g-tip,
-.g-thing-hole {
+.g-thing-patch {
   transition: opacity 200ms var(--ease-out);
 }
-.g-tip.is-held,
-.g-thing-hole.is-held {
+.g-tip.is-held {
   opacity: 0;
 }
+.g-thing-patch { opacity: 0; will-change: opacity; }
+.g-thing-patch.is-held { opacity: 1; }
 /* the counter inside the pill keeps its own layout; the pill carries the fill */
 .counter-group > .counter.is-done { box-shadow: none; }

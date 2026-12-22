@@ -36,6 +36,8 @@ import { GUIDE, GUIDE_TEXT, coachKey } from './guide/config.ts';
 import { createGuide, type Tip } from './guide/guide.ts';
 import { coachForced, createCoachMemory, createCoachTracker, type CoachMemory } from './guide/coach.ts';
 import { boxRect, circleRect, ringRadius, rotatedBox, spotHole, tipArea, type Circle, type Rect } from './guide/geometry.ts';
+import { circleBox, overlaps, windowRect } from './guide/dim.ts';
+import { dimLayer, narrowLayer, paintDim, patchLayer } from './guide/spotlight.ts';
 import { announce, buildBubble, buildCoach, checkGuideCover, counterGroup, panelText, placeBySlot, type SlotFrame } from './guide/dom.ts';
 import { readSafe } from './jigsaw/view.ts';
 import { deviceStore } from './storage.ts';
@@ -165,8 +167,6 @@ const TAG_EYE = 9;
 const LOCKED_LABEL = 'Big present, locked until everything else is tidied';
 
 const startCentre = (p: PlayDef) => ({ x: p.start.x + p.def.width / 2, y: p.start.y + p.def.height / 2 });
-const SVG_NS = 'http://www.w3.org/2000/svg';
-let gameIds = 0;
 
 /** Top toasts in one slot, highest first (guide.md 2.7): restart, events (unlock, music, lock, basket), tip text, stuck. */
 type ToastKind = 'restart' | 'event' | 'music' | 'lock' | 'basket' | 'stuck' | 'tip';
@@ -183,16 +183,26 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const landscape = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
 
   // ---------- motion tokens (read from design/tokens.css, reduced-motion aware) ----------
-  const css = () => getComputedStyle(document.documentElement);
+  // Read once and kept: getComputedStyle after a DOM change forces a style pass of the whole document (tens of ms
+  // on a phone, at a tip and at a drop: F18 lag fix). Only the reduced-motion block of the tokens changes them.
+  const tokenCache = new Map<string, string>();
+  const token = (name: string) => {
+    let v = tokenCache.get(name);
+    if (v === undefined) {
+      v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      tokenCache.set(name, v);
+    }
+    return v;
+  };
   const ms = (name: string, fallback: number) => {
-    const v = css().getPropertyValue(name).trim();
+    const v = token(name);
     const n = parseFloat(v);
     if (Number.isNaN(n)) return fallback;
     return v.endsWith('ms') ? n : v.endsWith('s') ? n * 1000 : n;
   };
-  const ease = (name: string, fallback: string) => css().getPropertyValue(name).trim() || fallback;
+  const ease = (name: string, fallback: string) => token(name) || fallback;
   const num = (name: string, fallback: number) => {
-    const n = parseFloat(css().getPropertyValue(name));
+    const n = parseFloat(token(name));
     return Number.isNaN(n) ? fallback : n;
   };
 
@@ -214,6 +224,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   const ac = new AbortController();
   const signal = ac.signal;
+  reducedMotion.addEventListener('change', () => tokenCache.clear(), { signal });
 
   // ---------- DOM ----------
   root.classList.add('game');
@@ -398,6 +409,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   let offY = 0;
   let rootLeft = 0;
   let rootTop = 0;
+  /** The root's size (CSS px) at the last layout, so a tip never forces a style and layout pass to read it. */
+  let rootW = 0;
+  let rootH = 0;
   /** Safe-area insets (CSS px), read on every layout (the placement rule needs them). */
   let safe = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -405,6 +419,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const w = root.clientWidth;
     const h = root.clientHeight;
     if (!w || !h) return;
+    rootW = w;
+    rootH = h;
     scale = Math.min(w / ROOM_W, h / ROOM_H);
     offX = (w - ROOM_W * scale) / 2;
     offY = (h - ROOM_H * scale) / 2;
@@ -431,6 +447,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     finaleGlow.style.setProperty('--gy', `${offY + GLOW.y * scale}px`);
     syncTag();
     safe = readSafe(root);
+    paintDimBox(); // the tip's dim is in CSS px: paint it again for the new size (no-op without a tip)
     relayoutGuide();
     if (import.meta.env.DEV) checkHeaderZone();
   }
@@ -745,7 +762,6 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   // ---------- F18: the how-to-play guide (docs/design/guide.md) ----------
   const MODE = plan.difficulty;
-  const gid = `g${++gameIds}`;
   const byId = (id: string) => items.find((i) => i.def.id === id) ?? null;
   const label = (id: string) => {
     const l = LABELS[id] ?? id;
@@ -888,33 +904,118 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   // ---------- tips: gold ring, spotlight, spot ring, text (2.3, 2.4, 4.1) ----------
   let tipRing: HTMLElement | null = null;
   let tipSpot: HTMLElement | null = null;
-  let spotSvg: SVGSVGElement | null = null;
+  /** The spotlight (src/guide/spotlight.ts): .g-spotlight in room units, faded as one layer at the tip's end. */
+  let spotEl: HTMLElement | null = null;
+  /** Its dim frame: root-sized, in CSS px (counter-scaled), holding the canvases painted once per tip. */
+  let dimBox: HTMLElement | null = null;
+  /** The patch over the thing's hole: faded in while the thing is held (the hole fading out, dim.ts patchAlpha). */
+  let thingPatch: HTMLCanvasElement | null = null;
+  /** The holes in room units, to paint the dim again after a resize. */
+  let spotHoles: { thing: Circle | null; place: Circle } | null = null;
+  let narrowRaf = 0;
+  let paintTimer = 0;
   /** The tip's thing is held: its gold ring and its hole are faded out. */
   let tipHeld = false;
   /** The tip's place on screen for the tip text's placement: the area's clear part or the spot ring. */
   let tipPlace: Rect | null = null;
 
-  function buildSpotlight(holes: { thing: Circle | null; place: Circle; area: boolean }): SVGSVGElement {
-    const s = document.createElementNS(SVG_NS, 'svg');
-    s.setAttribute('class', 'g-spotlight');
-    s.setAttribute('viewBox', `0 0 ${ROOM_W} ${ROOM_H}`);
+  /** A room-unit circle in root CSS px. */
+  const screenCircle = (c: Circle): Circle => ({ cx: offX + c.cx * scale, cy: offY + c.cy * scale, r: c.r * scale });
+  const rootView = (): Rect => ({ left: 0, top: 0, right: rootW, bottom: rootH });
+  /** The dim frame covers the root (letterbox bands too), so its canvases are in CSS px whatever the stage scale. */
+  function placeDimBox(box: HTMLElement) {
+    Object.assign(box.style, {
+      left: `${-offX / scale}px`,
+      top: `${-offY / scale}px`,
+      width: `${rootW}px`,
+      height: `${rootH}px`,
+      transform: `scale(${1 / scale})`,
+    });
+  }
+  /** Paints the dim frame's static content: one canvas with every hole, and the thing's patch on top. */
+  function paintDimBox() {
+    window.clearTimeout(paintTimer);
+    if (!dimBox || !spotHoles) return;
+    cancelAnimationFrame(narrowRaf);
+    placeDimBox(dimBox);
+    const thing = spotHoles.thing ? screenCircle(spotHoles.thing) : null;
+    const holes = [screenCircle(spotHoles.place), ...(thing ? [thing] : [])];
+    thingPatch = thing ? patchLayer('g-thing-patch', thing) : null;
+    if (thingPatch && tipHeld) thingPatch.classList.add('is-held');
+    dimBox.replaceChildren(dimLayer('g-dim-canvas', rootView(), holes), ...(thingPatch ? [thingPatch] : []));
+  }
+  /** The dashed edge of the tip-1 area: a small HTML box with its own SVG (room units), crisp at any scale. */
+  function areaEdgeBox(c: Circle): HTMLElement {
+    const r = c.r * 0.86;
+    const p = 3;
+    const s = 2 * (r + p);
+    const d = fxBox('g-area-box', `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><circle class="g-area-edge" cx="${r + p}" cy="${r + p}" r="${r}"/></svg>`);
+    Object.assign(d.style, { left: `${c.cx - r - p}px`, top: `${c.cy - r - p}px`, width: `${s}px`, height: `${s}px` });
+    return d;
+  }
+  function buildSpotlight(holes: { thing: Circle | null; place: Circle; area: boolean }): HTMLElement {
+    const s = el('div', 'g-spotlight');
     s.setAttribute('aria-hidden', 'true');
-    const big = `x="-400" y="-400" width="${ROOM_W + 800}" height="${ROOM_H + 800}"`;
-    const circle = (c: Circle, cls: string) => `<circle class="${cls}" cx="${c.cx}" cy="${c.cy}" r="${c.r}" fill="url(#${gid}-soft)"/>`;
-    s.innerHTML =
-      `<defs><radialGradient id="${gid}-soft"><stop offset="0.7" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>` +
-      `<mask id="${gid}-mask" maskUnits="userSpaceOnUse" ${big}><rect ${big} fill="#fff"/>` +
-      (holes.thing ? circle(holes.thing, 'g-thing-hole') : '') +
-      `<g class="g-place">${circle(holes.place, 'g-place-hole')}</g></mask></defs>` +
-      `<rect class="g-dim" ${big} mask="url(#${gid}-mask)"/>` +
-      (holes.area ? `<circle class="g-area-edge" cx="${holes.place.cx}" cy="${holes.place.cy}" r="${holes.place.r * 0.86}"/>` : '');
+    dimBox = el('div', 'g-dim-box');
+    spotHoles = { thing: holes.thing, place: holes.place };
+    thingPatch = null;
+    // the canvases are painted in a task of their own, right after the tap's (the dim fades in from 0 anyway):
+    // the tap's task (guide state, gold ring, tip text placement) stays short
+    window.clearTimeout(paintTimer);
+    paintTimer = window.setTimeout(paintDimBox, 0);
+    s.append(dimBox);
+    if (holes.area) s.append(areaEdgeBox(holes.place));
     return s;
   }
+  /**
+   * Tip 1 -> tip 2: the place hole moves and shrinks from the area onto the spot. The dim without the place hole is
+   * painted once with a clear window there (crisp pixels, so its edge meets the window's exactly); inside the window
+   * one canvas with the spot hole is scaled and moved by a composited transform. Only when the thing's hole reaches
+   * into that window is the window's small canvas painted again each frame.
+   */
+  function narrowSpotlight(from: Circle, to: Circle, dur: number, easing: string) {
+    if (!dimBox || !spotHoles) return;
+    cancelAnimationFrame(narrowRaf);
+    window.clearTimeout(paintTimer);
+    const view = rootView();
+    const A = screenCircle(from);
+    const S = screenCircle(to);
+    const thing = spotHoles.thing ? screenCircle(spotHoles.thing) : null;
+    const w = windowRect(A, S);
+    const win = { left: Math.max(view.left, w.left), top: Math.max(view.top, w.top), right: Math.min(view.right, w.right), bottom: Math.min(view.bottom, w.bottom) };
+    if (thing && !thingPatch) {
+      thingPatch = patchLayer('g-thing-patch', thing);
+      if (tipHeld) thingPatch.classList.add('is-held');
+    }
+    const base = dimLayer('g-dim-canvas is-crisp', view, thing ? [thing] : [], win);
+    let moving: HTMLElement;
+    if (thing && overlaps(circleBox(thing), win)) {
+      const live = dimLayer('g-dim-canvas', win, [thing, A]);
+      const timing = new Animation(new KeyframeEffect(null, null, { duration: dur, easing }));
+      timing.play();
+      const step = () => {
+        const p = timing.effect?.getComputedTiming().progress;
+        const done = p == null || timing.playState === 'finished';
+        const t = done ? 1 : p;
+        paintDim(live, [thing, { cx: A.cx + (S.cx - A.cx) * t, cy: A.cy + (S.cy - A.cy) * t, r: A.r + (S.r - A.r) * t }]);
+        narrowRaf = done ? 0 : requestAnimationFrame(step);
+      };
+      narrowRaf = requestAnimationFrame(step);
+      moving = live;
+    } else moving = narrowLayer(win, A, S, dur, easing).el;
+    dimBox.replaceChildren(base, moving, ...(thingPatch ? [thingPatch] : []));
+  }
   function dropSpotlight(fade: boolean) {
-    const s = spotSvg;
-    spotSvg = null;
+    const s = spotEl;
+    spotEl = null;
+    dimBox = null;
+    thingPatch = null;
+    spotHoles = null;
+    cancelAnimationFrame(narrowRaf);
+    window.clearTimeout(paintTimer);
     if (!s) return;
     if (!fade || reducedMotion.matches) return s.remove();
+    // an HTML layer whose content is already painted (will-change: opacity): the compositor runs the fade
     const a = s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
     a.onfinish = () => s.remove();
     a.oncancel = () => s.remove();
@@ -940,33 +1041,29 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const ring = ringOf(it);
     const place = placeOf(it);
     const thingHole: Circle = { ...ring, r: ring.r + GUIDE.thingHolePad };
-    const narrowing = tip.level === 2 && prev?.level === 1 && prev.thing === tip.thing && !!spotSvg;
-    if (narrowing && spotSvg) {
+    const narrowing = tip.level === 2 && prev?.level === 1 && prev.thing === tip.thing && !!spotEl;
+    if (narrowing && spotEl && spotHoles) {
       // tip 1 -> tip 2: the place hole moves and shrinks from the area onto the spot (420 ms; reduced motion: a jump)
       const area = tipArea(it.def.id, place);
       const spot = spotHole(place);
-      const hole = spotSvg.querySelector<SVGCircleElement>('.g-place-hole');
-      hole?.setAttribute('cx', String(spot.cx));
-      hole?.setAttribute('cy', String(spot.cy));
-      hole?.setAttribute('r', String(spot.r));
-      const edge = spotSvg.querySelector<SVGCircleElement>('.g-area-edge');
+      spotHoles.place = spot;
+      const edge = spotEl.querySelector<HTMLElement>('.g-area-box');
       const dur = ms('--dur-spot-move', 420);
       if (!reducedMotion.matches && dur > 0) {
-        const k = area.r / spot.r;
-        spotSvg.querySelector('.g-place')?.animate(
-          [{ transform: `translate(${area.cx - k * spot.cx}px, ${area.cy - k * spot.cy}px) scale(${k})` }, { transform: 'none' }],
-          { duration: dur, easing: ease('--ease-in-out', 'ease-in-out') },
-        );
+        narrowSpotlight(area, spot, dur, ease('--ease-in-out', 'ease-in-out'));
         if (edge) {
           const a = edge.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
           a.onfinish = () => edge.remove();
         }
-      } else edge?.remove();
+      } else {
+        paintDimBox();
+        edge?.remove();
+      }
     } else {
       clearTipMarks(false);
       const placeHole = tip.level === 1 ? tipArea(it.def.id, place) : spotHole(place);
-      spotSvg = buildSpotlight({ thing: thingHole, place: placeHole, area: tip.level === 1 });
-      spotLayer.append(spotSvg);
+      spotEl = buildSpotlight({ thing: thingHole, place: placeHole, area: tip.level === 1 });
+      spotLayer.append(spotEl);
       tipRing = fxBox('g-tip', ringMarkup(ring, 'is-tip', 0));
       ringFx.append(tipRing);
     }
@@ -986,11 +1083,11 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     if (tip.level === 2 && (tip.via === 'bulb' || decoy) && MODE === 'normal') setTipText([decoy ? GUIDE_TEXT.tipTwoDecoy : GUIDE_TEXT.tipTwo]);
     else setTipText([GUIDE_TEXT.tipOne[0], { b: label(it.def.id) }, GUIDE_TEXT.tipOne[1]]);
   }
-  /** While the tip's thing is held, its gold ring and its hole fade (200 ms); put down, they come back where it lies. */
+  /** While the tip's thing is held, its gold ring fades and its hole's patch fades in (200 ms, composited); put down, they come back. */
   function setTipHeld(on: boolean) {
     tipHeld = on;
     tipRing?.classList.toggle('is-held', on);
-    spotSvg?.querySelector('.g-thing-hole')?.classList.toggle('is-held', on);
+    thingPatch?.classList.toggle('is-held', on);
   }
 
   // ---------- help bubble (2.5) ----------
