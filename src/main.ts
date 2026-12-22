@@ -8,7 +8,7 @@ import './style.css';
 import { getToken } from './token.ts';
 import { createGame, roomTagText, type Game } from './game.ts';
 import { loadLevel, type Loaded } from './level.ts';
-import { itemsFor, sceneFor } from './scenes.ts';
+import { planFor, sceneFor } from './scenes.ts';
 import { showStartCard } from './cards.ts';
 import { createPresent, type PresentSource } from './present.ts';
 import { createReveal, type Reveal } from './reveal.ts';
@@ -84,10 +84,11 @@ async function start() {
   jigsawSource = fetchJigsaw ? createJigsawSource(fetchJigsaw) : null;
   // F11: the recipient's room (an unknown or missing scene id is the living room).
   const scene = sceneFor(level.scene);
-  const items = itemsFor(scene, level.difficulty);
+  // F12: the level's rules for the recipient's difficulty (items, matching, help, decor; difficulty.md).
+  const plan = planFor(scene, level.difficulty);
   game = createGame(root, {
     scene,
-    items,
+    plan,
     intro: true,
     tagName: demo ? 'For you' : roomTagText(level.name),
     hudEnd: music.button('hud'),
@@ -122,7 +123,7 @@ async function start() {
       level,
       scene,
       loaded.kind === 'demo' ? loaded.reason : null,
-      items.length,
+      plan.timeTargetSec,
       () => {
         music.startIfOn(); // inside the tap: a remembered "on" may start now, never on load
         root.classList.remove('is-intro');

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" overflow="visible">
+<title>Room front layer: armchair, coffee table, basket front</title>
+<g stroke="#3B2A2F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<!-- armchair -->
+<rect x="-70" y="700" width="142" height="70" rx="24" fill="#4F84A6"/>
+<rect x="-54" y="712" width="112" height="52" rx="14" fill="#7FB0CF"/>
+<rect x="-60" y="760" width="124" height="24" rx="10" fill="#7FB0CF"/>
+<rect x="-70" y="780" width="172" height="80" rx="8" fill="#4F84A6"/>
+<path d="M-70 800 H102" stroke="#FFF8EE" stroke-width="2.5" stroke-dasharray="1 7"/>
+<rect x="60" y="758" width="48" height="34" rx="6" fill="#4F84A6"/>
+<rect x="56" y="746" width="56" height="24" rx="12" fill="#7FB0CF"/>
+<circle cx="100" cy="758" r="8" fill="#7FB0CF" stroke-width="1.75"/><path d="M100 758 m0 -3.5 a3.5 3.5 0 1 1 -3.5 3.5" fill="none" stroke="#4F84A6" stroke-width="1.75"/><path d="M62 752 H90" stroke="#BFDCEC" stroke-width="2.5"/>
+<!-- coffee-table -->
+<rect x="122" y="662" width="12" height="46" rx="3" fill="#7E4E31"/>
+<rect x="266" y="662" width="12" height="46" rx="3" fill="#7E4E31"/>
+<rect x="128" y="688" width="144" height="8" rx="2" fill="#A86E47"/>
+<rect x="108" y="652" width="184" height="14" rx="5" fill="#C48A5E"/>
+<path d="M114 657 H286" stroke="#FFF8EE" stroke-width="2" opacity=".5"/>
+<rect x="227" y="645" width="38" height="13" rx="4" fill="#FFF8EE" stroke-width="1.5"/><rect x="229.5" y="647.5" width="33" height="8" rx="2.5" fill="#C63F38" stroke="none"/><g fill="#FFF8EE" stroke="none"><path d="M233 655.5 l4 -8 h3 l-4 8 z"/><path d="M241 655.5 l4 -8 h3 l-4 8 z"/><path d="M249 655.5 l4 -8 h3 l-4 8 z"/><path d="M257 655.5 l4 -8 h3 l-4 8 z"/></g><rect x="227" y="645" width="38" height="13" rx="4" fill="none" stroke-width="1.5"/>
+<ellipse cx="198" cy="650" rx="16" ry="4.5" fill="#EBDCC2" stroke-width="1.5"/><ellipse cx="198" cy="650" rx="11" ry="2.4" fill="none" stroke="#C28A2A" stroke-width="1.25"/>
+<circle cx="191" cy="642" r="6.5" fill="#C48A5E" stroke-width="1.5"/><circle cx="204.5" cy="643" r="6.5" fill="#C28A2A" stroke-width="1.5"/>
+<circle cx="189.5" cy="641" r="1" fill="#5E3A26" stroke="none"/><circle cx="193" cy="643.5" r="1" fill="#5E3A26" stroke="none"/><circle cx="205.5" cy="642" r="1" fill="#5E3A26" stroke="none"/>
+<!-- basket -->
+<path d="M302 588 Q342 600 382 588 L376 622 Q374 628 366 628 H318 Q310 628 308 622 Z" fill="#C48A5E"/>
+<g stroke="#7E4E31" stroke-width="1.5" fill="none"><path d="M304 600 Q342 611 380 600 M306 612 Q342 622 378 612"/><path d="M318 594 v32 M330 596 v32 M342 597 v31 M354 596 v32 M366 594 v32"/></g>
+<path d="M302 588 Q342 600 382 588 L376 622 Q374 628 366 628 H318 Q310 628 308 622 Z" fill="none"/>
+<path d="M302 588 Q342 600 382 588" fill="none" stroke="#3B2A2F" stroke-width="7"/>
+<path d="M302 588 Q342 600 382 588" fill="none" stroke="#A86E47" stroke-width="3"/>
+</g>
+</svg>
