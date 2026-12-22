@@ -34,6 +34,9 @@ Files:
 | `design/assets/reveal/*.svg` | F7 opening: `gift-final-body` + `gift-final-lid` (the present split in two, same 72 × 64 box), `burst-rays` (glow, no outline), `confetti-square` / `-dot` / `-curl` (`fill="currentColor"`, inline them) |
 | `design/build-reveal-preview.mjs` | Builds `design/reveal-preview.html` (F7 reveal + F5 tag and finale) from the F3 builder's helpers |
 | `design/tools/check-layout.mjs` | Checks `targets.json` against the layout rules in section 8 (`node design/tools/check-layout.mjs`, no dependencies, exits 1 on a problem) |
+| `design/assets/ui/icon-music-on.svg`, `icon-music-off.svg` | F15 music toggle (section 14). They replace `icon-sound-on` / `-off`, which the game never shipped |
+| `design/assets/ui/icon-peek.svg`, `icon-piece.svg` | F14 jigsaw: Peek button, counter icon (`docs/design/jigsaw.md`) |
+| `design/jigsaw/*`, `design/build-jigsaw-preview.mjs` | F14 reference engine + CSS, and the builder of `design/jigsaw-preview.html` (F14 + F15 frames) |
 
 ## 2. Drawing rules
 
@@ -235,7 +238,7 @@ Reduced motion (`prefers-reduced-motion: reduce`): tokens switch to near-zero; n
 |---|---|---|
 | Icon button | 44 × 44 circle, cream, `--shadow-chip`, 24 px ink icon | pressed: down 2 px, scale .96, flatter shadow · focus-visible: `--focus-ring` (cream gap + 3 px gold-deep ring) · disabled: 50 % opacity |
 | Restart button | Icon button with `icon-restart`, `aria-label` "Start over". Two-tap confirm, see section 9 | armed: berry fill, cream icon, `aria-label` "Tap again to start over" · disabled at 0 placed |
-| Sound toggle | Icon button with `icon-sound-on` / `icon-sound-off`, `aria-pressed` = muted. Sound starts off until the first tap on "Start tidying" | |
+| Sound toggle | **Superseded by the music toggle, section 14 (F15).** The game never shipped a sound toggle (the HUD's right slot is an empty spacer) and has no sound effects | |
 | Counter | Pill, 48 px tall, min 136 px wide, cream, `--shadow-chip`, padding 8 / 16 (symmetric). Inside, a centred column with a 4 px gap: a 24 px row (gift icon 24 px, 8 px gap, "**3** / 12", count in berry, counter style) and a 4 px progress track (oat, radius 2) with gold fill that spans the content width. So the track sits 8 px above the pill's bottom edge and 16 px in from each side. No negative margins | bump on each placement · done: gold-light fill, check icon, "All tidy!", track cream at 70 % |
 | Toast | Pill, cream, `--shadow-chip`, label style, padding 12 / 20, max width screen − 48 px, wraps and balances on narrow screens. Bottom centre, 16 px above safe-bottom, `pointer-events: none` | shown / hidden (hides on any grab) |
 | Primary button | Full card width, 52 px, pill, berry fill, cream label, 2 px ink border, 4 px berry-deep ledge | pressed: down 3 px, 1 px ledge · focus-visible: ring · disabled: 50 % |
@@ -322,4 +325,53 @@ The present carries the recipient's name from the start, so "the big one" is cle
 ### 13.5 Bubble edge clamp
 
 The bubble keeps its anchor rule from section 10, but its pill is clamped to stay 8 px inside the screen's left **and** right edges, and its tail moves along so it still points at the anchor. Needed for "See your present" on 360 px screens. With the pill centre 8 px left of the tip: `left = clamp(tip, pillWidth / 2 + 16, screenWidth − pillWidth / 2)`, tail offset = tip − left (see `placeTags()` in the preview script).
+
+## 14. Music toggle (F15)
+
+Music is the game's only sound: public-domain christmas melodies played by our own small synth. It is **off by default**, starts only after a tap, and the choice is remembered on the device. See `design/jigsaw-preview.html`, section "F15 music toggle" (`#room?state=start`, `#room?state=hud&music=on`).
+
+### 14.1 Icons: replace the speaker
+
+**Decision: new music-note icons replace `icon-sound-on` / `icon-sound-off`.** A speaker says "sound effects", which the game doesn't have, so the toggle would promise something else. Notes say "music" at a glance, in any language. The speaker files are not used by the game (only by the F3 preview's mock HUD). Keep them until the F3 preview is rebuilt, then delete them.
+
+| File | Drawing (24 grid, F3 icon rules: ink, 2.5 stroke, round caps and joins) |
+|---|---|
+| `ui/icon-music-on.svg` | Two beamed eighth notes: stems at x 9.5 and 19.5, rising to a slanted beam (9.5, 6.75 → 19.5, 4.5), a second beam **4 units lower** (9.5, 10.75 → 19.5, 8.5) at stroke 2, so the beams keep a clear 1.75-unit gap at 24 px, and filled ink note heads (ellipses 2.75 × 2.25) at (6.75, 17.25) and (16.75, 15) |
+| `ui/icon-music-off.svg` | The same notes with a diagonal ink slash from (4, 4) to (20, 20). The gap around the slash is a **mask** (`<mask id="cg-music-off-cut">`, a 4-unit black stroke along the slash), so it is transparent: the button's own fill shows through on cream, oat and gold-light alike, with no halo |
+
+The two icons share the same notes, so toggling changes only the slash. Checked at 24 px, DPR 1, on cream, oat and gold-light (preview, section "Icons"). The mask id is fixed, so several copies of the icon on one page share it (identical definitions; fine). If the game puts the icons in a sprite, keep one copy of the mask.
+
+### 14.2 In the HUD
+
+- **Place:** the right slot of the header row, replacing `.hud-spacer`, so the row is [restart] [counter] [music]. The F14 jigsaw HUD uses the same slot ([peek] [counter] [music]), so music is always top-right.
+- **Component:** the F3 icon button: 44 × 44 circle, `--shadow-chip`, 24 px icon.
+- **States:**
+
+| State | Look |
+|---|---|
+| Off (default) | Cream fill, `icon-music-off` |
+| On | `--c-gold-light` fill, `icon-music-on`. **"Now playing":** the icon sways gently, rotate −6° ↔ 6° around (50 %, 80 %), `--dur-music-bob` 1.6 s `--ease-in-out`, alternating, endless. No sway in reduced motion. |
+| Pressed | F3: down 2 px, scale .96, flatter shadow |
+| Focus-visible | `--focus-ring` |
+
+- **Label:** a fixed `aria-label` "Music" ("Muziek") with `aria-pressed="true|false"`. The label never changes; the pressed state carries on / off.
+- **Visibility:** it shows and hides with the HUD (hidden under the start card, the reveal and the puzzle card).
+
+### 14.3 On the start card
+
+- The HUD is hidden under the start card, so the card carries its own copy of the toggle in the card's **top-right corner**, 8 px inside the border (`.music-card`: top 8, right 8). It is drawn at 36 px (`--bubble-height`, the same 24 px icon) with a 44 px tap area (`::after`, inset −4), so it keeps clear of the header text. Fill `--c-oat` with no shadow when off (a cream chip would disappear on the cream card), `--c-gold-light` when on.
+- **Measured** (viewport px): at 360 the button is 20 px clear of the eyebrow text ("A CHRISTMAS CARD FOR" ends at x 270, the button starts at 290) and 17 px above the title's first line; at 375 it is 27 px clear, at 430 35 px. The Dutch "EEN KERSTKAART VOOR" is no wider. See `#room?state=start` in the preview.
+- **DOM order:** after the caption, so "Start tidying" stays the first stop after the card. It is absolutely positioned, so the DOM order does not move it.
+- The caption says how long the card takes, and nothing about music (the icon is enough): "Takes about 3 minutes." ("Duurt ongeveer 3 minuten.") for the normal 24-item tidy-up (F12), and **"Takes about 5 minutes." ("Duurt ongeveer 5 minuten.") when the recipient has a jigsaw** (F14). Short levels: "Takes about a minute." ("Duurt ongeveer een minuut."). All fit one line at 360 in both languages. Preview: `#room?state=start` and `#room?state=start&jigsaw=1`.
+- The card button and the HUD button are one setting: toggling either updates both.
+
+### 14.4 Behaviour
+
+- **Off by default.** No audio is created before a user tap.
+- **Turning it on** (a tap on either button) is the user gesture: create or resume the `AudioContext`, start the melody, and ramp the volume 0 → target over `--music-fade-in` 1200 ms. Show the toast "♪ Now playing: {title}" ("♪ Nu speelt: {title}") for 2.5 s. Use plain "Music on" ("Muziek aan") if the synth has no titles.
+- **Turning it off:** fade out over `--music-fade-out` 400 ms, then suspend the context.
+- **Remembered per device:** `localStorage["cg-music"] = "on" | "off"`, written on every toggle. On a later visit with "on", show the on state, but **start playing only on the "Start tidying" tap**. Never autoplay on load. Browsers block it anyway, and a card that suddenly makes noise in public is a bad surprise. No toast when it is restored.
+- **Page hidden** (`visibilitychange`): suspend. Visible again and "on": resume with a 400 ms fade-in.
+- **During the F7 opening and the F14 jigsaw:** keep playing. Optionally duck to 60 % while the reveal card rises (P to P + 1000).
+- Music is never needed to understand anything (section 11).
 
