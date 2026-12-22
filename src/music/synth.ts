@@ -5,16 +5,14 @@
 // The AudioContext is created (and resumed) only from start(), which the caller runs inside a tap:
 // browsers, iOS Safari first, only let audio start from a user gesture.
 import { midiToFrequency } from './notes.ts';
-import { MELODIES, compile } from './melodies.ts';
+import { createTapResume } from './resume.ts';
+import { createSequencer } from './sequencer.ts';
 
 /** Master volume when playing (0..1). Gentle: background music on a phone speaker. */
 export const MUSIC_VOLUME = 0.16;
 export const FADE_IN_S = 1.2;
 export const FADE_OUT_S = 0.4;
 export const RESUME_FADE_S = 0.4;
-/** Silence between two tunes, seconds. */
-export const GAP_S = 1.6;
-const LOOKAHEAD_S = 0.35;
 const TICK_MS = 80;
 
 type AudioContextCtor = typeof AudioContext;
@@ -26,10 +24,12 @@ export interface Synth {
   stop(): void;
   /** Page hidden: suspend at once. */
   pause(): void;
-  /** Page visible again: resume with a short fade (may need a tap on iOS: see onBlocked). */
+  /** Page visible again: resume with a short fade (may need a tap on iOS: see blocked). */
   resume(): void;
   readonly playing: boolean;
   readonly state: AudioContextState | 'none';
+  /** On, but the context is waiting for a tap to run again (iOS interrupted, or a refused resume). */
+  readonly blocked: boolean;
   destroy(): void;
 }
 
@@ -40,15 +40,12 @@ export function audioSupported(): boolean {
 export function createSynth(): Synth {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
-  let tune = 0;
-  let index = 0;
-  /** Context time of the next event to schedule. */
-  let nextAt = 0;
+  const seq = createSequencer();
   let timer = 0;
   let stopTimer = 0;
   let wanted = false;
   let paused = false;
-  let compiled = compile(MELODIES[0]);
+  const tap = createTapResume(document, () => ctx, () => wanted && !paused);
 
   function ensure(): AudioContext {
     if (ctx) return ctx;
@@ -69,26 +66,14 @@ export function createSynth(): Synth {
     } catch {
       /* not settable here */
     }
-    // iOS 'interrupted' (a call, Siri, another app's audio) or a suspend we did not ask for:
-    // the next tap anywhere resumes it.
+    // iOS 'interrupted' (a call, Siri, another app's audio) or a suspend we did not ask for: the
+    // next tap anywhere resumes it; running again: nothing to wait for
     ctx.addEventListener('statechange', () => {
-      if (ctx && wanted && !paused && ctx.state !== 'running' && ctx.state !== 'closed') armTapResume();
+      if (!ctx) return;
+      if (ctx.state === 'running' || ctx.state === 'closed') tap.disarm();
+      else if (wanted && !paused) tap.arm();
     });
     return ctx;
-  }
-
-  let tapArmed = false;
-  function armTapResume() {
-    if (tapArmed) return;
-    tapArmed = true;
-    const onTap = () => {
-      tapArmed = false;
-      document.removeEventListener('pointerdown', onTap, true);
-      document.removeEventListener('touchend', onTap, true);
-      if (ctx && wanted && !paused && ctx.state !== 'running') void ctx.resume().catch(() => {});
-    };
-    document.addEventListener('pointerdown', onTap, true);
-    document.addEventListener('touchend', onTap, true);
   }
 
   function voice(c: AudioContext, midi: number, at: number, dur: number) {
@@ -125,21 +110,7 @@ export function createSynth(): Synth {
   function schedule() {
     const c = ctx;
     if (!c || !wanted || paused) return;
-    // a context that fell behind (suspended, throttled) starts again from now instead of piling up notes
-    if (nextAt < c.currentTime) nextAt = c.currentTime + 0.05;
-    while (nextAt < c.currentTime + LOOKAHEAD_S) {
-      if (index >= compiled.events.length) {
-        tune = (tune + 1) % MELODIES.length;
-        compiled = compile(MELODIES[tune]);
-        index = 0;
-        nextAt += GAP_S;
-        continue;
-      }
-      const e = compiled.events[index++];
-      const dur = e.beats * compiled.spb;
-      if (e.midi !== null) voice(c, e.midi, nextAt, dur);
-      nextAt += dur;
-    }
+    seq.tick(c.currentTime, (midi, at, dur) => voice(c, midi, at, dur));
   }
   function startTicking() {
     window.clearInterval(timer);
@@ -163,12 +134,17 @@ export function createSynth(): Synth {
       wanted = true;
       paused = false;
       // resume() must run inside the tap (iOS); a rejected promise is the browser saying no
-      void c.resume().catch(() => armTapResume());
-      if (c.state !== 'running') armTapResume();
-      nextAt = c.currentTime + 0.1;
+      if (c.state !== 'running') {
+        tap.arm(); // until it really runs, every later tap tries again
+        void c.resume().then(
+          () => c.state !== 'running' && tap.arm(),
+          () => tap.arm(),
+        );
+      }
+      seq.startAt(c.currentTime); // never before notes still scheduled from a fade-out
       fadeTo(MUSIC_VOLUME, FADE_IN_S);
       startTicking();
-      return MELODIES[tune].title;
+      return seq.title;
     },
     stop() {
       if (!wanted) return;
@@ -194,13 +170,14 @@ export function createSynth(): Synth {
       if (!ctx || !paused) return;
       paused = false;
       if (!wanted) return;
-      void ctx.resume().then(
-        () => {
-          if (ctx && ctx.state !== 'running') armTapResume();
-        },
-        () => armTapResume(),
+      const c = ctx;
+      // iOS may never settle resume() outside a gesture: arm the tap fallback right away
+      if (c.state !== 'running') tap.arm();
+      void c.resume().then(
+        () => c.state !== 'running' && tap.arm(),
+        () => tap.arm(),
       );
-      nextAt = ctx.currentTime + 0.1;
+      // the cursor stays: notes scheduled before the pause still play, the next tick continues after them
       fadeTo(MUSIC_VOLUME, RESUME_FADE_S);
       startTicking();
     },
@@ -210,10 +187,14 @@ export function createSynth(): Synth {
     get state() {
       return ctx ? ctx.state : 'none';
     },
+    get blocked() {
+      return wanted && !paused && tap.armed;
+    },
     destroy() {
       wanted = false;
       window.clearInterval(timer);
       window.clearTimeout(stopTimer);
+      tap.disarm();
       void ctx?.close().catch(() => {});
       ctx = null;
       master = null;

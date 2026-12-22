@@ -1783,6 +1783,11 @@ button {
 }
 
 /* ---------- F15 music toggle (style guide section 14) ---------- */
+/* no Web Audio: the HUD keeps the button's place so the counter stays centred */
+.icon-btn.music.is-spacer {
+  visibility: hidden;
+}
+
 .icon-btn.music svg {
   transform-origin: 50% 80%;
 }

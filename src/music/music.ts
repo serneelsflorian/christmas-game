@@ -55,17 +55,28 @@ export function createMusic(opts: MusicOptions): Music {
     const playing = synth?.playing ?? false;
     for (const b of [...buttons]) {
       if (!b.isConnected && b.dataset.mounted === '1') {
-        buttons.delete(b); // a button whose screen is gone
+        buttons.delete(b); // a button whose screen is gone (a replay builds new ones)
         continue;
       }
       if (b.isConnected) b.dataset.mounted = '1';
       b.setAttribute('aria-pressed', String(on));
       b.classList.toggle('is-playing', on && playing);
-      b.innerHTML = on ? opts.icons.on : opts.icons.off;
+      const icon = on ? 'on' : 'off';
+      if (b.dataset.icon !== icon) {
+        b.dataset.icon = icon;
+        b.innerHTML = opts.icons[icon];
+      }
     }
   }
 
   function toggle() {
+    // on, but the audio was interrupted (iOS call, Siri) and waits for a tap: this tap brings it
+    // back instead of turning it off
+    if (on && synth?.blocked) {
+      synth.start();
+      paint();
+      return;
+    }
     on = !on;
     writeMusicPref(opts.store, on);
     if (on) {
@@ -95,7 +106,17 @@ export function createMusic(opts: MusicOptions): Music {
       b.type = 'button';
       b.className = variant === 'card' ? 'icon-btn music music-card' : 'icon-btn music';
       b.setAttribute('aria-label', MUSIC_TEXT.label);
-      if (!supported) b.hidden = true; // no Web Audio: no toggle at all
+      if (!supported) {
+        // no Web Audio: no toggle; in the HUD an invisible spacer keeps the counter centred
+        if (variant === 'card') b.hidden = true;
+        else {
+          b.classList.add('is-spacer');
+          b.disabled = true;
+          b.tabIndex = -1;
+          b.setAttribute('aria-hidden', 'true');
+        }
+        return b;
+      }
       b.addEventListener('click', toggle);
       buttons.add(b);
       paint();
