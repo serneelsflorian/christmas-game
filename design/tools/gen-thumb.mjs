@@ -30,7 +30,7 @@ function thumb(id) {
   const layout = JSON.parse(readFileSync(path.join(dir, cfg.layout), 'utf8'));
   const room = parts(readFileSync(path.join(dir, cfg.room), 'utf8'));
   const [, , w, h] = layout.viewBox;
-    const v2 = layout.version === 2;
+  const v2 = layout.version === 2;
   const nest = (file, b) => {
     const art = parts(readFileSync(path.join(dir, cfg.artRoot, file), 'utf8'));
     return `<svg x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" viewBox="${art.viewBox}" preserveAspectRatio="none">${art.inner}</svg>`;
@@ -41,7 +41,8 @@ function thumb(id) {
   for (const it of layout.items) {
     if (v2 && !it.modes.includes('normal')) continue;
     if (v2 && it.decoy) {
-      const sl = layout.basket.slots[slot++];
+      const sl = layout.basket?.slots?.[slot++];
+      if (!sl) throw new Error(`gen-thumb ${id}: more decoys than basket slots (run check-layout)`);
       back.push(nest(it.art, { x: sl.x + (sl.width - it.width) / 2, y: sl.y + (sl.height - it.height) / 2, width: it.width, height: it.height }));
     } else (v2 && it.target.layer === 'back' ? back : top).push(nest(it.art, it.target));
   }

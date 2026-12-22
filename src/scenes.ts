@@ -6,7 +6,7 @@
 // entry in REGISTRY below. The Record type makes the build fail when an id has no entry.
 import { sceneIdOf, type SceneId } from './sceneList.ts';
 import type { Difficulty } from './levelConfig.ts';
-import { itemIdsFor, levelPlan, type Dropped, type LevelPlan, type SceneLayout } from './rules.ts';
+import { levelPlan, type Dropped, type LevelPlan, type SceneLayout } from './rules.ts';
 // Scene 1, the living room: its original files, referenced in place (rendering unchanged).
 import livingRoomConfig from '../design/scenes/living-room/scene.json';
 import livingRoomLayout from '../design/targets.json';
@@ -88,11 +88,6 @@ export function artFor(scene: Scene, path: string): string {
   const raw = ART[key];
   if (!raw) throw new Error(`Missing art: ${path} (scene ${scene.id})`);
   return raw;
-}
-
-/** Items of the level for a difficulty (layout ids; the big present is always in). */
-export function itemsFor(scene: Scene, difficulty: Difficulty): string[] {
-  return itemIdsFor(scene.layout, scene.config.dropped, difficulty);
 }
 
 /** F12: the level's rules (items, starts, matching, ghosts, help, easy decor, basket) for a difficulty. */

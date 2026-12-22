@@ -70,7 +70,10 @@ interface Drag {
   /** Lift duration (ms), read once per drag. */
   dur: number;
   raf: number;
-  /** Item centre when it was grabbed (room units): a release far enough from it is a wrong drop. */
+  /**
+   * Finger (pointer) position at the press, room units: a release far enough from it is a wrong drop.
+   * The finger, not the item centre: on touch the lift moves the item up without the finger moving.
+   */
   gx: number;
   gy: number;
 }
@@ -716,9 +719,25 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   function itemAt(clientX: number, clientY: number): Item | null {
     const cands = items.filter((i) => i.state === 'loose' || i.state === 'locked' || i.state === 'moving');
     const ordered = [...cands.filter((i) => i.inBack), ...cands.filter((i) => !i.inBack)];
-    const list: HitCandidate[] = ordered.map((i) => ({ id: i.def.id, cx: i.x, cy: i.y, width: i.def.width, height: i.def.height, rotation: i.rot, back: i.inBack }));
+    const list: HitCandidate[] = ordered.map((i) => {
+      // an item gliding back is drawn mid-animation: its x/y/rot already hold where it will land
+      const at = i.state === 'moving' ? drawnAt(i) : { x: i.x, y: i.y, rot: i.rot };
+      return { id: i.def.id, cx: at.x, cy: at.y, width: i.def.width, height: i.def.height, rotation: at.rot, back: i.inBack };
+    });
     const id = pickAt(toRoom(clientX, clientY), list, TAP_MIN / scale, OCCLUDERS);
     return id ? (items.find((i) => i.def.id === id) ?? null) : null;
+  }
+
+  /** Where an item is drawn right now (mid-animation too), room units; falls back to its model values. */
+  function drawnAt(it: Item) {
+    const cs = getComputedStyle(it.el);
+    const [tx, ty = 0] = cs.translate.split(' ').map((v) => parseFloat(v));
+    const r = parseFloat(cs.rotate);
+    return {
+      x: Number.isFinite(tx) ? tx : it.x,
+      y: Number.isFinite(ty) ? ty : it.y,
+      rot: cs.rotate === 'none' ? 0 : Number.isFinite(r) ? r : it.rot,
+    };
   }
 
   /** Every press in the room goes through here (capture on the root), so overlapping items follow section 6. */
@@ -771,8 +790,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       t0: performance.now(),
       dur,
       raf: 0,
-      gx: it.x,
-      gy: it.y,
+      gx: p.x,
+      gy: p.y,
     };
     setState(it, 'dragging');
     // Easy: the ghosts that take this item light up. Normal: no ghost; the ring only after repeated wrong drops.
@@ -846,7 +865,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   function endDrag(allowSnap: boolean) {
     if (!drag) return;
-    const { item: it, pointerId, raf, gx, gy } = drag;
+    const { item: it, pointerId, raf, gx, gy, px, py } = drag;
     drag = null;
     cancelAnimationFrame(raf);
     if (it.el.hasPointerCapture(pointerId)) it.el.releasePointerCapture(pointerId);
@@ -859,7 +878,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       help?.correctDrop();
       return;
     }
-    if (allowSnap && isWrongDrop({ x: gx, y: gy }, it, false)) {
+    if (allowSnap && isWrongDrop({ x: gx, y: gy }, { x: px, y: py }, false)) {
       wrongDrops.record(it.def.id);
       const near = wrongSpotNear(plan.matching, ref, it, spots);
       if (near) shakeSpot(near.box);
