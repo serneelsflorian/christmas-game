@@ -1,0 +1,31 @@
+/**
+ * F11: the scenes a recipient's level can use, shared by the game and the server/admin.
+ * Plain data, no imports: the server image copies this file next to levelConfig.ts.
+ *
+ * Each scene has a folder design/scenes/<id>/ (scene.json, thumb.svg, and its own art) and an
+ * entry in src/scenes.ts (the game's registry). Adding a scene: see design/scenes/README.md.
+ * Never rename or remove an id that a recipient may already have: the server keeps any stored
+ * id it does not know as "not set", so such a recipient silently falls back to DEFAULT_SCENE.
+ */
+export const SCENES = [
+  // things: items in the level per difficulty (layout items minus scene.json "dropped"; server/scene.test.ts checks them)
+  { id: 'living-room', name: 'Living room', things: { normal: 12, easy: 8 } },
+] as const;
+
+export type SceneId = (typeof SCENES)[number]['id'];
+
+/** The scene of every recipient that has none stored (all recipients from before F11). */
+export const DEFAULT_SCENE: SceneId = 'living-room';
+
+export function isSceneId(value: unknown): value is SceneId {
+  return typeof value === 'string' && SCENES.some((s) => s.id === value);
+}
+
+/** A known scene id as is; anything else (missing, unknown, not a string) is DEFAULT_SCENE. */
+export function sceneIdOf(value: unknown): SceneId {
+  return isSceneId(value) ? value : DEFAULT_SCENE;
+}
+
+export function sceneName(id: SceneId): string {
+  return SCENES.find((s) => s.id === id)?.name ?? id;
+}

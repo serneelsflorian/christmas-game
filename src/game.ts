@@ -1,31 +1,10 @@
 // F4: room scene and drag-and-snap.
-// The scene lives in a fixed 390 x 844 design space (room units, from design/targets.json).
-// One "stage" element is scaled to contain-fit the viewport, so every position, target and
-// snap radius stays in room units at any phone size. HUD, toast and bubble are in CSS px.
-import level from '../design/targets.json';
-import { art, artFor, svg } from './assets.ts';
-
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-interface ItemDef {
-  id: string;
-  group: string;
-  art: string;
-  ghost: string;
-  width: number;
-  height: number;
-  target: Box & { spot: string };
-  snapRadius: number;
-  start: { x: number; y: number; rotation: number };
-  locked?: boolean;
-  last?: boolean;
-  bubble?: { x: number; y: number };
-  lockBadge?: { x: number; y: number; size: number };
-}
+// The scene lives in a fixed design space (room units, from the scene's targets.json; 390 x 844
+// for the living room). One "stage" element is scaled to contain-fit the viewport, so every
+// position, target and snap radius stays in room units at any phone size. HUD, toast and bubble
+// are in CSS px. F11: the room, its items and their texts come from the scene (src/scenes.ts).
+import { art, svg } from './assets.ts';
+import { artFor, sceneFor, type Box, type ItemDef, type Scene } from './scenes.ts';
 
 type ItemState = 'loose' | 'locked' | 'dragging' | 'moving' | 'placed';
 
@@ -71,6 +50,8 @@ interface Drag {
 }
 
 export interface GameOptions {
+  /** F11: the room to play in. Default: the living room. */
+  scene?: Scene;
   /** Called when the finished present (or its bubble) is tapped: F7 opens the reveal. */
   onReveal?: () => void;
   /** F5: text of the name tag on the big present (first name, see roomTagText). Default "For you". */
@@ -127,32 +108,11 @@ export function roomTagText(name: string): string {
   return chars.length > 10 ? `${chars.slice(0, 9).join('')}…` : first;
 }
 
-const ROOM_W = level.viewBox[2];
-const ROOM_H = level.viewBox[3];
-const ALL_DEFS = level.items as ItemDef[];
 const TAP_MIN = 44; // CSS px, minimum hit box
 const FINGER_LIFT = 24; // CSS px, item centre floats above the finger
-const OPEN_ART = 'assets/items/gift-final-open.svg';
 /** Room tag eyelet on the present, in item units (under the left bow loop), and its inset from the tag's right end (CSS px). */
 const TAG_AT = { x: 12, y: 18 };
 const TAG_EYE = 9;
-/** Finale glow centre: the tree, in room units. */
-const TREE = { x: 105, y: 430 };
-
-const LABELS: Record<string, string> = {
-  'bauble-red': 'Red bauble',
-  'bauble-gold': 'Gold bauble',
-  'bauble-frost': 'Blue bauble',
-  'book-red': 'Red book',
-  'book-green': 'Green book',
-  'book-blue': 'Blue book',
-  'mug-cocoa': 'Mug of cocoa',
-  'mug-candy': 'Candy cane mug',
-  'stocking-red': 'Red stocking',
-  'stocking-green': 'Green stocking',
-  'gift-small': 'Small present',
-  'gift-final': 'Big present',
-};
 const LOCKED_LABEL = 'Big present, locked until everything else is tidied';
 
 const centre = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
@@ -183,6 +143,16 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     return Number.isNaN(n) ? fallback : n;
   };
 
+  // ---------- scene (F11) ----------
+  const scene = opts.scene ?? sceneFor(undefined);
+  const ROOM_W = scene.layout.viewBox[2];
+  const ROOM_H = scene.layout.viewBox[3];
+  const ALL_DEFS = scene.layout.items;
+  const LABELS = scene.config.labels;
+  /** Finale glow centre, in room units. */
+  const GLOW = scene.config.glow;
+  const itemArt = (path: string) => artFor(scene, path);
+
   const DEFS = opts.items ? ALL_DEFS.filter((d) => d.last || opts.items!.includes(d.id)) : ALL_DEFS;
   const TOTAL = DEFS.length;
 
@@ -197,11 +167,11 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   // overlay sits between them as a viewport-sized layer (not a huge layer inside the scaled stage).
   const backStage = el('div', 'stage');
   const stage = el('div', 'stage');
-  const roomLayer = el('div', 'room', svg(art.room, 'class="room-svg" preserveAspectRatio="xMidYMid meet"'));
+  const roomLayer = el('div', 'room', svg(scene.room, 'class="room-svg" preserveAspectRatio="xMidYMid meet"'));
   roomLayer.setAttribute('role', 'img');
-  roomLayer.setAttribute('aria-label', 'A cosy living room the morning after the party. Put everything back where it belongs.');
+  roomLayer.setAttribute('aria-label', scene.config.roomLabel);
   const dim = el('div', 'dim');
-  const lit = el('div', 'lit', svg(art.roomLit, 'class="room-svg"'));
+  const lit = el('div', 'lit', svg(scene.roomLit, 'class="room-svg"'));
   const ghostLayer = el('div', 'ghosts');
   const itemLayer = el('div', 'items');
   const fxLayer = el('div', 'fx');
@@ -259,7 +229,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   // ---------- spots and items ----------
   const spots: Spot[] = DEFS.map((d) => {
-    const ghost = el('div', 'ghost', svg(artFor(d.ghost), 'preserveAspectRatio="none"'));
+    const ghost = el('div', 'ghost', svg(itemArt(d.ghost), 'preserveAspectRatio="none"'));
     ghost.dataset.spot = d.target.spot;
     Object.assign(ghost.style, {
       left: `${d.target.x}px`,
@@ -279,7 +249,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const box = el('div', 'art');
     box.style.width = `${d.width}px`;
     box.style.height = `${d.height}px`;
-    box.innerHTML = svg(artFor(d.art), 'class="art-svg"');
+    box.innerHTML = svg(itemArt(d.art), 'class="art-svg"');
     if (d.lockBadge) {
       const b = el('div', 'badge', svg(art.badgeLock));
       Object.assign(b.style, {
@@ -331,8 +301,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       });
     }
     placeBubble();
-    finaleGlow.style.setProperty('--gx', `${offX + TREE.x * scale}px`);
-    finaleGlow.style.setProperty('--gy', `${offY + TREE.y * scale}px`);
+    finaleGlow.style.setProperty('--gx', `${offX + GLOW.x * scale}px`);
+    finaleGlow.style.setProperty('--gy', `${offY + GLOW.y * scale}px`);
     syncTag();
     if (import.meta.env.DEV) checkHeaderZone();
   }
@@ -808,7 +778,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       if (it.def.locked && it.state === 'locked') {
         setState(it, 'loose');
         it.el.classList.remove('is-locked');
-        it.el.setAttribute('aria-label', `${LABELS[it.def.id] ?? it.def.id}, ready to go under the tree`);
+        it.el.setAttribute('aria-label', `${LABELS[it.def.id] ?? it.def.id}, ready to go ${scene.config.presentPlace}`);
         if (!reducedMotion.matches) {
           const b = it.def.start;
           sparkles({ x: b.x, y: b.y, width: it.def.width, height: it.def.height });
@@ -817,7 +787,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
         s?.ghost.classList.add('is-calling');
       }
     }
-    showToast('The big present goes under the tree', 3000);
+    showToast(`The big present goes ${scene.config.presentPlace}`, 3000);
   }
 
   /**
@@ -861,7 +831,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       opened = true;
       const box = present.el.querySelector('.art');
       box?.querySelector('.art-svg')?.remove();
-      box?.insertAdjacentHTML('afterbegin', svg(artFor(OPEN_ART), 'class="art-svg"'));
+      box?.insertAdjacentHTML('afterbegin', svg(itemArt(scene.config.openArt), 'class="art-svg"'));
       present.el.setAttribute('aria-label', 'See your present');
     }
     showBubble('See your present');
@@ -874,7 +844,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     opened = false;
     const box = present.el.querySelector('.art');
     box?.querySelector('.art-svg')?.remove();
-    box?.insertAdjacentHTML('afterbegin', svg(artFor(present.def.art), 'class="art-svg"'));
+    box?.insertAdjacentHTML('afterbegin', svg(itemArt(present.def.art), 'class="art-svg"'));
   }
 
   function reveal() {
