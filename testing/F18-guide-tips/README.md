@@ -1,0 +1,144 @@
+# F18 test report: how-to-play guide and tips (issue #47, PR 53)
+
+**Verdict: PASS**, with one minor deviation (G2, 2 px) and two observations. 69 of 70 browser checks pass.
+
+- Build tested: PR 53 at head `9795f66`, built with `VITE_BASE=/play/ npm run build`, served by `npm start` on a local throwaway data dir.
+- Unit tests: `npm test` 208 / 208 pass.
+- Browser: Playwright Chromium, iPhone 13 profile with touch through CDP. Notches are simulated by forcing `--safe-top` and `--safe-bottom` (47/34, 24/0, 20/0), which is what the game reads. That simulation is not a real iPhone.
+- Spec: `docs/design/guide.md`, including the builder's readings in section 13.
+- Script: [`f18test.cjs`](f18test.cjs). Raw results: [`f18-results.json`](f18-results.json), [`F-cover-sweep.json`](F-cover-sweep.json), [`F6-bubble-8-left.json`](F6-bubble-8-left.json), [`D-timing-log.json`](D-timing-log.json).
+
+## Results by area
+
+### A. Coach (first play, once per device per mode)
+
+Checks A1 to A11: all PASS.
+
+- **A1** First play shows a ring on every loose thing, 23 of 23, including the hidden starts (book, stocking and spinning top behind or under furniture). The locked present has no ring and its badge hops. The two-row coach shows and there is no start toast. Screenshot: `A1-anna-coach-first-play.png`.
+- **A2** A tap on the empty room or on the panel does not close the coach.
+- **A3** A grab closes the coach and its rings and picks the thing up at once. Closing within 4 s writes no "seen".
+- **A4** After that early close, a reload shows the coach again.
+- **A5** "seen" is written after the coach has shown for 4 s. The coach itself has no timer and stays up.
+- **A6** Escape closes the coach.
+- **A7** A later play shows no coach and no toast. Rings show for 4 s, then go.
+- **A8** Restart after "seen" brings no coach, and the rings show again.
+- **A9** The coach flag works:
+  - `/play/?coach#<token>` shows the coach.
+  - `/play?coach#<token>` redirects to `/play/?coach#<token>`, keeping the flag and the token.
+  - `?coach=0` turns it off.
+  - The stored "seen" is kept.
+- **A10** Per mode: once the normal coach is seen, an easy card on the same device still shows the easy coach ("on its outline").
+
+### B. Bulb, bubble and tips (normal, living room)
+
+Checks B0 to B18: all PASS.
+
+- **B1** The bulb rings all 23 remaining things, the 4 decoys included. The title reads "23 things left, then the big present". The two buttons sit side by side, each 142 × 52.
+- **B2** Rings stay while the bubble is open, stay 4 s after it closes, then go.
+- **B3** A press on a thing closes the bubble and picks the thing up. No rings show while it is held.
+- **B4** Tip 1 goes to the first item of `help.order` (the small present). Its area holds the whole spot inside the clear part, R 84, with the centre 22 units off the spot. The toast reads "Take the small present into the light."
+- **B5** Holding the tip's thing:
+  - The gold ring and its hole fade.
+  - The held thing is **not dimmed**. Its pixels are identical with the spotlight hidden, while a control thing outside the light does change.
+- **B6** A wrong drop inside the light keeps tip 1 and the gold ring comes back. The basket text (first wrong drop) shows over the tip text, then the tip text returns. This follows the 2.7 priority.
+- **B7** Bulb during tip 1 gives tip 2 at once: the spot ring is on its own spot, the area edge is gone, and the toast reads "Here is the spot."
+- **B8** Bulb during tip 2 ends the tip and brings back the rings and the bubble.
+- **B9** The ladder from 4.1 works: tip 1 on A, grab B ends the tip, B dropped wrongly, then the tip gives tip 1 on B. The bulb then gives tip 2 on B.
+- **B10** The basket ring and its text show on the first wrong drop only, once per play.
+- **B11** A correct drop ends the tip.
+- **B12** Decoy: a wrong-dropped decoy gets tip 1 on the basket area. The bulb then rings the whole basket with "This one has no spot. It goes here."
+- **B13** Touching the locked present makes the badge hop and shows the lock text for 2.5 s.
+- **B14** "How to play" brings the coach back. It survives an empty-room tap and closes on Escape.
+- **B15** Restart pressed while the bubble shows closes the bubble, then "Tap again to start over" shows.
+- **B16** Turning music on during a tip shows "♪ Now playing", then the tip text comes back.
+- **B17** Keyboard and screen reader:
+  - Tab reaches the chip.
+  - Enter opens the bubble with focus on "Give me a tip".
+  - Escape closes it and returns focus to the chip.
+  - The chip has its aria-label and aria-haspopup, and the bubble has role dialog.
+
+### C. Easy
+
+Checks C1 to C3: all PASS.
+
+- **C1** Easy shows the spot at once, with no area.
+- **C2** Look-alike case: the gold bauble was put in the red bauble's spot. A tip on the red bauble points at the free gold spot, never the taken one, and dropping there places it. Screenshot: `C2-easy-lookalike-tip.png`.
+
+### D. Timings
+
+Four plays ran in parallel for 100 s each. All PASS.
+
+| Check | Measured |
+|---|---|
+| D1 normal nudge, nothing before it, no automatic ring | 30.1 s, 0 rings after the start rings |
+| D2 stuck toast due at 60 s while a drag is held (57 to 64 s) | no toast during the drag; shown 1.0 s after the drop, once |
+| D3 easy nudge / stuck toast | 20.1 s / 50.1 s, once |
+| D4 tip showing for 100 s | stuck toast never shown; the bulb nudged at 31.5 s |
+| D5 correct drop at 35.2 s | nudge off within 1.2 s, back at 66.0 s |
+
+### E. Wrong drops
+
+Check E1: PASS in the attic and in the kitchen.
+
+- The first wrong drop rings the basket with its text. The kitchen says "crate".
+- A second wrong drop of the same thing nudges at once, and the basket text does not repeat.
+
+### F. Placement rule and notch-safe toasts
+
+Sweep: 5 rooms × 2 modes × 3 sizes (390×844, 360×740, 390×664), each with and without insets, for 60 frames. All PASS except the F3 observation.
+
+- **F1** The coach covers at most **19.9 %** of any ring or thing. The game's own figure matches my independent measure from the ring and art boxes. The coach never sits above the header zone.
+- **F2** Kitchen normal: the coach moves below the top cupboard (y 238 / 241 / 210 / 190) wherever the top slot would cover the spatula and whisk. Worst cover is 19.9 %. Screenshot: `F-kitchen-coach-390x844-safe47-34.png`.
+- **F4** Tip toasts sit below safe-top + 68 in every frame, for example y 115 at a 47 px inset, and cover 0 % of the gold ring and the place.
+- **F5** The pill with the chip clears restart and music by at least 34 px. No console errors.
+- **F6** The help bubble with 8 things left (the design's case) was tested over 30 frames. The worst cover is 18 %. It moves exactly where the design says: porch at y 222 (360×740, safe 24) and y 198 (390×664).
+
+### G. Jigsaw
+
+Checks G1, G3 to G7: PASS. G2: minor deviation.
+
+- **G1** Kira, normal, landscape photo, 24 pieces:
+  - The three-row coach is centred on the board.
+  - The edge slots glow, ending at opacity 1.
+  - No hint toast shows.
+  - `cg-guide:jigsaw-normal=seen` is written after 4 s.
+- **G1** Kemal, easy, 12 pieces: the second row reads "Match each piece to the faint photo." and there is no edge glow.
+- **G3** The first lift closes the coach and the glow.
+- **G4** The bulb shows "24 pieces left". Tip 1 scrolls the tray to the piece, rings its cell (in view, not clipped) and dims the board outside an area, with "This piece goes in the light.". The bulb then gives tip 2 on the slot with "Here is its spot."
+- **G5** "Solve it for me" appears at about 60 s while a tip is on and takes the pill slot, while the slot light stays.
+- **G7** A later easy jigsaw shows no coach, but the F14 hint toast "Drag the pieces into the frame."
+- **G2 minor deviation:** on Kira's 4-row landscape board (rows 57 px), the 118 px coach spans y 217 to 335 over a board of 162 to 390. It overlaps the top and bottom edge rows by **2 px each**, mostly the tabs that stick into the middle rows. See `G1-Kira-jig-coach.png`. The spec says those rows stay fully in view. Visually the rows are still readable. The portrait board (Kemal) is fully clear.
+
+### H. Regression
+
+All 10 PASS. Each room was played in both modes: living room, kitchen, attic, porch and bedroom. In every play:
+
+- the level plays to "All tidy!", the chip goes and the present opens;
+- the music toggle works;
+- the token in the URL is unchanged;
+- there are no console errors.
+
+### I. Reduced motion and greyscale
+
+- **I1** PASS. With reduced motion:
+  - the rings show without pop or breathe loops;
+  - the badge does not hop;
+  - the spotlight jumps to the spot;
+  - the spot ring is static.
+- **I2** Greyscale on the porch (`I2-*.png`): the rings, the open chip and the spotlight with its dotted edge stay clearly readable.
+
+## Observations (not failures)
+
+1. **Help bubble with every thing still loose, porch normal on short screens.** The bubble covers up to **77 %** of a thing:
+   - 34.7 % at 390×664;
+   - 42.9 % at 360×740 with a 24 px inset;
+   - 77.3 % at 390×664 with a 20 px inset (y 178).
+
+   The design measured the bubble with 8 left, and that case passes (F6). But a player who taps the bulb right at the start on an iPhone SE-sized screen gets a panel over a porch thing. No position in the slot passes there, so the rule falls back to the smallest worst cover, as designed.
+2. **No real-device check.** The notches were simulated through the CSS variables. Florian should still look at the coach and the tip toast once on a real iPhone.
+
+## Not covered
+
+- A screen reader's actual speech: only the ARIA attributes and live regions were checked.
+- A deuteranopia filter: only greyscale was checked.
+- Blocked storage (private Safari).
