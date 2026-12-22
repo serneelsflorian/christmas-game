@@ -34,9 +34,11 @@ The living room (scene 1) keeps its original files in place (`design/targets.jso
 3. Add `{ id: '<id>', name: '<Admin name>', things: { normal: N, easy: M } }` to `SCENES` in `src/sceneList.ts`
    (N and M count every item of the mode, decoys and the present included; the admin's difficulty labels use
    these counts, e.g. "Normal (24 things, about 3 min)"; the test checks them against the layout's `modes`).
-4. Add the `REGISTRY` entry in `src/scenes.ts` (four imports: `scene.json`, `targets.json`, `room.svg?raw`,
-   `room-lit.svg?raw`; `roomFront: ''`). The build fails until it is there. Item art and `room-front.svg` are
-   found by the glob in that file (the front layer by the layout's `layers.front`).
+4. Add the `REGISTRY` entry in `src/scenes.ts` (five imports: `scene.json`, `targets.json`, `room.svg?raw`,
+   `room-lit.svg?raw` and, for a version 2 layout, the file its `layers.front` names as `?raw` for `roomFront`;
+   the kitchen's entry is the example). The build fails until it is there; a v2 layout without a front layer is
+   refused at start-up, and the test checks the imports against `scene.json` and `layers.front`. Item and ghost
+   art are found by the glob in that file.
 5. `npm test` (checks every scene's folder, thumbnail, art paths, ghosts on easy items only, `layers`, labels,
    counts, and that the registry imports the files `scene.json` names) and `npm run build`.
 
