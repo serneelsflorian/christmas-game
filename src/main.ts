@@ -13,6 +13,7 @@ import { showStartCard } from './cards.ts';
 import { createPresent, type PresentSource } from './present.ts';
 import { createReveal, type Reveal } from './reveal.ts';
 import { createJigsawSource, createJigsawStep, type JigsawSource, type JigsawStep } from './jigsaw/step.ts';
+import { art, svg } from './assets.ts';
 
 const root = document.getElementById('app');
 
@@ -78,8 +79,7 @@ async function start() {
     plan,
     intro: true,
     tagName: demo ? 'For you' : roomTagText(level.name),
-    // F14: with a jigsaw photo, the present tap shows the jigsaw first; solving it opens the present.
-    onReveal: () => (jigsaw ? jigsaw.open(() => reveal?.open()) : reveal?.open()),
+    onReveal: () => reveal?.open(),
     onRestart: () => {
       reveal?.reset();
       jigsaw?.reset();
@@ -87,16 +87,35 @@ async function start() {
     },
   });
   const g = game;
-  reveal = createReveal(root, g, present);
-  if (jigsawSource) jigsaw = createJigsawStep(root, g, jigsawSource, level.difficulty);
+  // F14: with a jigsaw photo, F7's gate hands over to the jigsaw; solving it opens the present.
+  if (jigsawSource) jigsaw = createJigsawStep(jigsawSource, {
+      difficulty: level.difficulty,
+      token,
+      icons: {
+        peek: svg(art.iconPeek, 'width="24" height="24"'),
+        piece: svg(art.iconPiece, 'width="24" height="24"'),
+        check: svg(art.iconCheck, 'width="24" height="24"'),
+        sparkle: svg(art.sparkle, 'width="100%" height="100%"'),
+        lock: svg(art.badgeLock, 'width="20" height="20"'),
+      },
+    });
+  const step = jigsaw;
+  reveal = createReveal(root, g, present, step ? { interlude: (ctx) => step.interlude(ctx) } : {});
   // The start card shows on the first visit and again after every restart (same level, same
   // preloaded present: no new API call).
   const intro = () => {
     root.classList.add('is-intro');
-    showStartCard(level, scene, loaded.kind === 'demo' ? loaded.reason : null, plan.timeTargetSec, () => {
-      root.classList.remove('is-intro');
-      g.begin();
-    });
+    showStartCard(
+      level,
+      scene,
+      loaded.kind === 'demo' ? loaded.reason : null,
+      plan.timeTargetSec,
+      () => {
+        root.classList.remove('is-intro');
+        g.begin();
+      },
+      { jigsaw: fetchJigsaw !== null },
+    );
   };
   restartToIntro = intro;
   intro();

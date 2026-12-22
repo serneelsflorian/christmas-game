@@ -1,0 +1,108 @@
+{
+ "Anna van Dijk": {
+  "level": "recipient",
+  "items": 12,
+  "trace": [
+   {
+    "id": "bauble-red",
+    "state": "placed",
+    "c": "1 / 12"
+   },
+   {
+    "id": "bauble-gold",
+    "state": "placed",
+    "c": "2 / 12"
+   },
+   {
+    "id": "bauble-frost",
+    "state": "placed",
+    "c": "3 / 12"
+   },
+   {
+    "id": "book-red",
+    "state": "placed",
+    "c": "4 / 12"
+   },
+   {
+    "id": "book-green",
+    "state": "placed",
+    "c": "5 / 12"
+   },
+   {
+    "id": "book-blue",
+    "state": "placed",
+    "c": "6 / 12"
+   },
+   {
+    "id": "mug-cocoa",
+    "state": "placed",
+    "c": "7 / 12"
+   },
+   {
+    "id": "mug-candy",
+    "state": "placed",
+    "c": "8 / 12"
+   },
+   {
+    "id": "stocking-red",
+    "state": "placed",
+    "c": "9 / 12"
+   },
+   {
+    "id": "stocking-green",
+    "state": "placed",
+    "c": "10 / 12"
+   },
+   {
+    "id": "gift-small",
+    "state": "placed",
+    "c": "11 / 12"
+   }
+  ],
+  "card": "For Anna van Dijk Your present A weekend in the Ardennes! With love, Florian Back to the room Play again",
+  "errs": []
+ },
+ "Bert": {
+  "level": "recipient",
+  "items": 8,
+  "trace": [
+   {
+    "id": "bauble-red",
+    "state": "placed",
+    "c": "1 / 8"
+   },
+   {
+    "id": "bauble-gold",
+    "state": "placed",
+    "c": "2 / 8"
+   },
+   {
+    "id": "book-red",
+    "state": "placed",
+    "c": "3 / 8"
+   },
+   {
+    "id": "book-green",
+    "state": "placed",
+    "c": "4 / 8"
+   },
+   {
+    "id": "mug-cocoa",
+    "state": "placed",
+    "c": "5 / 8"
+   },
+   {
+    "id": "stocking-red",
+    "state": "placed",
+    "c": "6 / 8"
+   },
+   {
+    "id": "gift-small",
+    "state": "placed",
+    "c": "7 / 8"
+   }
+  ],
+  "card": "For Bert Your present Your present is still being wrapped. Come back soon! With love, Florian Back to the room Play again",
+  "errs": []
+ }
+}

@@ -8,6 +8,9 @@ import iconRestartRaw from '../design/assets/ui/icon-restart.svg?raw';
 import iconPhoneRaw from '../design/assets/ui/icon-phone-upright.svg?raw';
 import cardBowRaw from '../design/assets/ui/card-bow.svg?raw';
 import iconCloseRaw from '../design/assets/ui/icon-close.svg?raw';
+// F14 jigsaw HUD
+import iconPeekRaw from '../design/assets/ui/icon-peek.svg?raw';
+import iconPieceRaw from '../design/assets/ui/icon-piece.svg?raw';
 // F7 reveal
 import raysRaw from '../design/assets/reveal/burst-rays.svg?raw';
 import giftBodyRaw from '../design/assets/reveal/gift-final-body.svg?raw';
@@ -34,6 +37,8 @@ export const art = {
   iconPhone: iconPhoneRaw,
   cardBow: cardBowRaw,
   iconClose: iconCloseRaw,
+  iconPeek: iconPeekRaw,
+  iconPiece: iconPieceRaw,
   rays: raysRaw,
   giftBody: giftBodyRaw,
   giftLid: giftLidRaw,
