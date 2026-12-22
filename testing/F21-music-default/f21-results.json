@@ -1,0 +1,47 @@
+[
+ {
+  "n": "A1 Fresh device: the start card toggle shows on; nothing audio happens on load (no AudioContext, no notes, session \"auto\", nothing stored, 2.5 s)",
+  "p": true,
+  "d": "card pressed true (\"Music\"); contexts 0; notes 0; session auto; stored null"
+ },
+ {
+  "n": "A2 The \"Start tidying\" tap starts the music: one AudioContext created inside the tap (user activation active), session \"playback\", audible; HUD toggle on; the default is still not written",
+  "p": true,
+  "d": "contexts [{\"active\":true}]; session playback; level {\"peak\":0.0919,\"state\":\"running\"}; hud true; stored null; log session=playback > new AudioContext"
+ },
+ {
+  "n": "A3 No double scheduling after a plain Start (no note scheduled twice at the same time)",
+  "p": true,
+  "d": "12 notes, duplicates 0"
+ },
+ {
+  "n": "A4 After playing with the default and a reload: still nothing stored, toggle still on",
+  "p": true,
+  "d": "stored null; card true"
+ },
+ {
+  "n": "B1 Turning the default off on the start card stores \"off\", makes no sound and creates no AudioContext; Start stays silent",
+  "p": true,
+  "d": "stored off; card false; contexts before/after Start 0/0; level null; hud false"
+ },
+ {
+  "n": "B2 Stored \"off\" wins across two reloads: toggle off, Start silent (no context), session \"auto\"",
+  "p": true,
+  "d": "[{\"card\":\"false\",\"contexts\":0,\"level\":null,\"hud\":\"false\",\"stored\":\"off\",\"session\":\"auto\"},{\"card\":\"false\",\"contexts\":0,\"level\":null,\"hud\":\"false\",\"stored\":\"off\",\"session\":\"auto\"}]"
+ },
+ {
+  "n": "B3 Turning it on again stores \"on\" and plays at once",
+  "p": true,
+  "d": "stored on; {\"peak\":0.0568,\"state\":\"running\"}"
+ },
+ {
+  "n": "B4 A junk stored value and blocked storage (private mode) both start on; with blocked storage a turn-off still holds for the visit; no errors",
+  "p": true,
+  "d": "junk -> true; blocked -> true, after toggle false, hud after Start false, level null; errors none"
+ },
+ {
+  "n": "C1 Card toggle on, then \"Start tidying\" 0 to 200 ms later (and a fresh off-on-Start): one AudioContext, no note scheduled twice, the first second has as many notes as a plain Start, audible, HUD on",
+  "p": true,
+  "d": "plain Start first second 6 notes; [{\"gap\":0,\"contexts\":1,\"notes\":12,\"firstSecond\":6,\"dupes\":0,\"peak\":0.0843,\"hud\":\"true\"},{\"gap\":30,\"contexts\":1,\"notes\":12,\"firstSecond\":6,\"dupes\":0,\"peak\":0.0794,\"hud\":\"true\"},{\"gap\":80,\"contexts\":1,\"notes\":12,\"firstSecond\":6,\"dupes\":0,\"peak\":0.0918,\"hud\":\"true\"},{\"gap\":200,\"contexts\":1,\"notes\":14,\"firstSecond\":6,\"dupes\":0,\"peak\":0.0951,\"hud\":\"true\"},{\"gap\":\"fresh off+on\",\"contexts\":1,\"notes\":12,\"dupes\":0,\"peak\":0.0843,\"hud\":\"true\"}]"
+ }
+]
