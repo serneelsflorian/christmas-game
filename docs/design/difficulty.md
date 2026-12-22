@@ -45,7 +45,7 @@ No ghosts at all in normal (`ghosts: "never"`), and **no ghost or highlight when
 
 1. **Stuck help**: if `help.idleMs` (25 s) pass with no correct drop and no drag in progress, take the first item in **`modes.normal.help.order`** that is loose, unlocked and whose spot is free. The order is generated: easy-to-find unique items first (small gift, candle, frame, teddy, soldier), then the look-alikes, then the hidden starts, then the decoys; the present is not in it (it unlocks by itself). The item wobbles (±6°, 3 swings, 300 ms, same as the locked present) and a **hint ring** pulses on its spot: a **rounded rect** around the target box + `help.ring.pad` (4) units, `rx` 8; fill `--c-gold-light` 35 %, stroke `--c-gold-deep` 2.5 dashed 6 / 5, drawn over a solid `--c-ink` 5.5 stroke at 85 % (a dark edge so the ring holds on the snowy window and the cream wall); scale 0.94 → 1.04, 3 pulses over 2.4 s, then fades (200 ms). For a decoy the ring goes around the **whole basket** (the decoy's target box = `basket` box). Repeats every `help.repeatMs` (20 s) while still stuck, each time with the next item. Any correct drop resets the timer. Grabbing hides the ring at once.
 2. **Two wrong drops**: after the same item is dropped wrongly `help.wrongDropsForRing` (2) times, the next time it is lifted its spot shows the hint ring until it is dropped.
-3. **Toasts** (existing toast component): start of play "Everything has its own spot. Look for the clues." (4 s, replaces "Put everything back where it belongs" in normal). First wrong drop of a decoy: "Things without a spot go in the basket" (3 s, once per play).
+3. **Toasts** (existing toast component): start of play "Every thing has its own spot." (one line, so it does not cover the armchair and the bottom row; PR 36 review; 4 s, replaces "Put everything back where it belongs" in normal). First wrong drop of a decoy: "Things without a spot go in the basket" (3 s, once per play).
 4. Reduced motion: no wobble or pulse; the ring shows static for 2.4 s.
 
 Easy keeps v1 exactly: ghosts always on, active on lift, no stuck help.
@@ -55,7 +55,7 @@ Easy keeps v1 exactly: ghosts always on, active on lift, no stuck help.
 - Every item has `key`. A spot accepts an item when `spot key === item key` (normal) or `spot group === item group` (easy). For non-decoys the key is the spot id, so each has exactly one place. All decoys share `key: "basket"` and fit any free basket slot.
 - **Fairness rule**: every key must be readable from the art, without ghosts, by one of these cues, drawn into the room:
   - **Pattern + hue cue** (look-alike groups): the spot carries the item's hue **and its pattern**, so it also works in greyscale and for red-green colour blindness:
-    - baubles: a **medallion** (18-unit enamel disc with a cream rim) on the branch above each spot, in the bauble's hue with its pattern (berry zigzag, gold with berry band and dots, frost with cream snowflake, cream with blue snowflake), and a small gold **hook** under it, so "something hangs here";
+    - baubles: a **medallion** (18-unit enamel disc with a cream rim) on the branch above each spot, in the bauble's hue with its pattern (berry zigzag, gold with berry band and dots, frost with cream meridian ribs, i.e. three curved vertical lines pole to pole, cream with blue snowflake; the frost bauble carries ribs, not a snowflake, so in greyscale it is not just the snow bauble in inverted tone), and a small gold **hook** under it, so "something hangs here";
     - stockings: the same medallion on the mantel front above each hook (berry with cream dots, frost with cream snowflake, pine with cream holly; the green stocking now carries holly, not a snowflake);
     - books: a **sibling volume** (same body hue and bands) next to each gap, with a cream label carrying the book's **emblem** (red: gold star, green: holly, blue: snowflake), the same emblem as on the book itself;
     - mugs: a **coaster tile** (rounded rect, not round like the cookie plate) with the mug's motif: cocoa = cream tile with the berry band and cream diamond of the mug, candy = berry tile with cream candy stripes and a cream rim.
@@ -126,6 +126,7 @@ Per item, new or changed:
 | `start.under` | this start may overlap that item's start and is drawn below it; the named item comes later in `items[]` (section 6) |
 | `start.hidden` | `true` when the start is ≤ 80 % visible (behind furniture or under another item); stuck help prefers items without it |
 | `easy.start` | start used in easy (the 8 easy items); normal uses `start` |
+| `easy.snapRadius` | snap radius used in easy: the v1 radius of the item's group (baubles 36, books 32, mugs 36, stockings 40, small gift 44, present 52; PR 36 review); normal uses `snapRadius`. Easy snaps to the nearest free spot of the item's own group within it |
 | `easy.decor` | `true` on every normal-only, non-decoy item: in easy it is drawn **placed at its target as fixed decor** (above the room, below loose items; not counted, not draggable, no ghost, no pointer events). Decoys are not drawn in easy |
 | `target.layer` | `"back"`: drawn behind the front layer once placed (the basket) |
 | `target.lit` | id of a group in `room-lit.svg` that is shown only once this item is placed, or when it is easy decor (the pillar candle's flame: `lit-mantel-candle`); hide it otherwise |
@@ -170,13 +171,13 @@ A new scene lives entirely in `design/scenes/<id>/` (the living room is the exce
 
 | File | What |
 |---|---|
-| `scene.json` | `id`; `layout: "targets.json"`, `room: "room.svg"`, `roomLit: "room-lit.svg"`, `artRoot: ""` (all paths relative to the folder; art and `layers` paths in the layout are relative to `artRoot`); `roomLabel`, `defaultGreeting`, `presentPlace`; `glow` (finale centre, room units); `openArt`; `startThumbs` (item ids on the start card); `labels` (a short English name for **every** layout item, look-alikes told apart by more than hue, e.g. "Ice-blue bauble" / "Snowy white bauble"); `dropped` (see below). `startBand` is for version 1 layouts only. |
+| `scene.json` | `id`; `layout: "targets.json"`, `room: "room.svg"`, `roomLit: "room-lit.svg"`, `artRoot: ""` (all paths relative to the folder; art and `layers` paths in the layout are relative to `artRoot`); `roomLabel`, `defaultGreeting`, `presentPlace`; `glow` (finale centre, room units); `openArt`; `startThumbs` (item ids on the start card); `labels` (a short English name for **every** layout item, look-alikes told apart by more than hue, e.g. "Ice-blue bauble" / "Snowy white bauble"). `startBand` and `dropped` are for version 1 layouts only (see below). |
 | `targets.json` | The scene's own layout, **version 2** (section 9): `viewBox`, `safePlayRect`, `layers` (room, lit, front), `modes`, `startZones`, `occluders`, `cues`, `basket`, `items[]` with `modes`, `key`, `group`, starts and targets. |
 | `room.svg`, `room-lit.svg`, `room-front.svg` | Room art, lit overlay (groups named by `target.lit`), front furniture layer. |
 | `items/`, `targets/` | Item art and easy-mode ghosts (`items/<name>.svg`, `targets/<name>.svg` in `targets.json`). |
 | `thumb.svg` | Admin picker thumbnail, generated by `node design/tools/gen-thumb.mjs <id>` and committed. |
 
-`modes` in `targets.json` is the source of truth for which items each difficulty plays. Until the build reads `modes`, `scene.json` keeps `dropped.easy` = every item whose `modes` excludes easy and `dropped.normal` = `[]`; `check-layout.mjs` fails when they differ. Then: `node design/tools/check-layout.mjs <id>` (no argument checks every scene), `gen-thumb.mjs <id>`, the `SCENES` entry in `src/sceneList.ts` and the `REGISTRY` entry in `src/scenes.ts` (README steps 3 to 5), `npm test`.
+`modes` in `targets.json` is the source of truth for which items each difficulty plays, and the build reads it (`src/rules.ts`, F12 build): a v2 scene's `scene.json` has no `dropped` (version 1 layouts only; `check-layout.mjs` fails when a leftover one differs from `modes`). Then: `node design/tools/check-layout.mjs <id>` (no argument checks every scene), `gen-thumb.mjs <id>`, the `SCENES` entry in `src/sceneList.ts` and the `REGISTRY` entry in `src/scenes.ts` (README steps 3 to 5), `npm test`.
 
 ## 11. Living room (scene 1) as applied
 
@@ -184,7 +185,7 @@ New items (`design/assets/items/`): `bauble-snow`, `stocking-frost`, `candle-pil
 
 | Spot | Item | Cue |
 |---|---|---|
-| tree-1..4 | red, gold, frost, snow baubles | medallion with the bauble's hue and pattern + gold hook above the spot |
+| tree-1..4 | red, gold, frost, snow baubles | medallion with the bauble's hue and pattern (zigzag, band + dots, meridian ribs, snowflake) + gold hook above the spot |
 | shelf-top, shelf-bottom-1, -2 | red, green, blue books | sibling volume next to the gap with the same emblem (star, holly, snowflake) |
 | table-left, table-right | cocoa mug, candy mug | coaster tile with the mug's motif (berry band + diamond; candy stripes) |
 | mantel-left, -mid, -right | red, frost, green stockings | medallion above the hook: dots, snowflake, holly |

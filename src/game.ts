@@ -3,22 +3,45 @@
 // for the living room). One "stage" element is scaled to contain-fit the viewport, so every
 // position, target and snap radius stays in room units at any phone size. HUD, toast and bubble
 // are in CSS px. F11: the room, its items and their texts come from the scene (src/scenes.ts).
+//
+// F12 (docs/design/difficulty.md): the level's rules come from src/rules.ts (levelPlan): normal matches by
+// key (one spot per item) with no ghosts, a stuck-help hint ring and decoys that go in a basket; easy is
+// v1 (group matching, ghosts) with the other items drawn as fixed decor. Layers, bottom to top: room, dim,
+// lit, ghosts, back items, front furniture, easy decor, hint ring, items, name tags, sparkles, HUD.
 import { art, svg } from './assets.ts';
-import { artFor, sceneFor, type Box, type ItemDef, type Scene } from './scenes.ts';
+import { artFor, planFor, sceneFor, type Box, type ItemDef, type Scene } from './scenes.ts';
+import {
+  accepts,
+  centre,
+  createStuckHelp,
+  createWrongDrops,
+  findSpot,
+  frontOccluders,
+  isFree,
+  isWrongDrop,
+  pickAt,
+  placeBox,
+  spotsFor,
+  wrongSpotNear,
+  type HitCandidate,
+  type LevelPlan,
+  type PlayDef,
+  type SpotState,
+} from './rules.ts';
 
 type ItemState = 'loose' | 'locked' | 'dragging' | 'moving' | 'placed';
 
-interface Spot {
-  id: string;
-  group: string;
-  box: Box;
-  ghost: HTMLElement;
-  filledBy: Item | null;
+interface Spot extends SpotState {
+  /** Easy (ghosts "always"): the ghost outline of this spot. */
+  ghost: HTMLElement | null;
 }
 
 interface Item {
   def: ItemDef;
+  play: PlayDef;
   el: HTMLElement;
+  /** Drawn on the back layer (behind the front furniture): a back start until first grabbed, or in the basket. */
+  inBack: boolean;
   state: ItemState;
   spot: Spot | null;
   /** Current centre (room units), rotation (deg) and scale as last written to the element. */
@@ -47,6 +70,12 @@ interface Drag {
   /** Lift duration (ms), read once per drag. */
   dur: number;
   raf: number;
+  /**
+   * Finger (pointer) position at the press, room units: a release far enough from it is a wrong drop.
+   * The finger, not the item centre: on touch the lift moves the item up without the finger moving.
+   */
+  gx: number;
+  gy: number;
 }
 
 export interface GameOptions {
@@ -57,10 +86,10 @@ export interface GameOptions {
   /** F5: text of the name tag on the big present (first name, see roomTagText). Default "For you". */
   tagName?: string;
   /**
-   * F6: ids of the targets.json items in this level (the recipient's difficulty). Items left out
-   * lose their spot too. The last item (the big present) is always in. Default: all items.
+   * F12: the level's rules for the recipient's difficulty (src/scenes.ts planFor): its items and their
+   * starts, matching, ghosts, stuck help, easy decor and basket. Default: the scene's normal level.
    */
-  items?: readonly string[];
+  plan?: LevelPlan;
   /** F6: a start card covers the room; the first hint waits for begin(). */
   intro?: boolean;
   /**
@@ -68,6 +97,8 @@ export interface GameOptions {
    * caller shows the start card again and calls begin() when it is closed, as on a first visit.
    */
   onRestart?: () => void;
+  /** F15: the HUD's right slot (the music toggle); default an empty spacer. */
+  hudEnd?: HTMLElement;
 }
 
 /** Screen box (CSS px, relative to the game root) of something in the room. */
@@ -98,6 +129,8 @@ export interface Game {
   showOpened(): void;
   /** After an error card closes: the present stays closed, the "Tap to open" bubble gets focus. */
   focusBubble(): void;
+  /** F15: a toast in the room ("♪ Now playing"). */
+  toast(text: string, holdMs: number): void;
 }
 
 /** F5 room tag: the first name only (split on the first space), at most 10 characters, else 9 and "…". */
@@ -115,8 +148,15 @@ const TAG_AT = { x: 12, y: 18 };
 const TAG_EYE = 9;
 const LOCKED_LABEL = 'Big present, locked until everything else is tidied';
 
-const centre = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
-const startCentre = (d: ItemDef) => ({ x: d.start.x + d.width / 2, y: d.start.y + d.height / 2 });
+const startCentre = (p: PlayDef) => ({ x: p.start.x + p.def.width / 2, y: p.start.y + p.def.height / 2 });
+/** Hint ring (difficulty.md section 3): 3 pulses over 2.4 s, then a 200 ms fade. */
+const RING_PULSE_MS = 800;
+const RING_PULSES = 3;
+const RING_FADE_MS = 200;
+// One line (designer, PR 36). Game toasts show at the top, under the HUD (.toast--top).
+const TOAST_START_KEY = 'Every thing has its own spot.';
+const TOAST_START_GROUP = 'Put everything back where it belongs';
+const TOAST_DECOY = 'Things without a spot go in the basket';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, html = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -153,8 +193,12 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const GLOW = scene.config.glow;
   const itemArt = (path: string) => artFor(scene, path);
 
-  const DEFS = opts.items ? ALL_DEFS.filter((d) => d.last || opts.items!.includes(d.id)) : ALL_DEFS;
+  const plan = opts.plan ?? planFor(scene, 'normal');
+  const PLAYS = plan.items;
+  const DEFS = PLAYS.map((p) => p.def);
   const TOTAL = DEFS.length;
+  const startToast = plan.matching === 'key' ? TOAST_START_KEY : TOAST_START_GROUP;
+  const OCCLUDERS = frontOccluders(scene.layout);
 
   const ac = new AbortController();
   const signal = ac.signal;
@@ -173,6 +217,13 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const dim = el('div', 'dim');
   const lit = el('div', 'lit', svg(scene.roomLit, 'class="room-svg"'));
   const ghostLayer = el('div', 'ghosts');
+  // F12: back items, the front furniture (dimmed by a brightness filter, see style.css), easy decor and the
+  // hint ring (both above the furniture, as in design/difficulty-preview.html, so the teddy on the armchair
+  // and a ring around the armchair seat stay visible), then the items.
+  const backLayer = el('div', 'items items--back');
+  const frontLayer = el('div', 'front', scene.roomFront ? svg(scene.roomFront, 'class="room-svg"') : '');
+  const decorLayer = el('div', 'decor');
+  const ringLayer = el('div', 'rings');
   const itemLayer = el('div', 'items');
   const fxLayer = el('div', 'fx');
   // F5: name tags live above every item (the dragged item goes above them), in CSS px (counter-scaled).
@@ -188,7 +239,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   tag.append(tagShape);
   tagLayer.append(tag);
   backStage.append(roomLayer);
-  stage.append(lit, ghostLayer, itemLayer, tagLayer, fxLayer);
+  stage.append(lit, ghostLayer, backLayer, frontLayer, decorLayer, ringLayer, itemLayer, tagLayer, fxLayer);
   // F5 finale: one warm glow pulse over the tree when the present lands (above the room, under the HUD).
   const finaleGlow = el('div', 'finale-glow');
   finaleGlow.setAttribute('aria-hidden', 'true');
@@ -208,10 +259,10 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   counterBar.setAttribute('aria-hidden', 'true');
   const counterSr = el('span', 'sr-only');
   counter.append(counterRow, counterBar, counterSr);
-  const hudSpacer = el('span', 'hud-spacer');
-  hud.append(restartBtn, counter, hudSpacer);
+  hud.append(restartBtn, counter, opts.hudEnd ?? el('span', 'hud-spacer'));
 
-  const toast = el('p', 'toast');
+  // every game toast at the top, under the HUD (room y 0 to 112 is decor only in every scene)
+  const toast = el('p', 'toast toast--top');
   toast.setAttribute('role', 'status');
   toast.setAttribute('aria-live', 'polite');
 
@@ -227,21 +278,38 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   root.append(backStage, dim, stage, finaleGlow, hud, bubble, toast, turnNote);
 
-  // ---------- spots and items ----------
-  const spots: Spot[] = DEFS.map((d) => {
-    const ghost = el('div', 'ghost', svg(itemArt(d.ghost), 'preserveAspectRatio="none"'));
-    ghost.dataset.spot = d.target.spot;
-    Object.assign(ghost.style, {
-      left: `${d.target.x}px`,
-      top: `${d.target.y}px`,
-      width: `${d.target.width}px`,
-      height: `${d.target.height}px`,
-    });
-    ghostLayer.append(ghost);
-    return { id: d.target.spot, group: d.group, box: d.target, ghost, filledBy: null };
+  // ---------- spots, decor and items ----------
+  const spots: Spot[] = spotsFor(plan).map((s) => {
+    const d = PLAYS.find((p) => !p.def.decoy && p.def.target.spot === s.id)?.def;
+    let ghost: HTMLElement | null = null;
+    if (plan.ghosts && d?.ghost) {
+      ghost = el('div', 'ghost', svg(itemArt(d.ghost), 'preserveAspectRatio="none"'));
+      ghost.dataset.spot = s.id;
+      Object.assign(ghost.style, {
+        left: `${s.box.x}px`,
+        top: `${s.box.y}px`,
+        width: `${s.box.width}px`,
+        height: `${s.box.height}px`,
+      });
+      ghostLayer.append(ghost);
+    }
+    return { ...s, ghost };
   });
+  /** The spot that takes an item under this level's matching (key: its own spot; group: the first of its group). */
+  const ownSpot = (it: Item) => spots.find((s) => accepts(plan.matching, { key: it.play.key, group: it.def.group }, s)) ?? null;
+  const freeSpotFor = (it: Item) => spots.find((s) => isFree(s) && accepts(plan.matching, { key: it.play.key, group: it.def.group }, s)) ?? null;
 
-  const items: Item[] = DEFS.map((d) => {
+  // Easy: the items the mode leaves out are drawn placed, as fixed decor (not counted, no pointer events).
+  for (const d of plan.decor) {
+    const e = el('div', 'decor-item', svg(itemArt(d.art), 'class="art-svg"'));
+    e.dataset.id = d.id;
+    e.setAttribute('aria-hidden', 'true');
+    Object.assign(e.style, { left: `${d.target.x}px`, top: `${d.target.y}px`, width: `${d.target.width}px`, height: `${d.target.height}px` });
+    decorLayer.append(e);
+  }
+
+  const items: Item[] = PLAYS.map((p) => {
+    const d = p.def;
     const e = el('div', 'item');
     e.dataset.id = d.id;
     e.setAttribute('role', 'img');
@@ -261,12 +329,35 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       box.append(b);
     }
     e.append(box);
-    itemLayer.append(e);
-    const c = startCentre(d);
-    const item: Item = { def: d, el: e, state: 'loose', spot: null, x: c.x, y: c.y, rot: d.start.rotation, scale: 1, seq: 0 };
-    e.addEventListener('pointerdown', (ev) => onPointerDown(ev, item), { signal });
-    return item;
+    (p.back ? backLayer : itemLayer).append(e);
+    const c = startCentre(p);
+    return { def: d, play: p, el: e, inBack: p.back, state: 'loose', spot: null, x: c.x, y: c.y, rot: p.start.rotation, scale: 1, seq: 0 } as Item;
   });
+
+  /** Moves an item to the back layer or the item layer, keeping items[] order (= stacking order) in each. */
+  function setLayer(it: Item, back: boolean) {
+    if (it.inBack === back && it.el.parentElement) return;
+    it.inBack = back;
+    const layer = back ? backLayer : itemLayer;
+    const i = items.indexOf(it);
+    const next = items.slice(i + 1).find((o) => o.inBack === back && o.el.parentElement === layer);
+    layer.insertBefore(it.el, next?.el ?? null);
+  }
+
+  // ---------- F12: lit groups (target.lit), shown once their item is placed or is easy decor ----------
+  function syncLit() {
+    for (const it of items) {
+      const id = it.def.target.lit;
+      if (id) lit.querySelector<SVGElement>(`[id="${id}"]`)?.setAttribute('display', it.state === 'placed' ? 'inline' : 'none');
+    }
+    for (const d of plan.decor) {
+      if (d.target.lit) lit.querySelector<SVGElement>(`[id="${d.target.lit}"]`)?.setAttribute('display', 'inline');
+    }
+  }
+  // Groups of items that are neither in this level nor decor stay hidden.
+  for (const d of ALL_DEFS) {
+    if (d.target.lit && !DEFS.includes(d) && !plan.decor.includes(d)) lit.querySelector<SVGElement>(`[id="${d.target.lit}"]`)?.setAttribute('display', 'none');
+  }
 
   // ---------- layout: contain-fit the 390 x 844 stage ----------
   let scale = 1;
@@ -527,6 +618,90 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     }
   }
 
+  // ---------- F12: hint ring (difficulty.md sections 3 and 7) ----------
+  const RING = plan.help?.ring ?? { shape: 'rounded-rect', pad: 4, rx: 8 };
+  function ringEl(b: Box, cls: string): HTMLElement {
+    const pad = RING.pad;
+    const w = b.width + 2 * pad;
+    const h = b.height + 2 * pad;
+    const r = el(
+      'div',
+      cls,
+      `<svg aria-hidden="true" focusable="false" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">` +
+        `<rect class="hint-ring-edge" x="0" y="0" width="${w}" height="${h}" rx="${RING.rx}"/>` +
+        `<rect class="hint-ring-dash" x="0" y="0" width="${w}" height="${h}" rx="${RING.rx}"/></svg>`,
+    );
+    Object.assign(r.style, { left: `${b.x - pad}px`, top: `${b.y - pad}px`, width: `${w}px`, height: `${h}px` });
+    return r;
+  }
+  let ring: HTMLElement | null = null;
+  function hideRing() {
+    ring?.remove();
+    ring = null;
+  }
+  /** Shows the ring around a box: 3 pulses then a fade ("pulse"), or pulsing until hideRing ("hold"). */
+  function showRing(b: Box, how: 'pulse' | 'hold') {
+    hideRing();
+    const r = ringEl(b, 'hint-ring');
+    ring = r;
+    ringLayer.append(r);
+    const pulses = how === 'hold' ? Infinity : RING_PULSES;
+    if (reducedMotion.matches) {
+      // static ring for the pulses' length, no fade
+      if (how === 'pulse') later(RING_PULSE_MS * RING_PULSES, () => ring === r && hideRing());
+      return;
+    }
+    r.animate([{ scale: 0.94 }, { scale: 1.04 }, { scale: 0.94 }], { duration: RING_PULSE_MS, iterations: pulses, easing: 'ease-in-out' });
+    if (how === 'pulse') {
+      const fade = r.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: RING_FADE_MS,
+        delay: RING_PULSE_MS * RING_PULSES,
+        fill: 'forwards',
+      });
+      fade.onfinish = () => ring === r && hideRing();
+    }
+  }
+  /** Section 7: a "not here" shake on a look-alike spot that is not the item's own. */
+  function shakeSpot(b: Box) {
+    if (reducedMotion.matches) return;
+    const r = ringEl(b, 'hint-ring is-shake');
+    ringLayer.append(r);
+    const a = r.animate(
+      [
+        { translate: '0 0', opacity: 0 },
+        { translate: '-4px 0', opacity: 0.4, offset: 0.125 },
+        { translate: '4px 0', opacity: 0.4, offset: 0.375 },
+        { translate: '-4px 0', opacity: 0.4, offset: 0.625 },
+        { translate: '4px 0', opacity: 0.4, offset: 0.875 },
+        { translate: '0 0', opacity: 0 },
+      ],
+      { duration: 240, easing: 'ease-in-out' },
+    );
+    a.onfinish = () => r.remove();
+    a.oncancel = () => r.remove();
+  }
+
+  // ---------- F12: stuck help and wrong drops (normal) ----------
+  const wrongDrops = createWrongDrops(plan.help?.wrongDropsForRing ?? 0);
+  /** The basket toast shows once per play. */
+  let decoyToastShown = false;
+  const help = plan.help
+    ? createStuckHelp(plan.help, {
+        scheduler: { set: (fn, delay) => window.setTimeout(fn, delay), clear: (t) => window.clearTimeout(t as number) },
+        dragging: () => drag !== null,
+        eligible: (id) => {
+          const it = items.find((i) => i.def.id === id);
+          return !!it && it.state === 'loose' && !it.def.locked && !!freeSpotFor(it);
+        },
+        show: (id) => {
+          const it = items.find((i) => i.def.id === id);
+          if (!it) return;
+          wobble(it, 6, 3, 300);
+          showRing(it.def.target, 'pulse');
+        },
+      })
+    : null;
+
   // ---------- drag ----------
   let drag: Drag | null = null;
   /** The finished present can be tapped (from the bubble's pop-in on, 680 ms after the drop). */
@@ -541,8 +716,46 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     return { x: (clientX - rootLeft - offX) / scale, y: (clientY - rootTop - offY) / scale };
   }
 
+  /**
+   * F12: which item a press picks (difficulty.md section 6): hit boxes are the axis-aligned box of the
+   * rotated art, padded to 44 CSS px; overlaps go to the art under the finger (not under the furniture),
+   * else the nearest art. Bottom to top: back layer, then the item layer, each in items[] order.
+   */
+  function itemAt(clientX: number, clientY: number): Item | null {
+    const cands = items.filter((i) => i.state === 'loose' || i.state === 'locked' || i.state === 'moving');
+    const ordered = [...cands.filter((i) => i.inBack), ...cands.filter((i) => !i.inBack)];
+    const list: HitCandidate[] = ordered.map((i) => {
+      // an item gliding back is drawn mid-animation: its x/y/rot already hold where it will land
+      const at = i.state === 'moving' ? drawnAt(i) : { x: i.x, y: i.y, rot: i.rot };
+      return { id: i.def.id, cx: at.x, cy: at.y, width: i.def.width, height: i.def.height, rotation: at.rot, back: i.inBack };
+    });
+    const id = pickAt(toRoom(clientX, clientY), list, TAP_MIN / scale, OCCLUDERS);
+    return id ? (items.find((i) => i.def.id === id) ?? null) : null;
+  }
+
+  /** Where an item is drawn right now (mid-animation too), room units; falls back to its model values. */
+  function drawnAt(it: Item) {
+    const cs = getComputedStyle(it.el);
+    const [tx, ty = 0] = cs.translate.split(' ').map((v) => parseFloat(v));
+    const r = parseFloat(cs.rotate);
+    return {
+      x: Number.isFinite(tx) ? tx : it.x,
+      y: Number.isFinite(ty) ? ty : it.y,
+      rot: cs.rotate === 'none' ? 0 : Number.isFinite(r) ? r : it.rot,
+    };
+  }
+
+  /** Every press in the room goes through here (capture on the root), so overlapping items follow section 6. */
+  function onRoomPointerDown(ev: PointerEvent) {
+    const target = ev.target as Element | null;
+    pressOnOpenable = !!present && openable && target?.closest?.('.item') === present.el;
+    if (!target || !(target === root || stage.contains(target) || backStage.contains(target))) return;
+    if (pressOnOpenable) return; // the opened present handles click
+    const it = itemAt(ev.clientX, ev.clientY);
+    if (it) onPointerDown(ev, it);
+  }
+
   function onPointerDown(ev: PointerEvent, it: Item) {
-    pressOnOpenable = it.state === 'placed' && !!it.def.last && openable;
     if (ev.button !== 0 && ev.pointerType === 'mouse') return;
     if (it.state === 'placed') return; // placed items are fixed (the opened present handles click)
     ev.preventDefault();
@@ -560,6 +773,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       freeze(it);
     } else if (it.state !== 'loose') return;
     else stopAnimations(it);
+    // A back-layer start joins the item layer for good once grabbed (difficulty.md section 6).
+    if (it.inBack) setLayer(it, false);
     it.el.setPointerCapture(ev.pointerId);
     const p = toRoom(ev.clientX, ev.clientY);
     const lift = ev.pointerType === 'mouse' ? 0 : FINGER_LIFT / scale;
@@ -580,9 +795,14 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       t0: performance.now(),
       dur,
       raf: 0,
+      gx: p.x,
+      gy: p.y,
     };
     setState(it, 'dragging');
-    for (const s of spots) s.ghost.classList.toggle('is-active', !s.filledBy && s.group === it.def.group);
+    // Easy: the ghosts that take this item light up. Normal: no ghost; the ring only after repeated wrong drops.
+    for (const s of spots) s.ghost?.classList.toggle('is-active', isFree(s) && accepts(plan.matching, { key: it.play.key, group: it.def.group }, s));
+    hideRing();
+    if (help && wrongDrops.ringOnLift(it.def.id)) showRing(it.def.target, 'hold');
 
     const from = frame(it);
     it.rot = 0;
@@ -650,47 +870,51 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   function endDrag(allowSnap: boolean) {
     if (!drag) return;
-    const { item: it, pointerId, raf } = drag;
+    const { item: it, pointerId, raf, gx, gy, px, py } = drag;
     drag = null;
     cancelAnimationFrame(raf);
     if (it.el.hasPointerCapture(pointerId)) it.el.releasePointerCapture(pointerId);
-    for (const s of spots) s.ghost.classList.remove('is-active');
-    const spot = allowSnap ? findSpot(it) : null;
-    if (spot) snapTo(it, spot);
-    else glideBack(it);
-  }
-
-  /** Nearest free spot of the item's group whose centre is within its snap radius of the item centre. */
-  function findSpot(it: Item): Spot | null {
-    let best: Spot | null = null;
-    let bestD = Infinity;
-    for (const s of spots) {
-      if (s.filledBy || s.group !== it.def.group) continue;
-      const c = centre(s.box);
-      const d = Math.hypot(c.x - it.x, c.y - it.y);
-      if (d <= it.def.snapRadius && d < bestD) {
-        best = s;
-        bestD = d;
+    for (const s of spots) s.ghost?.classList.remove('is-active');
+    hideRing();
+    const ref = { key: it.play.key, group: it.def.group, snapRadius: it.play.snapRadius };
+    const spot = allowSnap ? (findSpot(plan.matching, ref, it, spots) as Spot | null) : null;
+    if (spot) {
+      snapTo(it, spot);
+      help?.correctDrop();
+      return;
+    }
+    if (allowSnap && isWrongDrop({ x: gx, y: gy }, { x: px, y: py }, false)) {
+      wrongDrops.record(it.def.id);
+      const near = wrongSpotNear(plan.matching, ref, it, spots);
+      if (near) shakeSpot(near.box);
+      if (it.def.decoy && !decoyToastShown) {
+        decoyToastShown = true;
+        showToast(TOAST_DECOY, 3000);
       }
     }
-    return best;
+    glideBack(it);
+    help?.dragEnded();
   }
 
   function snapTo(it: Item, spot: Spot) {
     stopAnimations(it);
     const from = frame(it);
     const lift = it.scale;
-    spot.filledBy = it;
+    const at = placeBox(spot); // a basket slot (first free, in slots[] order) or the spot itself
+    spot.filled++;
     it.spot = spot;
-    spot.ghost.classList.add('is-filled');
-    const c = centre(spot.box);
+    if (!isFree(spot)) spot.ghost?.classList.add('is-filled');
+    // Placed in the basket: behind its front half. Every other placed item is above the front layer.
+    setLayer(it, it.def.target.layer === 'back');
+    const c = centre(at);
     it.x = c.x;
     it.y = c.y;
     it.rot = 0;
     it.scale = 1;
     write(it);
     setState(it, 'placed');
-    it.el.setAttribute('aria-label', `${LABELS[it.def.id] ?? it.def.id}, in place`);
+    it.el.setAttribute('aria-label', `${LABELS[it.def.id] ?? it.def.id}, ${it.def.decoy ? 'in the basket' : 'in place'}`);
+    syncLit();
 
     const glide = ms('--dur-snap', 200);
     const settle = ms('--dur-settle', 280);
@@ -714,7 +938,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     updateProgress();
     later(glide, () => {
       updateCounter(true);
-      sparkles(spot.box);
+      sparkles(at);
     });
     if (it.def.locked) {
       finish(glide, total);
@@ -726,10 +950,10 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   function glideBack(it: Item) {
     stopAnimations(it);
     const from = frame(it);
-    const c = startCentre(it.def);
+    const c = startCentre(it.play);
     it.x = c.x;
     it.y = c.y;
-    it.rot = it.def.start.rotation;
+    it.rot = it.play.start.rotation;
     it.scale = 1;
     write(it);
     setState(it, 'moving');
@@ -780,11 +1004,10 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
         it.el.classList.remove('is-locked');
         it.el.setAttribute('aria-label', `${LABELS[it.def.id] ?? it.def.id}, ready to go ${scene.config.presentPlace}`);
         if (!reducedMotion.matches) {
-          const b = it.def.start;
+          const b = it.play.start;
           sparkles({ x: b.x, y: b.y, width: it.def.width, height: it.def.height });
         }
-        const s = spots.find((sp) => sp.group === it.def.group);
-        s?.ghost.classList.add('is-calling');
+        ownSpot(it)?.ghost?.classList.add('is-calling');
       }
     }
     showToast(`The big present goes ${scene.config.presentPlace}`, 3000);
@@ -795,7 +1018,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
    * (200 ms), the tag swing at `settled` (480 ms), the bubble and the sway 200 ms later (680 ms).
    */
   function finish(glide: number, settled: number) {
-    for (const s of spots) s.ghost.classList.remove('is-calling');
+    help?.stop(); // all tidy: nothing left to hint (a restart starts it again)
+    for (const s of spots) s.ghost?.classList.remove('is-calling');
     later(glide, () => {
       const peak = reducedMotion.matches ? 0.35 : 0.6;
       finaleGlow.animate([{ opacity: 0 }, { opacity: peak, offset: reducedMotion.matches ? 0.5 : 0.35 }, { opacity: 0 }], {
@@ -883,12 +1107,18 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     root.classList.remove('is-done');
     bubble.hidden = true;
     bubble.textContent = 'Tap to open';
+    help?.stop();
+    hideRing();
+    wrongDrops.reset();
+    decoyToastShown = false;
     for (const s of spots) {
-      s.filledBy = null;
-      s.ghost.classList.remove('is-filled', 'is-active', 'is-calling');
+      s.filled = 0;
+      s.ghost?.classList.remove('is-filled', 'is-active', 'is-calling');
     }
     for (const it of items) {
       it.spot = null;
+      // back-layer starts go behind the furniture again; decoys leave the basket layer
+      setLayer(it, it.play.back);
       it.el.classList.remove('is-openable');
       it.el.setAttribute('role', 'img');
       it.el.removeAttribute('tabindex');
@@ -898,17 +1128,21 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       if (moved) glideBack(it);
       else {
         stopAnimations(it);
-        const c = startCentre(it.def);
-        Object.assign(it, { x: c.x, y: c.y, rot: it.def.start.rotation, scale: 1 });
+        const c = startCentre(it.play);
+        Object.assign(it, { x: c.x, y: c.y, rot: it.play.start.rotation, scale: 1 });
         write(it);
       }
       // glideBack leaves the item 'moving' until it lands; then it becomes loose/locked
       if (!moved) setState(it, it.def.locked ? 'locked' : 'loose');
     }
     updateHud();
+    syncLit();
     kickTag();
     if (opts.intro) begun = false; // the start card comes back; its button calls begin() again
-    else showToast('Put everything back where it belongs', 4000);
+    else {
+      showToast(startToast, 4000);
+      help?.start();
+    }
     opts.onRestart?.();
   }
 
@@ -947,8 +1181,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     }
   }
   bubble.addEventListener('click', reveal, { signal });
-  // any press that does not start on the opened present resets the flag (items set it after this)
-  root.addEventListener('pointerdown', () => (pressOnOpenable = false), { capture: true, signal });
+  // F12: every press in the room picks its item here (section 6), and sets or clears pressOnOpenable.
+  root.addEventListener('pointerdown', onRoomPointerDown, { capture: true, signal });
 
   // iOS / Android: no scroll, pinch, callout or selection while playing.
   const noDefault = (ev: Event) => {
@@ -985,6 +1219,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
   layout();
   updateHud();
+  syncLit();
   // fonts change the tag's width: place it again once they are in
   void document.fonts?.ready.then(() => {
     if (!signal.aborted) syncTag();
@@ -993,12 +1228,14 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   function begin() {
     if (begun) return;
     begun = true;
-    showToast('Put everything back where it belongs', 4000);
+    showToast(startToast, 4000);
+    help?.start();
   }
   if (!opts.intro) begin();
 
   function destroy() {
     cancelDrag();
+    help?.stop();
     ac.abort();
     ro.disconnect();
     window.clearTimeout(toastTimer);
@@ -1030,5 +1267,6 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     setInert,
     showOpened,
     focusBubble: () => bubble.focus({ preventScroll: true }),
+    toast: showToast,
   };
 }

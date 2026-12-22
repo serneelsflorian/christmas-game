@@ -6,7 +6,9 @@
 // artRoot (scene.json). Version 1 layouts keep the F11 rules: one start band (scene.json startBand, x EDGE..width-EDGE),
 // START_GAP_V1 between starts and to targets, targets apart and inside safePlayRect.
 // Scene checks (F11): every "dropped" id exists and is never the last item; every item has a label. For v2 layouts the
-// layout's `modes` is the source of truth, so dropped.<mode> must equal the items whose modes exclude that mode.
+// layout's `modes` is the source of truth (the build reads it, src/rules.ts): scene.json needs no "dropped", and one that
+// is still there must equal the items whose modes exclude that mode. v2 layers: layers.room and layers.lit are the files
+// scene.json names as room and roomLit, and layers.front exists (the game finds it by that path).
 // Rules (v2; per mode, with the starts of that mode: easy uses item.easy.start when present):
 //   1. Start boxes, rotated around their centre, keep >= START_GAP[mode] units clear of each other, except a
 //      start with `under: <id>` may overlap that item; every start keeps >= TARGET_CLEAR units clear of every target.
@@ -240,7 +242,12 @@ for (const [difficulty, ids] of Object.entries(scene.dropped ?? {})) {
   }
 }
 if (v2) {
+  for (const [k, file] of [['room', scene.room], ['lit', scene.roomLit]]) {
+    if (path.resolve(artRoot, cfg.layers[k]) !== path.resolve(dir, file)) errors.push(`layers.${k} (${cfg.layers[k]}) is not the file scene.json names (${file})`);
+  }
+  if (!has(cfg.layers.front)) errors.push(`layers.front: missing ${cfg.layers.front}`);
   for (const mode of ['normal', 'easy']) {
+    if (!scene.dropped) break;
     const want = cfg.items.filter((i) => !i.modes.includes(mode)).map((i) => i.id).sort();
     const got = [...(scene.dropped?.[mode] ?? [])].sort();
     if (want.join() !== got.join()) errors.push(`scene.json dropped.${mode} must be the items whose modes exclude ${mode} (layout modes are the source of truth): want [${want.join(', ')}], got [${got.join(', ')}]`);

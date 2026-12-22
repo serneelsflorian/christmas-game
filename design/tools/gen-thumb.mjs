@@ -1,13 +1,14 @@
 // F11: writes design/scenes/<id>/thumb.svg, the scene's picture in the admin's scene picker:
 // the scene's room art with every item at its target spot (the tidy room), as one small SVG.
+// F12, layout version 2: the tidy normal room as the game draws it: decoys in the basket slots (first free slot
+// in slots[] order, centred, on the back layer), then the front furniture layer (layers.front), then every other item.
 //   node design/tools/gen-thumb.mjs              (every scene folder)
 //   node design/tools/gen-thumb.mjs living-room  (one scene)
 // Re-run it after changing a scene's room art or layout, and commit the result.
-// F13 opt-in (scene.json "thumb": { "front": true }, v2 layouts): also draws the front layer (layers.front) the way the
-// game stacks it, decoys in their basket slots (layer back, behind the front) and every other item above it.
 // F13 review opt-in (scene.json "thumb": { "crop": [x, y, width, height] }, room units): the thumbnail shows only that
 // part of the room (for a focal point at 64 px); its height follows the crop's aspect ratio (128 px wide).
-// Scenes without these options (the living room) render exactly as before.
+// Scenes without a crop (the living room) render exactly as before. (F13's earlier "thumb.front" opt-in is no longer
+// read: since F12 every v2 layout draws its front layer as above.)
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -33,20 +34,27 @@ function thumb(id) {
   const layout = JSON.parse(readFileSync(path.join(dir, cfg.layout), 'utf8'));
   const room = parts(readFileSync(path.join(dir, cfg.room), 'utf8'));
   const [, , w, h] = layout.viewBox;
-  const withFront = cfg.thumb?.front === true && layout.version === 2 && layout.layers?.front;
-  const place = (it, t) => {
-    const art = parts(readFileSync(path.join(dir, cfg.artRoot, it.art), 'utf8'));
-    return `<svg x="${t.x}" y="${t.y}" width="${t.width}" height="${t.height}" viewBox="${art.viewBox}" preserveAspectRatio="none">${art.inner}</svg>`;
+  const v2 = layout.version === 2;
+  const nest = (file, b) => {
+    const art = parts(readFileSync(path.join(dir, cfg.artRoot, file), 'utf8'));
+    return `<svg x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" viewBox="${art.viewBox}" preserveAspectRatio="none">${art.inner}</svg>`;
   };
-  let items;
-  if (withFront) {
-    let slot = 0;
-    const back = layout.items.filter((it) => it.decoy).map((it) => { const s = layout.basket.slots[slot++]; return place(it, { x: s.x + (s.width - it.width) / 2, y: s.y + (s.height - it.height) / 2, width: it.width, height: it.height }); });
-    const front = parts(readFileSync(path.join(dir, cfg.artRoot, layout.layers.front), 'utf8'));
-    items = [...back, `<svg viewBox="${front.viewBox}" width="${w}" height="${h}" overflow="hidden">${front.inner}</svg>`, ...layout.items.filter((it) => !it.decoy).map((it) => place(it, it.target))].join('\n');
-  } else {
-    items = layout.items.map((it) => place(it, it.target)).join('\n');
+  const back = [];
+  const top = [];
+  let slot = 0;
+  for (const it of layout.items) {
+    if (v2 && !it.modes.includes('normal')) continue;
+    if (v2 && it.decoy) {
+      const sl = layout.basket?.slots?.[slot++];
+      if (!sl) throw new Error(`gen-thumb ${id}: more decoys than basket slots (run check-layout)`);
+      back.push(nest(it.art, { x: sl.x + (sl.width - it.width) / 2, y: sl.y + (sl.height - it.height) / 2, width: it.width, height: it.height }));
+    } else (v2 && it.target.layer === 'back' ? back : top).push(nest(it.art, it.target));
   }
+  if (v2 && layout.layers?.front) {
+    const front = parts(readFileSync(path.join(dir, cfg.artRoot, layout.layers.front), 'utf8'));
+    back.push(`<svg viewBox="${front.viewBox}" width="${w}" height="${h}" overflow="hidden">${front.inner}</svg>`);
+  }
+  const items = [...back, ...top].join('\n');
   const crop = Array.isArray(cfg.thumb?.crop) && cfg.thumb.crop.length === 4 ? cfg.thumb.crop : null;
   const height = crop ? Math.round((THUMB_WIDTH * crop[3]) / crop[2]) : Math.round((THUMB_WIDTH * h) / w);
   const out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${crop ? crop.join(' ') : layout.viewBox.join(' ')}" width="${THUMB_WIDTH}" height="${height}">

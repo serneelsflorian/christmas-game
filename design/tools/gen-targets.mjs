@@ -51,6 +51,9 @@ const items = [
   { id: 'gift-final', group: 'present', w: 72, h: 64, t: T('under-tree-center', 52, 566), snap: 52, start: [192, 718, 5] },
 ];
 const EASY = new Set(['bauble-red', 'bauble-gold', 'book-red', 'book-green', 'mug-cocoa', 'stocking-red', 'gift-small', 'gift-final']);
+// Easy keeps the v1 snap radii (designer, PR 36): group matching takes any free spot of the item's group, so the
+// generous v1 radii stay; normal uses the smaller ones above (key matching, look-alikes must not snap on a sibling).
+const EASY_SNAP = { bauble: 36, book: 32, mug: 36, stocking: 40, gift: 44, present: 52 };
 const allowOverlap = { 'card-wide': 'gift-final', 'paper-ball': 'teddy' }; // item-on-item: the key starts partly under the value (key is earlier in items[], so drawn below)
 
 // ---- automatic start packing for null starts (normal mode) ----
@@ -205,7 +208,7 @@ const json = {
         : { spot: it.t.spot, x: it.t.x, y: it.t.y, width: it.w, height: it.h, ...(it.lit ? { lit: it.lit } : {}) },
       snapRadius: it.snap,
       start: { ...startOf(it), ...(allowOverlap[it.id] ? { under: allowOverlap[it.id] } : {}), ...(it.hidden ? { hidden: true } : {}) },
-      ...(it.easy ? { easy: { start: { x: it.easy[0], y: it.easy[1], rotation: it.easy[2] } } } : (!it.decoy && !EASY.has(it.id) ? { easy: { decor: true } } : {})),
+      ...(it.easy ? { easy: { start: { x: it.easy[0], y: it.easy[1], rotation: it.easy[2] }, snapRadius: EASY_SNAP[it.group] } } : (!it.decoy && !EASY.has(it.id) ? { easy: { decor: true } } : {})),
     };
     if (it.id === 'gift-final') Object.assign(o, { locked: true, last: true, bubble: present.bubble, lockBadge: present.lockBadge });
     return o;
