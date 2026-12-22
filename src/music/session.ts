@@ -3,7 +3,8 @@
 // turned it on. The music is on by default (F21) but only ever plays after an explicit tap ("Start
 // tidying" or the toggle), so it asks for 'playback': audible with the switch on (other audio, a
 // podcast, pauses meanwhile). Set before the AudioContext is created, inside the same tap, on every
-// start; back to 'auto' once the music is off (or destroyed), so the page keeps no playback session. Pure: the node tests pass a fake navigator.
+// start; back to 'auto' once the music is off (or destroyed), so the page keeps no playback
+// session. Pure: the node tests pass a fake navigator.
 
 export const MUSIC_SESSION_TYPE = 'playback';
 

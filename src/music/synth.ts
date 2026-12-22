@@ -37,6 +37,8 @@ export interface Synth {
   readonly blocked: boolean;
   /** While blocked: a number for this wait (a new one each time it starts waiting); else 0. */
   readonly blockedEpisode: number;
+  /** On, but stopped from outside (iOS 'interrupted'): only an explicit start() brings it back. */
+  readonly interrupted: boolean;
   destroy(): void;
 }
 
@@ -242,6 +244,9 @@ export function createSynth(deps: SynthDeps = {}): Synth {
     },
     get blockedEpisode() {
       return isBlocked() ? blockId : 0;
+    },
+    get interrupted() {
+      return wanted && !paused && outside;
     },
     destroy() {
       wanted = false;

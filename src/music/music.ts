@@ -1,8 +1,8 @@
 // F15: the music toggle (docs/design/style-guide.md section 14). On by default (F21); the choice is
 // remembered on the device (localStorage "cg-music" = "on" | "off"). Browsers need a user gesture
 // for audio, so music that is on (by default or remembered) starts playing only on the "Start
-// tidying" tap, never on load; a tap on the toggle is the gesture when it turns the music on. One setting, several buttons (room HUD, start card, jigsaw
-// HUD), always in step. The music keeps playing through the scenes, the jigsaw and the reveal; it
+// tidying" tap, never on load; a tap on the toggle is the gesture when it turns the music on. One
+// setting, several buttons (room HUD, start card, jigsaw HUD), always in step. The music keeps playing through the scenes, the jigsaw and the reveal; it
 // pauses while the page is hidden.
 import { readKey, writeKey, type KeyValueStore } from '../storage.ts';
 import { audioSupported, createSynth, type Synth } from './synth.ts';
@@ -154,8 +154,11 @@ export function createMusic(opts: MusicOptions): Music {
       return b;
     },
     startIfOn() {
-      // also brings back music that is on but blocked (interrupted by another app's audio): Start is an explicit tap
-      if (!on || (synth !== null && synth.playing && !synth.blocked)) return;
+      // Playing, or a start of our own still waiting for its resume (the card toggle tapped on just
+      // before): nothing to do, a second start() would schedule the first notes twice; the tap-resume
+      // fallback retries that wait on this same tap. Interrupted from outside (another app's audio, a
+      // call): Start is an explicit tap and brings it back (F17).
+      if (!on || (synth !== null && synth.playing && !synth.interrupted)) return;
       getSynth().start();
       paint();
     },
