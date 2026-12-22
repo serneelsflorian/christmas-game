@@ -142,3 +142,24 @@ All 10 PASS. Each room was played in both modes: living room, kitchen, attic, po
 - A screen reader's actual speech: only the ARIA attributes and live regions were checked.
 - A deuteranopia filter: only greyscale was checked.
 - Blocked storage (private Safari).
+
+## Post-merge FAIL: dragging with a tip on lags (reported by Florian on 22 Dec, main at a31160d)
+
+**Verdict changed to FAIL.** Florian reported that after "Give me a tip", dragging the thing lags badly, while a drag without a tip is smooth. My frame checks above missed this because desktop Chromium holds 60 fps either way. The paint trace shows the cause.
+
+Measured with [`f18lag.cjs`](f18lag.cjs): living room, iPhone 13 profile, CPU 4x throttled, 90 touch moves over 1.5 s.
+
+| Case | Paints | Paint area | Layouts |
+|---|---|---|---|
+| Drag, no tip | 0 | 0 | 0 |
+| Drag, tip 1 | 542 (2 per frame: `#document` + `svg.g-rings`) | 178 Mpx | 271 (1 per frame) |
+| Drag, tip 2 | 558 | 184 Mpx | 279 |
+| No drag, tip on (idle 1.5 s) | 176 (2 per frame) | 58 Mpx | 88 |
+
+- **Cause.** The tip's gold ring keeps its infinite SVG animations: the sparkle `spark-twinkle` (`.g-ring .spark`, 1.6 s infinite). Tip 2 also has the `.g-spot` pulse. Animating an element inside the stage-sized `svg.g-rings` repaints that SVG and the whole document layer (the room art under it) every frame. On an iPhone that is a full-room vector repaint at 60 Hz while the finger moves. The animation keeps running while the ring is held at `opacity: 0`.
+- **Confirmed by isolation:**
+  - `.g-rings * { animation: none }` gives 0 paints and 0 layouts during the drag.
+  - Hiding the spotlight changes nothing, so the mask is not the cost.
+  - `will-change: transform` on `.g-rings` makes it worse.
+- **Smallest fix that measures clean:** `.g-tip.is-held, .g-tip.is-held * { animation: none }`, which stops the held ring's animations. That gives 0 paints during the drag in tip 1 and tip 2. Tip 2 still runs one layout per frame from the `.g-spot` pulse.
+- **Remaining cost:** while a tip shows and nothing is held, the room still repaints every frame (the twinkle and the pulse). That drains battery and can stutter. Better: run the twinkle and pulse on a small composited HTML element, or keep them finite like the ring's two breaths.
