@@ -372,6 +372,7 @@ The two icons share the same notes, so toggling changes only the slash. Checked 
 
 - **Off by default.** No audio is created before a user tap.
 - **Turning it on** (a tap on either button) is the user gesture: create or resume the `AudioContext`, start the melody, and ramp the volume 0 → target over `--music-fade-in` 1200 ms. Show the toast "♪ Now playing: {title}" ("♪ Nu speelt: {title}") for 2.5 s. Use plain "Music on" ("Muziek aan") if the synth has no titles.
+- **iOS audio session:** before creating the context (inside the same tap) set `navigator.audioSession.type = 'playback'` where Safari has it (16.4+), so the music plays with the ring/silent switch on. Safari's default for Web Audio and `'ambient'` follow the switch, and most iPhones have it on, so the music seemed broken (F17, Florian's iPhone, 22 Dec). Since the music only starts after an explicit tap, 'playback' is what the player asked for; it pauses other audio (a podcast) while it plays. Older iOS without the API still follows the switch.
 - **Turning it off:** fade out over `--music-fade-out` 400 ms, then suspend the context.
 - **Remembered per device:** `localStorage["cg-music"] = "on" | "off"`, written on every toggle. On a later visit with "on", show the on state, but **start playing only on the "Start tidying" tap**. Never autoplay on load. Browsers block it anyway, and a card that suddenly makes noise in public is a bad surprise. No toast when it is restored.
 - **Page hidden** (`visibilitychange`): suspend. Visible again and "on": resume with a 400 ms fade-in.

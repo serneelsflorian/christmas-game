@@ -6,6 +6,7 @@
 // browsers, iOS Safari first, only let audio start from a user gesture.
 import { midiToFrequency } from './notes.ts';
 import { createTapResume } from './resume.ts';
+import { usePlaybackSession } from './session.ts';
 import { createSequencer } from './sequencer.ts';
 
 /** Master volume when playing (0..1). Gentle: background music on a phone speaker. */
@@ -53,6 +54,9 @@ export function createSynth(): Synth {
   function ensure(): AudioContext {
     if (ctx) return ctx;
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: AudioContextCtor }).webkitAudioContext;
+    // iOS: 'playback' plays with the ring/silent switch on (the music only starts after an explicit tap);
+    // set before the context exists, so it starts in that session
+    usePlaybackSession(navigator);
     ctx = new Ctor();
     master = ctx.createGain();
     master.gain.value = 0;
@@ -61,14 +65,6 @@ export function createSynth(): Synth {
     lp.type = 'lowpass';
     lp.frequency.value = 2600;
     master.connect(lp).connect(ctx.destination);
-    // iOS: 'ambient' respects the ring/silent switch and mixes with other audio (a podcast keeps
-    // playing), the usual behaviour for a web game; Web Audio does the same where the API is missing.
-    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-    try {
-      if (session) session.type = 'ambient';
-    } catch {
-      /* not settable here */
-    }
     // iOS 'interrupted' (a call, Siri, another app's audio) or a suspend we did not ask for: the
     // next tap anywhere resumes it; running again: nothing to wait for
     ctx.addEventListener('statechange', () => {
