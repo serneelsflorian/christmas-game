@@ -1,0 +1,47 @@
+[
+ {
+  "n": "2a Attic normal: 24 items (0 / 24), 4 decoys, 5 partly hidden starts (3 on the back layer), front layer drawn, no ghosts, opening toast",
+  "p": true,
+  "d": "{\"items\":24,\"back\":[\"hat-flake\",\"snow-globe\",\"skates\"],\"ghosts\":0,\"decor\":0,\"toast\":\"Every thing has its own spot.\",\"front\":true}; counter 0 / 24; decoys newspaper,bubble-wrap,paper-tube,twine; hidden hat-flake,snow-globe,skates,newspaper,bubble-wrap; caption \"Takes about 3 minutes.\""
+ },
+ {
+  "n": "2b Key matching per look-alike group: dotted hat on the zigzag peg, box of lights in the baubles slot, star lantern on the moon hook all glide back (with the shake)",
+  "p": true,
+  "d": "hat loose, box moving, lantern moving, shake seen true"
+ },
+ {
+  "n": "2b2 Lantern glow (target.lit): the star lantern glows only once placed; the moon lantern still off",
+  "p": true,
+  "d": "before none; placed placed, after inline; moon none"
+ },
+ {
+  "n": "2c Decoys: a decoy on a spot glides back with \"Things without a spot go in the basket\"; the wreath in the basket glides back; the paper tube in the basket is placed on the back layer and counts",
+  "p": true,
+  "d": "toast \"Things without a spot go in the basket\"; tube loose; wreath moving; tube in basket {\"state\":\"placed\",\"back\":true}; counter 2 / 24"
+ },
+ {
+  "n": "2d Attic normal completed with touch at 390x844 to the reveal",
+  "p": true,
+  "d": "counter \"All tidy!\"; not placed none; reveal true; pointercancel 0; console none; 28 s"
+ },
+ {
+  "n": "2e Captions and copy: normal without jigsaw \"Takes about 3 minutes.\"",
+  "p": true,
+  "d": "\"Takes about 3 minutes.\"; card \"A CHRISTMAS CARD FOR Merry Christmas, Abe! The christmas boxes are open, but the attic is a muddle. Put everything back and your present will be waiting on the old trunk. Start tidying Takes about 3 minutes.\""
+ },
+ {
+  "n": "3a Attic easy: 8 items with 8 ghosts, no decoys, the other 12 drawn as decor",
+  "p": true,
+  "d": "items sled,box-lights,hat-dots,lantern-star,window-star,wreath,nutcracker,gift-final; ghosts 8; decor 12 (hat-flake,snow-globe,skates,photo-album,music-box,box-angels,hat-zigzag,lantern-heart,lantern-moon,light-reel,scarf,box-baubles)"
+ },
+ {
+  "n": "3b Easy snap radii: r - 4 off the spot snaps, r + 6 glides back (lantern, sled, nutcracker)",
+  "p": true,
+  "d": "{\"lantern-star\":{\"r\":32,\"normal\":25,\"far\":\"moving\",\"near\":\"placed\"},\"sled\":{\"r\":36,\"normal\":36,\"far\":\"moving\",\"near\":\"placed\"},\"nutcracker\":{\"r\":32,\"normal\":24,\"far\":\"moving\",\"near\":\"placed\"}}"
+ },
+ {
+  "n": "3c Attic easy completed by touch to the reveal; caption \"Takes about a minute.\"",
+  "p": true,
+  "d": "counter All tidy!; reveal true; caption \"Takes about a minute.\"; 8 s scripted"
+ }
+]

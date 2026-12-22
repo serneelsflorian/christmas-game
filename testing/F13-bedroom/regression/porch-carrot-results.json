@@ -1,0 +1,7 @@
+[
+ {
+  "n": "8 Porch easy carrot: radius 32; dropped 28 from the nose toward the hat it snaps to the nose; on the hat spot, at 36 toward the hat and at 38 to the left it glides back; the top hat on the nose spot glides back; the hat still snaps on its own spot",
+  "p": true,
+  "d": "r 32; nose-hat spot distance 34.0; {\"onHatSpot\":\"moving\",\"hatOnNose\":\"moving\",\"r4TowardHat\":\"moving\",\"r6Left\":\"moving\",\"rm4TowardHat\":\"placed\",\"hatThen\":\"placed\"}"
+ }
+]
