@@ -220,18 +220,27 @@ const cen = b => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
     await S.ctx.close();
   }
 
-  // ================= 4. opening toast vs bottom row =================
+  // ================= 4. opening + basket toast vs items (retest: .toast--top) =================
   if (run('toast')) for (const [w, h] of [[390, 844], [360, 740], [390, 664]]) {
     const S = await session('Carl', { w, h });
-    await S.start(); await sleep(300);
-    const r = await S.p.evaluate(() => {
+    await S.start(); await sleep(450);
+    const meas = () => S.p.evaluate(() => {
       const t = document.querySelector('.toast.is-shown'); if (!t) return null; const tr = t.getBoundingClientRect();
       const hits = [...document.querySelectorAll('.stage .item .art, .stage .decor-item')].map(e => ({ id: e.closest('[data-id]').dataset.id, r: e.getBoundingClientRect() })).filter(o => o.r.left < tr.right && tr.left < o.r.right && o.r.top < tr.bottom && tr.top < o.r.bottom).map(o => { const ix = Math.min(o.r.right, tr.right) - Math.max(o.r.left, tr.left), iy = Math.min(o.r.bottom, tr.bottom) - Math.max(o.r.top, tr.top); return o.id + ' ' + Math.round(100 * ix * iy / (o.r.width * o.r.height)) + '%'; });
-      const lines = Math.round(tr.height / parseFloat(getComputedStyle(t).lineHeight || '20'));
-      return { text: t.textContent, rect: [tr.left, tr.top, tr.right, tr.bottom].map(Math.round), height: Math.round(tr.height), hits, white: getComputedStyle(t).whiteSpace };
+      const hud = document.querySelector('.hud').getBoundingClientRect();
+      const tg = [...document.querySelectorAll('.stage .item')].length;
+      return { text: t.textContent, rect: [tr.left, tr.top, tr.right, tr.bottom].map(Math.round), height: Math.round(tr.height), hudBottom: Math.round(hud.bottom), gapBelowHud: Math.round(tr.top - hud.bottom), inView: tr.left >= 0 && tr.right <= innerWidth, hits };
     });
+    const pass = r => r && r.height <= 48 && r.gapBelowHud >= 0 && r.inView && r.hits.every(x => +x.split(' ')[1].replace('%', '') <= 25);
+    const r = await meas();
     await S.p.screenshot({ path: `${OUT}/T-toast-${w}x${h}.png` });
-    ok(`4 Opening toast at ${w}x${h}: one line, covers no item box by more than 25 %`, r && r.height <= 48 && r.hits.every(x => +x.split(' ')[1].replace('%', '') <= 25), JSON.stringify(r));
+    ok(`4 Opening toast at ${w}x${h}: one line, under the HUD, covers no loose item by more than 25 %`, pass(r) && r.text === 'Every thing has its own spot.', JSON.stringify(r));
+    // basket toast: a decoy dropped on a spot
+    let bt = null;
+    await S.dragTo('yarn-ball', cen(DEF['photo-frame'].target), { after: 220 });
+    bt = await meas();
+    await S.p.screenshot({ path: `${OUT}/T-basket-toast-${w}x${h}.png` });
+    ok(`4 Basket toast at ${w}x${h}: one line, under the HUD, covers no loose item by more than 25 %`, pass(bt) && bt.text === 'Things without a spot go in the basket', JSON.stringify(bt));
     await S.ctx.close();
   }
 

@@ -4,7 +4,8 @@
 - **Spec:** docs/design/difficulty.md (checklist §9)
 - **Date:** 22 Dec 2026
 - **Tester:** tester thread (Claude)
-- **Verdict: FAIL on one point: the opening toast covers bottom-row items.** 18 of 21 checks pass. All 3 fails are this same check, at three screen sizes.
+- **Verdict at e1ced1f: FAIL on one point: the opening toast covers bottom-row items.** 18 of 21 checks pass. All 3 fails are this same check, at three screen sizes.
+- **Retest at 2d24236: PASS.** The toasts now sit at the top, under the HUD, and cover no item. See [Retest at 2d24236](#retest-at-2d24236) at the end.
 
 ## The fail
 
@@ -100,3 +101,42 @@ Existing "normal" recipients now get the 24-item level, as intended (Carl, 6a).
 - Real iPhone and Safari (WebKit). This is the same open risk as before.
 - Reduced motion for the hint ring and the shake (static ring, no shake). The code path exists but I did not run it.
 - Landscape and rotation.
+
+
+## Retest at 2d24236
+
+- **Head:** 2d24236 ("living-room thumb for the new frost bauble; style guide toast row"). The fix gives every game toast `.toast--top`, so it sits at the top under the HUD (room y 0 to 112, decor only). The jigsaw's own toast keeps the old rule.
+- **Build:** `VITE_BASE=/play/ npm run build` OK, unit tests 131/131.
+- **Verdict: PASS.** 14 of 14 retest checks pass.
+
+### Toasts (the fail)
+
+Each toast was measured against the art box of every loose item. At each size the opening toast was measured 450 ms after "Start tidying". The basket toast was measured just after a decoy (the yarn ball) was dropped on the photo frame's spot.
+
+| Size | Opening toast box (px) | Basket toast box (px) | Gap below the HUD | Items covered |
+|---|---|---|---|---|
+| 390x844 | 79,68 to 311,112 | 47,68 to 343,112 | 8 px | none |
+| 360x740 | 64,68 to 296,112 | 32,68 to 328,112 | 8 px | none |
+| 390x664 | 79,68 to 311,112 | 47,68 to 343,112 | 8 px | none |
+
+Both toasts are one line (44 px) at every size, fully in view and clear of the HUD. They sit over the wall, the garland and the top of the window and shelf, and cover no spot or start. Screens: `retest-2d24236/T-toast-*.png` and `retest-2d24236/T-basket-toast-*.png`. Data: `retest-2d24236/toast-results.json`.
+
+![Basket toast at 390x664](retest-2d24236/T-basket-toast-390x664.png)
+
+### Frost bauble in greyscale (the observation)
+
+The frost bauble's medallion now has three cream meridian ribs; the snow bauble's has a snowflake. **In greyscale they differ by pattern, not only by tone**, so the earlier borderline note is resolved. The loose frost bauble carries the same ribs. Screens (rendered with `filter: grayscale(1)`, script `f12grey.cjs`): `retest-2d24236/G1-tree-medallions-greyscale.png`, `G2-bauble-frost-loose-greyscale.png`, `G2-bauble-snow-loose-greyscale.png`.
+
+![Tree medallions in greyscale](retest-2d24236/G1-tree-medallions-greyscale.png)
+
+### Smoke run
+
+The sections normal, easy and regression of `f12test.cjs` were run again: **13 of 13 PASS** (1a to 1g, 2a to 2c, 5a, 6a to 6c). They cover:
+- normal to the reveal by touch, with 0 pointercancel and no console errors
+- the exact spot with shake, the ring after 2 wrong drops, decoys and the basket, the candle, and idle help at 24.5 s and 44.4 s
+- easy with v1 radii to the reveal
+- demo and unknown tokens, the F11 admin picker, and easy + jigsaw + F7 reopen
+
+Data: `retest-2d24236/smoke-results.json`.
+
+Not rerun: the glide grab (3) and normal + jigsaw (1h), since the diff does not touch them. The toast under reduced motion (the change only removes the slide) was not run either.
