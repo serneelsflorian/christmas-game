@@ -244,7 +244,9 @@ const cen = b => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
     await S.p.waitForFunction(() => { const l = document.querySelector('.puzzle-layer'); return l && !l.inert; }, null, { timeout: 5000 }).catch(() => {});
     await S.tap('.puzzle-layer .btn-primary'); await S.p.waitForSelector('.jig', { timeout: 5000 }); await sleep(1400);
     const jig = await iconInk('.jig .music'); await shot('.jig .music', 'M3-jigsaw-off-icon.png');
-    ok('M The off icon resolves its slash-gap mask in a visible copy in each place (start card, room HUD, jigsaw HUD)', card.ownerHidden === null && hud.ownerHidden === null && jig.ownerHidden === null, `card ${JSON.stringify(card)}; hud ${JSON.stringify(hud)}; jigsaw ${JSON.stringify(jig)}`);
+    const ids = await S.p.evaluate(() => [...document.querySelectorAll('mask')].map(m => m.id));
+    ok('M ids: every painted mask id is unique', ids.length >= 2 && new Set(ids).size === ids.length, ids.join(', '));
+    ok('M The off icon resolves its slash-gap mask in a visible copy in each place (start card, room HUD, jigsaw HUD)', [card, hud, jig].every(x => x.ownerHidden === null && / \(own\)$/.test(x.maskOwner)), `card ${JSON.stringify(card)}; hud ${JSON.stringify(hud)}; jigsaw ${JSON.stringify(jig)}`);
     await S.ctx.close();
   }
 

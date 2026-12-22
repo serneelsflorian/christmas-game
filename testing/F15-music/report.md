@@ -5,7 +5,8 @@
 - **Date:** 22 Dec 2026
 - **Tester:** tester thread (Claude), Playwright Chromium (iPhone 13 profile, touch through CDP). No WebKit here, so a real iPhone is unverified.
 - **Build:** `VITE_BASE=/play/ npm run build` OK, unit tests 146/146.
-- **Verdict: FAIL on one point: on the start card, the "music off" icon shows only its slash.** The notes are missing. 15 of 16 F15 checks pass, and the F12, F14 and F7 regression passes 13 of 13.
+- **Retest at 74b0da6: PASS.** See [Retest at 74b0da6](#retest-at-74b0da6) at the end.
+- **Verdict at 62424f3: FAIL on one point: on the start card, the "music off" icon shows only its slash.** The notes are missing. 15 of 16 F15 checks pass, and the F12, F14 and F7 regression passes 13 of 13.
 
 ## The fail
 
@@ -86,3 +87,25 @@ Data: `regression/f12-results.json`.
 - `f15mask.cjs`: the mask probe
 - `f15-results.json`: the checks and their data
 - `screens/`: the screenshots
+
+
+## Retest at 74b0da6
+
+- **Head:** 74b0da6 ("give each painted music icon its own mask id"). Build OK, unit tests 147/147.
+- **Verdict: PASS.** All 10 retest checks pass.
+
+![Off icon: start card, room HUD, jigsaw HUD](retest-74b0da6/M-compare.png)
+
+**The off icon:**
+- On the start card, in the room HUD and in the jigsaw HUD it now shows the notes and the slash.
+- Every painted mask id is unique (`cg-music-off-cut-1`, `cg-music-off-cut-3`).
+- Each icon's `mask="url(#…)"` points to its own copy, and none of the masks is hidden.
+
+**Smoke of the toggle in all three places (1a, 1b, 2a to 2c, 2i, 2j, 3), all PASS:**
+- It is off by default, with no AudioContext before a tap.
+- The card and HUD toggles work by touch and by keyboard.
+- The jigsaw toggle works, and Tab goes Peek, then Music.
+- It plays through the reveal and "Play again" with one context and no clashing notes.
+- There are no audio requests.
+
+Data: `retest-74b0da6/results.json`.
