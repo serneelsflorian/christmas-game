@@ -5,7 +5,8 @@
 // Rules:
 //   1. Start boxes, rotated by start.rotation around their centre, keep >= START_GAP units clear of
 //      every other start box and of every target box.
-//   2. Rotated start boxes stay inside room x [EDGE, 390 - EDGE], y [START_TOP, START_BOTTOM].
+//   2. Rotated start boxes stay inside room x [EDGE, room width - EDGE] (width from the layout's viewBox)
+//      and y [startBand.top, startBand.bottom] (scene.json).
 //   3. Target boxes keep >= TARGET_GAP units clear of each other (dashed outlines never touch).
 //   4. Every target sits inside safePlayRect.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -15,8 +16,6 @@ import { fileURLToPath } from 'node:url';
 const START_GAP = 8;
 const TARGET_GAP = 2;
 const EDGE = 8;
-const START_TOP = 584;
-const START_BOTTOM = 808;
 
 const SCENES = fileURLToPath(new URL('../scenes/', import.meta.url));
 
@@ -52,6 +51,8 @@ function check(id) {
   const dir = path.join(SCENES, id);
   const scene = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
   const cfg = JSON.parse(readFileSync(path.join(dir, scene.layout), 'utf8'));
+  const ROOM_W = cfg.viewBox[2];
+  const { top: START_TOP, bottom: START_BOTTOM } = scene.startBand;
   const starts = cfg.items.map((it) => ({ name: `${it.id} start`, q: corners({ ...it.start, width: it.width, height: it.height }) }));
   const targets = cfg.items.map((it) => ({ name: `${it.id} target (${it.target.spot})`, q: corners(it.target), t: it.target }));
   const errors = [];
@@ -69,7 +70,7 @@ function check(id) {
     }
     const xs = starts[i].q.map((p) => p[0]), ys = starts[i].q.map((p) => p[1]);
     const bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map((v) => +v.toFixed(1));
-    if (bb[0] < EDGE || bb[2] > 390 - EDGE || bb[1] < START_TOP || bb[3] > START_BOTTOM) errors.push(`${starts[i].name}: rotated bbox ${bb.join(',')} leaves x ${EDGE}..${390 - EDGE}, y ${START_TOP}..${START_BOTTOM}`);
+    if (bb[0] < EDGE || bb[2] > ROOM_W - EDGE || bb[1] < START_TOP || bb[3] > START_BOTTOM) errors.push(`${starts[i].name}: rotated bbox ${bb.join(',')} leaves x ${EDGE}..${ROOM_W - EDGE}, y ${START_TOP}..${START_BOTTOM}`);
   }
   for (let i = 0; i < targets.length; i++) {
     for (let j = i + 1; j < targets.length; j++) {

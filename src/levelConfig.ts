@@ -13,11 +13,6 @@ export const DIFFICULTIES = ['normal', 'easy'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 export const DEFAULT_DIFFICULTY: Difficulty = 'normal';
 
-export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  normal: 'Normal (all 12 things)',
-  easy: 'Easy (8 things)',
-};
-
 export function isDifficulty(value: unknown): value is Difficulty {
   return typeof value === 'string' && (DIFFICULTIES as readonly string[]).includes(value);
 }

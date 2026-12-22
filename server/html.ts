@@ -1,15 +1,15 @@
 // HTML pages of the admin (/admin). Every user-provided value goes through esc().
 
 import {
+  type Difficulty,
   DIFFICULTIES,
   DEFAULT_FROM,
-  DIFFICULTY_LABELS,
   FROM_MAX_LENGTH,
   GREETING_MAX_LENGTH,
   MESSAGE_MAX_LENGTH,
   MESSAGE_MAX_LINE_BREAKS,
 } from '../src/levelConfig.ts';
-import { SCENES, DEFAULT_SCENE, sceneName } from '../src/sceneList.ts';
+import { DEFAULT_SCENE, isSceneId, SCENES, sceneName, type SceneId } from '../src/sceneList.ts';
 import { PHOTO_MAX_BYTES } from './photo.ts';
 import { difficultyOf, fromOf, greetingOf, messageOf, photoExtOf, sceneOf, type Recipient } from './store.ts';
 
@@ -54,18 +54,29 @@ const ADMIN_CSS = `
 `;
 
 /**
+ * Admin label of a difficulty. The number of things comes from the scene list (src/sceneList.ts); when
+ * scenes differ, the label leaves the number out rather than show a wrong one.
+ */
+export function difficultyLabel(d: Difficulty): string {
+  const counts = new Set(SCENES.map((sc) => sc.things[d]));
+  const n = counts.size === 1 ? [...counts][0] : null;
+  if (d === 'normal') return n === null ? 'Normal (all things)' : `Normal (all ${n} things)`;
+  return n === null ? 'Easy (fewer things)' : `Easy (${n} things)`;
+}
+
+/**
  * F11: one radio button per scene, each with its thumbnail (served from /admin/scenes/<id>.svg,
  * same origin, behind the login) and its name as the label. Works without JavaScript.
+ * `selected` null checks no radio: the form then sends no scene and the stored one is kept.
  */
-export function scenePicker(selected: string): string {
-  const current = SCENES.some((sc) => sc.id === selected) ? selected : DEFAULT_SCENE;
+export function scenePicker(selected: SceneId | null, note = ''): string {
   const options = SCENES.map(
-    (sc) => `<label><input type="radio" name="scene" value="${esc(sc.id)}"${sc.id === current ? ' checked' : ''}>
+    (sc) => `<label><input type="radio" name="scene" value="${esc(sc.id)}"${sc.id === selected ? ' checked' : ''}>
       <img src="/admin/scenes/${esc(sc.id)}.svg" alt="" width="64" height="138"> <span>${esc(sc.name)}</span></label>`,
   ).join('\n    ');
   return `<fieldset>
     <legend>Scene</legend>
-    <div class="scenes">
+    ${note ? `<p class="hint">${esc(note)}</p>\n    ` : ''}<div class="scenes">
     ${options}
     </div>
   </fieldset>`;
@@ -146,7 +157,7 @@ recipient: that creates a new token and the printed QR code stops working.</p>
 <form method="post" action="/admin/recipients">
   ${csrfField(v.csrf)}
   <label>Display name (shown in the game) <input type="text" name="name" maxlength="40" required value="${esc(v.nameValue ?? '')}"></label>
-  ${scenePicker(v.sceneValue ?? DEFAULT_SCENE)}
+  ${scenePicker(isSceneId(v.sceneValue) ? v.sceneValue : DEFAULT_SCENE)}
   <button type="submit">Add</button>
 </form>
 
@@ -201,9 +212,16 @@ export function renderEdit(v: EditView): string {
   const difficulty = v.values?.difficulty ?? difficultyOf(r);
   const message = v.values?.message ?? messageOf(r);
   const from = v.values?.from ?? fromOf(r);
-  const scene = v.values?.scene ?? sceneOf(r);
+  // A stored scene this build does not know (written by a newer build) gets no checked radio, so a
+  // save that does not touch the picker keeps it (the game plays the living room meanwhile).
+  const storedUnknown = r.scene !== undefined && !isSceneId(r.scene);
+  const submitted = v.values?.scene;
+  const scene: SceneId | null = submitted != null ? (isSceneId(submitted) ? submitted : null) : storedUnknown ? null : sceneOf(r);
+  const sceneNote = storedUnknown
+    ? `This recipient has a scene this version does not know (${String(r.scene)}), so the game shows the living room. Saving keeps it unless you pick a scene.`
+    : '';
   const options = DIFFICULTIES.map(
-    (d) => `<label><input type="radio" name="difficulty" value="${esc(d)}"${d === difficulty ? ' checked' : ''}> ${esc(DIFFICULTY_LABELS[d])}</label>`,
+    (d) => `<label><input type="radio" name="difficulty" value="${esc(d)}"${d === difficulty ? ' checked' : ''}> ${esc(difficultyLabel(d))}</label>`,
   ).join('<br>\n    ');
   const mb = PHOTO_MAX_BYTES / (1024 * 1024);
   return page(
@@ -226,7 +244,7 @@ the QR code and the token stay the same.</p>
     <p><strong>Difficulty</strong><br>
     ${options}</p>
   </fieldset>
-  ${scenePicker(scene)}
+  ${scenePicker(scene, sceneNote)}
   <fieldset>
     <legend>Present</legend>
     <label class="block" for="message">Message on the present card</label>

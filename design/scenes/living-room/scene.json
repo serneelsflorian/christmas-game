@@ -5,6 +5,11 @@
   "room": "../../assets/room.svg",
   "roomLit": "../../assets/room-lit.svg",
   "artRoot": "../../",
+  "startBand": {
+    "_doc": "Room y range the start boxes (rotated) must stay inside; checked by design/tools/check-layout.mjs (style guide section 8).",
+    "top": 584,
+    "bottom": 808
+  },
   "roomLabel": "A cosy living room the morning after the party. Put everything back where it belongs.",
   "defaultGreeting": "The party was lovely, but the living room is a mess. Put everything back in its place and your present will be waiting under the tree.",
   "presentPlace": "under the tree",

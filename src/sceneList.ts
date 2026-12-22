@@ -7,7 +7,10 @@
  * Never rename or remove an id that a recipient may already have: the server keeps any stored
  * id it does not know as "not set", so such a recipient silently falls back to DEFAULT_SCENE.
  */
-export const SCENES = [{ id: 'living-room', name: 'Living room' }] as const;
+export const SCENES = [
+  // things: items in the level per difficulty (layout items minus scene.json "dropped"; server/scene.test.ts checks them)
+  { id: 'living-room', name: 'Living room', things: { normal: 12, easy: 8 } },
+] as const;
 
 export type SceneId = (typeof SCENES)[number]['id'];
 

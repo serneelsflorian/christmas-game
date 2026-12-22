@@ -12,6 +12,7 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_SCENE, SCENES } from '../src/sceneList.ts';
+import { difficultyLabel } from './html.ts';
 import { levelOf, RecipientStore, sceneOf, validateScene, ValidationError, type Recipient } from './store.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -61,6 +62,36 @@ describe('scene folders (design/scenes/<id>/)', () => {
       assert.doesNotMatch(thumb, /<script|on[a-z]+=|href="(?!#)/i, 'no script, handlers or outside links');
     });
   }
+
+  it('imports in the game registry exactly the layout and room art each scene.json names (one source for game and thumbnail)', () => {
+    const registry = readFileSync(path.join(ROOT, 'src', 'scenes.ts'), 'utf8');
+    const imports = new Set([...registry.matchAll(/^import \w+ from '(\.\.\/design\/[^']+)';$/gm)].map((m) => m[1]));
+    const fromSrc = (p: string) => path.relative(path.join(ROOT, 'src'), p).split(path.sep).join('/');
+    const expected = new Set<string>();
+    for (const { id } of SCENES) {
+      const dir = path.join(SCENES_DIR, id);
+      const cfg = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
+      expected.add(fromSrc(path.join(dir, 'scene.json')));
+      expected.add(fromSrc(path.join(dir, cfg.layout)));
+      expected.add(`${fromSrc(path.join(dir, cfg.room))}?raw`);
+      expected.add(`${fromSrc(path.join(dir, cfg.roomLit))}?raw`);
+    }
+    assert.deepEqual([...imports].sort(), [...expected].sort());
+  });
+
+  it('lists the number of things per difficulty that each layout really has, and labels them', () => {
+    for (const sc of SCENES) {
+      const dir = path.join(SCENES_DIR, sc.id);
+      const cfg = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
+      const layout = JSON.parse(readFileSync(path.join(dir, cfg.layout), 'utf8')) as { items: { id: string }[] };
+      for (const d of ['normal', 'easy'] as const) {
+        assert.equal(sc.things[d], layout.items.filter((i) => !cfg.dropped[d].includes(i.id)).length, `${sc.id} ${d}`);
+      }
+    }
+    // With one item count across all scenes the label shows it; the living room's labels are unchanged.
+    assert.equal(difficultyLabel('normal'), 'Normal (all 12 things)');
+    assert.equal(difficultyLabel('easy'), 'Easy (8 things)');
+  });
 
   it('keeps the living room on its original files (the rendering does not change)', () => {
     const cfg = JSON.parse(readFileSync(path.join(SCENES_DIR, 'living-room', 'scene.json'), 'utf8'));
@@ -339,5 +370,24 @@ describe('scenes on a running server', () => {
     assert.equal(anna.token, TOKEN, 'the token never changes');
     assert.equal(JSON.parse(await level(TOKEN)).scene, 'living-room');
     assert.equal(recipientsFile().version, 1);
+  });
+
+  it('keeps a stored scene this build does not know when the edit form is saved without touching the picker', async () => {
+    const page = await (await fetch(`${base}/admin/recipients/ffff0000`, { headers: { Cookie: cookie } })).text();
+    assert.doesNotMatch(page, /name="scene" value="[^"]*" checked/, 'no scene radio is checked');
+    assert.match(page, /a scene this version does not know \(moon-base\)/);
+    // What a browser submits for this page: the text fields and the checked difficulty, no scene radio.
+    const fields: Record<string, string> = { csrf, greeting: 'Hi Bram', message: '', from: '' };
+    fields.difficulty = /name="difficulty" value="([^"]+)" checked/.exec(page)![1];
+    const res = await adminForm('/admin/recipients/ffff0000', fields);
+    assert.equal(res.status, 303);
+    const bram = recipientsFile().recipients.find((r: Recipient) => r.id === 'ffff0000');
+    assert.equal(bram.scene, 'moon-base', 'kept');
+    assert.equal(bram.greeting, 'Hi Bram', 'the rest was saved');
+    assert.equal(JSON.parse(await level(OTHER)).scene, 'living-room');
+    // Picking a scene replaces it.
+    assert.equal((await adminForm('/admin/recipients/ffff0000', { ...fields, scene: 'living-room' })).status, 303);
+    assert.equal(recipientsFile().recipients.find((r: Recipient) => r.id === 'ffff0000').scene, 'living-room');
+    assert.doesNotMatch(await (await fetch(`${base}/admin/recipients/ffff0000`, { headers: { Cookie: cookie } })).text(), /does not know/);
   });
 });
