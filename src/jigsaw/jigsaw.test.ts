@@ -91,18 +91,18 @@ test('the layout: tray rows and cells per phone, the board in the area above (do
   assert.equal(trayCellFor(430), 104, 'capped at 104');
   assert.equal(trayCellFor(320), 88, 'never under 88');
   const cases: [number, number, number, number, number, number, number, number][] = [
-    // w, h, safe top, safe bottom, ratio, rows, cell, board w
-    [360, 740, 0, 0, 3 / 4, 2, 92, 309],
-    [390, 844, 47, 34, 3 / 4, 2, 88, 332],
+    // w, h, safe top, safe bottom, ratio, rows, cell, board w (boards 2-3 px under the docs section 4 table: tray bottom padding is 12, not 8, after the visual review)
+    [360, 740, 0, 0, 3 / 4, 2, 92, 306],
+    [390, 844, 47, 34, 3 / 4, 2, 88, 329],
     [390, 844, 47, 34, 4 / 3, 3, 100, 342],
-    [390, 664, 0, 0, 3 / 4, 1, 100, 318],
-    [375, 548, 0, 0, 9 / 16, 1, 96, 175],
+    [390, 664, 0, 0, 3 / 4, 1, 100, 315],
+    [375, 548, 0, 0, 9 / 16, 1, 96, 173],
   ];
   for (const [w, h, t, b, ratio, rows, cell, bw] of cases) {
     const L = jigsawLayout(w, h, safe(t, b), ratio);
     assert.deepEqual([L.rows, L.cell, L.board.w], [rows, cell, bw], `${w} x ${h} at ${ratio.toFixed(2)}`);
     const trayTop = h - L.trayH;
-    assert.equal(L.trayH, 2 + 18 + rows * cell + (rows - 1) * 4 + 8 + b);
+    assert.equal(L.trayH, 2 + 18 + rows * cell + (rows - 1) * 4 + 12 + b);
     assert.ok(L.board.y >= t + 72 + 8, 'under the HUD row, inside the frame');
     assert.ok(L.board.y + L.board.h + 8 <= trayTop - JIGSAW_LAYOUT.gap + 1e-9, 'the frame stays above the pill gap');
     assert.ok(L.board.x >= 16 + 8 && L.board.x + L.board.w <= w - 16 - 8);

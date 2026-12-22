@@ -43,7 +43,7 @@ export const JIGSAW_LAYOUT = {
   trayGap: 4,
   /** Tray padding: 18 on top (the lower half of the pill), 8 + safe-bottom below, 20 left (iOS back swipe), 12 right. */
   trayPadTop: 18,
-  trayPadBottom: 8,
+  trayPadBottom: 12,
   trayPadLeft: 20,
   trayPadRight: 12,
   /** Tray rows: the most rows (1 to 3) whose board is still within 10 % of the biggest board. */

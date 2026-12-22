@@ -1565,7 +1565,7 @@ button {
   right: -2px;
   bottom: 0;
   height: var(--tray-h);
-  padding: 18px 0 calc(var(--safe-bottom) + var(--s-2)); /* 18 top: room for the lower half of the tray-edge pill */
+  padding: 18px 0 calc(var(--safe-bottom) + var(--s-3)); /* 18 top: room for the lower half of the tray-edge pill; 12 bottom clears the home indicator (JIGSAW_LAYOUT.trayPadBottom) */
   background: var(--c-cream);
   border: 2px solid var(--c-ink);
   border-bottom: 0;
@@ -1575,14 +1575,17 @@ button {
 }
 
 .jig-tray-scroll {
-  height: 100%;
+  /* 6px of extra scroll box above and below the cells, so a piece's focus ring is not clipped by overflow */
+  box-sizing: border-box;
+  height: calc(100% + 12px);
+  margin: -6px 0;
   display: grid;
   grid-auto-flow: column;
   grid-template-rows: repeat(var(--tray-rows), var(--jig-tray-cell));
   grid-auto-columns: var(--jig-tray-cell);
   gap: var(--s-1);
   /* left 20: a swipe that starts on the tray stays clear of the iOS back-swipe edge */
-  padding: 0 calc(var(--safe-right) + var(--s-3)) 0 calc(var(--safe-left) + 20px);
+  padding: 6px calc(var(--safe-right) + var(--s-3)) 6px calc(var(--safe-left) + 20px);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: contain;
@@ -1747,6 +1750,7 @@ button {
 
 .puzzle-card .card-body {
   margin-bottom: var(--s-6);
+  text-wrap: pretty;
 }
 
 /* the lock badge on the stage present, centred on the ribbon cross (item units) */
