@@ -1,0 +1,177 @@
+[
+ {
+  "n": "1a Admin picker: living room, kitchen, attic and porch, each with its thumbnail (64 px wide plus a 1 px border, height from the SVG)",
+  "p": true,
+  "d": "[{\"v\":\"living-room\",\"checked\":true,\"name\":\"Living room\",\"img\":true,\"w\":66,\"h\":141},{\"v\":\"kitchen\",\"checked\":false,\"name\":\"Christmas kitchen\",\"img\":true,\"w\":66,\"h\":97},{\"v\":\"attic\",\"checked\":false,\"name\":\"Christmas attic\",\"img\":true,\"w\":66,\"h\":97},{\"v\":\"porch\",\"checked\":false,\"name\":\"Snowy porch\",\"img\":true,\"w\":66,\"h\":97}]"
+ },
+ {
+  "n": "1b Choosing the porch in the admin saves it (level API scene \"porch\"), the token stays the same, and switching back works",
+  "p": true,
+  "d": "after kitchen {\"found\":true,\"name\":\"Eva\",\"greeting\":\"\",\"difficulty\":\"normal\",\"scene\":\"porch\",\"present\":{\"message\":\"Theatre tickets!\",\"hasPhoto\":false},\"jigsaw\":{\"hasPhoto\":true}}; token kept true; after living room living-room"
+ },
+ {
+  "n": "1c Links: a porch recipient (normal, easy) opens the porch; the attic (Abe) and kitchen (Koen) recipients and existing ones (Anna, Carl, Dora with an unknown id) do not",
+  "p": true,
+  "d": "{\"Pim\":{\"kitchen\":true,\"counter\":\"0 / 24\"},\"Pam\":{\"kitchen\":true,\"counter\":\"0 / 8\"},\"Abe\":{\"kitchen\":false,\"counter\":\"0 / 24\"},\"Koen\":{\"kitchen\":false,\"counter\":\"0 / 24\"},\"Anna\":{\"kitchen\":false,\"counter\":\"0 / 24\"},\"Carl\":{\"kitchen\":false,\"counter\":\"0 / 24\"},\"Dora\":{\"kitchen\":false,\"counter\":\"0 / 8\"}}"
+ },
+ {
+  "n": "2a Porch normal: 24 items (0 / 24), 4 decoys, 6 partly hidden starts (5 on the back layer), front layer drawn, no ghosts, opening toast",
+  "p": true,
+  "d": "{\"items\":24,\"back\":[\"welly-small\",\"mitten-diamond\",\"orn-stripes\",\"seashell\",\"pinecone\"],\"ghosts\":0,\"decor\":0,\"toast\":\"Every thing has its own spot.\",\"front\":true}; counter 0 / 24; decoys seashell,pinecone,paper-bag,cocoa-cup; hidden welly-small,mitten-diamond,orn-stripes,seashell,pinecone,paper-bag; caption \"Takes about 3 minutes.\""
+ },
+ {
+  "n": "2b Key matching per look-alike group: heart mitten on the diamond peg, big wellies on the small tray spot, snowflake bauble on the dots hook all glide back (with the shake)",
+  "p": true,
+  "d": "mitten loose, welly moving, bauble moving, shake seen true"
+ },
+ {
+  "n": "2b2 Lantern glow (target.lit): the post lantern glows only once placed",
+  "p": true,
+  "d": "before none; placed placed, after inline; moon none"
+ },
+ {
+  "n": "2c Decoys: a decoy on a spot glides back with \"Things without a spot go in the basket\"; the wreath in the basket glides back; the cocoa cup in the basket is placed on the back layer and counts",
+  "p": true,
+  "d": "toast \"Things without a spot go in the basket\"; cup loose; wreath moving; cup in basket {\"state\":\"placed\",\"back\":true}; counter 2 / 24"
+ },
+ {
+  "n": "2d Porch normal completed with touch at 390x844 to the reveal",
+  "p": true,
+  "d": "counter \"All tidy!\"; not placed none; reveal true; pointercancel 0; console none; 28 s"
+ },
+ {
+  "n": "2e Captions and copy: normal without jigsaw \"Takes about 3 minutes.\"",
+  "p": true,
+  "d": "\"Takes about 3 minutes.\"; card \"A CHRISTMAS CARD FOR Merry Christmas, Pim! We built a snowman and came in for cocoa, and the porch is in a muddle. Put everything back in its place and your present will be waiting on the doormat. Start tidying Takes about 3 minutes.\""
+ },
+ {
+  "n": "2f Porch normal with a jigsaw: tidy 24 by touch, puzzle card, jigsaw, reveal; caption \"Takes about 5 minutes.\"",
+  "p": true,
+  "d": "counter All tidy!; puzzle true; reveal true; caption \"Takes about 5 minutes.\"; console none"
+ },
+ {
+  "n": "3a Porch easy: 8 items with 8 ghosts, no decoys, the other 12 drawn as decor",
+  "p": true,
+  "d": "items carrot,mitten-heart,orn-flake,sled,welly-big,top-hat,wreath,gift-final; ghosts 8; decor 12 (welly-small,mitten-diamond,orn-stripes,welly-mid,orn-dots,mitten-star,bird-feeder,coal-buttons,lantern,scarf,cushion,shovel)"
+ },
+ {
+  "n": "3b Easy snap radii: r - 4 off the spot snaps, r + 6 glides back (mitten, big wellies, wreath)",
+  "p": true,
+  "d": "{\"mitten-heart\":{\"r\":32,\"normal\":24,\"far\":\"moving\",\"near\":\"placed\"},\"welly-big\":{\"r\":40,\"normal\":24,\"far\":\"moving\",\"near\":\"placed\"},\"wreath\":{\"r\":44,\"normal\":32,\"far\":\"moving\",\"near\":\"placed\"}}"
+ },
+ {
+  "n": "3c Porch easy completed by touch to the reveal; caption \"Takes about a minute.\"",
+  "p": true,
+  "d": "counter All tidy!; reveal true; caption \"Takes about a minute.\"; 8 s scripted"
+ },
+ {
+  "n": "4 Normal opening toast at 390x844 covers no start, ghost or decor",
+  "p": true,
+  "d": "{\"text\":\"Every thing has its own spot.\",\"rect\":[79,68,311,112],\"gapBelowHud\":8,\"clearBelowToast\":{\"mitten-star\":103,\"mitten-heart\":103,\"cocoa-cup\":105},\"hits\":[]}"
+ },
+ {
+  "n": "4 Basket toast at 390x844 covers no start",
+  "p": true,
+  "d": "{\"text\":\"Things without a spot go in the basket\",\"rect\":[47,68,343,112],\"gapBelowHud\":8,\"clearBelowToast\":{\"mitten-star\":103,\"mitten-heart\":103,\"cocoa-cup\":215},\"hits\":[]}"
+ },
+ {
+  "n": "4 Easy opening toast at 390x844 covers no start, ghost or decor",
+  "p": true,
+  "d": "{\"text\":\"Put everything back where it belongs\",\"rect\":[50,68,340,112],\"gapBelowHud\":8,\"clearBelowToast\":{\"ghost\":70,\"mitten-diamond\":70,\"mitten-star\":70},\"hits\":[]}"
+ },
+ {
+  "n": "4 Normal opening toast at 360x740 covers no start, ghost or decor",
+  "p": true,
+  "d": "{\"text\":\"Every thing has its own spot.\",\"rect\":[64,68,296,112],\"gapBelowHud\":8,\"clearBelowToast\":{\"mitten-star\":77,\"mitten-heart\":77,\"cocoa-cup\":79},\"hits\":[]}"
+ },
+ {
+  "n": "4 Basket toast at 360x740 covers no start",
+  "p": true,
+  "d": "{\"text\":\"Things without a spot go in the basket\",\"rect\":[32,68,328,112],\"gapBelowHud\":8,\"clearBelowToast\":{\"mitten-star\":77,\"mitten-heart\":77,\"cocoa-cup\":175},\"hits\":[]}"
+ },
+ {
+  "n": "4 Easy opening toast at 360x740 covers no start, ghost or decor",
+  "p": true,
+  "d": "{\"text\":\"Put everything back where it belongs\",\"rect\":[35,68,325,112],\"gapBelowHud\":8,\"clearBelowToast\":{\"ghost\":48,\"mitten-diamond\":48,\"mitten-star\":48},\"hits\":[]}"
+ },
+ {
+  "n": "4 Normal opening toast at 390x664 covers no start, ghost or decor",
+  "p": true,
+  "d": "{\"text\":\"Every thing has its own spot.\",\"rect\":[79,68,311,112],\"gapBelowHud\":8,\"clearBelowToast\":{\"mitten-star\":57,\"mitten-heart\":57,\"cocoa-cup\":59},\"hits\":[]}"
+ },
+ {
+  "n": "4 Basket toast at 390x664 covers no start",
+  "p": true,
+  "d": "{\"text\":\"Things without a spot go in the basket\",\"rect\":[47,68,343,112],\"gapBelowHud\":8,\"clearBelowToast\":{\"mitten-star\":57,\"mitten-heart\":57,\"cocoa-cup\":145},\"hits\":[]}"
+ },
+ {
+  "n": "4 Easy opening toast at 390x664 covers no start, ghost or decor",
+  "p": true,
+  "d": "{\"text\":\"Put everything back where it belongs\",\"rect\":[50,68,340,112],\"gapBelowHud\":8,\"clearBelowToast\":{\"ghost\":31,\"mitten-diamond\":31,\"mitten-star\":31},\"hits\":[]}"
+ },
+ {
+  "n": "5 Normal at 360x740: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 24; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Easy at 360x740: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 8; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Normal at 375x667: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 24; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Easy at 375x667: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 8; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Normal at 390x844: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 24; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Easy at 390x844: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 8; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Normal at 414x896: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 24; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Easy at 414x896: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 8; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Normal at 430x932: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 24; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Easy at 430x932: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 8; off screen none; under HUD none"
+ },
+ {
+  "n": "7 Garden cluster at 390x844: each of the 10 loose starts lifts when touched (the present is locked until the rest is placed, by design) at the centre of its visible part, and at >= 75 % of its visible sample points",
+  "p": true,
+  "d": "present locked; {\"mitten-diamond\":{\"visiblePts\":40,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":44},\"seashell\":{\"visiblePts\":36,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":26},\"pinecone\":{\"visiblePts\":42,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":40},\"paper-bag\":{\"visiblePts\":43,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":40},\"sled\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":51},\"coal-buttons\":{\"visiblePts\":78,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":40},\"top-hat\":{\"visiblePts\":66,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":38},\"scarf\":{\"visiblePts\":64,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":44},\"cushion\":{\"visiblePts\":66,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":41},\"shovel\":{\"visiblePts\":52,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":78},\"gift-final\":{\"visiblePts\":64,\"of81\":81,\"tried\":9,\"grabbed\":0,\"centre\":false,\"wrong\":{\"null\":9},\"movedAfterTap\":0}}"
+ },
+ {
+  "n": "7 Garden cluster at 360x740: each of the 10 loose starts lifts when touched (the present is locked until the rest is placed, by design) at the centre of its visible part, and at >= 75 % of its visible sample points",
+  "p": true,
+  "d": "present locked; {\"mitten-diamond\":{\"visiblePts\":41,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":47},\"seashell\":{\"visiblePts\":25,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":28},\"pinecone\":{\"visiblePts\":42,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":45},\"paper-bag\":{\"visiblePts\":42,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":46},\"sled\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":54},\"coal-buttons\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":47},\"top-hat\":{\"visiblePts\":76,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":48},\"scarf\":{\"visiblePts\":69,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":52},\"cushion\":{\"visiblePts\":74,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":48},\"shovel\":{\"visiblePts\":57,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":81},\"gift-final\":{\"visiblePts\":64,\"of81\":81,\"tried\":9,\"grabbed\":0,\"centre\":false,\"wrong\":{\"null\":9},\"movedAfterTap\":0}}"
+ },
+ {
+  "n": "6a Porch easy + jigsaw + music on: tidy, jigsaw, reveal, F7 close and reopen; music still running",
+  "p": true,
+  "d": "reveal true; reopen true; music {\"state\":\"running\",\"peak\":0.0374,\"n\":1}; console none"
+ }
+]
