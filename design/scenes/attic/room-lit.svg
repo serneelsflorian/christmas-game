@@ -12,7 +12,7 @@
   <ellipse cx="176" cy="458" rx="72" ry="64" fill="url(#lit-attic-lamp)"/>
   <path d="M160 405 H192 L200.5 435 H151.5 Z" fill="#FFF1C4" opacity=".75"/>
 </g>
-<g id="lit-lantern-star"><circle cx="146" cy="278" r="28" fill="url(#lit-attic-warm)"/></g>
-<g id="lit-lantern-heart"><circle cx="196" cy="278" r="28" fill="url(#lit-attic-warm)"/></g>
-<g id="lit-lantern-moon"><circle cx="246" cy="278" r="28" fill="url(#lit-attic-warm)"/></g>
+<g id="lit-lantern-star"><circle cx="156" cy="280" r="28" fill="url(#lit-attic-warm)"/></g>
+<g id="lit-lantern-heart"><circle cx="206" cy="280" r="28" fill="url(#lit-attic-warm)"/></g>
+<g id="lit-lantern-moon"><circle cx="256" cy="280" r="28" fill="url(#lit-attic-warm)"/></g>
 </svg>

@@ -4,7 +4,7 @@
 // Same conventions as the living room and the kitchen: viewBox 0 0 390 844, room outline 2, flat fills, art bleeds past
 // the viewBox, header zone (room y < 112) holds decor only. Original art (style guide section 1).
 import { writeFileSync } from 'node:fs';
-import { C, f, HAT, BOX, picto, cut, TOY } from './art.mjs';
+import { C, f, HAT, BOX, boxPat, picto, cut, TOY } from './art.mjs';
 
 const OUT = new URL('./', import.meta.url);
 const cues = [];
@@ -78,27 +78,37 @@ add(`${cue('wreath-ring', WR[0] - 22, WR[1] - 30, 44, 52)}<circle cx="${WR[0]}" 
 // the right-hand strand's loose end runs down from the last bulb to the holder: "wind the rest up here"
 const RH = [279, 189];
 add(`<path d="M${lightsR.pts.at(-2)[0]} ${lightsR.pts.at(-2)[1] + 4} Q326 210 306 196 Q298 186 ${RH[0] + 18} ${RH[1] - 20}" fill="none" stroke="${C.pineDeep}" stroke-width="2"/>
-${cue('reel-holder', RH[0] - 22, RH[1] - 22, 44, 34)}<rect x="${RH[0] - 22}" y="${RH[1] - 22}" width="44" height="7" rx="2.5" fill="${C.woodDeep}"/>
+${cue('reel-holder', RH[0] - 22, RH[1] - 22, 44, 34)}<g fill="${C.cream}" stroke="${C.oatDeeper}" stroke-width="2" opacity=".9"><path d="M${RH[0] - 14.5} ${RH[1] - 14.5} h6 v6 h17 v-6 h6 v29 h-6 v-5 h-17 v5 h-6 Z"/></g>
+<rect x="${RH[0] - 22}" y="${RH[1] - 22}" width="44" height="7" rx="2.5" fill="${C.woodDeep}"/>
 <rect x="${RH[0] - 21}" y="${RH[1] - 17}" width="6" height="28" rx="2" fill="${C.wood}"/><rect x="${RH[0] + 15}" y="${RH[1] - 17}" width="6" height="28" rx="2" fill="${C.wood}"/>
 <rect x="${RH[0] - 16}" y="${RH[1] - 3}" width="32" height="6" rx="3" fill="${C.woodLight}"/>
 <circle cx="${RH[0] - 18}" cy="${RH[1] - 18.5}" r="1.3" fill="${C.ink}" stroke="none"/><circle cx="${RH[0] + 18}" cy="${RH[1] - 18.5}" r="1.3" fill="${C.ink}" stroke="none"/>`);
 
-// ---------- collar beam with three lantern hooks; a tag with the lantern's window shape above each hook ----------
-const LANTERNS = [['tag-star', 146, 'star'], ['tag-heart', 196, 'heart'], ['tag-moon', 246, 'moon']];
+// ---------- collar beam with three lantern hooks; under each hook a lantern-shaped outline on the wall whose window
+// shows the lantern's shape (F13 review round 1: the old round tags on the beam read as "a star hangs here" and sat
+// 37 units from the spot centre; the outline is centred on the spot and the placed lantern covers it) ----------
+// [cue id, target x (lantern box left), shape]; the hook and the lantern's ring are at target x + 13
+const LANTERNS = [['tag-star', 143, 'star'], ['tag-heart', 193, 'heart'], ['tag-moon', 243, 'moon']];
+const LANT_Y = 258; // lantern box top (gen-targets.mjs types the same)
+const LANT_GHOST = 'M10 4.5 A3 3 0 1 1 16 4.5 L21 12 L22 14 V32.5 H23 V37.5 H3 V32.5 H4 V14 L5 12 Z';
 add(`<rect x="-400" y="${BEAM}" width="1190" height="18" fill="${C.wood}"/>
 <path d="M-400 ${BEAM + 4} H790" stroke="${C.woodLight}" stroke-width="2"/>
 <path d="M-400 ${BEAM + 18} H790" stroke="${C.woodDeep}" stroke-width="3"/>
 ${[16, 92, 300, 374].map((x) => `<circle cx="${x}" cy="${BEAM + 9}" r="2.4" fill="${C.woodDark}" stroke-width="1.25"/>`).join('')}
-${LANTERNS.map(([id, x, s]) => { cue(id, x - 9, BEAM, 18, 18); return `<path d="M${x} ${BEAM + 18} V${BEAM + 25} a2.6 2.6 0 1 0 2.6 2.6" fill="none" stroke="${C.soot}" stroke-width="2.4"/><circle cx="${x}" cy="${BEAM + 9}" r="9" fill="${C.cream}" stroke-width="1.5"/>${cut(s, x, BEAM + 9, 12, C.soot)}`; }).join('\n')}`);
+${LANTERNS.map(([id, tx, s]) => { const x = tx + 13, cy = LANT_Y + 20, k = 0.86; cue(id, f(x - 10 * k), f(cy - 16 * k), f(20 * k), f(34 * k)); return `<g transform="translate(${x} ${cy}) scale(${k}) translate(-13 -20)"><path d="${LANT_GHOST}" fill="${C.cream}" stroke="${C.soot}" stroke-width="2.8"/><rect x="6.5" y="14.5" width="13" height="16" rx="1.5" fill="${C.soot}" stroke="none"/>${cut(s, 13, 22.5, 11.5, C.cream)}<path d="M4 32.5 H22" stroke="${C.soot}" stroke-width="2.2"/></g>
+<path d="M${x} ${BEAM + 17} V${BEAM + 24} a2.8 2.8 0 1 0 2.8 2.8" fill="none" stroke="${C.ink}" stroke-width="4.4"/><path d="M${x} ${BEAM + 17} V${BEAM + 24} a2.8 2.8 0 1 0 2.8 2.8" fill="none" stroke="${C.soot}" stroke-width="2.4"/>`; }).join('\n')}`);
 
 // ---------- peg rail with three knitted-pattern tags (spots: three bobble hats) ----------
+// F13 review round 1: the rail ends at x 134, clear of the star lantern's spot; each tag's centre is 23 units from its
+// hat's spot centre (inside the snap radius 24).
 const PEGS = [['tag-dots', 18, HAT.dots], ['tag-zigzag', 66, HAT.zigzag], ['tag-flake', 114, HAT.flake]];
-add(`<rect x="2" y="258" width="146" height="30" rx="3" fill="${C.woodLight}"/>
-<path d="M4 284 H146" stroke="${C.wood}" stroke-width="2"/>
-${PEGS.map(([id, x, p]) => { cue(id, x - 9, 261, 18, 16); return `<rect x="${x - 9}" y="261" width="18" height="16" rx="3" fill="${C.cream}" stroke-width="1.5"/><rect x="${x - 7}" y="263" width="14" height="12" rx="1.5" fill="${p.hue}" stroke="none"/>${p.m(x, 269, 1)}<circle cx="${x}" cy="283" r="3.6" fill="${C.woodDark}" stroke-width="1.5"/>`; }).join('\n')}`);
+add(`<rect x="2" y="258" width="132" height="32" rx="3" fill="${C.woodLight}"/>
+<path d="M4 262 H132" stroke="${C.wood}" stroke-width="2"/>
+${PEGS.map(([id, x, p]) => { cue(id, x - 9, 265, 18, 16); return `<rect x="${x - 9}" y="265" width="18" height="16" rx="3" fill="${C.cream}" stroke-width="1.5"/><rect x="${x - 7}" y="267" width="14" height="12" rx="1.5" fill="${p.hue}" stroke="none"/>${p.m(x, 273, 1)}<circle cx="${x}" cy="285.5" r="3.6" fill="${C.woodDark}" stroke-width="1.5"/>`; }).join('\n')}`);
 
 // ---------- tall shelf unit (left) ----------
-// level 1: three box slots with picture plates; level 2: old books with a gap beside a bookend (album);
+// level 1: three box slots, a plate on the board's front lip under each (F13 review round 1: plate centre 18 from the
+// slot centre, inside the snap radius; top band = the box's lid pattern, below it the box's pictogram); level 2: old books with a gap beside a bookend (album);
 // level 3: folded blankets; its bottom board is a start zone (things get shoved in there).
 const SH = { x: 2, w: 144, top: 322 };
 const BOXES = [['plate-baubles', 26, BOX.baubles, 'bauble'], ['plate-lights', 74, BOX.lights, 'bulb'], ['plate-angels', 122, BOX.angels, 'angel']];
@@ -108,14 +118,13 @@ add(`<rect x="${SH.x}" y="${SH.top}" width="${SH.w}" height="${BASE - SH.top}" f
 <rect x="${SH.x}" y="374" width="${SH.w}" height="8" fill="${C.woodLight}"/>
 <rect x="${SH.x}" y="468" width="${SH.w}" height="8" fill="${C.woodLight}"/>
 <rect x="${SH.x}" y="${BASE - 8}" width="${SH.w}" height="8" fill="${C.woodLight}"/>
-${BOXES.map(([id, x, b, pic]) => { cue(id, x - 9, 384, 18, 16); return `<path d="M${x - 4} 382 V384 M${x + 4} 382 V384" stroke-width="1.5"/><rect x="${x - 9}" y="384" width="18" height="16" rx="3" fill="${C.cream}" stroke-width="1.5"/><rect x="${x - 7}" y="386" width="14" height="12" rx="1.5" fill="${b.hue}" stroke="none"/>${picto(pic, x, 392, 11, C.cream)}`; }).join('\n')}`);
+${BOXES.map(([id, x, b, pic]) => { cue(id, x - 13, 368, 26, 21); return `<rect x="${x - 13}" y="368" width="26" height="21" rx="3" fill="${C.cream}" stroke-width="1.5"/><path d="M${x - 12.25} 374.5 V371 Q${x - 12.25} 368.75 ${x - 10} 368.75 H${x + 10} Q${x + 12.25} 368.75 ${x + 12.25} 371 V374.5 Z" fill="${b.hue}" stroke="none"/>${boxPat(b.pat, x - 12, 369, x + 12, 374.5)}<path d="M${x - 12.25} 374.75 H${x + 12.25}" stroke-width="1.25"/>${picto(pic, x, 381.8, 13, b.hue)}`; }).join('\n')}`);
 const book = (x, w, h, fill, band, lean = 0) => `<g transform="rotate(${lean} ${x + w / 2} 468)"><rect x="${x}" y="${468 - h}" width="${w}" height="${h}" rx="2" fill="${fill}"/><path d="M${x + 1} ${468 - h + 6} H${x + w - 1} M${x + 1} 462 H${x + w - 1}" stroke="${band}" stroke-width="2"/></g>`;
 add(`${book(11, 12, 50, C.oatDeeper, C.woodDeep)}${book(24, 10, 44, C.woodLight, C.cream)}${book(35, 13, 52, C.stoneDeep, C.woodDeep)}${book(49, 10, 40, C.wood, C.goldLight)}${book(60, 12, 47, C.oatDeeper, C.woodDeep)}${book(73, 11, 42, C.creamDeep, C.wood)}
 <path d="M88 468 V438 Q88 434 92 434 H98 V468 Z" fill="${C.soot}"/><rect x="88" y="464" width="16" height="4" fill="${C.soot}" stroke="none"/>
 ${cue('album-gap', 104, 426, 34, 42)}`);
 add(`<g transform="translate(0 -16)"><rect x="10" y="548" width="56" height="20" rx="5" fill="${C.berry}"/><path d="M12 556 H64" stroke="${C.cream}" stroke-width="2" stroke-dasharray="3 3"/>
-<rect x="13" y="530" width="50" height="18" rx="5" fill="${C.oatDeeper}"/><path d="M16 539 H60" stroke="${C.cream}" stroke-width="2"/>
-<rect x="16" y="514" width="44" height="16" rx="5" fill="${C.pineLight}"/><path d="M20 522 H56" stroke="${C.cream}" stroke-width="2" stroke-dasharray="1 5"/></g>`);
+<rect x="13" y="530" width="50" height="18" rx="5" fill="${C.oatDeeper}"/><path d="M16 539 H60" stroke="${C.cream}" stroke-width="2"/></g>`);
 
 // ---------- toy shelf (centre) with painted silhouettes (spots: nutcracker, snow globe, music box) ----------
 const TOYS = [['sil-nutcracker', 166, 336, 22, 50, 'nutcracker'], ['sil-globe', 198, 352, 30, 34, 'globe'], ['sil-musicbox', 232, 358, 38, 28, 'musicbox']];
@@ -205,7 +214,7 @@ ${[...lightsL.pts, ...lightsR.pts].map(([x, y]) => `<circle cx="${x}" cy="${y + 
   <ellipse cx="${LX}" cy="458" rx="72" ry="64" fill="url(#lit-attic-lamp)"/>
   <path d="M${LX - 16} 405 H${LX + 16} L${LX + 24.5} 435 H${LX - 24.5} Z" fill="${C.glow}" opacity=".75"/>
 </g>
-${LANTERNS.map(([, x, s]) => `<g id="lit-lantern-${s}"><circle cx="${x}" cy="${BEAM + 46}" r="28" fill="url(#lit-attic-warm)"/></g>`).join('\n')}
+${LANTERNS.map(([, tx, s]) => `<g id="lit-lantern-${s}"><circle cx="${tx + 13}" cy="${LANT_Y + 22}" r="28" fill="url(#lit-attic-warm)"/></g>`).join('\n')}
 </svg>
 `;
 
@@ -231,7 +240,7 @@ const FRONT = [
   ] },
   { id: 'trunk', shapes: [
     rr(172, 622, 132, 62, 4, C.pine),
-    rr(168, 604, 140, 22, 7, C.pineDeep),
+    { ...rr(168, 604, 140, 22, 7, C.pineDeep), rest: true }, // the lid: things may lie on its ends (own occluder entry, itemsMayRest)
     deco(`<g fill="${C.woodDark}" stroke-width="1.75"><rect x="190" y="604" width="10" height="80"/><rect x="276" y="604" width="10" height="80"/></g>
 <path d="M170 626 H306" stroke-width="2"/>
 <g fill="${C.gold}" stroke-width="1.5"><path d="M172 674 V684 H182 Z M304 674 V684 H294 Z"/><rect x="230" y="618" width="16" height="16" rx="3"/></g>
@@ -263,7 +272,11 @@ ${FRONT.map((o) => `<!-- ${o.id} -->\n` + o.shapes.map((sh) => sh.svg).join('\n'
 `;
 const geom = {
   _doc: 'Generated by design/scenes/attic/gen-room.mjs. occluders: rects [x, y, w, h] of room-front.svg shapes (rounded corners left out). cues: bounding rects of the spot cues drawn in room.svg; no start may cover one.',
-  occluders: FRONT.map((o) => ({ id: o.id, ...(o.itemsMayRest ? { itemsMayRest: true } : {}), rects: o.shapes.flatMap(occluderRects) })),
+  occluders: FRONT.flatMap((o) => {
+    const rest = o.shapes.filter((sh) => sh.rest);
+    return [{ id: o.id, ...(o.itemsMayRest ? { itemsMayRest: true } : {}), rects: o.shapes.filter((sh) => !sh.rest).flatMap(occluderRects) },
+      ...(rest.length ? [{ id: o.id + '-lid', itemsMayRest: true, rects: rest.flatMap(occluderRects) }] : [])];
+  }),
   cues,
 };
 writeFileSync(new URL('room-geom.json', OUT), JSON.stringify(geom, null, 1) + '\n');
