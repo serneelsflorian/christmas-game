@@ -37,7 +37,7 @@ export interface Music {
   readonly on: boolean;
   /** A new toggle button, kept in step with the others ('card': the start card's corner chip). */
   button(variant: 'hud' | 'card'): HTMLButtonElement;
-  /** Inside the "Start tidying" tap: starts a remembered "on" (no toast). */
+  /** Inside the "Start tidying" tap: starts a remembered "on", or brings back a blocked one (no toast). */
   startIfOn(): void;
   destroy(): void;
 }
@@ -150,7 +150,8 @@ export function createMusic(opts: MusicOptions): Music {
       return b;
     },
     startIfOn() {
-      if (!on || (synth?.playing ?? false)) return;
+      // also brings back music that is on but blocked (interrupted by another app's audio): Start is an explicit tap
+      if (!on || (synth !== null && synth.playing && !synth.blocked)) return;
       getSynth().start();
       paint();
     },

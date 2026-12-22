@@ -1,0 +1,47 @@
+[
+ {
+  "n": "2a Bedroom normal: 24 items (0 / 24), 4 decoys, 4 partly hidden starts (3 on the back layer, the paper ball under the teddy), front layer drawn, no ghosts, opening toast",
+  "p": true,
+  "d": "{\"items\":24,\"back\":[\"gown\",\"book-bands\",\"orn-bell\"],\"ghosts\":0,\"decor\":0,\"toast\":\"Every thing has its own spot.\",\"front\":true}; counter 0 / 24; decoys paper-ball,crayon,wrapper,balloon; hidden gown,book-bands,orn-bell,paper-ball; caption \"Takes about 3 minutes.\""
+ },
+ {
+  "n": "2b Key matching per look-alike group: spotty book in the stars gap, bunny in the reindeer cubby, pinecone on the bird hook all glide back (with the shake)",
+  "p": true,
+  "d": "book loose, bunny moving, ornament moving, shake seen true"
+ },
+ {
+  "n": "2b2 Lantern glow (target.lit): the moon nightlight glows only once placed",
+  "p": true,
+  "d": "before none; placed placed, after inline; moon none"
+ },
+ {
+  "n": "2c Decoys: a decoy on a spot glides back with \"Things without a spot go in the basket\"; the stocking in the basket glides back; the popped balloon in the basket is placed on the back layer and counts",
+  "p": true,
+  "d": "toast \"Things without a spot go in the basket\"; balloon loose; stocking moving; balloon in basket {\"state\":\"placed\",\"back\":true}; counter 2 / 24"
+ },
+ {
+  "n": "2d Bedroom normal completed with touch at 390x844 to the reveal",
+  "p": true,
+  "d": "counter \"All tidy!\"; not placed none; reveal true; pointercancel 0; console none; 28 s"
+ },
+ {
+  "n": "2e Captions and copy: normal without jigsaw \"Takes about 3 minutes.\"",
+  "p": true,
+  "d": "\"Takes about 3 minutes.\"; card \"A CHRISTMAS CARD FOR Merry Christmas, Ben! It's christmas eve and the bedroom is in a muddle. Tidy it all away before bedtime and your present waits at the foot of the bed. Start tidying Takes about 3 minutes.\""
+ },
+ {
+  "n": "3a Bedroom easy: 8 items with 8 ghosts, no decoys, the other 12 drawn as decor",
+  "p": true,
+  "d": "items engine,plush-bunny,stocking,teddy,tree-star,orn-cone,book-dots,gift-final; ghosts 8; decor 12 (gown,book-bands,orn-bell,plush-penguin,nightlight,orn-bird,letter,cookies,book-stars,plush-reindeer,milk,slippers)"
+ },
+ {
+  "n": "3b Easy snap radii: r - 4 off the spot snaps, r + 6 glides back (spotty book, teddy, engine)",
+  "p": true,
+  "d": "{\"book-dots\":{\"r\":32,\"normal\":24,\"far\":\"moving\",\"near\":\"placed\"},\"teddy\":{\"r\":38,\"normal\":30,\"far\":\"moving\",\"near\":\"placed\"},\"engine\":{\"r\":34,\"normal\":30,\"far\":\"moving\",\"near\":\"placed\"}}"
+ },
+ {
+  "n": "3c Bedroom easy completed by touch to the reveal; caption \"Takes about a minute.\"",
+  "p": true,
+  "d": "counter All tidy!; reveal true; caption \"Takes about a minute.\"; 8 s scripted"
+ }
+]

@@ -1,0 +1,146 @@
+{
+ "attic-p0.5.png": {
+  "max": 10,
+  "mean": 0.081,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 2
+ },
+ "attic-p0.png": {
+  "max": 10,
+  "mean": 0.074,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 4
+ },
+ "attic-p1.png": {
+  "max": 8,
+  "mean": 0.001,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 1
+ },
+ "bedroom-p0.5.png": {
+  "max": 6,
+  "mean": 0.085,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 2
+ },
+ "bedroom-p0.png": {
+  "max": 9,
+  "mean": 0.078,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 2
+ },
+ "bedroom-p1.png": {
+  "max": 2,
+  "mean": 0.001,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 1
+ },
+ "kitchen-p0.5.png": {
+  "max": 6,
+  "mean": 0.067,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 1
+ },
+ "kitchen-p0.png": {
+  "max": 11,
+  "mean": 0.068,
+  "gt10": 1,
+  "gt10_pct": 0.0001,
+  "gt10_off_edges": 0,
+  "max_off_edges": 1
+ },
+ "kitchen-p1.png": {
+  "max": 2,
+  "mean": 0.0,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 1
+ },
+ "living-room-easy-p0.5.png": {
+  "max": 5,
+  "mean": 0.064,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 2
+ },
+ "living-room-easy-p0.png": {
+  "max": 7,
+  "mean": 0.064,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 2
+ },
+ "living-room-easy-p1.png": {
+  "max": 2,
+  "mean": 0.0,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 1
+ },
+ "living-room-p0.5.png": {
+  "max": 5,
+  "mean": 0.069,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 2
+ },
+ "living-room-p0.png": {
+  "max": 9,
+  "mean": 0.069,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 2
+ },
+ "living-room-p1.png": {
+  "max": 2,
+  "mean": 0.0,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 1
+ },
+ "porch-p0.5.png": {
+  "max": 6,
+  "mean": 0.071,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 2
+ },
+ "porch-p0.png": {
+  "max": 12,
+  "mean": 0.061,
+  "gt10": 1,
+  "gt10_pct": 0.0001,
+  "gt10_off_edges": 0,
+  "max_off_edges": 3
+ },
+ "porch-p1.png": {
+  "max": 3,
+  "mean": 0.001,
+  "gt10": 0,
+  "gt10_pct": 0.0,
+  "gt10_off_edges": 0,
+  "max_off_edges": 1
+ }
+}

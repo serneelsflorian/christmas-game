@@ -1,0 +1,37 @@
+[
+ {
+  "n": "A1 Audio session: \"auto\" before; \"playback\" set before the AudioContext is created, inside the tap; music audible; after off it stays \"playback\" through the 400 ms fade, then goes back to \"auto\" once suspended; on again: \"playback\" again (same context)",
+  "p": true,
+  "d": "before auto; on playback {\"peak\":0.0553,\"state\":\"running\"}; 200 ms after off playback; 800 ms after off auto (suspended); on again playback {\"peak\":0.0568,\"state\":\"running\"}; log session=playback > new AudioContext > session=auto > session=playback > resume()"
+ },
+ {
+  "n": "A2 Remembered on: on load the session stays \"auto\" and no context exists; the \"Start tidying\" tap sets \"playback\" and plays; toggle shows on",
+  "p": true,
+  "d": "on load auto log []; after Start playback {\"peak\":0.0919,\"state\":\"running\"}; hud true"
+ },
+ {
+  "n": "B1 Interrupted from outside: music stays on (toggle pressed) but silent; stray taps (floor, a tap on an item, a drag and drop, a key) never call resume(); one tap on the toggle brings it back (still on, \"playback\", audible) instead of turning it off",
+  "p": true,
+  "d": "after interrupt {\"state\":\"interrupted\",\"peak\":0.0432,\"n\":1}, resume() calls 0; after stray taps 0 calls, {\"peak\":0.0432,\"state\":\"interrupted\"}, hud true; after toggle 1 calls, {\"peak\":0.0705,\"state\":\"running\"}, hud true, stored on, session playback"
+ },
+ {
+  "n": "B2 After a second interruption: the toggle revives it; the next tap turns it off (session back to \"auto\")",
+  "p": true,
+  "d": "revive {\"state\":\"running\",\"peak\":0.0453,\"n\":1} true; off {\"state\":\"suspended\",\"peak\":0,\"n\":1} false session auto"
+ },
+ {
+  "n": "B3 A plain \"suspended\" stop (not an outside interruption) still resumes on the next tap anywhere",
+  "p": true,
+  "d": "suspended {\"state\":\"suspended\",\"peak\":0.0373,\"n\":1}; after a floor tap {\"peak\":0.0697,\"state\":\"running\"}"
+ },
+ {
+  "n": "B4 Interrupted on the start card: a stray tap does not resume; the \"Start tidying\" tap does (audible, toggle on)",
+  "p": true,
+  "d": "after stray tap {\"state\":\"interrupted\",\"peak\":0.0523,\"n\":1} (0 resumes); after Start {\"peak\":0.0713,\"state\":\"running\"} (1 resumes)"
+ },
+ {
+  "n": "B5 Interrupted, page hidden and shown again: no automatic resume and no resume on a stray tap; the toggle brings it back",
+  "p": true,
+  "d": "after show {\"state\":\"interrupted\",\"peak\":0.0919,\"n\":1}; resumes 1 -> 1 after a stray tap; after toggle {\"peak\":0.1361,\"state\":\"running\"}"
+ }
+]

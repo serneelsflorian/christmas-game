@@ -1,0 +1,77 @@
+[
+ {
+  "n": "1a Off by default: no AudioContext and no oscillator before a tap on the toggle (start card 2 s, then \"Start tidying\" and 1.5 s in the room); nothing stored",
+  "p": true,
+  "d": "before start {\"ac\":0,\"ls\":null}; after start {\"ac\":0,\"osc\":0,\"hudOrder\":[\"icon-btn\",\"counter\",\"icon-btn.music\"]}"
+ },
+ {
+  "n": "1b Toggles on the start card (top-right, aria-label Music, pressed false, off icon) and in the room HUD right slot ([restart] [counter] [music])",
+  "p": true,
+  "d": "card {\"pressed\":\"false\",\"label\":\"Music\",\"icon\":\"off\",\"playing\":false,\"box\":[320,245,36,36],\"bg\":\"rgb(235, 220, 194)\",\"visible\":true}; hud {\"pressed\":\"false\",\"label\":\"Music\",\"icon\":\"off\",\"playing\":false,\"box\":[330,14,44,44],\"bg\":\"rgb(255, 248, 238)\",\"visible\":true}; hud order icon-btn counter icon-btn.music; card text boxes {\"btn\":[320,245,356,281],\"texts\":[{\"t\":\"A christmas card for\",\"r\":[50,277,340,295]},{\"t\":\"Merry Christmas, Carl!\",\"r\":[50,299,340,329]},{\"t\":\"The party was lovely, bu\",\"r\":[50,341,340,437]},{\"t\":\"Takes about 3 minutes.\",\"r\":[50,597,340,615]}]}"
+ },
+ {
+  "n": "2a A touch tap on the HUD toggle starts it: one AudioContext created inside the tap, running, audible level at the output, \"♪ Now playing: …\" toast, button pressed with the on icon (gold-light), \"cg-music\" = \"on\"",
+  "p": true,
+  "d": "contexts [{\"active\":true}]; level {\"peak\":0.0819,\"state\":\"running\"}; toast \"♪ Now playing: Jingle Bells\"; button {\"pressed\":\"true\",\"label\":\"Music\",\"icon\":\"on\",\"playing\":true,\"box\":[330,14,44,44],\"bg\":\"rgb(246, 215, 138)\",\"visible\":true}; stored on"
+ },
+ {
+  "n": "2b A second tap turns it off: faded out and the context suspended, button off, \"cg-music\" = \"off\"",
+  "p": true,
+  "d": "level {\"state\":\"suspended\",\"peak\":0,\"n\":1}; button {\"pressed\":\"false\",\"label\":\"Music\",\"icon\":\"off\",\"playing\":false,\"box\":[330,14,44,44],\"bg\":\"rgb(255, 248, 238)\",\"visible\":true}; stored off"
+ },
+ {
+  "n": "2c Keyboard: Enter turns it on, Space turns it off (same context reused)",
+  "p": true,
+  "d": "after Enter {\"state\":\"running\",\"peak\":0.0581,\"n\":1} true; after Space {\"state\":\"suspended\",\"peak\":0,\"n\":1}"
+ },
+ {
+  "n": "2d The start card toggle is the same setting: tapping it plays at once; after \"Start tidying\" the HUD toggle shows on and the music keeps playing (one context)",
+  "p": true,
+  "d": "card {\"pressed\":\"true\",\"label\":\"Music\",\"icon\":\"on\",\"playing\":true,\"box\":[320,245,36,36],\"bg\":\"rgb(246, 215, 138)\",\"visible\":true}; level on card {\"state\":\"running\",\"peak\":0.0406,\"n\":1}; toast \"♪ Now playing: Jingle Bells\"; hud {\"pressed\":\"true\",\"label\":\"Music\",\"icon\":\"on\",\"playing\":true,\"box\":[330,14,44,44],\"bg\":\"rgb(246, 215, 138)\",\"visible\":true}; level in room {\"peak\":0.0814,\"state\":\"running\"}"
+ },
+ {
+  "n": "2e Page hidden (simulated visibilitychange): context suspended and no new notes while hidden; visible again: running and audible",
+  "p": true,
+  "d": "hidden {\"state\":\"suspended\",\"peak\":0.0904,\"n\":1}, oscillators 18 -> 18 over 1 s; back {\"peak\":0.0904,\"state\":\"running\"}"
+ },
+ {
+  "n": "2f No clashing notes: the melody stays one voice, no two note starts closer than 0.1 s over the whole run, including across the hide and resume",
+  "p": true,
+  "d": "{\"notes\":12,\"minGap\":0.227}"
+ },
+ {
+  "n": "2g Remembered on this device: after a reload the card toggle shows on, but nothing plays on load (no AudioContext in 2 s); it starts on the \"Start tidying\" tap, with no \"Now playing\" toast",
+  "p": true,
+  "d": "on load {\"ac\":0}, card true; after start {\"peak\":0.0919,\"state\":\"running\"}, toast \"Every thing has its own spot.\", hud true"
+ },
+ {
+  "n": "2h Remembered off: after a reload the toggle shows off and \"Start tidying\" creates no AudioContext",
+  "p": true,
+  "d": "card false; contexts 0"
+ },
+ {
+  "n": "2i Plays through the tidy-up, the puzzle card and the jigsaw; the jigsaw HUD has its own toggle (pressed, on icon), Tab goes Peek -> Music, and off/on there works with the \"Now playing\" toast in the jigsaw",
+  "p": true,
+  "d": "room {\"peak\":0.0895,\"state\":\"running\"}; puzzle card {\"peak\":0.0761,\"state\":\"running\"}; jigsaw {\"peak\":0.0788,\"state\":\"running\"}; jig button {\"pressed\":\"true\",\"label\":\"Music\",\"icon\":\"on\",\"playing\":true,\"box\":[330,14,44,44],\"bg\":\"rgb(246, 215, 138)\",\"visible\":true}; focusables [\"Solve it for me\",\"Peek at the photo\",\"Music\",\"Piece 1 of 12, edge. Press Enter to place it.\",\"Piece 2 of 12, edge. Press Enter to place it.\",\"Piece 3 of 12, edge. Press Enter to place it.\"]; Tab after Peek -> Music; jig off {\"state\":\"suspended\",\"peak\":0,\"n\":1}; jig on {\"peak\":0.0733,\"state\":\"running\"} toast \"♪ Now playing: Jingle Bells\""
+ },
+ {
+  "n": "2j Plays through the reveal and \"Play again\": audible on the reveal, on the new start card (toggle on) and in the new room (HUD on), one AudioContext throughout, no clashing notes",
+  "p": true,
+  "d": "reveal true {\"peak\":0.0785,\"state\":\"running\"}; start card {\"peak\":0.037,\"state\":\"running\"} true; room {\"peak\":0.0824,\"state\":\"running\"} true; contexts 1; {\"notes\":54,\"minGap\":0.227}; console none"
+ },
+ {
+  "n": "M ids: every painted mask id is unique",
+  "p": true,
+  "d": "cg-music-off-cut-1, cg-music-off-cut-3"
+ },
+ {
+  "n": "M The off icon resolves its slash-gap mask in a visible copy in each place (start card, room HUD, jigsaw HUD)",
+  "p": true,
+  "d": "card {\"maskOwner\":\"icon-btn music music-card (own)\",\"ownerHidden\":null}; hud {\"maskOwner\":\"icon-btn music (own)\",\"ownerHidden\":null}; jigsaw {\"maskOwner\":\"icon-btn music (own)\",\"ownerHidden\":null}"
+ },
+ {
+  "n": "3 No audio requests: no media resource type, no audio content type, no audio file URL; every request stays on the test server",
+  "p": true,
+  "d": "requests 74; audio []; hosts 127.0.0.1:5174, "
+ }
+]
