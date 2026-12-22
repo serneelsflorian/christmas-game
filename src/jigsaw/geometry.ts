@@ -1,7 +1,9 @@
 // F14: the photo jigsaw's geometry, pure and DOM-free (node tests run it as is): a seeded random
-// source, the grid for a piece count and photo shape, the board and tray in the 390 x 844 design
-// space, the cut (which side of every inner edge has the tab), the piece outlines and the scatter.
-import { JIGSAW_LAYOUT, JIGSAW_SHAPE } from './config.ts';
+// source, the crop, the piece count and grid for the board on this phone, the board and tray in CSS
+// px (docs/design/jigsaw.md sections 4 and 5), the cut (which side of every inner edge has the
+// tab), the piece outlines, the snap and the tray order.
+import type { Difficulty } from '../levelConfig.ts';
+import { JIGSAW_LAYOUT, JIGSAW_PIECES, JIGSAW_PLAY, JIGSAW_SHAPE } from './config.ts';
 
 export type Rng = () => number;
 
@@ -22,31 +24,64 @@ export interface Grid {
   rows: number;
 }
 
+/** The photo's shape clamped to 9:16 .. 3:2 (section 5.2); a bad value counts as square. */
+export function clampRatio(width: number, height: number, L: typeof JIGSAW_LAYOUT = JIGSAW_LAYOUT): number {
+  const r = width / height;
+  return Math.min(L.maxAspect, Math.max(L.minAspect, r > 0 && Number.isFinite(r) ? r : 1));
+}
+
+/** The part of the photo used (source px): the clamped ratio, centred horizontally, `cropFocusY` from the top. */
+export function cropRect(width: number, height: number, L: typeof JIGSAW_LAYOUT = JIGSAW_LAYOUT): { x: number; y: number; w: number; h: number } {
+  const ratio = clampRatio(width, height, L);
+  let w = width;
+  let h = height;
+  if (w / h > ratio) w = h * ratio;
+  else h = w / ratio;
+  return { x: (width - w) / 2, y: (height - h) * L.cropFocusY, w, h };
+}
+
 /**
- * The grid closest to `count` pieces for a photo of this shape (width / height), with pieces as
- * square as possible: no piece wider or taller than `maxPieceAspect` to 1. At least 2 x 2.
+ * How many pieces to aim for (section 5.1): easy (and a photo whose short side is under 480 px)
+ * always 12; normal round(board area / 58²), clamped to 16 .. 35.
  */
-export function chooseGrid(count: number, aspect: number, maxPieceAspect: number = JIGSAW_SHAPE.maxPieceAspect): Grid {
-  const n = Math.max(4, Math.min(400, Math.round(count)));
-  const a = aspect > 0 && Number.isFinite(aspect) ? aspect : 1;
+export function targetCount(mode: Difficulty, boardW: number, boardH: number, photoShortSide?: number, P = JIGSAW_PIECES): number {
+  if (mode === 'easy' || (photoShortSide !== undefined && photoShortSide > 0 && photoShortSide < P.tinyPhoto)) return P.easy;
+  const n = Math.round((boardW * boardH) / (P.targetBody * P.targetBody));
+  return Math.max(P.minNormal, Math.min(P.normal, n));
+}
+
+export interface CutGrid extends Grid {
+  count: number;
+  target: number;
+  /** A piece body on the board, CSS px. */
+  bodyW: number;
+  bodyH: number;
+}
+
+/**
+ * The grid for a board of boardW x boardH CSS px (section 5.1): every cols 2..12 x rows 2..16 whose
+ * cell is at least minBody px each way and whose shape is within 0.75 .. 1.33; the lowest
+ * |cols x rows - N| / N + 0.5 |ln(cellW / cellH)| wins. Nothing fits (a board under 2 x 44 px): 2 x 2.
+ */
+export function cutGrid(mode: Difficulty, boardW: number, boardH: number, photoShortSide?: number): CutGrid {
+  const N = targetCount(mode, boardW, boardH, photoShortSide);
+  const maxA = JIGSAW_SHAPE.maxPieceAspect;
   let best: Grid = { cols: 2, rows: 2 };
   let bestScore = Infinity;
-  for (let rows = 2; rows <= n; rows++) {
-    for (let cols = 2; cols <= n; cols++) {
-      const total = cols * rows;
-      if (total > n * 2) break;
-      // a piece's width / height: (photo width / cols) / (photo height / rows)
-      const pieceAspect = (a * rows) / cols;
-      const shape = Math.abs(Math.log(pieceAspect));
-      const outOfRange = shape > Math.log(maxPieceAspect) + 1e-9 ? 100 : 0;
-      const score = Math.abs(total - n) + 4 * shape + outOfRange;
+  for (let cols = 2; cols <= 12; cols++) {
+    for (let rows = 2; rows <= 16; rows++) {
+      const cw = boardW / cols;
+      const ch = boardH / rows;
+      const cr = cw / ch;
+      if (cw < JIGSAW_PIECES.minBody || ch < JIGSAW_PIECES.minBody || cr < 1 / maxA - 1e-9 || cr > maxA + 1e-9) continue;
+      const score = Math.abs(cols * rows - N) / N + 0.5 * Math.abs(Math.log(cr));
       if (score < bestScore) {
         bestScore = score;
         best = { cols, rows };
       }
     }
   }
-  return best;
+  return { ...best, count: best.cols * best.rows, target: N, bodyW: boardW / best.cols, bodyH: boardH / best.rows };
 }
 
 export interface Rect {
@@ -56,25 +91,88 @@ export interface Rect {
   h: number;
 }
 
-export interface Layout {
-  /** Where the solved photo goes. */
-  board: Rect;
-  /** Where the pieces start. */
-  tray: Rect;
-  /** The board's shape (the photo's, clamped to the layout's range: the photo is cropped to it, centred). */
-  aspect: number;
+export interface Safe {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
 }
 
-/** The board (as large as fits, centred, under the title) and the tray below it, for a photo of this shape. */
-export function layoutFor(photoAspect: number, L: typeof JIGSAW_LAYOUT = JIGSAW_LAYOUT): Layout {
-  const aspect = Math.min(L.maxAspect, Math.max(L.minAspect, photoAspect > 0 && Number.isFinite(photoAspect) ? photoAspect : 1));
-  const maxW = L.width - 2 * L.side;
-  const w = Math.min(maxW, L.boardMaxHeight * aspect);
-  const h = w / aspect;
-  const board = { x: (L.width - w) / 2, y: L.top, w, h };
-  const trayY = board.y + h + L.gap;
-  const tray = { x: L.side, y: trayY, w: L.width - 2 * L.side, h: Math.max(0, L.height - L.bottom - trayY) };
-  return { board, tray, aspect };
+export interface JigsawLayout {
+  /** The photo board (CSS px, inside the 6 px mat and the 2 px frame). */
+  board: Rect;
+  /** Where the board may go (the frame is centred in it). */
+  area: Rect;
+  /** Tray cell size, rows, and the tray's height including safe-bottom. */
+  cell: number;
+  rows: number;
+  trayH: number;
+}
+
+/** The fluid tray cell for a viewport this wide: clamp(88, (W - 20) / 3.55 - 4, 104), rounded. */
+export function trayCellFor(width: number, L: typeof JIGSAW_LAYOUT = JIGSAW_LAYOUT): number {
+  return Math.round(Math.min(L.cellMax, Math.max(L.cellMin, (width - L.trayPadLeft) / L.trayCols - L.trayGap)));
+}
+
+/**
+ * Board and tray for a viewport (section 4). Each row count (1 to 3) is tried with the fluid cell and
+ * with the 88 px minimum; the most rows whose board is within 10 % of the biggest board win, then
+ * the bigger cell. `lock` keeps the rows and cell chosen when the jigsaw opened: a resize then only
+ * rescales the board.
+ */
+export function jigsawLayout(vw: number, vh: number, safe: Safe, ratio: number, lock?: { rows: number; cell: number }, L: typeof JIGSAW_LAYOUT = JIGSAW_LAYOUT): JigsawLayout {
+  const fluid = trayCellFor(vw - safe.left - safe.right, L);
+  const cands: [number, number][] = lock
+    ? [[lock.rows, lock.cell]]
+    : Array.from({ length: L.maxRows }, (_, i) => i + 1).flatMap((r): [number, number][] => (fluid > L.cellMin ? [[r, fluid], [r, L.cellMin]] : [[r, fluid]]));
+  const options = cands.map(([rows, cell]) => {
+    const trayH = 2 + L.trayPadTop + rows * cell + (rows - 1) * L.trayGap + L.trayPadBottom + safe.bottom;
+    const area = { x: safe.left + L.side, y: safe.top + L.top, w: vw - safe.left - safe.right - 2 * L.side, h: vh - safe.top - L.top - trayH - L.gap };
+    const innerW = area.w - 2 * (L.mat + 2);
+    const innerH = area.h - 2 * (L.mat + 2);
+    let bw = innerW;
+    let bh = bw / ratio;
+    if (bh > innerH) {
+      bh = innerH;
+      bw = bh * ratio;
+    }
+    bw = Math.max(0, Math.floor(bw));
+    bh = Math.max(0, Math.floor(bh));
+    const board = { x: Math.round(area.x + (area.w - bw) / 2), y: Math.round(area.y + (area.h - bh) / 2), w: bw, h: bh };
+    return { rows, cell, trayH, area, board };
+  });
+  const biggest = Math.max(...options.map((o) => o.board.w * o.board.h));
+  const pick = options.filter((o) => o.board.w * o.board.h >= L.rowsKeep * biggest).sort((a, b) => b.rows - a.rows || b.cell - a.cell)[0];
+  return { board: pick.board, area: pick.area, cell: pick.cell, rows: pick.rows, trayH: pick.trayH };
+}
+
+/**
+ * A tray piece's scale (section 4): the body plus one tab each side must fit the cell + its gap;
+ * never enlarged. `tab` is how far a tab reaches past the body, in the same px.
+ */
+export function trayScaleFor(cell: number, bodyW: number, bodyH: number, tab: number, L: typeof JIGSAW_LAYOUT = JIGSAW_LAYOUT): number {
+  return Math.min(1, (cell + L.trayGap) / (Math.max(bodyW, bodyH) + 2 * tab));
+}
+
+/** Snap radius in CSS px (section 6.2): max(28, 0.6 x the shorter cell side). */
+export function snapRadius(cellW: number, cellH: number): number {
+  return Math.max(JIGSAW_PLAY.snapMin, JIGSAW_PLAY.snap * Math.min(cellW, cellH));
+}
+
+/** A dropped piece snaps when its body centre is within the snap radius of its own slot's centre. */
+export function snaps(piece: { x: number; y: number }, slot: { x: number; y: number }, radius: number): boolean {
+  return Math.hypot(piece.x - slot.x, piece.y - slot.y) <= radius;
+}
+
+/** Tray order (section 4): the edge pieces first, then the inner ones, each group shuffled. Index: row * cols + col. */
+export function trayOrder(grid: Grid, rng: Rng): number[] {
+  const all = Array.from({ length: grid.cols * grid.rows }, (_, i) => i);
+  const isEdge = (i: number) => {
+    const r = Math.floor(i / grid.cols);
+    const c = i % grid.cols;
+    return r === 0 || c === 0 || r === grid.rows - 1 || c === grid.cols - 1;
+  };
+  return [...shuffle(all.filter(isEdge), rng), ...shuffle(all.filter((i) => !isEdge(i)), rng)];
 }
 
 // ---------- the cut ----------
@@ -190,7 +288,7 @@ export function piecePath(cut: Cut, r: number, c: number, cellW: number, cellH: 
   return `${d}Z`;
 }
 
-// ---------- scatter ----------
+// ---------- tray ----------
 
 /** Fisher-Yates with the given random source. */
 export function shuffle<T>(list: readonly T[], rng: Rng): T[] {
@@ -200,37 +298,4 @@ export function shuffle<T>(list: readonly T[], rng: Rng): T[] {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
-}
-
-/**
- * Start positions (each piece's top-left cell corner) in the tray: one jittered slot per piece in a
- * shuffled order, so pieces spread out and overlap little. The piece itself always starts inside the
- * tray (never on the board) and its tabs inside the design space. Index: row * cols + col.
- */
-export function scatter(
-  count: number,
-  cellW: number,
-  cellH: number,
-  tray: Rect,
-  rng: Rng,
-  space: { width: number; height: number } = JIGSAW_LAYOUT,
-): { x: number; y: number }[] {
-  const reach = tabReach(cellW, cellH);
-  const cols = Math.max(1, Math.round(Math.sqrt((count * Math.max(1, tray.w)) / Math.max(1, tray.h))));
-  const rows = Math.ceil(count / cols);
-  const slotW = tray.w / cols;
-  const slotH = tray.h / rows;
-  const slots = shuffle(
-    Array.from({ length: cols * rows }, (_, i) => i),
-    rng,
-  ).slice(0, count);
-  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
-  return slots.map((slot) => {
-    const cx = tray.x + (slot % cols + 0.5 + (rng() - 0.5) * 0.4) * slotW;
-    const cy = tray.y + (Math.floor(slot / cols) + 0.5 + (rng() - 0.5) * 0.4) * slotH;
-    return {
-      x: clamp(cx - cellW / 2, Math.max(tray.x, reach), Math.min(tray.x + tray.w, space.width - reach) - cellW),
-      y: clamp(cy - cellH / 2, tray.y, Math.min(tray.y + tray.h, space.height - reach) - cellH),
-    };
-  });
 }

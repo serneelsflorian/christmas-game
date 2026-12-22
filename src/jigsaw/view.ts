@@ -1,232 +1,800 @@
-// F14: the jigsaw on screen. One SVG in the 390 x 844 design space (contain-fit, like the room);
-// each piece is a path filled with the photo through one shared pattern, so it carries its part of
-// the picture wherever it is moved. Pointer Events drag whole groups; no page scroll or zoom.
+// F14: the jigsaw on screen (docs/design/jigsaw.md sections 4, 6, 10; a port of the designer's
+// design/jigsaw/jigsaw.js onto this engine's cut). Laid out in CSS px per phone: the HUD row (Peek,
+// counter, music), the board in its frame, and a bottom tray of fixed cells that scrolls sideways.
 //
-// Plain default visuals: every colour, stroke, shadow and motion is a ".jigsaw..." rule in
-// src/style.css, and every size and count is in ./config.ts.
+// Gestures (section 6.1): pieces are touch-action: none, so the browser never takes a drag away and
+// the page never scrolls. A press on a tray piece becomes, after 8 px, a lift (more than 25° from
+// horizontal, or 8 px up) or a tray scroll that this script runs itself (scrollLeft follows the
+// finger, then a light fling). A 350 ms hold also lifts. A swipe on the tray background is the
+// browser's own pan-x. A dropped piece snaps into its own slot or glides back to its cell.
+//
+// Every colour, stroke, shadow and motion is a ".jig..." rule in src/style.css; sizes in ./config.ts.
 import { JIGSAW_LAYOUT, JIGSAW_PLAY, JIGSAW_TEXT } from './config.ts';
-import { chooseGrid, layoutFor, makeCut, makeRng, piecePath, scatter } from './geometry.ts';
-import { createPuzzle, type Puzzle } from './puzzle.ts';
+import { cutGrid, jigsawLayout, makeCut, makeRng, piecePath, snapRadius, snaps, tabReach, trayOrder, trayScaleFor, type CutGrid, type JigsawLayout, type Safe } from './geometry.ts';
+import { createHelpPill } from './help.ts';
+import type { Difficulty } from '../levelConfig.ts';
 
 export interface JigsawImage {
-  /** A blob: URL (the page CSP allows img-src blob:). */
+  /** A blob: URL of the photo already cropped to the board's shape (the page CSP allows img-src blob:). */
   url: string;
   width: number;
   height: number;
+  /** The original photo's short side (px): under 480 always gets the easy count. */
+  sourceShort: number;
 }
 
 export interface JigsawViewOptions {
   image: JigsawImage;
-  /** About how many pieces (JIGSAW_PIECES of the difficulty). */
-  pieces: number;
-  /** Seed of this play's cut and scatter. */
+  mode: Difficulty;
+  /** Seed of this play's cut and tray order. */
   seed: number;
-  /** All pieces in place (called once, after JIGSAW_PLAY.solvedHoldMs). */
+  /** Solved before on this device: "Solve it for me" shows at once. */
+  solvedBefore: boolean;
+  /** The music toggle for the HUD's right slot (F15), or null for a spacer. */
+  musicButton: HTMLElement | null;
+  /** Inline SVG markup of the HUD icons. */
+  icons: { peek: string; piece: string; check: string; sparkle: string };
+  /** The counter said "Solved!" and the hold is over: hand over to the present. */
   onSolved: () => void;
-  /** "Skip the puzzle". */
-  onSkip: () => void;
+  /** Overrides JIGSAW_PLAY.helpAfterMs (tests). */
+  helpAfterMs?: number;
 }
 
 export interface JigsawView {
-  readonly element: HTMLElement;
-  readonly puzzle: Puzzle;
+  readonly root: HTMLElement;
+  readonly frame: HTMLElement;
+  readonly hud: HTMLElement;
+  readonly grid: CutGrid;
+  readonly total: number;
+  readonly placed: number;
+  readonly solved: boolean;
+  layout(): JigsawLayout;
+  /** The entrance (section 3.3): frame, tray, HUD, the pieces spilling from `from` (null: no spill), then the hint. */
+  enter(from: { x: number; y: number } | null): void;
+  /** A toast in the tray-edge pill slot (the hint, "♪ Now playing"). */
+  showToast(text: string, ms: number): void;
+  setPeek(on: boolean): void;
+  solveForMe(): void;
   destroy(): void;
 }
 
+interface Piece {
+  i: number;
+  r: number;
+  c: number;
+  edge: boolean;
+  placed: boolean;
+  el: HTMLElement;
+  cell: HTMLElement;
+  /** Piece box in board units: the body plus `pad` on every side. */
+  box: { x0: number; y0: number; w: number; h: number };
+  /** Centre of the lifted piece's body (client px). */
+  pos: { x: number; y: number } | null;
+  flight: Animation | null;
+}
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const EO = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const EIO = 'cubic-bezier(0.65, 0, 0.35, 1)';
+const SPR = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+/** Board width in board units (the pieces' own coordinates). */
+const BW = 1000;
 let instances = 0;
 
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
 function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
   const e = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
   return e;
 }
+const f = (n: number) => String(Math.round(n * 100) / 100);
 
-export function createJigsawView(root: HTMLElement, opts: JigsawViewOptions): JigsawView {
-  const L = JIGSAW_LAYOUT;
-  const { board, tray } = layoutFor(opts.image.width / opts.image.height);
-  const grid = chooseGrid(opts.pieces, board.w / board.h);
-  const cellW = board.w / grid.cols;
-  const cellH = board.h / grid.rows;
-  const rng = makeRng(opts.seed);
-  const cut = makeCut(grid, rng);
-  const starts = scatter(grid.cols * grid.rows, cellW, cellH, tray, rng);
-  const puzzle = createPuzzle({
-    ...grid,
-    cellW,
-    cellH,
-    board: { x: board.x, y: board.y },
-    snap: JIGSAW_PLAY.snap * Math.min(cellW, cellH),
-    starts,
-  });
+/** The safe-area insets in px (the --safe-* tokens are env() values). */
+export function readSafe(host: HTMLElement): Safe {
+  const probe = el('div', '');
+  probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;inset:0;padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left)';
+  host.append(probe);
+  const cs = getComputedStyle(probe);
+  const out = { top: parseFloat(cs.paddingTop) || 0, right: parseFloat(cs.paddingRight) || 0, bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0 };
+  probe.remove();
+  return out;
+}
+
+export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): JigsawView {
+  const C = JIGSAW_PLAY;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const LIFT = reduced ? C.liftReduced : C.lift;
+  const id = ++instances;
+  const { image } = opts;
+  const ratio = image.width / image.height;
+  const BH = BW / ratio;
   const ac = new AbortController();
   const { signal } = ac;
-  const id = `jigsaw-${++instances}`;
+  const timers = new Set<number>();
+  const later = (ms: number, fn: () => void) => {
+    const t = window.setTimeout(() => {
+      timers.delete(t);
+      fn();
+    }, ms);
+    timers.add(t);
+  };
 
   // ---------- DOM ----------
-  const wrap = document.createElement('div');
-  wrap.className = 'jigsaw';
-  wrap.setAttribute('role', 'dialog');
-  wrap.setAttribute('aria-modal', 'true');
-  wrap.setAttribute('aria-label', JIGSAW_TEXT.dialog);
-  wrap.tabIndex = -1;
-  wrap.dataset.cols = String(grid.cols);
-  wrap.dataset.rows = String(grid.rows);
-  const scrim = document.createElement('div');
-  scrim.className = 'jigsaw-scrim';
-  const title = document.createElement('p');
-  title.className = 'jigsaw-title';
-  title.textContent = JIGSAW_TEXT.title;
-  const status = document.createElement('p');
-  status.className = 'sr-only';
-  status.setAttribute('role', 'status');
-  const skip = document.createElement('button');
-  skip.type = 'button';
-  skip.className = 'btn-text jigsaw-skip';
-  skip.textContent = JIGSAW_TEXT.skip;
+  const root = el('div', 'jig');
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-label', JIGSAW_TEXT.dialog);
+  root.tabIndex = -1;
+  if (opts.mode === 'easy') root.classList.add('is-easy');
+  if (reduced) root.classList.add('is-reduced');
 
-  const svg = svgEl('svg', { class: 'jigsaw-svg', viewBox: `0 0 ${L.width} ${L.height}`, preserveAspectRatio: 'xMidYMid meet' });
-  svg.setAttribute('aria-hidden', 'true'); // the pieces are not keyboard-operable yet; the status line tells the progress
-  const defs = svgEl('defs', {});
-  // The pattern tile is the board: a piece at its home position shows exactly its part of the photo,
-  // and since the piece moves by transform, the fill moves with it.
-  const pattern = svgEl('pattern', { id: `${id}-photo`, patternUnits: 'userSpaceOnUse', x: board.x, y: board.y, width: board.w, height: board.h });
-  const photo = (cls: string) =>
-    svgEl('image', { class: cls, href: opts.image.url, width: board.w, height: board.h, preserveAspectRatio: 'xMidYMid slice' });
-  pattern.append(photo('jigsaw-pattern-image'));
-  defs.append(pattern);
-  const boardRect = svgEl('rect', { class: 'jigsaw-board', x: board.x, y: board.y, width: board.w, height: board.h });
-  const hint = photo('jigsaw-hint');
-  hint.setAttribute('x', String(board.x));
-  hint.setAttribute('y', String(board.y));
-  const placedLayer = svgEl('g', { class: 'jigsaw-placed' });
-  const looseLayer = svgEl('g', { class: 'jigsaw-loose' });
-  svg.append(defs, boardRect, hint, placedLayer, looseLayer);
+  const hud = el('header', 'hud jig-hud');
+  const peekBtn = el('button', 'icon-btn jig-peek');
+  peekBtn.type = 'button';
+  peekBtn.setAttribute('aria-pressed', 'false');
+  peekBtn.setAttribute('aria-label', JIGSAW_TEXT.peek);
+  peekBtn.innerHTML = opts.icons.peek; // static asset markup
+  const counter = el('div', 'counter jig-counter');
+  counter.setAttribute('role', 'status');
+  counter.tabIndex = -1;
+  const counterRow = el('span', 'counter-row');
+  counterRow.setAttribute('aria-hidden', 'true');
+  const counterIcon = el('span', 'counter-icon');
+  counterIcon.innerHTML = opts.icons.piece;
+  const counterText = el('span', 'counter-text');
+  counterRow.append(counterIcon, counterText);
+  const counterBarWrap = el('span', 'counter-bar');
+  counterBarWrap.setAttribute('aria-hidden', 'true');
+  const counterBar = el('i', '');
+  counterBarWrap.append(counterBar);
+  const counterSr = el('span', 'sr-only');
+  counter.append(counterRow, counterBarWrap, counterSr);
+  hud.append(peekBtn, counter, opts.musicButton ?? el('span', 'hud-spacer'));
 
-  const pieces: SVGPathElement[] = [];
+  const frame = el('div', 'jig-frame');
+  const board = el('div', 'jig-board');
+  board.setAttribute('role', 'img');
+  board.setAttribute('aria-label', JIGSAW_TEXT.board);
+  const slotsSvg = svgEl('svg', { class: 'jig-slots', viewBox: `0 0 ${BW} ${f(BH)}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  const placedLayer = el('div', 'jig-placed');
+  const full = el('img', 'jig-full');
+  full.alt = '';
+  full.setAttribute('aria-hidden', 'true');
+  full.src = image.url;
+  const glint = el('div', 'jig-glint');
+  glint.setAttribute('aria-hidden', 'true');
+  board.append(slotsSvg, placedLayer, full, glint);
+  frame.append(board);
+
+  const tray = el('section', 'jig-tray');
+  tray.setAttribute('aria-label', JIGSAW_TEXT.tray);
+  const scroller = el('div', 'jig-tray-scroll');
+  const fadeL = el('i', 'jig-tray-fade is-l');
+  const fadeR = el('i', 'jig-tray-fade is-r');
+  fadeL.setAttribute('aria-hidden', 'true');
+  fadeR.setAttribute('aria-hidden', 'true');
+  tray.append(scroller, fadeL, fadeR);
+
+  const toast = el('p', 'toast jig-toast');
+  toast.setAttribute('role', 'status');
+  toast.setAttribute('aria-live', 'polite');
+  const helpBtn = el('button', 'jig-help', JIGSAW_TEXT.help);
+  helpBtn.type = 'button';
+  helpBtn.hidden = true;
+  const dragLayer = el('div', 'jig-drag');
+  dragLayer.setAttribute('aria-hidden', 'true');
+  const fx = el('div', 'jig-fx');
+  fx.setAttribute('aria-hidden', 'true');
+  // DOM order = tab order (section 10): Peek, music, the tray pieces, "Solve it for me"
+  root.append(hud, frame, tray, toast, helpBtn, dragLayer, fx);
+  host.append(root);
+
+  // ---------- layout, grid, cut (grid, tray rows and cell are fixed for the whole play) ----------
+  let safe = readSafe(root);
+  let L = jigsawLayout(root.clientWidth || innerWidth, root.clientHeight || innerHeight, safe, ratio);
+  const lock = { rows: L.rows, cell: L.cell };
+  const grid = cutGrid(opts.mode, L.board.w, L.board.h, image.sourceShort);
+  const total = grid.count;
+  const cw = BW / grid.cols;
+  const ch = BH / grid.rows;
+  const reach = tabReach(cw, ch);
+  const pad = reach + 0.03 * Math.min(cw, ch); // the tab plus the outline
+  const rng = makeRng(opts.seed);
+  const cut = makeCut(grid, rng);
+
+  // slots (dashed outlines of the real shapes) and the easy ghost, in board units
+  const ghost = svgEl('image', { class: 'jig-ghost', href: image.url, x: 0, y: 0, width: BW, height: f(BH), preserveAspectRatio: 'none' });
+  const slotLines = svgEl('g', { class: 'jig-slot-lines' });
+  slotsSvg.append(ghost, slotLines);
+
+  const pieces: Piece[] = [];
   for (let r = 0; r < grid.rows; r++) {
     for (let c = 0; c < grid.cols; c++) {
-      const path = svgEl('path', { class: 'jigsaw-piece', d: piecePath(cut, r, c, cellW, cellH, [board.x, board.y]), fill: `url(#${id}-photo)` });
-      path.dataset.piece = String(r * grid.cols + c);
-      pieces.push(path);
+      const i = r * grid.cols + c;
+      const d = piecePath(cut, r, c, cw, ch);
+      slotLines.append(svgEl('path', { d }));
+      const box = { x0: c * cw - pad, y0: r * ch - pad, w: cw + 2 * pad, h: ch + 2 * pad };
+      const pe = el('div', 'piece');
+      pe.tabIndex = 0;
+      pe.setAttribute('role', 'button');
+      pe.dataset.i = String(i);
+      const s = svgEl('svg', { viewBox: `${f(box.x0)} ${f(box.y0)} ${f(box.w)} ${f(box.h)}`, 'aria-hidden': 'true', focusable: 'false' });
+      const clip = svgEl('clipPath', { id: `jc${id}-${i}` });
+      clip.append(svgEl('path', { d }));
+      s.append(
+        clip,
+        svgEl('image', { href: image.url, x: 0, y: 0, width: BW, height: f(BH), preserveAspectRatio: 'none', 'clip-path': `url(#jc${id}-${i})` }),
+        svgEl('path', { class: 'piece-line', d }),
+      );
+      pe.append(s);
+      const edge = r === 0 || c === 0 || r === grid.rows - 1 || c === grid.cols - 1;
+      if (edge) pe.classList.add('is-edge');
+      pieces.push({ i, r, c, edge, placed: false, el: pe, cell: pe, box, pos: null, flight: null });
     }
   }
-  // the scatter order is the stacking order: no row-by-row pattern on top
-  for (const p of [...pieces].sort((a, b) => starts[Number(a.dataset.piece)].y - starts[Number(b.dataset.piece)].y)) looseLayer.append(p);
+  // tray order: edge pieces first, each group shuffled (seeded); one cell per piece, column by column
+  trayOrder(grid, makeRng((opts.seed ^ 0x9e3779b9) >>> 0)).forEach((i, n) => {
+    const p = pieces[i];
+    p.el.setAttribute('aria-label', JIGSAW_TEXT.piece(n + 1, total, p.edge));
+    const cell = el('div', 'jig-cell');
+    cell.append(p.el);
+    p.cell = cell;
+    scroller.append(cell);
+  });
 
-  wrap.append(scrim, title, svg, status, skip);
+  let k = 1; // CSS px per board unit
+  let trayScale = 1;
+  let placedCount = 0;
+  let solved = false;
+  let held: Piece | null = null;
+  let origin = { x: 0, y: 0 };
 
-  // ---------- state to screen ----------
-  /** Writes the group's position to its pieces: each path is drawn at home, moved by (group - board). */
-  function place(groupId: number) {
-    const g = puzzle.groups().find((x) => x.id === groupId);
-    if (!g) return;
-    for (const p of g.pieces) {
-      const el = pieces[p];
-      el.style.transform = `translate(${g.x - board.x}px, ${g.y - board.y}px)`;
-      el.classList.toggle('is-placed', g.locked);
-      if (g.locked && el.parentNode !== placedLayer) placedLayer.append(el);
+  function applyLayout() {
+    safe = readSafe(root);
+    L = jigsawLayout(root.clientWidth || innerWidth, root.clientHeight || innerHeight, safe, ratio, lock);
+    const b = L.board;
+    const m = JIGSAW_LAYOUT.mat + 2;
+    Object.assign(frame.style, { left: `${b.x - m}px`, top: `${b.y - m}px`, width: `${b.w + 2 * m}px`, height: `${b.h + 2 * m}px` });
+    root.style.setProperty('--tray-h', `${L.trayH}px`);
+    root.style.setProperty('--tray-rows', String(L.rows));
+    root.style.setProperty('--jig-tray-cell', `${L.cell}px`);
+    k = b.w / BW;
+    trayScale = trayScaleFor(L.cell, cw * k, ch * k, reach * k);
+    root.style.setProperty('--box-w', `${(cw + 2 * pad) * k}px`);
+    root.style.setProperty('--box-h', `${(ch + 2 * pad) * k}px`);
+    root.style.setProperty('--tray-scale', String(trayScale));
+    const rr = root.getBoundingClientRect();
+    origin = { x: rr.left, y: rr.top };
+    for (const p of pieces) if (p.placed) placeOnBoard(p);
+    updateFade();
+  }
+  function placeOnBoard(p: Piece) {
+    Object.assign(p.el.style, { left: `${p.box.x0 * k}px`, top: `${p.box.y0 * k}px`, transform: '' });
+  }
+  function slotCentre(p: Piece) {
+    const r = board.getBoundingClientRect();
+    return { x: r.left + (p.c + 0.5) * cw * k, y: r.top + (p.r + 0.5) * ch * k };
+  }
+  const snapR = () => snapRadius(cw * k, ch * k);
+
+  function updateCounter(bump: boolean) {
+    counterText.replaceChildren();
+    if (solved) counterText.textContent = JIGSAW_TEXT.solved;
+    else {
+      counterText.append(el('b', '', String(placedCount)), document.createTextNode(` / ${total}`));
+    }
+    counterBar.style.width = `${(placedCount / total) * 100}%`;
+    counterSr.textContent = solved ? JIGSAW_TEXT.solvedLive : JIGSAW_TEXT.progress(placedCount, total);
+    if (bump && !reduced) counter.animate([{ scale: 1 }, { scale: 1.12, offset: 0.4 }, { scale: 1 }], { duration: 300, easing: SPR });
+  }
+  function updateFade() {
+    tray.classList.toggle('has-more', scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2);
+    tray.classList.toggle('has-less', scroller.scrollLeft > 2);
+  }
+  scroller.addEventListener('scroll', updateFade, { passive: true, signal });
+
+  // ---------- the tray-edge pill: toast and "Solve it for me" share one slot ----------
+  const help = createHelpPill({
+    afterMs: opts.helpAfterMs ?? C.helpAfterMs,
+    solvedBefore: opts.solvedBefore,
+    onChange: (s) => {
+      helpBtn.hidden = !s.shown;
+      helpBtn.classList.toggle('is-hidden', s.dimmed);
+    },
+  });
+  let toastTimer = 0;
+  function showToast(text: string, ms: number) {
+    if (solved) return;
+    toast.textContent = text;
+    toast.classList.add('is-shown');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(hideToast, ms);
+    help.setToast(true);
+  }
+  function hideToast() {
+    window.clearTimeout(toastTimer);
+    toast.classList.remove('is-shown');
+    help.setToast(false);
+  }
+
+  // ---------- peek ----------
+  function setPeek(on: boolean) {
+    peekBtn.setAttribute('aria-pressed', String(on));
+    root.classList.toggle('is-peek', on);
+  }
+  peekBtn.addEventListener('click', () => setPeek(peekBtn.getAttribute('aria-pressed') !== 'true'), { signal });
+
+  // ---------- tray cells: a placed piece leaves a hole; a column closes once all its cells are holes ----------
+  function collapseColumns() {
+    const cells = [...scroller.children] as HTMLElement[];
+    const dead: HTMLElement[] = [];
+    for (let i = 0; i < cells.length; i += L.rows) {
+      const col = cells.slice(i, i + L.rows);
+      if (col.every((c) => c.classList.contains('is-hole'))) dead.push(...col);
+    }
+    if (!dead.length) return updateFade();
+    const keep = cells.filter((c) => !dead.includes(c));
+    const before = new Map(keep.map((c) => [c, c.getBoundingClientRect().left]));
+    for (const c of dead) c.remove();
+    if (!reduced) {
+      for (const c of keep) {
+        const dx = (before.get(c) ?? 0) - c.getBoundingClientRect().left;
+        if (dx) c.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 200, easing: EO });
+      }
+    }
+    updateFade();
+  }
+
+  // ---------- the drag layer: the lifted piece and every flight, above the tray ----------
+  function centreOf(e: Element) {
+    const r = e.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  /** A cell's final centre, even while the tray is still sliding in. */
+  function cellCentre(cell: HTMLElement) {
+    const c = centreOf(cell);
+    const tr = tray.getBoundingClientRect();
+    return { x: c.x, y: c.y + (origin.y + root.clientHeight - L.trayH) - tr.top };
+  }
+  function setDragPos(p: Piece, x: number, y: number) {
+    p.el.style.transform = `translate3d(${x - origin.x}px, ${y - origin.y}px, 0)`;
+  }
+  function toDrag(p: Piece, cls: 'is-lifted' | 'is-flying') {
+    for (const a of p.el.getAnimations()) a.cancel();
+    p.el.classList.remove('is-lifted', 'is-flying');
+    p.el.classList.add(cls);
+    p.el.style.left = '';
+    p.el.style.top = '';
+    dragLayer.append(p.el);
+  }
+  function land(p: Piece) {
+    p.flight = null;
+    p.el.classList.remove('is-flying');
+    p.el.style.transform = '';
+    p.cell.classList.remove('is-empty');
+    p.cell.append(p.el);
+  }
+  /** Flies a piece into its tray cell (spill, wrong drop) in the drag layer, so the tray never clips it. */
+  function flyToCell(p: Piece, keyframes: (to: { x: number; y: number }) => Keyframe[], timing: KeyframeAnimationOptions) {
+    const to = cellCentre(p.cell);
+    p.cell.classList.add('is-empty');
+    toDrag(p, 'is-flying');
+    setDragPos(p, to.x, to.y);
+    const a = p.el.animate(keyframes(to), { fill: 'backwards', ...timing });
+    p.flight = a;
+    a.finished.then(
+      () => {
+        if (p.flight === a) land(p);
+      },
+      () => {},
+    );
+  }
+  function flyIn(p: Piece, from: { x: number; y: number }, delay: number, rotate: number) {
+    flyToCell(
+      p,
+      (to) => [
+        { translate: `${from.x - to.x}px ${from.y - to.y}px`, rotate: `${rotate}deg`, opacity: 0 },
+        { opacity: 1, offset: 0.2 },
+        { translate: '0px 0px', rotate: '0deg', opacity: 1 },
+      ],
+      { duration: 360, delay, easing: EO },
+    );
+  }
+
+  // ---------- lift, move, drop ----------
+  function liftTarget(x: number, y: number) {
+    return { x, y: y - (ch * k * LIFT) / 2 - C.fingerGap };
+  }
+  function lift(p: Piece, x: number, y: number) {
+    if (held || solved || p.placed) return;
+    held = p;
+    hideToast();
+    setPeek(false);
+    help.setHeld(true);
+    const from = centreOf(p.el);
+    p.cell.classList.add('is-empty');
+    toDrag(p, 'is-lifted');
+    p.flight = null;
+    const t = liftTarget(x, y);
+    p.pos = t;
+    setDragPos(p, t.x, t.y);
+    if (!reduced) {
+      p.el.animate(
+        [
+          { translate: `${from.x - t.x}px ${from.y - t.y}px`, scale: trayScale },
+          { translate: '0px 0px', scale: LIFT },
+        ],
+        { duration: 140, easing: EO },
+      );
     }
   }
-  function placeAll() {
-    for (const g of puzzle.groups()) place(g.id);
-    status.textContent = JIGSAW_TEXT.progress(puzzle.placed, puzzle.count);
-    wrap.dataset.placed = String(puzzle.placed);
+  function move(p: Piece, x: number, y: number) {
+    const t = liftTarget(x, y);
+    p.pos = t;
+    setDragPos(p, t.x, t.y);
+    const s = slotCentre(p);
+    board.classList.toggle('is-near', Math.hypot(t.x - s.x, t.y - s.y) <= snapR() * 1.6);
   }
-  placeAll();
-
-  // ---------- drag ----------
-  let drag: { groupId: number; pointerId: number; x: number; y: number } | null = null;
-
-  /** Pointer position in design units (inside the space, so a group can never be dragged out of reach). */
-  function toSpace(ev: PointerEvent): { x: number; y: number } {
-    const m = svg.getScreenCTM();
-    if (!m) return { x: 0, y: 0 };
-    const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
-    return { x: Math.min(Math.max(p.x, 0), L.width), y: Math.min(Math.max(p.y, 0), L.height) };
+  function letGo() {
+    held = null;
+    board.classList.remove('is-near');
+    help.setHeld(false);
+  }
+  function drop(p: Piece) {
+    letGo();
+    if (p.pos && snaps(p.pos, slotCentre(p), snapR())) commit(p, p.pos, LIFT);
+    else returnToTray(p);
+  }
+  function commit(p: Piece, from: { x: number; y: number }, fromScale: number) {
+    if (p.flight) {
+      p.flight.cancel();
+      p.flight = null;
+    }
+    p.placed = true;
+    placedCount++;
+    for (const a of p.el.getAnimations()) a.cancel();
+    p.el.classList.remove('is-lifted', 'is-flying');
+    p.el.classList.add('is-placed');
+    p.el.tabIndex = -1;
+    p.el.removeAttribute('role');
+    p.el.removeAttribute('aria-label');
+    placedLayer.append(p.el);
+    placeOnBoard(p);
+    p.cell.classList.remove('is-empty');
+    p.cell.classList.add('is-hole');
+    collapseColumns();
+    root.dataset.placed = String(placedCount);
+    const s = slotCentre(p);
+    const dur = reduced ? 120 : 200;
+    p.el.animate(
+      [
+        { translate: `${from.x - s.x}px ${from.y - s.y}px`, scale: fromScale, offset: 0 },
+        { translate: '0px 0px', scale: fromScale, offset: 0.5, easing: EO },
+        { translate: '0px 0px', scale: reduced ? 1 : 0.98, offset: 0.75 },
+        { translate: '0px 0px', scale: 1, offset: 1 },
+      ],
+      { duration: dur * 2, easing: 'linear' },
+    );
+    if (!reduced) p.el.animate([{ filter: 'brightness(1.25)' }, { filter: 'brightness(1)' }], { duration: 280, delay: dur });
+    later(dur, () => updateCounter(true));
+    if (placedCount === total) later(dur, celebrate);
+  }
+  function returnToTray(p: Piece) {
+    const from = p.pos ?? centreOf(p.el);
+    flyToCell(
+      p,
+      (to) => [
+        { translate: `${from.x - to.x}px ${from.y - to.y}px`, scale: LIFT, rotate: '0deg' },
+        { translate: '0px 0px', scale: trayScale, rotate: reduced ? '0deg' : '3deg', offset: 0.8 },
+        { translate: '0px 0px', scale: trayScale, rotate: '0deg' },
+      ],
+      { duration: reduced ? 160 : 360, easing: EIO },
+    );
   }
 
-  function groupEls(groupId: number): SVGPathElement[] {
-    return (puzzle.groups().find((g) => g.id === groupId)?.pieces ?? []).map((p) => pieces[p]);
+  // ---------- tray scrolling by script, with a light fling ----------
+  let fling = 0;
+  function stopFling() {
+    cancelAnimationFrame(fling);
+    fling = 0;
+  }
+  /** v: px per ms, positive = the content moves right (scrollLeft goes down). */
+  function startFling(v: number) {
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(48, now - last);
+      last = now;
+      scroller.scrollLeft -= v * dt;
+      v *= Math.pow(C.fling, dt / 16.7);
+      fling = Math.abs(v) > 0.02 ? requestAnimationFrame(step) : 0;
+    };
+    if (Math.abs(v) > 0.1) fling = requestAnimationFrame(step);
   }
 
-  svg.addEventListener(
-    'pointerdown',
-    (ev) => {
-      if (drag || done) return;
-      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-      const target = (ev.target as Element).closest?.('.jigsaw-piece') as SVGPathElement | null;
-      if (!target) return;
-      const g = puzzle.groupOf(Number(target.dataset.piece));
-      if (g.locked) return;
+  interface Gesture {
+    p: Piece;
+    id: number;
+    x: number;
+    y: number;
+    lx: number;
+    ly: number;
+    sl: number;
+    mode: 'pending' | 'drag' | 'scroll';
+    track: [number, number][];
+    hold: number;
+  }
+  let gesture: Gesture | null = null;
+  function onDown(ev: PointerEvent) {
+    if (ev.button > 0 || solved) return;
+    stopFling();
+    const pe = (ev.target as Element).closest?.('.piece') as HTMLElement | null;
+    // one pointer at a time (a second finger is ignored); a press on the tray background is the browser's pan-x
+    if (!pe || held || gesture) return;
+    const p = pieces[Number(pe.dataset.i)];
+    if (p.placed) return;
+    const g: Gesture = { p, id: ev.pointerId, x: ev.clientX, y: ev.clientY, lx: ev.clientX, ly: ev.clientY, sl: scroller.scrollLeft, mode: 'pending', track: [[ev.timeStamp, ev.clientX]], hold: 0 };
+    g.hold = window.setTimeout(() => {
+      if (gesture === g && g.mode === 'pending') {
+        g.mode = 'drag';
+        lift(p, g.lx, g.ly);
+      }
+    }, C.holdMs);
+    gesture = g;
+    window.addEventListener('pointermove', onMove, { passive: false, signal });
+    window.addEventListener('pointerup', onUp, { signal });
+    window.addEventListener('pointercancel', onCancel, { signal });
+  }
+  function onMove(ev: PointerEvent) {
+    const g = gesture;
+    if (!g || ev.pointerId !== g.id) return;
+    g.lx = ev.clientX;
+    g.ly = ev.clientY;
+    const dx = ev.clientX - g.x;
+    const dy = ev.clientY - g.y;
+    if (g.mode === 'pending' && Math.hypot(dx, dy) > C.decide) {
+      window.clearTimeout(g.hold);
+      if (dy < -C.liftUp || Math.abs(dy) > C.liftRatio * Math.abs(dx)) {
+        g.mode = 'drag';
+        lift(g.p, ev.clientX, ev.clientY);
+      } else g.mode = 'scroll';
+    }
+    if (g.mode === 'drag') {
       ev.preventDefault();
-      const p = toSpace(ev);
-      drag = { groupId: g.id, pointerId: ev.pointerId, x: p.x, y: p.y };
-      svg.setPointerCapture(ev.pointerId);
-      for (const el of groupEls(g.id)) {
-        el.classList.add('is-dragging');
-        looseLayer.append(el); // on top
+      move(g.p, ev.clientX, ev.clientY);
+    } else if (g.mode === 'scroll') {
+      ev.preventDefault();
+      scroller.scrollLeft = g.sl - dx;
+      g.track.push([ev.timeStamp, ev.clientX]);
+      if (g.track.length > 6) g.track.shift();
+    }
+  }
+  function endGesture() {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    if (gesture) window.clearTimeout(gesture.hold);
+    gesture = null;
+  }
+  function onUp(ev: PointerEvent) {
+    const g = gesture;
+    if (!g || ev.pointerId !== g.id) return;
+    endGesture();
+    if (g.mode === 'drag') drop(g.p);
+    else if (g.mode === 'scroll') {
+      const t = g.track;
+      const a = t[0];
+      const b = t[t.length - 1];
+      if (t.length > 1 && ev.timeStamp - b[0] < 80 && b[0] > a[0]) startFling((b[1] - a[1]) / (b[0] - a[0]));
+    }
+  }
+  /** Cancelled by the browser, the page hidden, or a resize / rotation: a lifted piece glides back. */
+  function cancelDrag() {
+    const g = gesture;
+    if (!g) return;
+    endGesture();
+    if (g.mode === 'drag' && held === g.p) {
+      letGo();
+      returnToTray(g.p);
+    }
+  }
+  function onCancel(ev: PointerEvent) {
+    if (gesture && ev.pointerId === gesture.id) cancelDrag();
+  }
+  scroller.addEventListener('pointerdown', onDown, { signal });
+  scroller.addEventListener('dragstart', (e) => e.preventDefault(), { signal });
+  root.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
+  // belt and braces for iOS: while a gesture is ours, the page never scrolls or zooms
+  root.addEventListener(
+    'touchmove',
+    (ev) => {
+      if (gesture && gesture.mode !== 'pending') ev.preventDefault();
+    },
+    { passive: false, signal },
+  );
+
+  // ---------- keyboard: Enter or Space places the focused piece; Tab stays inside (focus trap) ----------
+  function placeFromTray(p: Piece) {
+    if (p.placed || solved || p === held) return;
+    commit(p, centreOf(p.el), trayScale);
+  }
+  scroller.addEventListener(
+    'keydown',
+    (ev) => {
+      const pe = (ev.target as Element).closest?.('.piece') as HTMLElement | null;
+      if (!pe || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+      ev.preventDefault();
+      const p = pieces[Number(pe.dataset.i)];
+      const cells = [...scroller.children];
+      const at = cells.indexOf(p.cell);
+      const next = [...cells.slice(at + 1), ...cells.slice(0, at).reverse()].map((c) => c.querySelector<HTMLElement>('.piece')).find((x) => x && x !== pe);
+      placeFromTray(p);
+      if (next) next.focus({ preventScroll: false });
+      else counter.focus({ preventScroll: true });
+    },
+    { signal },
+  );
+  root.addEventListener(
+    'keydown',
+    (ev) => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault(); // nothing to close: the present is reached through the puzzle
+        return;
+      }
+      if (ev.key !== 'Tab') return;
+      const list = [...root.querySelectorAll<HTMLElement>('button, [tabindex="0"]')].filter(
+        (e) => !(e as HTMLButtonElement).disabled && !e.closest('[hidden]') && !e.closest('.jig-drag') && e.getClientRects().length > 0,
+      );
+      if (!list.length) {
+        ev.preventDefault();
+        return;
+      }
+      const i = list.indexOf(document.activeElement as HTMLElement);
+      if (ev.shiftKey && i <= 0) {
+        ev.preventDefault();
+        list[list.length - 1].focus();
+      } else if (!ev.shiftKey && (i === -1 || i === list.length - 1)) {
+        ev.preventDefault();
+        list[0].focus();
       }
     },
     { signal },
   );
-  svg.addEventListener(
-    'pointermove',
-    (ev) => {
-      if (!drag || ev.pointerId !== drag.pointerId) return;
-      ev.preventDefault();
-      const p = toSpace(ev);
-      puzzle.moveBy(drag.groupId, p.x - drag.x, p.y - drag.y);
-      drag.x = p.x;
-      drag.y = p.y;
-      place(drag.groupId);
-    },
-    { signal },
-  );
-  const end = (ev: PointerEvent) => {
-    if (!drag || ev.pointerId !== drag.pointerId) return;
-    const { groupId } = drag;
-    drag = null;
-    if (svg.hasPointerCapture(ev.pointerId)) svg.releasePointerCapture(ev.pointerId);
-    for (const el of groupEls(groupId)) el.classList.remove('is-dragging');
-    // a snap glides there (CSS transition on transform); the dropped group keeps its id when others join it
-    const result = puzzle.drop(groupId);
-    placeAll();
-    if (result.complete) solved();
-  };
-  svg.addEventListener('pointerup', end, { signal });
-  svg.addEventListener('pointercancel', end, { signal });
-  svg.addEventListener('lostpointercapture', end, { signal });
 
-  // ---------- done ----------
-  let done = false;
-  let holdTimer = 0;
-  function solved() {
-    if (done) return;
-    done = true;
-    wrap.classList.add('is-solved');
-    title.textContent = JIGSAW_TEXT.solved;
-    skip.hidden = true;
-    holdTimer = window.setTimeout(() => opts.onSolved(), JIGSAW_PLAY.solvedHoldMs);
+  // ---------- "Solve it for me": every remaining piece flies to its slot, 60 ms apart ----------
+  function solveForMe() {
+    help.done();
+    const rest = ([...scroller.children] as HTMLElement[]).map((c) => pieces.find((p) => p.cell === c)).filter((p): p is Piece => !!p && !p.placed);
+    if (held) {
+      const h = held;
+      cancelDrag();
+      if (!rest.includes(h)) rest.push(h);
+    }
+    rest.forEach((p, n) => later(reduced ? 0 : n * C.helpStaggerMs, () => placeFromTray(p)));
   }
-  skip.addEventListener(
-    'click',
+  helpBtn.addEventListener('click', solveForMe, { signal });
+
+  // ---------- solved (section 3.4) ----------
+  function celebrate() {
+    if (solved) return;
+    solved = true;
+    help.done();
+    hideToast();
+    setPeek(false);
+    root.classList.add('is-solved');
+    updateCounter(true);
+    counter.classList.add('is-done');
+    counterIcon.innerHTML = opts.icons.check;
+    counter.focus({ preventScroll: true }); // its live text says "Puzzle solved!"
+    if (!reduced) sparkles();
+    later(reduced ? C.solvedHoldReducedMs : C.solvedHoldMs, opts.onSolved);
+  }
+  function sparkles() {
+    const r = board.getBoundingClientRect();
+    const spots: [number, number, number, number][] = [
+      [r.left - 2, r.top + 0.18 * r.height, 22, 300],
+      [r.right + 2, r.top + 0.5 * r.height, 18, 420],
+      [r.left + 0.62 * r.width, r.bottom + 4, 16, 540],
+      [r.left + 0.3 * r.width, r.top - 4, 14, 660],
+    ];
+    for (const [x, y, s, delay] of spots) {
+      const sp = el('span', 'jig-sparkle');
+      sp.innerHTML = opts.icons.sparkle;
+      Object.assign(sp.style, { left: `${x - origin.x - s / 2}px`, top: `${y - origin.y - s / 2}px`, width: `${s}px`, height: `${s}px` });
+      fx.append(sp);
+      sp.animate(
+        [
+          { scale: 0.2, rotate: '-30deg', opacity: 0 },
+          { scale: 1, rotate: '0deg', opacity: 1, offset: 0.4 },
+          { scale: 0.9, opacity: 0 },
+        ],
+        { duration: 520, delay, fill: 'both', easing: EO },
+      );
+    }
+  }
+
+  // ---------- the entrance (section 3.3) ----------
+  function enter(from: { x: number; y: number } | null) {
+    const firstPiece = () => scroller.querySelector<HTMLElement>('.jig-cell .piece')?.focus({ preventScroll: true });
+    const hint = () => showToast(JIGSAW_TEXT.hint, C.hintMs);
+    if (reduced || !from) {
+      root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+      hint();
+      firstPiece();
+      return;
+    }
+    root.animate([{ backgroundColor: 'rgba(43, 28, 36, 0)' }, {}], { duration: 200 });
+    frame.animate([{ opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1 }], { duration: 280, delay: 200, easing: EO, fill: 'backwards' });
+    tray.animate([{ translate: '0 100%' }, { translate: '0 0' }], { duration: 280, delay: 300, easing: EO, fill: 'backwards' });
+    hud.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 420, fill: 'backwards' });
+    // each piece that is on screen flies from `from` into its cell; the others just wait in the tray
+    const vw = root.clientWidth;
+    let n = 0;
+    for (const cell of [...scroller.children] as HTMLElement[]) {
+      if (cell.getBoundingClientRect().left > origin.x + vw) continue;
+      const p = pieces.find((q) => q.cell === cell);
+      if (!p) continue;
+      flyIn(p, from, 420 + n * 18, (n % 2 ? 1 : -1) * (20 + ((n * 37) % 60)));
+      n++;
+    }
+    later(420 + n * 18 + 360, () => {
+      hint();
+      firstPiece();
+    });
+  }
+
+  // ---------- init ----------
+  applyLayout();
+  updateCounter(false);
+  root.dataset.cols = String(grid.cols);
+  root.dataset.rows = String(grid.rows);
+  root.dataset.placed = '0';
+  window.addEventListener(
+    'resize',
     () => {
-      if (!done) opts.onSkip();
+      cancelDrag();
+      applyLayout();
     },
     { signal },
   );
-
-  root.append(wrap);
-  wrap.focus({ preventScroll: true });
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) cancelDrag();
+    },
+    { signal },
+  );
 
   return {
-    element: wrap,
-    puzzle,
+    root,
+    frame,
+    hud,
+    grid,
+    total,
+    get placed() {
+      return placedCount;
+    },
+    get solved() {
+      return solved;
+    },
+    layout: () => L,
+    enter,
+    showToast,
+    setPeek,
+    solveForMe,
     destroy() {
       ac.abort();
-      window.clearTimeout(holdTimer);
-      wrap.remove();
+      endGesture();
+      stopFling();
+      help.destroy();
+      window.clearTimeout(toastTimer);
+      for (const t of timers) window.clearTimeout(t);
+      timers.clear();
+      root.remove();
     },
   };
 }
