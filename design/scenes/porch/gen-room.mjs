@@ -50,15 +50,16 @@ const WR = S('door-nail');
 add(`${cue('door-ring', WR.x - 2, WR.y - 4, WR.w + 4, WR.h + 4)}<circle cx="${WR.cx}" cy="${WR.cy + 1}" r="15.5" fill="none" stroke="${C.berryLight}" stroke-width="12" opacity=".9"/>
 <path d="M${WR.cx} ${WR.y + 2} V${WR.y + 7}" stroke-width="2.4"/><circle cx="${WR.cx} " cy="${WR.y + 2}" r="3.8" fill="${C.soot}" stroke="${C.cream}" stroke-width="2.4"/>`.replace(`cx="${WR.cx} "`, `cx="${WR.cx}"`));
 
-// ---------- wall lamp left of the door (decor; glows in room-lit.svg, glass stays warm in both states) ----------
-const LP = [120, 262];
-add(`<rect x="${LP[0] - 6}" y="${LP[1] - 4}" width="12" height="20" rx="3" fill="${C.soot}"/>
-<path d="M${LP[0]} ${LP[1] + 6} H${LP[0] + 4}" stroke-width="2"/>
-<path d="M${LP[0] - 10} ${LP[1] + 4} H${LP[0] + 10} L${LP[0] + 8} ${LP[1] + 34} H${LP[0] - 8} Z" fill="${C.goldLight}"/>
-<path d="M${LP[0]} ${LP[1] + 4} V${LP[1] + 34}" stroke="${C.soot}" stroke-width="2"/>
-<path d="M${LP[0] - 13} ${LP[1] + 4} L${LP[0]} ${LP[1] - 6} L${LP[0] + 13} ${LP[1] + 4} Z" fill="${C.soot}"/>
-<rect x="${LP[0] - 10}" y="${LP[1] + 34}" width="20" height="5" rx="2" fill="${C.soot}"/>
-<circle cx="${LP[0]}" cy="${LP[1] + 20}" r="3.2" fill="${C.flame}" stroke="none"/>`);
+// ---------- wall lamp left of the door (decor; glows in room-lit.svg, glass stays warm in both states). F13 review round 1:
+// a round globe sconce on a curved bracket arm, so it shares no silhouette with the candle lantern item ----------
+const GL = { cx: 124, cy: 266, r: 11 }; // the globe; it sits in a collar on a curved arm from a back plate on the wall
+add(`<rect x="106" y="${GL.cy + 4}" width="9" height="24" rx="3" fill="${C.soot}"/>
+<path d="M115 ${GL.cy + 20} Q${GL.cx} ${GL.cy + 22} ${GL.cx} ${GL.cy + 12}" fill="none" stroke="${C.ink}" stroke-width="5.4"/><path d="M115 ${GL.cy + 20} Q${GL.cx} ${GL.cy + 22} ${GL.cx} ${GL.cy + 12}" fill="none" stroke="${C.soot}" stroke-width="2.6"/>
+<circle cx="${GL.cx}" cy="${GL.cy}" r="${GL.r}" fill="${C.goldLight}"/>
+<path d="M${GL.cx + 3} ${GL.cy - GL.r + 1} A${GL.r - 1} ${GL.r - 1} 0 0 1 ${GL.cx} ${GL.cy + GL.r - 1} Q${GL.cx + 9} ${GL.cy + 1} ${GL.cx + 3} ${GL.cy - GL.r + 1} Z" fill="${C.gold}" stroke="none" opacity=".6"/>
+<circle cx="${GL.cx - 1}" cy="${GL.cy + 1}" r="3.6" fill="${C.glowCore}" stroke="none"/>
+<circle cx="${GL.cx - 4}" cy="${GL.cy - 4}" r="2" fill="${C.white}" stroke="none" opacity=".75"/>
+<rect x="${GL.cx - 7}" y="${GL.cy + GL.r - 3}" width="14" height="6" rx="2" fill="${C.soot}"/>`);
 
 // ---------- window (right): warm room inside with a little lit tree, cream frame, window box with greens ----------
 const W = { x: 266, y: 152, w: 100, h: 92 };
@@ -82,12 +83,16 @@ ${[[WB.x + 22, WB.y - 6], [WB.x + 27, WB.y - 3], [WB.x + 70, WB.y - 8], [WB.x + 
 <path d="M${WB.x + 2} ${WB.y + 6} H${WB.x + WB.w - 2}" stroke="${C.woodLight}" stroke-width="2"/>
 <path d="M${WB.x - 2} ${WB.y + 1} Q${WB.x + 30} ${WB.y - 5} ${WB.x + 60} ${WB.y + 1} T${WB.x + WB.w + 2} ${WB.y + 1}" fill="none" stroke="${C.snow}" stroke-width="4"/>`);
 
-// ---------- clothesline (left): line from the porch post to a hook by the door; three pegs, a pattern tag above each ----------
+// ---------- clothesline (left): line from the porch post to a screw-eye by the door (tied off with a knot, F13 review
+// round 1: no open hook); three pegs, and from each peg hangs a pattern tag (20 x 21, centred on the mitten's hand, so
+// the placed mitten covers it and the tag is well inside the snap radius) ----------
 const PEGS = [['peg-heart', MITTEN.heart], ['peg-diamond', MITTEN.diamond], ['peg-star', MITTEN.star]];
 const lineY = (x) => 166 + 8 * Math.sin((Math.PI * (x - 8)) / 138);
+const EYE = [148, f(lineY(146))];
 add(`<path d="M8 ${f(lineY(8))} ${[...Array(24)].map((_, i) => { const x = 8 + (i + 1) * 5.75; return `L${f(x)} ${f(lineY(x))}`; }).join(' ')}" fill="none" stroke="${C.woodDeep}" stroke-width="2"/>
-<path d="M146 ${f(lineY(146))} a3 3 0 1 1 -3 -3" fill="none" stroke-width="2.4"/>
-${PEGS.map(([id, p]) => { const s = S(id), y = lineY(s.cx); cue('tag-' + id.slice(4), s.cx - 10, y - 30, 20, 18); return `<path d="M${s.cx} ${f(y - 12)} V${f(y)}" stroke="${C.woodDeep}" stroke-width="1.5"/>${tag(s.cx, y - 21, p)}<rect x="${s.cx - 3.5}" y="${f(y - 6)}" width="7" height="${f(s.y - y + 8)}" rx="2" fill="${C.woodLight}" stroke-width="1.5"/><path d="M${s.cx} ${f(y - 3)} V${f(s.y)}" stroke="${C.wood}" stroke-width="1.25"/>`; }).join('\n')}`);
+<path d="M${EYE[0] + 3} ${EYE[1]} H${EYE[0] + 8}" stroke-width="2.4"/><circle cx="${EYE[0]}" cy="${EYE[1]}" r="3" fill="none" stroke-width="2.4"/>
+<circle cx="${EYE[0] - 4.5}" cy="${EYE[1] + 0.5}" r="2.6" fill="${C.woodDeep}" stroke-width="1.25"/><path d="M${EYE[0] - 5} ${EYE[1] + 3} q-1 4 1 7" fill="none" stroke="${C.woodDeep}" stroke-width="2"/>
+${PEGS.map(([id, p]) => { const s = S(id), y = lineY(s.cx), tx = s.cx + 2.5, ty = s.y + 15; cue('tag-' + id.slice(4), tx - 10, ty - 10.5, 20, 21); return `<path d="M${s.cx} ${f(s.y)} V${ty - 10.5}" stroke="${C.woodDeep}" stroke-width="1.5"/>${tag(tx, ty, p, { w: 20, h: 21 })}<rect x="${s.cx - 3.5}" y="${f(y - 6)}" width="7" height="${f(s.y - y + 8)}" rx="2" fill="${C.woodLight}" stroke-width="1.5"/><path d="M${s.cx} ${f(y - 3)} V${f(s.y)}" stroke="${C.wood}" stroke-width="1.25"/>`; }).join('\n')}`);
 
 // ---------- snow shovel spot (left wall): a big hook and a paler patch in the shovel's shape ----------
 const SH = S('shovel-hook');
@@ -119,12 +124,15 @@ add(`<rect x="-400" y="${WALL_BOTTOM - 4}" width="1190" height="6" fill="${C.cre
 <rect x="-400" y="${WALL_BOTTOM + 2}" width="1190" height="${DECK_EDGE - WALL_BOTTOM - 2}" fill="${C.woodLight}" stroke="none"/>
 <path d="${[WALL_BOTTOM + 16, WALL_BOTTOM + 32, WALL_BOTTOM + 50].map((y) => `M-400 ${y} H790`).join(' ')}" stroke="${C.wood}" stroke-width="2"/>
 <path d="${[[WALL_BOTTOM + 16, WALL_BOTTOM + 32, 40], [WALL_BOTTOM + 32, WALL_BOTTOM + 50, 70], [WALL_BOTTOM + 50, DECK_EDGE, 20]].map(([a, b, o]) => { const d = []; for (let x = -390 + o; x < 790; x += 110) d.push(`M${x} ${a} V${b}`); return d.join(' '); }).join(' ')}" stroke="${C.wood}" stroke-width="2"/>`);
-const TRAY = { x: 2, y: WALL_BOTTOM + 28, w: 144, h: 16 };
+// F13 review round 1: the pattern tags sit on the tray's front lip, under each compartment (tag centre 17 to 25 from the
+// spot centre, inside the snap radius); the placed boots cover their top half.
+const TRAY = { x: 2, y: WALL_BOTTOM + 24, w: 144, h: 22 };
 const BOOTS = [['tray-big', WELLY.big], ['tray-mid', WELLY.mid], ['tray-small', WELLY.small]];
+const TAG_Y = TRAY.y + 12;
 add(`<path d="M${TRAY.x + 4} ${TRAY.y} H${TRAY.x + TRAY.w - 4} L${TRAY.x + TRAY.w} ${TRAY.y + TRAY.h} H${TRAY.x} Z" fill="${C.soot}"/>
-<path d="M${TRAY.x + 6} ${TRAY.y + 4} H${TRAY.x + TRAY.w - 6}" stroke="${C.woodDark}" stroke-width="2"/>
-<path d="M50 ${TRAY.y + 1} V${TRAY.y + TRAY.h - 1} M98 ${TRAY.y + 1} V${TRAY.y + TRAY.h - 1}" stroke="${C.ink}" stroke-width="4"/>
-${BOOTS.map(([id, p]) => { const s = S(id); const ty = SPOT['tray-big'][1] - 17; cue('tag-' + id, s.cx - 10, ty - 9, 20, 18); return `<path d="M${s.cx} ${ty - 13} V${ty - 9}" stroke-width="1.5"/><circle cx="${s.cx}" cy="${ty - 14}" r="1.6" fill="${C.soot}" stroke="none"/>${tag(s.cx, ty, p)}`; }).join('\n')}`);
+<path d="M${TRAY.x + 6} ${TRAY.y + 3} H${TRAY.x + TRAY.w - 6}" stroke="${C.woodDark}" stroke-width="2"/>
+<path d="M51 ${TRAY.y + 1} V${TRAY.y + TRAY.h - 1} M99 ${TRAY.y + 1} V${TRAY.y + TRAY.h - 1}" stroke="${C.ink}" stroke-width="4"/>
+${BOOTS.map(([id, p]) => { const s = S(id); cue('tag-' + id, s.cx - 12, TAG_Y - 10, 24, 20); return tag(s.cx, TAG_Y, p, { w: 24, h: 20 }); }).join('\n')}`);
 const MAT = { x: 148, y: DECK_EDGE - 22, w: 94, h: 18 };
 add(`<rect x="${MAT.x}" y="${MAT.y}" width="${MAT.w}" height="${MAT.h}" rx="3" fill="${C.oatDeeper}"/>
 <rect x="${MAT.x + 5}" y="${MAT.y + 4}" width="${MAT.w - 10}" height="${MAT.h - 8}" rx="2" fill="none" stroke="${C.berry}" stroke-width="2.5"/>
@@ -174,7 +182,9 @@ add(`${cue('post-plate', LT.x - 1, LT.y + LT.h - 6, LT.w + 2, 12)}<rect x="${LT.
 const SL = S('post-sled');
 add(`${cue('sled-loop', LT.cx + 6, SL.y + 8, 16, 18)}<path d="M${LT.cx + 9} ${SL.y + 12} q9 2 9 8 q0 6 -7 5" fill="none" stroke="${C.ink}" stroke-width="5"/><path d="M${LT.cx + 9} ${SL.y + 12} q9 2 9 8 q0 6 -7 5" fill="none" stroke="${C.berry}" stroke-width="2.6"/>
 <rect x="${LT.cx + 6}" y="${SL.y + 9}" width="5" height="7" rx="1.5" fill="${C.woodDark}" stroke-width="1.25"/>
-${cue('sled-mark', SL.x - 2, SL.y + SL.h - 8, SL.w + 4, 14)}<rect x="${SL.x - 1}" y="${SL.y + SL.h - 6}" width="${SL.w + 2}" height="11" rx="5.5" fill="${C.frostLight}" stroke="${C.frostDeep}" stroke-width="2.4" stroke-dasharray="4 4"/>`);
+${cue('sled-mark', SL.x + 2, SL.y + SL.h - 18, SL.w - 4, 18)}<g fill="${C.frostLight}" stroke="${C.frost}" stroke-width="1.5">${[SL.x + 6, SL.x + SL.w - 6].map((x) => `<rect x="${x - 2.5}" y="${SL.y + SL.h - 16}" width="5" height="16" rx="2.5"/>`).join('')}</g>`);
+// F13 review round 1: two solid pale runner grooves inside the spot box where the sled stood (no dashed outline: the
+// dashed line is the snowman's cue language only)
 
 // ---------- the little fir (the planter is in room-front.svg): three tiers, gold lights, a star; ornament hooks with tags ----------
 const FIR_LIGHTS = [[-14, 24], [12, 30], [-32, 72], [2, 66], [34, 76], [-20, 116], [22, 114], [44, 120], [-46, 122]].map(([dx, dy]) => [FIR.cx + dx, FIR.top + dy]);
@@ -186,7 +196,7 @@ ${tier(FIR.top + 4, 564, 28, 2)}
 ${FIR_LIGHTS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${C.goldLight}" stroke-width="1.25"/>`).join('')}
 <path d="M${FIR.cx} ${FIR.top - 14} l3.6 7.4 8 1 -5.8 5.4 1.6 8 -7.4 -4.2 -7.4 4.2 1.6 -8 -5.8 -5.4 8 -1 Z" fill="${C.gold}" stroke-width="1.75"/>`);
 const ORNS = [['fir-flake', ORN.flake], ['fir-stripes', ORN.stripes], ['fir-dots', ORN.dots]];
-add(ORNS.map(([id, p]) => { const s = S(id); const tx = id === 'fir-dots' ? s.cx : s.cx, ty = s.y - 13; cue('tag-' + id, tx - 9, ty - 8, 18, 16); return `<path d="M${s.cx} ${s.y - 4} V${s.y + 1} a2.4 2.4 0 1 0 2.4 2.4" fill="none" stroke="${C.ink}" stroke-width="4.8"/><path d="M${s.cx} ${s.y - 4} V${s.y + 1} a2.4 2.4 0 1 0 2.4 2.4" fill="none" stroke="${C.gold}" stroke-width="2.4"/>${tag(tx, ty, p, { w: 18, h: 16, s: 0.95 })}`; }).join('\n'));
+add(ORNS.map(([id, p]) => { const s = S(id); const tx = s.cx, ty = s.y - 14.5; cue('tag-' + id, tx - 11, ty - 10, 22, 20); return `<path d="M${s.cx} ${s.y - 4} V${s.y + 1} a2.4 2.4 0 1 0 2.4 2.4" fill="none" stroke="${C.ink}" stroke-width="4.8"/><path d="M${s.cx} ${s.y - 4} V${s.y + 1} a2.4 2.4 0 1 0 2.4 2.4" fill="none" stroke="${C.gold}" stroke-width="2.4"/>${tag(tx, ty, p, { w: 22, h: 20, s: 1.25 })}`; }).join('\n'));
 
 // ---------- snowman (in room.svg, so ghosts and hint rings on its spots stay visible): bare head with a pale hat ring,
 // a nose hole, a bare neck line, three dimples down the front; a snowdrift in front of its base is in room-front.svg ----------
@@ -200,7 +210,7 @@ add(`<path d="M${SM.cx - 26} ${SM.body[0] - 6} L${SM.cx - 52} ${SM.body[0] - 28}
 <circle cx="${SM.cx - 8}" cy="${SM.head[0] - 6}" r="2.8" fill="${C.soot}" stroke="none"/><circle cx="${SM.cx + 8}" cy="${SM.head[0] - 6}" r="2.8" fill="${C.soot}" stroke="none"/>
 <path d="M${SM.cx - 9} ${SM.head[0] + 10} Q${SM.cx} ${SM.head[0] + 15} ${SM.cx + 9} ${SM.head[0] + 10}" fill="none" stroke="${C.soot}" stroke-width="2.5" stroke-dasharray="0.1 4.4"/>
 <circle cx="${SM.cx + 1}" cy="${SM.head[0] + 2}" r="3.2" fill="${C.frostDeep}" stroke-width="1.5"/>
-<path d="M${SM.cx - 18} ${SM.head[0] - 13} Q${SM.cx} ${SM.head[0] - 21} ${SM.cx + 18} ${SM.head[0] - 13}" fill="none" stroke="${C.frostDeep}" stroke-width="2.4" stroke-dasharray="3 3"/>
+<path d="M${SM.cx - 12} ${SM.head[0] - 15} Q${SM.cx} ${SM.head[0] - 23} ${SM.cx + 12} ${SM.head[0] - 15}" fill="none" stroke="${C.frostDeep}" stroke-width="2.4" stroke-dasharray="3 3"/>
 <path d="M${SM.cx - 20} ${SM.body[0] - 20} Q${SM.cx} ${SM.body[0] - 12} ${SM.cx + 20} ${SM.body[0] - 20}" fill="none" stroke="${C.frostDeep}" stroke-width="2.4" stroke-dasharray="3 3"/>
 ${SM.dimples.map((y) => `<ellipse cx="${SM.cx}" cy="${y}" rx="4.6" ry="3.8" fill="${C.frostLight}" stroke="${C.frostDeep}" stroke-width="2.4"/>`).join('')}`);
 
@@ -238,14 +248,14 @@ const litSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" ov
   <radialGradient id="lit-porch-bulb"><stop offset="0" stop-color="${C.glow}" stop-opacity=".95"/><stop offset="1" stop-color="${C.glow}" stop-opacity="0"/></radialGradient>
   <radialGradient id="lit-porch-halo"><stop offset="0" stop-color="${C.glow}" stop-opacity=".9"/><stop offset=".5" stop-color="${C.flame}" stop-opacity=".28"/><stop offset="1" stop-color="${C.flame}" stop-opacity="0"/></radialGradient>
   <linearGradient id="lit-porch-dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.frost}"/><stop offset=".45" stop-color="${C.frostLight}"/><stop offset=".75" stop-color="${C.dawn}"/><stop offset="1" stop-color="${C.goldLight}"/></linearGradient>
-  <mask id="lit-porch-noglass"><rect x="-400" y="-400" width="1190" height="1644" fill="#fff"/><rect x="${W.x - 8}" y="${W.y - 8}" width="${W.w + 16}" height="${W.h + 16}" fill="#000"/><path d="M${D.x - D.trim} ${D.y - 6} Q${D.x - D.trim} ${D.y - 52} ${dcx} ${D.y - 54} Q${D.x + D.w + D.trim} ${D.y - 52} ${D.x + D.w + D.trim} ${D.y - 6} Z" fill="#000"/><path d="M${LP[0] - 13} ${LP[1] + 4} L${LP[0]} ${LP[1] - 6} L${LP[0] + 13} ${LP[1] + 4} H${LP[0] + 10} L${LP[0] + 8} ${LP[1] + 34} H${LP[0] + 10} V${LP[1] + 39} H${LP[0] - 10} V${LP[1] + 34} H${LP[0] - 8} L${LP[0] - 10} ${LP[1] + 4} Z" fill="#000"/></mask>
+  <mask id="lit-porch-noglass"><rect x="-400" y="-400" width="1190" height="1644" fill="#fff"/><rect x="${W.x - 8}" y="${W.y - 8}" width="${W.w + 16}" height="${W.h + 16}" fill="#000"/><path d="M${D.x - D.trim} ${D.y - 6} Q${D.x - D.trim} ${D.y - 52} ${dcx} ${D.y - 54} Q${D.x + D.w + D.trim} ${D.y - 52} ${D.x + D.w + D.trim} ${D.y - 6} Z" fill="#000"/><circle cx="${GL.cx}" cy="${GL.cy}" r="${GL.r + 1}" fill="#000"/></mask>
 </defs>
 <rect x="-400" y="-200" width="1190" height="${FASCIA[0] + 200 - 20}" fill="url(#lit-porch-dawn)"/>
 <rect x="-400" y="-400" width="1190" height="200" fill="${C.frost}"/>
 <g mask="url(#lit-porch-noglass)">
   <ellipse cx="${W.x + W.w / 2}" cy="${W.y + W.h / 2}" rx="96" ry="88" fill="url(#lit-porch-halo)"/>
   <ellipse cx="${dcx}" cy="${D.y - 20}" rx="70" ry="50" fill="url(#lit-porch-halo)"/>
-  <circle cx="${LP[0]}" cy="${LP[1] + 18}" r="54" fill="url(#lit-porch-halo)"/>
+  <circle cx="${GL.cx}" cy="${GL.cy}" r="54" fill="url(#lit-porch-halo)"/>
 </g>
 ${BULBS.map(([x, y]) => `<circle cx="${x}" cy="${y + 8.5}" r="11" fill="url(#lit-porch-bulb)"/>`).join('')}
 ${FIR_LIGHTS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="url(#lit-porch-bulb)"/>`).join('')}
@@ -301,7 +311,7 @@ ${FRONT.map((o) => `<!-- ${o.id} -->\n` + o.shapes.map((sh) => sh.svg).join('\n'
 </svg>
 `;
 // snowman cues (bare head, nose hole, bare neck, dimples) are drawn in room.svg; their rects are cue rects too
-cue('snowman-head-ring', SM.cx - 20, SM.head[0] - 22, 40, 12);
+cue('snowman-head-ring', SM.cx - 14, SM.head[0] - 22, 28, 9); // under the placed hat's brim (F13 review round 1)
 cue('snowman-nose-hole', SM.cx - 4, SM.head[0] - 2, 10, 8);
 cue('snowman-neck', SM.cx - 22, SM.body[0] - 24, 44, 12);
 cue('snowman-dimples', SM.cx - 6, SM.dimples[0] - 5, 12, SM.dimples[2] - SM.dimples[0] + 10);

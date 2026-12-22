@@ -9,7 +9,7 @@
 <path d="M13.8 46.7 v-2 M19.2 46.7 v-2 M27.6 46.7 v-2 M35.8 46.7 v-2" stroke="#FFF8EE" stroke-width="1.25" opacity=".6"/>
 <path d="M11.8 3.5 H27.16" stroke="#2F7A5B" stroke-width="2.5"/><path d="M2.5 7 Q2.5 5 4.5 5 H17.86 Q19.86 5 19.86 7 V33.38 Q21.86 35.96 26.58 37.25 Q30.5 38.54 30.5 43.7 H2.5 Z" fill="#2F7A5B"/>
 <path d="M14.86 7 H18.61 V33.38 Q23.5 36.39 26.58 37.25 Q29.25 38.54 29.25 42.7 H14.86 Z" fill="#215C44" stroke="none"/>
-<g fill="#FFF8EE" stroke="none"><circle cx="8.34" cy="18.69" r="1.89"/><circle cx="14.02" cy="18.69" r="1.89"/><circle cx="11.18" cy="23.21" r="1.89"/></g>
+<path transform="translate(11.18 20.48) scale(1.35)" d="M0 -5.2 Q4.2 -0.4 4.2 1.8 A4.2 4.2 0 0 1 -4.2 1.8 Q-4.2 -0.4 0 -5.2 Z" fill="#FFF8EE" stroke="none"/>
 <rect x="5.5" y="10" width="2.2" height="10" rx="1.1" fill="#FFFFFF" opacity="0.45" stroke="none"/>
 <path d="M2.5 7 Q2.5 5 4.5 5 H17.86 Q19.86 5 19.86 7 V33.38 Q21.86 35.96 26.58 37.25 Q30.5 38.54 30.5 43.7 H2.5 Z" fill="none"/>
 <rect x="1.5" y="43.7" width="29" height="6" rx="2" fill="#4A3238"/>

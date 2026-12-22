@@ -12,32 +12,38 @@
     "normal": [],
     "easy": [
       "welly-small",
-      "coal-buttons",
       "mitten-diamond",
       "orn-stripes",
-      "newspaper",
-      "welly-mid",
-      "cocoa-cup",
-      "scarf",
-      "mitten-star",
-      "flip-flop",
-      "bird-feeder",
-      "orn-dots",
-      "lantern",
-      "cushion",
+      "seashell",
       "pinecone",
+      "paper-bag",
+      "welly-mid",
+      "orn-dots",
+      "mitten-star",
+      "cocoa-cup",
+      "bird-feeder",
+      "coal-buttons",
+      "lantern",
+      "scarf",
+      "cushion",
       "shovel"
     ]
   },
   "glow": {
-    "_doc": "Finale glow centre (the fanlight over the front door), in room units.",
+    "_doc": "Finale glow centre (the fanlight over the front door, F13 review round 1: was mid-door), in room units.",
     "x": 195,
-    "y": 300
+    "y": 190
   },
   "openArt": "items/gift-final-open.svg",
   "thumb": {
-    "_doc": "gen-thumb.mjs: draw the front layer (bench front, planter, snowman, basket front) and the decoys in the basket, as the game stacks them.",
-    "front": true
+    "_doc": "gen-thumb.mjs: draw the front layer (bench front, planter, snowdrift, basket front) and the decoys in the basket, as the game stacks them; crop [x, y, width, height] in room units (F13 review round 1) to the door, window, bench, deck, steps and the fir and snowman tops, 128 x 190 like the kitchen and the attic.",
+    "front": true,
+    "crop": [
+      0,
+      100,
+      390,
+      580
+    ]
   },
   "startThumbs": [
     "top-hat",
@@ -47,11 +53,10 @@
     "orn-flake"
   ],
   "labels": {
-    "welly-small": "Small red wellies",
+    "welly-small": "Red checked wellies",
     "pinecone": "Pinecone",
     "mitten-diamond": "Green diamond mitten",
     "orn-stripes": "Red striped bauble",
-    "newspaper": "Rolled-up newspaper",
     "sled": "Wooden sled",
     "cocoa-cup": "Empty cocoa cup",
     "carrot": "Carrot nose",
@@ -59,7 +64,7 @@
     "scarf": "Striped scarf",
     "bird-feeder": "Bird feeder",
     "shovel": "Snow shovel",
-    "welly-big": "Big green wellies",
+    "welly-big": "Green raindrop wellies",
     "welly-mid": "Blue zigzag wellies",
     "mitten-heart": "Red heart mitten",
     "orn-flake": "Blue snowflake bauble",
@@ -69,7 +74,8 @@
     "coal-buttons": "Coal buttons",
     "lantern": "Candle lantern",
     "cushion": "Bench cushion",
-    "flip-flop": "Lost flip-flop",
-    "gift-final": "Big present"
+    "gift-final": "Big present",
+    "paper-bag": "Paper bag",
+    "seashell": "Seashell"
   }
 }

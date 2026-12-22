@@ -3,7 +3,7 @@
 <path d="M8 10 H23 V24.5 Q23 32 16 32 H14.5 Q8 32 8 25 V24 Q1.6 24.4 1.6 18.6 Q1.6 13.6 8 14.2 Z" fill="#C63F38"/>
 <path d="M19 10.5 H22.75 V24.5 Q22.75 31.75 16 31.75 H13.5 Q19.5 29 19 10.5 Z" fill="#9E2F2C" stroke="none"/>
 <path d="M8 15 Q5 17 6 22.6" fill="none" stroke="#9E2F2C" stroke-width="1.75"/>
-<path transform="translate(15.4 20.8) scale(1.08)" d="M0 4.6 L-4.2 0.4 Q-5.8 -1.6 -4.4 -3.4 Q-2.4 -5.4 0 -2.6 Q2.4 -5.4 4.4 -3.4 Q5.8 -1.6 4.2 0.4 Z" fill="#FFF8EE" stroke="none"/>
+<path transform="translate(15.5 21.4) scale(1.3)" d="M0 4.6 L-4.2 0.4 Q-5.8 -1.6 -4.4 -3.4 Q-2.4 -5.4 0 -2.6 Q2.4 -5.4 4.4 -3.4 Q5.8 -1.6 4.2 0.4 Z" fill="#FFF8EE" stroke="none"/>
 <rect x="9.6" y="12" width="2" height="5" rx="1" fill="#FFFFFF" opacity="0.45" stroke="none"/>
 <path d="M8 10 H23 V24.5 Q23 32 16 32 H14.5 Q8 32 8 25 V24 Q1.6 24.4 1.6 18.6 Q1.6 13.6 8 14.2 Z" fill="none"/>
 <rect x="6" y="2.5" width="18" height="9" rx="2.5" fill="#FFF8EE"/>

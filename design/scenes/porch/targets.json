@@ -29,29 +29,29 @@
         "repeatMs": 20000,
         "wrongDropsForRing": 2,
         "order": [
-          "sled",
           "carrot",
-          "scarf",
           "bird-feeder",
-          "wreath",
+          "sled",
+          "coal-buttons",
           "top-hat",
+          "wreath",
           "lantern",
+          "scarf",
           "cushion",
           "shovel",
           "welly-mid",
+          "orn-dots",
           "mitten-star",
-          "welly-big",
           "mitten-heart",
           "orn-flake",
-          "orn-dots",
+          "welly-big",
           "welly-small",
-          "coal-buttons",
           "mitten-diamond",
           "orn-stripes",
-          "newspaper",
-          "cocoa-cup",
-          "flip-flop",
-          "pinecone"
+          "seashell",
+          "pinecone",
+          "paper-bag",
+          "cocoa-cup"
         ],
         "ring": {
           "shape": "rounded-rect",
@@ -234,28 +234,28 @@
     {
       "id": "tag-heart",
       "rect": [
+        22.5,
+        186.5,
         20,
-        139.84,
-        20,
-        18
+        21
       ]
     },
     {
       "id": "tag-diamond",
       "rect": [
-        68,
-        144,
+        70.5,
+        186.5,
         20,
-        18
+        21
       ]
     },
     {
       "id": "tag-star",
       "rect": [
-        116,
-        139.52,
+        118.5,
+        186.5,
         20,
-        18
+        21
       ]
     },
     {
@@ -288,28 +288,28 @@
     {
       "id": "tag-tray-big",
       "rect": [
-        16,
-        360,
-        20,
-        18
+        14,
+        426,
+        24,
+        20
       ]
     },
     {
       "id": "tag-tray-mid",
       "rect": [
-        64,
-        360,
-        20,
-        18
+        62,
+        426,
+        24,
+        20
       ]
     },
     {
       "id": "tag-tray-small",
       "rect": [
-        112,
-        360,
-        20,
-        18
+        110,
+        426,
+        24,
+        20
       ]
     },
     {
@@ -333,46 +333,46 @@
     {
       "id": "sled-mark",
       "rect": [
-        268,
-        594,
-        34,
-        14
+        272,
+        584,
+        26,
+        18
       ]
     },
     {
       "id": "tag-fir-flake",
       "rect": [
-        28,
-        523,
-        18,
-        16
+        26,
+        519.5,
+        22,
+        20
       ]
     },
     {
       "id": "tag-fir-stripes",
       "rect": [
-        80,
-        523,
-        18,
-        16
+        78,
+        519.5,
+        22,
+        20
       ]
     },
     {
       "id": "tag-fir-dots",
       "rect": [
-        54,
-        565,
-        18,
-        16
+        52,
+        561.5,
+        22,
+        20
       ]
     },
     {
       "id": "snowman-head-ring",
       "rect": [
-        320,
+        326,
         526,
-        40,
-        12
+        28,
+        9
       ]
     },
     {
@@ -407,7 +407,19 @@
     {
       "x": 0,
       "y": 560,
-      "width": 390,
+      "width": 160,
+      "height": 248
+    },
+    {
+      "x": 116,
+      "y": 560,
+      "width": 158,
+      "height": 248
+    },
+    {
+      "x": 236,
+      "y": 560,
+      "width": 154,
       "height": 248
     },
     {
@@ -423,22 +435,16 @@
       "height": 92
     },
     {
-      "x": 254,
-      "y": 222,
-      "width": 124,
-      "height": 60
+      "x": 252,
+      "y": 196,
+      "width": 128,
+      "height": 62
     },
     {
-      "x": 304,
-      "y": 330,
-      "width": 76,
-      "height": 44
-    },
-    {
-      "x": 108,
-      "y": 440,
-      "width": 44,
-      "height": 54
+      "x": 300,
+      "y": 340,
+      "width": 82,
+      "height": 38
     }
   ],
   "order": "any; the present (last: true) unlocks when every other item of the level is placed",
@@ -464,36 +470,7 @@
       "start": {
         "x": 262,
         "y": 392,
-        "rotation": -90,
-        "layer": "back",
-        "hidden": true
-      },
-      "easy": {
-        "decor": true
-      }
-    },
-    {
-      "id": "coal-buttons",
-      "group": "buttons",
-      "key": "snowman-front",
-      "art": "items/coal-buttons.svg",
-      "width": 20,
-      "height": 44,
-      "modes": [
-        "normal"
-      ],
-      "target": {
-        "spot": "snowman-front",
-        "x": 330,
-        "y": 608,
-        "width": 20,
-        "height": 44
-      },
-      "snapRadius": 24,
-      "start": {
-        "x": 104,
-        "y": 630,
-        "rotation": -64,
+        "rotation": -86,
         "layer": "back",
         "hidden": true
       },
@@ -520,9 +497,9 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 286,
-        "y": 652,
-        "rotation": -24,
+        "x": 8,
+        "y": 628,
+        "rotation": 34,
         "layer": "back",
         "hidden": true
       },
@@ -549,9 +526,9 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 6,
-        "y": 630,
-        "rotation": -28,
+        "x": 284,
+        "y": 654,
+        "rotation": 128,
         "layer": "back",
         "hidden": true
       },
@@ -560,12 +537,12 @@
       }
     },
     {
-      "id": "newspaper",
+      "id": "seashell",
       "group": "decoy",
       "key": "basket",
-      "art": "items/newspaper.svg",
-      "width": 40,
-      "height": 22,
+      "art": "items/seashell.svg",
+      "width": 30,
+      "height": 28,
       "decoy": true,
       "modes": [
         "normal"
@@ -580,44 +557,67 @@
       },
       "snapRadius": 40,
       "start": {
-        "x": 97,
-        "y": 739,
-        "rotation": 22,
-        "under": "sled",
+        "x": 42,
+        "y": 658,
+        "rotation": -28,
+        "layer": "back",
         "hidden": true
       }
     },
     {
-      "id": "sled",
-      "group": "sled",
-      "key": "post-sled",
-      "art": "items/sled.svg",
-      "ghost": "targets/ghost-sled.svg",
-      "width": 30,
-      "height": 84,
+      "id": "pinecone",
+      "group": "decoy",
+      "key": "basket",
+      "art": "items/pinecone.svg",
+      "width": 26,
+      "height": 34,
+      "decoy": true,
       "modes": [
-        "normal",
-        "easy"
+        "normal"
       ],
       "target": {
-        "spot": "post-sled",
-        "x": 270,
-        "y": 518,
-        "width": 30,
-        "height": 84
+        "spot": "basket",
+        "x": 300,
+        "y": 744,
+        "width": 76,
+        "height": 32,
+        "layer": "back"
       },
       "snapRadius": 40,
       "start": {
-        "x": 64,
-        "y": 690,
-        "rotation": 90
+        "x": 88,
+        "y": 650,
+        "rotation": 124,
+        "layer": "back",
+        "hidden": true
+      }
+    },
+    {
+      "id": "paper-bag",
+      "group": "decoy",
+      "key": "basket",
+      "art": "items/paper-bag.svg",
+      "width": 32,
+      "height": 36,
+      "decoy": true,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "basket",
+        "x": 300,
+        "y": 744,
+        "width": 76,
+        "height": 32,
+        "layer": "back"
       },
-      "easy": {
-        "start": {
-          "x": 25,
-          "y": 686,
-          "rotation": 28
-        }
+      "snapRadius": 40,
+      "start": {
+        "x": 75,
+        "y": 712,
+        "rotation": 34,
+        "under": "sled",
+        "hidden": true
       }
     },
     {
@@ -639,9 +639,36 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 300,
-        "y": 230,
-        "rotation": 90
+        "x": 336,
+        "y": 426,
+        "rotation": 112
+      },
+      "easy": {
+        "decor": true
+      }
+    },
+    {
+      "id": "orn-dots",
+      "group": "ornament",
+      "key": "fir-dots",
+      "art": "items/orn-dots.svg",
+      "width": 26,
+      "height": 30,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "fir-dots",
+        "x": 50,
+        "y": 586,
+        "width": 26,
+        "height": 30
+      },
+      "snapRadius": 24,
+      "start": {
+        "x": 292,
+        "y": 435,
+        "rotation": 156
       },
       "easy": {
         "decor": true
@@ -668,16 +695,43 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 326,
-        "y": 346,
-        "rotation": -26
+        "x": 347,
+        "y": 349,
+        "rotation": -24
       },
       "easy": {
         "start": {
-          "x": 40,
-          "y": 778,
-          "rotation": -34
+          "x": 72,
+          "y": 702,
+          "rotation": 28
         }
+      }
+    },
+    {
+      "id": "mitten-star",
+      "group": "mitten",
+      "key": "peg-star",
+      "art": "items/mitten-star.svg",
+      "width": 26,
+      "height": 34,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "peg-star",
+        "x": 113,
+        "y": 182,
+        "width": 26,
+        "height": 34
+      },
+      "snapRadius": 24,
+      "start": {
+        "x": 263,
+        "y": 219,
+        "rotation": -22
+      },
+      "easy": {
+        "decor": true
       }
     },
     {
@@ -701,149 +755,9 @@
       },
       "snapRadius": 40,
       "start": {
-        "x": 119,
-        "y": 453,
-        "rotation": -90
-      }
-    },
-    {
-      "id": "scarf",
-      "group": "scarf",
-      "key": "snowman-neck",
-      "art": "items/scarf.svg",
-      "width": 54,
-      "height": 40,
-      "modes": [
-        "normal"
-      ],
-      "target": {
-        "spot": "snowman-neck",
-        "x": 312,
-        "y": 564,
-        "width": 54,
-        "height": 40
-      },
-      "snapRadius": 30,
-      "start": {
-        "x": 166,
-        "y": 492,
-        "rotation": -22
-      },
-      "easy": {
-        "decor": true
-      }
-    },
-    {
-      "id": "mitten-star",
-      "group": "mitten",
-      "key": "peg-star",
-      "art": "items/mitten-star.svg",
-      "width": 26,
-      "height": 34,
-      "modes": [
-        "normal"
-      ],
-      "target": {
-        "spot": "peg-star",
-        "x": 113,
-        "y": 182,
-        "width": 26,
-        "height": 34
-      },
-      "snapRadius": 24,
-      "start": {
-        "x": 62,
-        "y": 442,
-        "rotation": -90
-      },
-      "easy": {
-        "decor": true
-      }
-    },
-    {
-      "id": "flip-flop",
-      "group": "decoy",
-      "key": "basket",
-      "art": "items/flip-flop.svg",
-      "width": 36,
-      "height": 22,
-      "decoy": true,
-      "modes": [
-        "normal"
-      ],
-      "target": {
-        "spot": "basket",
-        "x": 300,
-        "y": 744,
-        "width": 76,
-        "height": 32,
-        "layer": "back"
-      },
-      "snapRadius": 40,
-      "start": {
-        "x": 8,
-        "y": 450,
-        "rotation": -20
-      }
-    },
-    {
-      "id": "bird-feeder",
-      "group": "feeder",
-      "key": "feeder-hook",
-      "art": "items/bird-feeder.svg",
-      "width": 34,
-      "height": 44,
-      "modes": [
-        "normal"
-      ],
-      "target": {
-        "spot": "feeder-hook",
-        "x": 330,
-        "y": 284,
-        "width": 34,
-        "height": 44
-      },
-      "snapRadius": 28,
-      "start": {
-        "x": 313,
-        "y": 430,
-        "rotation": 90
-      },
-      "easy": {
-        "decor": true
-      }
-    },
-    {
-      "id": "welly-big",
-      "group": "welly",
-      "key": "tray-big",
-      "art": "items/welly-big.svg",
-      "ghost": "targets/ghost-welly.svg",
-      "width": 40,
-      "height": 50,
-      "modes": [
-        "normal",
-        "easy"
-      ],
-      "target": {
-        "spot": "tray-big",
-        "x": 6,
-        "y": 386,
-        "width": 40,
-        "height": 50
-      },
-      "snapRadius": 24,
-      "start": {
-        "x": 160,
-        "y": 665,
-        "rotation": 91
-      },
-      "easy": {
-        "start": {
-          "x": 96,
-          "y": 751,
-          "rotation": -34
-        }
+        "x": 348,
+        "y": 221,
+        "rotation": 22
       }
     },
     {
@@ -867,16 +781,43 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 63,
-        "y": 671,
-        "rotation": 90
+        "x": 305,
+        "y": 219,
+        "rotation": 156
       },
       "easy": {
         "start": {
-          "x": 183,
-          "y": 771,
-          "rotation": 90
+          "x": 235,
+          "y": 647,
+          "rotation": -38
         }
+      }
+    },
+    {
+      "id": "bird-feeder",
+      "group": "feeder",
+      "key": "feeder-hook",
+      "art": "items/bird-feeder.svg",
+      "width": 34,
+      "height": 44,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "feeder-hook",
+        "x": 330,
+        "y": 284,
+        "width": 34,
+        "height": 44
+      },
+      "snapRadius": 28,
+      "start": {
+        "x": 154,
+        "y": 509,
+        "rotation": 156
+      },
+      "easy": {
+        "decor": true
       }
     },
     {
@@ -900,43 +841,142 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 256,
-        "y": 692,
-        "rotation": -26
+        "x": 213,
+        "y": 495,
+        "rotation": 24
       },
       "easy": {
         "start": {
-          "x": 243,
-          "y": 641,
-          "rotation": 90
+          "x": 259,
+          "y": 713,
+          "rotation": 32
         }
       }
     },
     {
-      "id": "orn-dots",
-      "group": "ornament",
-      "key": "fir-dots",
-      "art": "items/orn-dots.svg",
-      "width": 26,
-      "height": 30,
+      "id": "sled",
+      "group": "sled",
+      "key": "post-sled",
+      "art": "items/sled.svg",
+      "ghost": "targets/ghost-sled.svg",
+      "width": 30,
+      "height": 84,
+      "modes": [
+        "normal",
+        "easy"
+      ],
+      "target": {
+        "spot": "post-sled",
+        "x": 270,
+        "y": 518,
+        "width": 30,
+        "height": 84
+      },
+      "snapRadius": 40,
+      "start": {
+        "x": 42,
+        "y": 670,
+        "rotation": 86
+      },
+      "easy": {
+        "start": {
+          "x": 33,
+          "y": 726,
+          "rotation": 62
+        }
+      }
+    },
+    {
+      "id": "welly-big",
+      "group": "welly",
+      "key": "tray-big",
+      "art": "items/welly-big.svg",
+      "ghost": "targets/ghost-welly.svg",
+      "width": 40,
+      "height": 50,
+      "modes": [
+        "normal",
+        "easy"
+      ],
+      "target": {
+        "spot": "tray-big",
+        "x": 6,
+        "y": 386,
+        "width": 40,
+        "height": 50
+      },
+      "snapRadius": 24,
+      "start": {
+        "x": 208,
+        "y": 755,
+        "rotation": 94
+      },
+      "easy": {
+        "start": {
+          "x": 212,
+          "y": 751,
+          "rotation": -30
+        }
+      }
+    },
+    {
+      "id": "coal-buttons",
+      "group": "buttons",
+      "key": "snowman-front",
+      "art": "items/coal-buttons.svg",
+      "width": 20,
+      "height": 44,
       "modes": [
         "normal"
       ],
       "target": {
-        "spot": "fir-dots",
-        "x": 50,
-        "y": 586,
-        "width": 26,
-        "height": 30
+        "spot": "snowman-front",
+        "x": 330,
+        "y": 608,
+        "width": 20,
+        "height": 44
       },
       "snapRadius": 24,
       "start": {
-        "x": 96,
-        "y": 778,
-        "rotation": 87
+        "x": 109,
+        "y": 766,
+        "rotation": -64
       },
       "easy": {
         "decor": true
+      }
+    },
+    {
+      "id": "top-hat",
+      "group": "hat",
+      "key": "snowman-head",
+      "art": "items/top-hat.svg",
+      "ghost": "targets/ghost-hat.svg",
+      "width": 44,
+      "height": 34,
+      "modes": [
+        "normal",
+        "easy"
+      ],
+      "target": {
+        "spot": "snowman-head",
+        "x": 318,
+        "y": 503,
+        "width": 44,
+        "height": 34
+      },
+      "snapRadius": 28,
+      "start": {
+        "x": 163,
+        "y": 574,
+        "rotation": 26
+      },
+      "easy": {
+        "start": {
+          "x": 6,
+          "y": 687,
+          "rotation": 24
+        }
       }
     },
     {
@@ -960,48 +1000,15 @@
       },
       "snapRadius": 32,
       "start": {
-        "x": 41,
-        "y": 761,
-        "rotation": -92
+        "x": 243,
+        "y": 701,
+        "rotation": 160
       },
       "easy": {
         "start": {
-          "x": 98,
-          "y": 678,
-          "rotation": -28
-        }
-      }
-    },
-    {
-      "id": "top-hat",
-      "group": "hat",
-      "key": "snowman-head",
-      "art": "items/top-hat.svg",
-      "ghost": "targets/ghost-hat.svg",
-      "width": 44,
-      "height": 34,
-      "modes": [
-        "normal",
-        "easy"
-      ],
-      "target": {
-        "spot": "snowman-head",
-        "x": 318,
-        "y": 496,
-        "width": 44,
-        "height": 34
-      },
-      "snapRadius": 28,
-      "start": {
-        "x": 140,
-        "y": 605,
-        "rotation": -31
-      },
-      "easy": {
-        "start": {
-          "x": 238,
-          "y": 759,
-          "rotation": -62
+          "x": 130,
+          "y": 754,
+          "rotation": 36
         }
       }
     },
@@ -1025,9 +1032,36 @@
       },
       "snapRadius": 26,
       "start": {
-        "x": 338,
-        "y": 702,
-        "rotation": 91
+        "x": 248,
+        "y": 605,
+        "rotation": 112
+      },
+      "easy": {
+        "decor": true
+      }
+    },
+    {
+      "id": "scarf",
+      "group": "scarf",
+      "key": "snowman-neck",
+      "art": "items/scarf.svg",
+      "width": 54,
+      "height": 40,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "snowman-neck",
+        "x": 312,
+        "y": 564,
+        "width": 54,
+        "height": 40
+      },
+      "snapRadius": 30,
+      "start": {
+        "x": 28,
+        "y": 756,
+        "rotation": -22
       },
       "easy": {
         "decor": true
@@ -1052,38 +1086,12 @@
       },
       "snapRadius": 30,
       "start": {
-        "x": 141,
-        "y": 766,
-        "rotation": 89
+        "x": 188,
+        "y": 700,
+        "rotation": -32
       },
       "easy": {
         "decor": true
-      }
-    },
-    {
-      "id": "pinecone",
-      "group": "decoy",
-      "key": "basket",
-      "art": "items/pinecone.svg",
-      "width": 26,
-      "height": 34,
-      "decoy": true,
-      "modes": [
-        "normal"
-      ],
-      "target": {
-        "spot": "basket",
-        "x": 300,
-        "y": 744,
-        "width": 76,
-        "height": 32,
-        "layer": "back"
-      },
-      "snapRadius": 40,
-      "start": {
-        "x": 112,
-        "y": 677,
-        "rotation": -92
       }
     },
     {
@@ -1103,11 +1111,11 @@
         "width": 32,
         "height": 116
       },
-      "snapRadius": 50,
+      "snapRadius": 56,
       "start": {
-        "x": 205,
-        "y": 572,
-        "rotation": -25
+        "x": 141,
+        "y": 672,
+        "rotation": -26
       },
       "easy": {
         "decor": true
@@ -1134,14 +1142,14 @@
       },
       "snapRadius": 52,
       "start": {
-        "x": 187,
-        "y": 722,
+        "x": 156,
+        "y": 628,
         "rotation": -20
       },
       "easy": {
         "start": {
-          "x": 172,
-          "y": 676,
+          "x": 128,
+          "y": 668,
           "rotation": 20
         }
       },

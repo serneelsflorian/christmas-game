@@ -31,7 +31,7 @@ const mitten = (p) => svg(26, 34, `
 <path d="${MIT_HAND}" fill="${p.hue}"/>
 <path d="M19 10.5 H22.75 V24.5 Q22.75 31.75 16 31.75 H13.5 Q19.5 29 19 10.5 Z" fill="${p.deep}" stroke="none"/>
 <path d="M8 15 Q5 17 6 22.6" fill="none" stroke="${p.deep}" stroke-width="1.75"/>
-${motif[p.m](15.4, 20.8, p.mc, 1.08)}
+${motif[p.m](15.5, 21.4, p.mc, 1.3)}
 ${hi(9.6, 12, 2, 5, 0.45)}
 <path d="${MIT_HAND}" fill="none"/>
 <rect x="6" y="2.5" width="18" height="9" rx="2.5" fill="${C.cream}"/>
@@ -58,7 +58,7 @@ const welly = (p) => {
     const sole = b.y + b.h * 0.9;
     return `<path d="${bootPath(b.x, b.y, b.w, b.h)}" fill="${isFront ? p.hue : p.deep}"/>
 ${isFront ? `<path d="M${f(b.x + b.w * 0.62 - 5 * k)} ${f(b.y + 2)} H${f(b.x + b.w * 0.62 - 1.25)} V${f(b.y + b.h * 0.66)} Q${f(b.x + b.w * 0.75)} ${f(b.y + b.h * 0.73)} ${f(b.x + b.w * 0.86)} ${f(b.y + b.h * 0.75)} Q${f(b.x + b.w - 1.25)} ${f(b.y + b.h * 0.78)} ${f(b.x + b.w - 1.25)} ${f(sole - 1)} H${f(b.x + b.w * 0.62 - 5 * k)} Z" fill="${p.deep}" stroke="none"/>` : ''}
-${isFront ? motif[p.m](b.x + b.w * 0.31, b.y + b.h * 0.36, p.mc, 1.05 * Math.max(k, 0.82)) : ''}
+${isFront ? motif[p.m](b.x + b.w * 0.31, b.y + b.h * 0.36, p.mc, 1.35 * Math.max(k, 0.82)) : ''}
 ${isFront ? hi(b.x + 3 * k, b.y + 5 * k, 2.2, 10 * k, 0.45) : ''}
 <path d="${bootPath(b.x, b.y, b.w, b.h)}" fill="none"/>
 <rect x="${f(b.x - 1)}" y="${f(sole)}" width="${f(b.w + 1)}" height="${f(Math.max(4.5, 6 * k))}" rx="2" fill="${C.soot}"/>
@@ -215,16 +215,16 @@ ${hi(7, 10, 5, 2.2, 0.45)}
 <path d="M5 8 l-3 -5 M5 8 l3.5 -5.5 M35 8 l3 -5 M35 8 l-3.5 -5.5" stroke="${C.berry}" stroke-width="2.4"/>`);
 
 // ---------- decoys: things that belong nowhere on the porch (decoy look rule, difficulty.md section 5) ----------
-// rolled newspaper in a clear plastic sleeve (stone paper, frost-light sleeve, a berry rubber band)
-items.newspaper = svg(40, 22, `
-<path d="M3 6 Q1 11 3 16 L7 15 V7 Z" fill="${C.frostLight}"/>
-<path d="M37 6 Q39.5 11 37 16 L33 15 V7 Z" fill="${C.frostLight}"/>
-<rect x="6" y="4" width="28" height="14" rx="3" fill="${C.stone}"/>
-<path d="M6.5 13.5 H33.5 V15 Q33.5 17.5 31 17.5 H9 Q6.5 17.5 6.5 15 Z" fill="${C.stoneDeep}" stroke="none"/>
-<g stroke="${C.ink}" stroke-width="1.25" opacity=".5"><path d="M10 8 H17 M10 11 H15 M21 8 H30 M21 11 H27"/></g>
-<rect x="6" y="4" width="28" height="14" rx="3" fill="none"/>
-<path d="M17.5 4 V18" stroke="${C.berry}" stroke-width="2.4"/>
-<path d="M6 4.5 Q20 2.5 34 4.5" fill="none" stroke="${C.white}" stroke-width="1.75" opacity=".6"/>`);
+// F13 review round 1: the rolled newspaper (its porch home would be the doormat) is now an empty paper bag with a
+// rolled-down top (stone, stoneDeep shade, the creased gussets); nothing on the porch holds a paper bag
+items['paper-bag'] = svg(32, 36, `
+<path d="M4 11 L6 33.5 H26 L28 11 Z" fill="${C.stone}"/>
+<path d="M21 11.5 H27.5 L25.6 33.2 H21.5 Q23.5 22 21 11.5 Z" fill="${C.stoneDeep}" stroke="none"/>
+<path d="M9 13 L10 31 M23 13 L22 31 M10 31 L16 27 L22 31" fill="none" stroke="${C.stoneDeep}" stroke-width="1.75"/>
+<path d="M4 11 L6 33.5 H26 L28 11 Z" fill="none"/>
+<path d="M3 5 L6.5 3 L10 5.5 L13.5 2.5 L17 5 L20.5 2.5 L24 5.5 L27 3 L29 5.5 V12 H3 Z" fill="${C.creamDeep}"/>
+<path d="M3.5 9 H28.5" stroke="${C.stoneDeep}" stroke-width="1.5"/>
+${hi(7, 15, 2, 9, 0.45)}`);
 // takeaway cocoa cup (kraft paper, cream lid, a wood-light sleeve)
 items['cocoa-cup'] = svg(26, 32, `
 <path d="M5 8 H21 L18.5 29.5 H7.5 Z" fill="${C.oatDeeper}"/>
@@ -242,13 +242,15 @@ items.pinecone = svg(26, 34, `
 ${hi(7, 10, 2, 5, 0.4)}
 <path d="M13 3 Q22 8 22 19 Q22 30 13 31.5 Q4 30 4 19 Q4 8 13 3 Z" fill="none"/>
 <path d="M13 3 V0.8" stroke-width="2.5"/>`);
-// one lost summer flip-flop (dawn sole, wood-light strap): it belongs nowhere in the snow
-items['flip-flop'] = svg(36, 22, `
-<path d="M3 11 Q3 4 11 4 Q17 4 22 6 Q33 4 33.5 11 Q33 18 22 16 Q17 18 11 18 Q3 18 3 11 Z" fill="${C.dawn}"/>
-<path d="M22 16 Q33 18 33.5 11 Q33 15 24 13.5 Q18 15.5 11 15.5 Q17 17.5 22 16 Z" fill="${C.oatDeeper}" stroke="none" opacity=".8"/>
-${hi(6, 7.5, 8, 2, 0.5)}
-<path d="M3 11 Q3 4 11 4 Q17 4 22 6 Q33 4 33.5 11 Q33 18 22 16 Q17 18 11 18 Q3 18 3 11 Z" fill="none"/>
-<path d="M12 6 Q18 11 12 16 M12 11 H26" fill="none" stroke="${C.ink}" stroke-width="4.6"/><path d="M12 6 Q18 11 12 16 M12 11 H26" fill="none" stroke="${C.woodLight}" stroke-width="2.2"/>`);
+// F13 review round 1: the lost flip-flop (footwear, by the boot tray) is now a summer seashell (dawn scallop, wood-light
+// ribs): it belongs nowhere in the snow, and it is no footwear, mitten or bauble shape
+items.seashell = svg(30, 28, `
+<path d="M15 24.5 L4.5 13 Q1.6 8 5.4 5.2 Q8.4 2.4 11.2 3.6 Q15 0.8 18.8 3.6 Q21.6 2.4 24.6 5.2 Q28.4 8 25.5 13 Z" fill="${C.dawn}"/>
+<path d="M19.5 4 Q21.8 2.6 24.6 5.2 Q28.4 8 25.5 13 L15 24.5 Q24 12 19.5 4 Z" fill="${C.oatDeeper}" stroke="none" opacity=".75"/>
+<path d="M15 23 L6.4 7.6 M15 23 L10.6 4.6 M15 23 V3.4 M15 23 L19.4 4.6 M15 23 L23.6 7.6" fill="none" stroke="${C.woodLight}" stroke-width="1.75"/>
+${hi(7, 7.5, 2, 5, 0.5)}
+<path d="M15 24.5 L4.5 13 Q1.6 8 5.4 5.2 Q8.4 2.4 11.2 3.6 Q15 0.8 18.8 3.6 Q21.6 2.4 24.6 5.2 Q28.4 8 25.5 13 Z" fill="none"/>
+<path d="M10.5 21.5 H19.5 L18.5 26 H11.5 Z" fill="${C.dawn}"/>`);
 
 for (const [id, s] of Object.entries(items)) writeFileSync(new URL(`items/${id}.svg`, DIR), s);
 for (const [id, s] of Object.entries(ghosts)) writeFileSync(new URL(`targets/${id}.svg`, DIR), s);
