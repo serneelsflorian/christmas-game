@@ -146,6 +146,44 @@ describe('scene folders (design/scenes/<id>/)', () => {
     assert.match(readFileSync(path.join(dir, 'thumb.svg'), 'utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 84 390 580" width="128" height="190">/);
   });
 
+  it('has the attic as scene 3 (F13): 24 things in normal, 8 in easy, the designer\'s calls kept, cropped thumbnail', () => {
+    assert.deepEqual(SCENES[2], { id: 'attic', name: 'Christmas attic', things: { normal: 24, easy: 8 } });
+    const dir = path.join(SCENES_DIR, 'attic');
+    const layout = JSON.parse(readFileSync(path.join(dir, 'targets.json'), 'utf8')) as SceneLayout;
+    const cfg = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
+    assert.equal(layout.version, 2);
+    assert.equal(layout.layers?.front, 'room-front.svg');
+    for (const it of layout.items.filter((i) => i.modes?.includes('easy'))) {
+      assert.ok(typeof it.easy?.snapRadius === 'number' && it.easy.snapRadius >= it.snapRadius, `${it.id} easy.snapRadius`);
+    }
+    // the designer's two calls (PR 39): the present sits on the trunk lid, the label is "Nutcracker"
+    assert.equal(layout.items.find((i) => i.id === 'gift-final')?.target.spot, 'trunk-lid');
+    assert.equal(cfg.labels.nutcracker, 'Nutcracker');
+    assert.equal(layout.items.filter((i) => i.decoy).length, 4);
+    assert.match(readFileSync(path.join(dir, 'thumb.svg'), 'utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 96 390 580" width="128" height="190">/);
+  });
+
+  it('keeps easy snap zones from reaching another easy spot, and apart within a group (F13 scenes)', () => {
+    for (const sc of SCENES) {
+      const dir = path.join(SCENES_DIR, sc.id);
+      const cfg = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
+      const layout = JSON.parse(readFileSync(path.join(dir, cfg.layout), 'utf8')) as SceneLayout;
+      const ids = new Set(itemIdsFor(layout, cfg.dropped, 'easy'));
+      const easy = layout.items.filter((i) => ids.has(i.id) && i.target.spot !== 'basket');
+      const centre = (i: (typeof easy)[number]) => [i.target.x + i.target.width / 2, i.target.y + i.target.height / 2];
+      const radius = (i: (typeof easy)[number]) => i.easy?.snapRadius ?? i.snapRadius;
+      for (const a of easy) for (const b of easy) {
+        if (a === b) continue;
+        const [ax, ay] = centre(a);
+        const [bx, by] = centre(b);
+        const d = Math.hypot(ax - bx, ay - by);
+        assert.ok(radius(a) < d, `${sc.id}: ${a.id}'s easy radius ${radius(a)} reaches ${b.id}'s spot (${d.toFixed(1)})`);
+        // the living room keeps its v1 easy radii (PR 36), whose two baubles overlap; the generated scenes may not
+        if (sc.id !== 'living-room' && a.group === b.group) assert.ok(radius(a) + radius(b) <= d, `${sc.id}: ${a.id}/${b.id} easy zones overlap`);
+      }
+    }
+  });
+
   it('ships the scene list and the thumbnails in the runner image', () => {
     const docker = readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
     assert.match(docker, /^COPY src\/tokenFormat\.ts src\/levelConfig\.ts src\/sceneList\.ts \.\/src\/$/m);
@@ -358,6 +396,8 @@ describe('scenes on a running server', () => {
       );
       // F13: the kitchen, unchecked, with its own (cropped, shorter) thumbnail at the same width
       assert.match(html, /<label><input type="radio" name="scene" value="kitchen">\s*<img src="\/admin\/scenes\/kitchen\.svg" alt="" width="64"> <span>Christmas kitchen<\/span><\/label>/, p);
+      assert.match(html, /<label><input type="radio" name="scene" value="attic">\s*<img src="\/admin\/scenes\/attic\.svg" alt="" width="64"> <span>Christmas attic<\/span><\/label>/, p);
+      assert.equal(html.match(/name="scene" value="/g)?.length, 3, `${p}: three scenes`);
       assert.match(html, /\.scenes img \{ display: block; width: 64px; height: auto;/, p);
     }
     const index = await (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text();
@@ -375,6 +415,10 @@ describe('scenes on a running server', () => {
     assert.equal(kitchen.status, 200);
     assert.equal(await kitchen.text(), readFileSync(path.join(SCENES_DIR, 'kitchen', 'thumb.svg'), 'utf8'));
     assert.equal((await fetch(`${base}/admin/scenes/kitchen.svg`)).status, 401);
+    const attic = await fetch(`${base}/admin/scenes/attic.svg`, { headers: { Cookie: cookie } });
+    assert.equal(attic.status, 200);
+    assert.equal(await attic.text(), readFileSync(path.join(SCENES_DIR, 'attic', 'thumb.svg'), 'utf8'));
+    assert.equal((await fetch(`${base}/admin/scenes/attic.svg`)).status, 401);
     assert.equal((await fetch(`${base}/admin/scenes/living-room.svg`)).status, 401);
     for (const p of ['/admin/scenes/moon-base.svg', '/admin/scenes/README.svg', '/admin/scenes/living-room.svg/', '/admin/scenes/living-room%2fscene.json', '/admin/scenes/..%2fliving-room.svg']) {
       assert.equal((await fetch(`${base}${p}`, { headers: { Cookie: cookie } })).status, 404, p);
@@ -430,6 +474,10 @@ describe('scenes on a running server', () => {
     assert.deepEqual(JSON.parse(await level(TOKEN)), { found: true, name: 'Anna', greeting: '', difficulty: 'easy', scene: 'kitchen' });
     const edit = await (await fetch(`${base}/admin/recipients/${ID}`, { headers: { Cookie: cookie } })).text();
     assert.match(edit, /name="scene" value="kitchen" checked/);
+    // F13: and the attic
+    assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, scene: 'attic' })).status, 303);
+    assert.equal(recipientsFile().recipients[0].scene, 'attic');
+    assert.equal(JSON.parse(await level(TOKEN)).scene, 'attic');
     assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, scene: 'living-room' })).status, 303);
     assert.equal(JSON.parse(await level(TOKEN)).scene, 'living-room');
   });

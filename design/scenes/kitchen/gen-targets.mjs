@@ -182,8 +182,13 @@ const helpOrder = [
 
 // Easy snap radius (F12/PR 36: easy keeps generous v1-style radii; group matching, and in easy every group has one
 // spot because its look-alikes are decor). The living room's v1 radii follow the item's short side, 32 to 52 units
-// (book 32, stocking 40, small gift 44, present 52); same rule here, never below the normal radius and never more
-// than half the distance to the nearest other easy spot, so easy snap zones do not overlap.
+// (book 32, stocking 40, small gift 44, present 52); same rule here: the short side clamped to 32..52, capped at half
+// the distance to the nearest other easy spot, then never below the normal radius. The floor wins over the cap: where
+// the normal radius is above half that distance the easy radius equals the normal one, so the cap alone does not
+// keep easy snap zones apart: the rolling pin keeps its normal 36 though half the distance to the star cutter's spot
+// is 31, so their zones overlap by 5 units. Harmless here (different groups, and in easy matching is by group, so
+// each finds only its own spot); server/scene.test.ts checks that no easy radius reaches another easy spot and that
+// no two easy items of one group have overlapping zones.
 const easyTargets = items.filter((i) => EASY.has(i.id) && !i.t.basket).map((i) => ({ id: i.id, x: i.t.x + i.w / 2, y: i.t.y + i.h / 2 }));
 function easySnap(it) {
   const me = easyTargets.find((e) => e.id === it.id);
