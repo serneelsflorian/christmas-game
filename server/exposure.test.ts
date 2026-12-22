@@ -72,9 +72,12 @@ describe('scaffoldes.app.yaml (what the internet can reach on the platform)', ()
   it('gives every public name a role and lets the server answer every name (F19)', () => {
     const aliases = manifestList('public_aliases');
     const cardNames = composeEnv('CARD_HOSTS').split(',').map((pair) => pair.split('=')[1]);
-    const redirects = composeEnv('REDIRECT_HOSTS').split(',');
-    assert.deepEqual(redirects, ['nestchristmas.scaffoldes.be']);
-    for (const alias of aliases) assert.ok(cardNames.includes(alias) !== redirects.includes(alias), `${alias}: a card host or a redirect, not both`);
+    const redirects: string[] = composeEnv('REDIRECT_HOSTS').split(',').filter((n) => n !== '');
+    // Cut-over step 1: empty (nestchristmas is a plain alias that serves the game); step 2: nestchristmas only.
+    assert.ok(redirects.every((n): boolean => n === 'nestchristmas.scaffoldes.be'), redirects.join(','));
+    // An alias is a card host, a redirect host, or a plain alias (neither); never both.
+    for (const alias of aliases) assert.ok(!(cardNames.includes(alias) && redirects.includes(alias)), `${alias}: not a card host and a redirect at once`);
+    for (const name of [...cardNames, ...redirects]) assert.ok(aliases.includes(name), `${name} is a manifest alias`);
     const allowed = composeEnv('ALLOWED_HOSTS').split(',');
     for (const name of [manifestValue('url'), manifestValue('public_host'), ...aliases]) assert.ok(allowed.includes(name), `ALLOWED_HOSTS has ${name}`);
   });
@@ -85,7 +88,7 @@ describe('scaffoldes.app.yaml (what the internet can reach on the platform)', ()
     const publicNames = [manifestValue('public_host'), ...manifestList('public_aliases')];
     assert.deepEqual(hosts.warnings, []);
     assert.deepEqual([...hosts.publicNames], publicNames);
-    assert.deepEqual([...hosts.redirectHosts], ['nestchristmas.scaffoldes.be']);
+    assert.deepEqual([...hosts.redirectHosts], composeEnv('REDIRECT_HOSTS').split(',').filter((n) => n !== ''));
     assert.equal(hosts.redirectOrigin, 'https://christmas-card.scaffoldes.be');
     assert.deepEqual(hosts.cardSites, {
       'christmas-card': 'https://christmas-card.scaffoldes.be/play/',

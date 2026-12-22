@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
-import { createServer } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -63,14 +63,36 @@ describe('host configuration (server/hosts.ts)', () => {
     assert.deepEqual(h.warnings, []);
   });
 
-  it('treats a PUBLIC_HOST equal to the private name as no public name (as before)', () => {
-    assert.equal(resolveHosts({ PUBLIC_HOST: 'a.example' }, 'https://a.example/play/', 'a.example', 1).publicHost, null);
+  it('refuses a PUBLIC_HOST equal to the private name, with or without a port', () => {
+    for (const app of ['a.example', 'a.example:8443']) {
+      assert.throws(() => resolveHosts({ PUBLIC_HOST: 'a.example' }, 'https://a.example/play/', app, 1), /PUBLIC_HOST a\.example is the private name/, app);
+    }
   });
 
-  it('warns when a card host is missing or PUBLIC_BASE_URL is off the public name', () => {
-    const h = resolveHosts({ PUBLIC_HOST: 'christmas-card.scaffoldes.be' }, 'https://other.example/play/', null, 1);
-    assert.equal(h.cardSites['steven-card'], 'https://other.example/play/');
-    assert.equal(h.warnings.length, 2);
+  it('warns when a card host is missing or PUBLIC_BASE_URL is on an alias other than PUBLIC_HOST', () => {
+    const missing = resolveHosts({ PUBLIC_HOST: 'christmas-card.scaffoldes.be' }, PROD_BASE, null, 1);
+    assert.equal(missing.cardSites['steven-card'], PROD_BASE);
+    assert.equal(missing.warnings.length, 1);
+    const onAlias = resolveHosts({ ...PROD, CARD_HOSTS: '' }, 'https://steven-card.scaffoldes.be/play/', ADMIN_HOST, 1);
+    assert.equal(onAlias.redirectOrigin, 'https://steven-card.scaffoldes.be');
+    assert.equal(onAlias.warnings.length, 2);
+  });
+
+  it('accepts a plain alias: locked and allowed, neither card host nor redirect (cut-over step 1)', () => {
+    const h = resolveHosts({ ...PROD, REDIRECT_HOSTS: '' }, PROD_BASE, ADMIN_HOST, 3000);
+    assert.deepEqual([...h.redirectHosts], []);
+    assert.ok(h.publicNames.includes('nestchristmas.scaffoldes.be'));
+    assert.ok(h.allowedHosts.has('nestchristmas.scaffoldes.be'));
+    assert.deepEqual(h.warnings, []);
+  });
+
+  it('normalises ALLOWED_HOSTS entries (case, trailing dot; port kept) and refuses malformed ones', () => {
+    const h = resolveHosts({ ALLOWED_HOSTS: ' Example.COM.:8080 ,a.example.,[::1]:5174,127.0.0.1:5174' }, 'http://localhost:5174/play/', null, 5174);
+    for (const want of ['example.com:8080', 'a.example', '[::1]:5174', '127.0.0.1:5174']) assert.ok(h.allowedHosts.has(want), want);
+    assert.ok(h.allowedOrigins.has('http://[::1]:5174'));
+    for (const bad of ['https://a.example', 'a.example/play', 'a b', 'a.example:99999', 'a.example:x', ':8080', '[zz]:1']) {
+      assert.throws(() => resolveHosts({ ALLOWED_HOSTS: bad }, 'http://localhost:5174/play/', null, 5174), (err: unknown) => err instanceof HostConfigError && /ALLOWED_HOSTS: .* is not host or host:port/.test(err.message), bad);
+    }
   });
 
   it('refuses configurations that would leave a name unlocked or a card pointing nowhere', () => {
@@ -91,6 +113,15 @@ describe('host configuration (server/hosts.ts)', () => {
     ];
     for (const [env, message] of bad) {
       assert.throws(() => resolveHosts(env, PROD_BASE, ADMIN_HOST, 3000), (err: unknown) => err instanceof HostConfigError && message.test(err.message), JSON.stringify(env));
+    }
+    // PUBLIC_BASE_URL (the default card links and the redirect target) must be on a public name that serves the game.
+    const badBase: [string, RegExp][] = [
+      [`https://${ADMIN_HOST}/play/`, /is the private name \(APP_BASE_URL\)/],
+      ['https://other.example/play/', /is not a public name/],
+      ['https://nestchristmas.scaffoldes.be/play/', /is a redirect host .* loop/],
+    ];
+    for (const [base, message] of badBase) {
+      assert.throws(() => resolveHosts(PROD, base, ADMIN_HOST, 3000), (err: unknown) => err instanceof HostConfigError && message.test(err.message), base);
     }
   });
 });
@@ -354,6 +385,25 @@ describe('card hosts on a running server', () => {
     assert.equal(api.status, 301);
     assert.ok(!api.body.includes('Anna'), 'no level answer on the old name');
     assert.equal((await raw('GET', '/play//evil.example/', { Host: OLD })).headers.location, `https://${MAIN}/play//evil.example/`);
+  });
+
+  // A real request on the wire: node:http would not send two Host headers, so the bytes go out by hand.
+  const wire = (head: string): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const sock = connect(port, '127.0.0.1', () => sock.end(head));
+      let data = '';
+      sock.on('data', (d: Buffer) => (data += d.toString('latin1')));
+      sock.on('end', () => resolve(data));
+      sock.on('error', reject);
+    });
+
+  it('answers 400 to a request with more than one Host header, before the guard and the routing', async () => {
+    for (const [first, second] of [[local, MAIN], [MAIN, local], [local, local], [OLD, MAIN]]) {
+      const answer = await wire(`GET /admin/login HTTP/1.1\r\nHost: ${first}\r\nhost: ${second}\r\nConnection: close\r\n\r\n`);
+      assert.match(answer, /^HTTP\/1\.1 400 /, `${first} + ${second}`);
+      assert.doesNotMatch(answer, /Christmas game admin|Location:/i);
+    }
+    assert.match(await wire(`GET /admin/login HTTP/1.1\r\nHost: ${local}\r\nConnection: close\r\n\r\n`), /^HTTP\/1\.1 200 /, 'one Host: served');
   });
 
   it('still answers 421 for a name it does not know', async () => {

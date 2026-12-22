@@ -11,6 +11,8 @@
 //   PUBLIC_ALIASES   every other public name, exactly the manifest's public_aliases
 //   CARD_HOSTS       id=name for each card host other than the default; the default uses PUBLIC_BASE_URL
 //   REDIRECT_HOSTS   public names that only redirect /play to the origin of PUBLIC_BASE_URL
+// A public alias that is in neither CARD_HOSTS nor REDIRECT_HOSTS is a plain alias: it serves the
+// game, locked like every public name (nestchristmas during the cut-over, see the README).
 // Every public name gets the same lock (server/internet.ts), is added to the allowed hosts and is
 // never an origin for a form POST. server/exposure.test.ts keeps manifest, compose and this file in step.
 
@@ -84,17 +86,35 @@ function cardHostMap(raw: string | undefined): Map<CardHostId, string> {
   return map;
 }
 
+/** One ALLOWED_HOSTS entry as a Host header value: lower case, no trailing dot, port kept. */
+function allowedHostEntry(raw: string): string {
+  const entry = raw.trim().toLowerCase();
+  if (entry === '') return '';
+  const m = /^(\[[0-9a-f:.]+\]|[^:\[\]]+?)\.?(:\d{1,5})?$/.exec(entry);
+  const name = m?.[1] ?? '';
+  if (!m || (!name.startsWith('[') && !HOSTNAME.test(name)) || (m[2] && Number(m[2].slice(1)) > 65535)) {
+    throw new HostConfigError(`ALLOWED_HOSTS: "${raw.trim()}" is not host or host:port (no scheme or path).`);
+  }
+  return `${name}${m[2] ?? ''}`;
+}
+
 /**
  * Resolves the names from the environment. `publicBaseUrl` is the parsed PUBLIC_BASE_URL (the default
  * card host's game URL), `appHost` the host of APP_BASE_URL, `port` the listen port (for the local
- * defaults of ALLOWED_HOSTS). Throws HostConfigError on a configuration that would leave a name unlocked
- * or a link pointing at a name that does not serve the game.
+ * defaults of ALLOWED_HOSTS). Throws HostConfigError on a configuration that would leave a name unlocked,
+ * make the private name public, or point a link or the redirect at a name that does not serve the game:
+ * with PUBLIC_HOST set, PUBLIC_BASE_URL must be on a public name that is not a redirect host (on an
+ * alias other than PUBLIC_HOST only a warning). Every ALLOWED_HOSTS entry must be host or host:port.
  */
 export function resolveHosts(env: HostEnv, publicBaseUrl: string, appHost: string | null, port: number): HostConfig {
   const warnings: string[] = [];
   const base = new URL(publicBaseUrl);
   const rawPublic = normalizeName(env.PUBLIC_HOST ?? '');
-  const publicHost = rawPublic !== '' && rawPublic !== appHost ? rawPublic : null;
+  const publicHost = rawPublic !== '' ? rawPublic : null;
+  const appHostname = appHost === null ? null : new URL(`http://${appHost}`).hostname;
+  if (publicHost !== null && (publicHost === appHostname || publicHost === appHost)) {
+    throw new HostConfigError(`PUBLIC_HOST ${publicHost} is the private name (APP_BASE_URL); the private name must never be public. Use another name, or leave PUBLIC_HOST unset.`);
+  }
   const aliases = nameList(env.PUBLIC_ALIASES, 'PUBLIC_ALIASES');
   const redirectHosts = nameList(env.REDIRECT_HOSTS, 'REDIRECT_HOSTS');
   const cardMap = cardHostMap(env.CARD_HOSTS);
@@ -103,7 +123,6 @@ export function resolveHosts(env: HostEnv, publicBaseUrl: string, appHost: strin
     throw new HostConfigError('PUBLIC_ALIASES, CARD_HOSTS and REDIRECT_HOSTS need PUBLIC_HOST (the main public name).');
   }
   if (publicHost !== null && !HOSTNAME.test(publicHost)) throw new HostConfigError(`PUBLIC_HOST "${publicHost}" is not a host name.`);
-  const appHostname = appHost === null ? null : new URL(`http://${appHost}`).hostname;
   for (const a of aliases) {
     if (a === publicHost) throw new HostConfigError(`PUBLIC_ALIASES: ${a} is already PUBLIC_HOST.`);
     if (a === appHostname) throw new HostConfigError(`PUBLIC_ALIASES: ${a} is the private name (APP_BASE_URL); it must never be public.`);
@@ -116,8 +135,20 @@ export function resolveHosts(env: HostEnv, publicBaseUrl: string, appHost: strin
     if (!publicNames.includes(name)) throw new HostConfigError(`CARD_HOSTS: ${id}=${name} is not a public name (PUBLIC_HOST or PUBLIC_ALIASES).`);
     if (redirectHosts.includes(name)) throw new HostConfigError(`CARD_HOSTS: ${name} only redirects (REDIRECT_HOSTS); a card cannot point there.`);
   }
-  if (publicHost !== null && base.hostname !== publicHost) {
-    warnings.push(`PUBLIC_BASE_URL (${base.host}) is not on PUBLIC_HOST (${publicHost}): the default card links and the redirect go there.`);
+  if (publicHost !== null) {
+    // The default card links and the redirect go to PUBLIC_BASE_URL: it must be a name that serves the game.
+    if (base.hostname === appHostname) {
+      throw new HostConfigError(`PUBLIC_BASE_URL (${base.host}) is the private name (APP_BASE_URL): QR codes would send the internet to the tailnet.`);
+    }
+    if (!publicNames.includes(base.hostname)) {
+      throw new HostConfigError(`PUBLIC_BASE_URL (${base.host}) is not a public name (PUBLIC_HOST or PUBLIC_ALIASES).`);
+    }
+    if (redirectHosts.includes(base.hostname)) {
+      throw new HostConfigError(`PUBLIC_BASE_URL (${base.host}) is a redirect host (REDIRECT_HOSTS): the redirect would loop to itself.`);
+    }
+    if (base.hostname !== publicHost) {
+      warnings.push(`PUBLIC_BASE_URL (${base.host}) is not on PUBLIC_HOST (${publicHost}): the default card links and the redirect go there.`);
+    }
   }
 
   const cardSites = {} as Record<CardHostId, string>;
@@ -134,7 +165,7 @@ export function resolveHosts(env: HostEnv, publicBaseUrl: string, appHost: strin
   }
 
   const allowedHosts = new Set(
-    (env.ALLOWED_HOSTS ? env.ALLOWED_HOSTS.split(',') : [`localhost:${port}`, `127.0.0.1:${port}`]).map((h) => h.trim().toLowerCase()).filter((h) => h !== ''),
+    (env.ALLOWED_HOSTS ? env.ALLOWED_HOSTS.split(',') : [`localhost:${port}`, `127.0.0.1:${port}`]).map(allowedHostEntry).filter((h) => h !== ''),
   );
   for (const site of Object.values(cardSites)) allowedHosts.add(new URL(site).host);
   if (appHost) allowedHosts.add(appHost);

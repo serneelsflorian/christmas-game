@@ -127,7 +127,7 @@ per-recipient card host, the game on every public name and the redirect of the o
 | `PUBLIC_HOST` | unset | The main public name. Requests on it may only reach `/play` and below; everything else (also `/admin`, `/healthz`) gets an empty 404. |
 | `PUBLIC_ALIASES` | unset | Comma list of the other public names (the manifest's `exposure.public_aliases`), with the same lock as `PUBLIC_HOST`. Needs `PUBLIC_HOST`. |
 | `CARD_HOSTS` | unset | Comma list of `<card host>=<name>` for the card hosts other than christmas-card, e.g. `steven-card=steven-card.scaffoldes.be`. That card host's links are `PUBLIC_BASE_URL` with this name. The name must be `PUBLIC_HOST` or in `PUBLIC_ALIASES`. A card host that is not listed uses `PUBLIC_BASE_URL` (with a warning). |
-| `REDIRECT_HOSTS` | unset | Comma list of public names (each in `PUBLIC_ALIASES`) that only redirect: `/play...` gets a 301 to the same path and query on the origin of `PUBLIC_BASE_URL`; the browser keeps the `#token`. Everything else there gets the empty 404. |
+| `REDIRECT_HOSTS` | unset | Comma list of public names (each in `PUBLIC_ALIASES`) that only redirect: `/play...` gets a 301 to the same path and query on the origin of `PUBLIC_BASE_URL`; the browser keeps the `#token`. Everything else there gets the empty 404. A public alias in neither `CARD_HOSTS` nor `REDIRECT_HOSTS` is a plain alias: it serves the game, locked like the others. |
 | `APP_BASE_URL` | unset | The private name of the whole app, e.g. `https://christmas-card-admin.scaffoldes.be`. |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Bind address. |
 | `PORT` | `5174` (`3000` in Docker) | Port. |
@@ -161,6 +161,8 @@ After the cards are printed, do not remove and re-add a recipient (that makes a 
 code stops working), do not edit tokens in `recipients.json`, and do not change `PUBLIC_BASE_URL`.
 Changing a recipient's card host (F19, "Level and present…" or the add form) keeps the token: their old link keeps
 working on every public name, only a newly printed card shows the new name.
+Game progress and the music setting are kept per origin (browser storage), so switching a recipient's card host,
+or opening the old nestchristmas name, starts fresh there.
 Keep a backup copy of `recipients.json` somewhere safe (not in git).
 
 ### Security
@@ -204,8 +206,9 @@ What the manifest declares:
   deploy with the same recipients and tokens:
   - `https://christmas-card.scaffoldes.be`: the default card host (`https://christmas-card.scaffoldes.be/play/#<token>`).
   - `https://steven-card.scaffoldes.be`: the second card host, for recipients set to steven-card in the admin.
-  - `https://nestchristmas.scaffoldes.be`: the old name, kept for the printed test card: `/play...` gets a 301 to
-    the same path and query on christmas-card, and the browser keeps the `#token`.
+  - `https://nestchristmas.scaffoldes.be`: the old name, kept for the printed test card. It serves the game until
+    the cut-over below is finished, then `/play...` gets a 301 to the same path and query on christmas-card, and
+    the browser keeps the `#token`.
 
   The platform's tunnel answers "not found" for every other path on those names, its proxy refuses them a second
   time, and the app itself answers an empty 404 to any request on a public name outside `/play`
@@ -249,6 +252,16 @@ volume, a mount outside `/srv/fast/christmas-game`, a missing memory limit or a 
 differ, and when the manifest's names (`url`, `public_host`, `public_aliases`) and the compose environment
 (`APP_BASE_URL`, `PUBLIC_HOST`, `PUBLIC_ALIASES`, `CARD_HOSTS`, `REDIRECT_HOSTS`, `ALLOWED_HOSTS`) do not match
 (`server/exposure.test.ts`).
+
+### Moving to christmas-card (F19 cut-over, two steps)
+
+1. Ship F19 with `REDIRECT_HOSTS: ""` in `docker-compose.platform.yml`. All three public names serve the game, each
+   locked to `/play`; nestchristmas is a plain alias, so the printed test card keeps working whatever the state of
+   the new names. Register the manifest and run the tunnel's `prepare.sh` (step 3 above), then check
+   `https://christmas-card.scaffoldes.be/play/` and `https://steven-card.scaffoldes.be/play/` with a real token,
+   and the admin at `https://christmas-card-admin.scaffoldes.be/admin`.
+2. Once christmas-card is verified live, a one-line commit sets `REDIRECT_HOSTS: nestchristmas.scaffoldes.be`.
+   From that deploy on, `/play...` on nestchristmas answers 301 to christmas-card. The manifest does not change.
 
 ## Deploy (GitHub Pages preview)
 

@@ -781,6 +781,15 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   }
   const pathname = url.pathname;
 
+  // Node keeps only the first of several Host headers; the guard and the routing must not judge a
+  // request whose name is ambiguous, so it gets a bare 400 before anything else.
+  let hostHeaders = 0;
+  for (let i = 0; i < req.rawHeaders.length; i += 2) if (req.rawHeaders[i].toLowerCase() === 'host') hostHeaders++;
+  if (hostHeaders > 1) {
+    res.writeHead(400, { 'Cache-Control': 'no-store', 'Content-Length': 0, Connection: 'close' }).end();
+    return;
+  }
+
   // Third lock: on every public name only /play exists. Empty 404, nothing logged.
   if (isOffListInternetRequest(pathname, req.headers, PUBLIC_NAMES)) {
     res.writeHead(404, { 'Cache-Control': 'no-store', 'Content-Length': 0 }).end();
