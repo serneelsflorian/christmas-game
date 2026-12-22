@@ -25,6 +25,12 @@ import atticLayout from '../design/scenes/attic/targets.json';
 import atticRaw from '../design/scenes/attic/room.svg?raw';
 import atticLitRaw from '../design/scenes/attic/room-lit.svg?raw';
 import atticFrontRaw from '../design/scenes/attic/room-front.svg?raw';
+// Scene 4, the snowy porch (F13): everything in its own folder.
+import porchConfig from '../design/scenes/porch/scene.json';
+import porchLayout from '../design/scenes/porch/targets.json';
+import porchRaw from '../design/scenes/porch/room.svg?raw';
+import porchLitRaw from '../design/scenes/porch/room-lit.svg?raw';
+import porchFrontRaw from '../design/scenes/porch/room-front.svg?raw';
 
 export type { Box, ItemDef, SceneLayout } from './rules.ts';
 
@@ -78,6 +84,14 @@ const REGISTRY: Record<SceneId, Scene> = {
     room: atticRaw,
     roomLit: atticLitRaw,
     roomFront: atticFrontRaw,
+  },
+  'porch': {
+    id: 'porch',
+    config: porchConfig as SceneConfig,
+    layout: porchLayout as SceneLayout,
+    room: porchRaw,
+    roomLit: porchLitRaw,
+    roomFront: porchFrontRaw,
   },
 };
 
