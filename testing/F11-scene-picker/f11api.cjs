@@ -1,6 +1,7 @@
 // F11: scene picker in the admin, scene in the level API, backward compatibility with a main
 // recipients file, unknown ids, token format, found:false, thumbnail access.
-// Server on :5174 must run with PUBLIC_HOST=nestchristmas.scaffoldes.be.
+// Server on :5174 must run with PUBLIC_HOST=nestchristmas.scaffoldes.be and
+// PUBLIC_BASE_URL=https://nestchristmas.scaffoldes.be/play/ (F19: the link must be on a public name).
 // Env: REPO, DATA_DIR (a copy of a recipients file written by main), MAIN_FOUND_FALSE (hex of main's
 // {"found":false} body), RESTART. Usage: node f11api.cjs <outDir>
 const { chromium } = require('playwright');
