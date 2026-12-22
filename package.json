@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/index.ts",
     "admin": "npm start",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test server/exposure.test.ts server/cards.test.ts server/level.test.ts server/scene.test.ts server/jigsaw.test.ts src/present.test.ts src/scene.test.ts src/rules.test.ts src/jigsaw/jigsaw.test.ts src/jigsaw/step.test.ts"
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test server/exposure.test.ts server/cards.test.ts server/level.test.ts server/scene.test.ts server/jigsaw.test.ts src/present.test.ts src/scene.test.ts src/rules.test.ts src/jigsaw/jigsaw.test.ts src/jigsaw/step.test.ts src/music/music.test.ts src/music/resume.test.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
