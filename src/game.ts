@@ -217,11 +217,16 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const dim = el('div', 'dim');
   const lit = el('div', 'lit', svg(scene.roomLit, 'class="room-svg"'));
   const ghostLayer = el('div', 'ghosts');
-  // F12: back items, the front furniture (dimmed by a brightness filter, see style.css), easy decor and the
+  // F12: back items, the front furniture (dimmed by a black copy of itself on top, see style.css), easy decor and the
   // hint ring (both above the furniture, as in design/difficulty-preview.html, so the teddy on the armchair
   // and a ring around the armchair seat stay visible), then the items.
   const backLayer = el('div', 'items items--back');
-  const frontLayer = el('div', 'front', scene.roomFront ? svg(scene.roomFront, 'class="room-svg"') : '');
+  // F16: the shade is the same art again, drawn black (style.css); no CSS filter on the furniture.
+  const frontLayer = el(
+    'div',
+    'front',
+    scene.roomFront ? svg(scene.roomFront, 'class="room-svg"') + svg(scene.roomFront, 'class="room-svg front-shade"') : '',
+  );
   const decorLayer = el('div', 'decor');
   const ringLayer = el('div', 'rings');
   const itemLayer = el('div', 'items');
