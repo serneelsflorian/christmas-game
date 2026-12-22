@@ -31,6 +31,12 @@ import porchLayout from '../design/scenes/porch/targets.json';
 import porchRaw from '../design/scenes/porch/room.svg?raw';
 import porchLitRaw from '../design/scenes/porch/room-lit.svg?raw';
 import porchFrontRaw from '../design/scenes/porch/room-front.svg?raw';
+// Scene 5, the kids' bedroom (F13): everything in its own folder.
+import bedroomConfig from '../design/scenes/bedroom/scene.json';
+import bedroomLayout from '../design/scenes/bedroom/targets.json';
+import bedroomRaw from '../design/scenes/bedroom/room.svg?raw';
+import bedroomLitRaw from '../design/scenes/bedroom/room-lit.svg?raw';
+import bedroomFrontRaw from '../design/scenes/bedroom/room-front.svg?raw';
 
 export type { Box, ItemDef, SceneLayout } from './rules.ts';
 
@@ -92,6 +98,14 @@ const REGISTRY: Record<SceneId, Scene> = {
     room: porchRaw,
     roomLit: porchLitRaw,
     roomFront: porchFrontRaw,
+  },
+  'bedroom': {
+    id: 'bedroom',
+    config: bedroomConfig as SceneConfig,
+    layout: bedroomLayout as SceneLayout,
+    room: bedroomRaw,
+    roomLit: bedroomLitRaw,
+    roomFront: bedroomFrontRaw,
   },
 };
 
