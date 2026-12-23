@@ -30,7 +30,7 @@ export const RENDERED_LIVE: Readonly<Record<SceneId, boolean>> = {
   'kitchen': true,
   'attic': false,
   'porch': true,
-  'bedroom': false,
+  'bedroom': true,
   'office': true,
 };
 
