@@ -21,8 +21,9 @@ import { isSceneId, sceneIdOf, type SceneId } from '../src/sceneList.ts';
 import { isValidToken } from '../src/tokenFormat.ts';
 import { CARD_HOST_IDS, cardHostIdOf, type CardHostId, isCardHostId } from './hosts.ts';
 import { isPhotoExt, PHOTO_TYPES, type PhotoExt } from './photo.ts';
-import { renderCards, type CardsPage } from './cards.ts';
 import { renderSheet } from './html.ts';
+import type { PrintItem } from './printCard.ts';
+import { PRINT_FIELDS, PRINT_LIMITS, PRINT_MESSAGE_MAX_LINE_BREAKS, type PrintField, printTexts } from './printTexts.ts';
 
 export interface Recipient {
   id: string;
@@ -51,6 +52,12 @@ export interface Recipient {
   // before F19) or unknown means 'christmas-card'. Decides only the link and the QR code; the token never changes.
   // The file format stays version 1: an older build keeps the key as an unknown field.
   cardHost?: unknown;
+  // F23: the texts of the printed card (server/printTexts.ts), apart from the start card's. Missing or empty means the
+  // Dutch default; written only when set. An older build keeps the keys as unknown fields.
+  printTitle?: unknown;
+  printMessage?: unknown;
+  printClosing?: unknown;
+  printInstruction?: unknown;
   // Unknown fields are kept as they are when the file is rewritten.
   [field: string]: unknown;
 }
@@ -100,11 +107,8 @@ export function validateGreeting(input: string): string {
   return text;
 }
 
-/**
- * Present message, plain text: line breaks kept (at most one empty line in a row, at most
- * MESSAGE_MAX_LINE_BREAKS in all), at most MESSAGE_MAX_LENGTH characters.
- */
-export function validateMessage(input: string): string {
+/** Several lines of plain text: line breaks kept (at most one empty line in a row), spaces tidied; `what` names it in the errors. */
+function validateLines(input: string, what: string, max: number, maxLineBreaks: number): string {
   const text = input
     .normalize('NFC')
     .replace(/\r\n?/g, '\n')
@@ -114,15 +118,16 @@ export function validateMessage(input: string): string {
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  if (BIDI_OR_CONTROL_EXCEPT_NEWLINE.test(text)) throw new ValidationError('The message contains control characters.');
-  if ([...text].length > MESSAGE_MAX_LENGTH) {
-    throw new ValidationError(`The message is longer than ${MESSAGE_MAX_LENGTH} characters.`);
-  }
-  if ((text.match(/\n/g) ?? []).length > MESSAGE_MAX_LINE_BREAKS) {
-    throw new ValidationError(`The message has more than ${MESSAGE_MAX_LINE_BREAKS} line breaks (at most ${MESSAGE_MAX_LINE_BREAKS + 1} lines).`);
+  if (BIDI_OR_CONTROL_EXCEPT_NEWLINE.test(text)) throw new ValidationError(`${what} contains control characters.`);
+  if ([...text].length > max) throw new ValidationError(`${what} is longer than ${max} characters.`);
+  if ((text.match(/\n/g) ?? []).length > maxLineBreaks) {
+    throw new ValidationError(`${what} has more than ${maxLineBreaks} line breaks (at most ${maxLineBreaks + 1} lines).`);
   }
   return text;
 }
+
+/** Present message: at most MESSAGE_MAX_LENGTH characters and MESSAGE_MAX_LINE_BREAKS line breaks. */
+export const validateMessage = (input: string): string => validateLines(input, 'The message', MESSAGE_MAX_LENGTH, MESSAGE_MAX_LINE_BREAKS);
 
 /** One line of text, at most `max` characters; `what` names it in the errors. */
 function validateLine(input: string, what: string, max: number): string {
@@ -140,6 +145,21 @@ export const validateFrom = (input: string): string => validateLine(input, 'The 
 /** F22: the start card's title and the small line above it. Empty means the standard text. */
 export const validateCardTitle = (input: string): string => validateLine(input, 'The title', CARD_TITLE_MAX_LENGTH);
 export const validateCardEyebrow = (input: string): string => validateLine(input, 'The small line above the title', CARD_EYEBROW_MAX_LENGTH);
+
+/** F23: a text of the printed card. Empty means its default. */
+export function validatePrint(field: PrintField, input: string): string {
+  const max = PRINT_LIMITS[field];
+  switch (field) {
+    case 'printTitle':
+      return validateLine(input, "The printed card's title", max);
+    case 'printMessage':
+      return validateLines(input, "The printed card's message", max, PRINT_MESSAGE_MAX_LINE_BREAKS);
+    case 'printClosing':
+      return validateLine(input, "The printed card's closing", max);
+    case 'printInstruction':
+      return validateLine(input, 'The line next to the QR code', max);
+  }
+}
 
 /** A scene id from the admin form; only ids in src/sceneList.ts are accepted. */
 export function validateScene(input: string): SceneId {
@@ -164,6 +184,9 @@ export const cardTitleOf = (r: Recipient): string => (typeof r.cardTitle === 'st
 export const cardEyebrowOf = (r: Recipient): string => (typeof r.cardEyebrow === 'string' ? r.cardEyebrow : '');
 export const messageOf = (r: Recipient): string => (typeof r.message === 'string' ? r.message : '');
 export const fromOf = (r: Recipient): string => (typeof r.from === 'string' ? r.from : '');
+/** F23: the recipient's own texts for the printed card, '' for the default. */
+export const printOf = (r: Recipient): Record<PrintField, string> =>
+  Object.fromEntries(PRINT_FIELDS.map((k) => [k, typeof r[k] === 'string' ? r[k] : ''])) as Record<PrintField, string>;
 export const difficultyOf = (r: Recipient): Difficulty => (isDifficulty(r.difficulty) ? r.difficulty : DEFAULT_DIFFICULTY);
 export const sceneOf = (r: Recipient): SceneId => sceneIdOf(r.scene);
 export const cardHostOf = (r: Recipient): CardHostId => cardHostIdOf(r.cardHost);
@@ -269,7 +292,6 @@ export class RecipientStore {
   readonly file: string;
   readonly qrDir: string;
   readonly sheetFile: string;
-  readonly cardsFile: string;
   readonly removedFile: string;
   readonly photoDir: string;
   readonly jigsawDir: string;
@@ -293,7 +315,6 @@ export class RecipientStore {
     this.file = path.join(privateDir, 'recipients.json');
     this.qrDir = path.join(privateDir, 'qr');
     this.sheetFile = path.join(privateDir, 'qr-sheet.html');
-    this.cardsFile = path.join(privateDir, 'cards.html');
     this.removedFile = path.join(privateDir, 'removed.json');
     this.photoDir = path.join(privateDir, 'photos');
     this.jigsawDir = path.join(privateDir, 'jigsaw');
@@ -361,9 +382,9 @@ export class RecipientStore {
 
   /**
    * Saves the start card text, difficulty, present message and signature name (already validated by the caller or not),
-   * and the scene, (F19) card host and (F22) start card title and small line when given (null or undefined: the stored
-   * value, or its absence, stays as it is; an empty title or small line is taken out).
-   * A new card host rewrites the QR files, the sheet and cards.html (save -> writeOutputs); the token stays.
+   * and the scene, (F19) card host, (F22) start card title and small line and (F23) printed card texts when given (null
+   * or undefined: the stored value, or its absence, stays as it is; an empty text of F22 or F23 is taken out).
+   * A new card host rewrites the QR files and the sheet (save -> writeOutputs); the token stays.
    */
   updateLevel(
     id: string,
@@ -376,7 +397,7 @@ export class RecipientStore {
       cardHost?: string | null;
       cardTitle?: string | null;
       cardEyebrow?: string | null;
-    },
+    } & Partial<Record<PrintField, string | null>>,
   ): Promise<Recipient> {
     return this.serial(async () => {
       const current = this.get(id);
@@ -395,6 +416,12 @@ export class RecipientStore {
       if (input.cardEyebrow != null) {
         next.cardEyebrow = validateCardEyebrow(input.cardEyebrow);
         if (!next.cardEyebrow) delete next.cardEyebrow;
+      }
+      for (const field of PRINT_FIELDS) {
+        const text = input[field];
+        if (text == null) continue;
+        next[field] = validatePrint(field, text);
+        if (!next[field]) delete next[field];
       }
       if (input.scene != null) next.scene = validateScene(input.scene);
       if (input.cardHost != null) next.cardHost = validateCardHost(input.cardHost);
@@ -469,15 +496,10 @@ export class RecipientStore {
     return renderSheet(items, sites.length > 0 ? sites : [this.siteUrl]);
   }
 
-  /**
-   * The printable christmas cards (server/cards.ts). `fonts: 'link'` for the admin route,
-   * `'embed'` for the self-contained copy (download and cards.html in the data folder).
-   */
-  cards(fonts: 'link' | 'embed'): CardsPage {
-    return renderCards(
-      this.data.recipients.map((r) => ({ name: r.name, url: this.urlFor(r) })),
-      { fonts },
-    );
+  /** F23: what the printed card of a recipient says and shows (server/printCard.ts), with the same link as their QR code. */
+  printItem(r: Recipient): PrintItem {
+    const scene = sceneOf(r);
+    return { texts: printTexts({ name: r.name, from: fromOf(r), scene, ...printOf(r) }), scene, url: this.urlFor(r) };
   }
 
   /**
@@ -565,6 +587,5 @@ export class RecipientStore {
       }
     }
     await writeAtomic(this.sheetFile, await this.sheetHtml());
-    await writeAtomic(this.cardsFile, this.cards('embed').html);
   }
 }

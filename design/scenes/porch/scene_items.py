@@ -43,6 +43,21 @@ def loose(fn, w, h, rot, out, *a, _loose=bake.loose, **k):
     r = _loose(fn, w, h, rot, out, *a, **k); bake.SHADOW = old; return r
 
 
+def cap_shadow(id):
+    """The lantern stands on the small cap of the post: a soft contact shadow that ends with the cap."""
+    from PIL import Image, ImageDraw, ImageFilter
+    k = 4; w, h = T[id]['target']['width'], T[id]['target']['height']; a = Image.new('L', ((w + 8) * k, 16 * k)); d = ImageDraw.Draw(a)
+    for grow, v in ((2.0, 70), (0, 150)): d.ellipse([(4 + 2 - grow + .8) * k, (5 - grow * .4) * k, (4 + w - 2 + grow + .8) * k, (11 + grow * .5) * k], fill=v)
+    a = a.filter(ImageFilter.GaussianBlur(1.1 * k)).point(lambda v: 0 if v < 3 else v); bb = a.getbbox(); c = Image.new('RGBA', a.size, (*SNOW[0], 0)); c.putalpha(a); c.crop(bb).save(f'{OUT}/items/{id}-shadow.webp', 'WEBP', quality=60, method=6, alpha_quality=80)
+    merge('items', id, {'shadow': {'src': f'items/{id}-shadow.webp', 'rect': [round(v, 2) for v in (bb[0] / k - 4, h - 9 + bb[1] / k, (bb[2] - bb[0]) / k, (bb[3] - bb[1]) / k)]}})
+
+
+def hanging_shadow(id):
+    """The living room's soft shadow, from the upright picture named in this manifest."""
+    r = B.soft_shadow(json.load(open(MANIFEST))['items'][id]['upright'], f'{OUT}/items/{id}.webp', f'{OUT}/items/{id}-shadow.webp', *I.SOFT[id], w=T[id]['width']); merge('items', id, {'shadow': {'src': f'items/{id}-shadow.webp', 'rect': r}})
+
+
+OWN = {'lantern': cap_shadow, 'sled': hanging_shadow}
 SNOW, WOOD = ((46, 54, 92), .62), ((52, 38, 38), .68)
 B.merge, bake._fit, lib.reset, bake.upright, bake.loose = merge, fit, reset, upright, loose
 if __name__ == '__main__':
@@ -52,5 +67,6 @@ if __name__ == '__main__':
             old = json.load(open(os.path.join(LR, 'render/render.json')))['items'][id]; e = {k: old[k] for k in ('upright', 'ghost', 'shadow', 'open')}; merge('items', id, e)
             for v in e.values(): shutil.copy(os.path.join(LR, 'render', v['src']), f"{OUT}/{v['src']}")
         bake.SHADOW = SNOW if id in I.SNOWY else WOOD
-        B.item(id, int(kw.get('samples', 112)), int(kw.get('px', 3)), ['loose'] if id == 'gift-final' else only, tmp)
+        B.item(id, int(kw.get('samples', 112)), int(kw.get('px', 3)), ['loose'] if id == 'gift-final' else [o for o in only if o != 'shadow'] if id in OWN else only, tmp)
+        if id in OWN and 'shadow' in only: OWN[id](id)
     os.remove(tmp)

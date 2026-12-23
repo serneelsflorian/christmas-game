@@ -238,6 +238,9 @@ describe('scene folders (design/scenes/<id>/)', () => {
     for (const it of layout.items) if (!it.decoy) assert.ok(it.target.y >= 142, `${it.id}: target top below the toasts`);
     assert.equal(cfg.roomLabel, 'A cosy little office on the last workday before christmas. Put everything back where it belongs.');
     assert.equal(cfg.presentPlace, 'by the office tree');
+    // the flat office is only the fallback now: its start card says the same as the rendered one
+    const render = JSON.parse(readFileSync(path.join(dir, 'render', 'render.json'), 'utf8'));
+    for (const k of ['cardEyebrow', 'cardTitle', 'defaultGreeting']) assert.equal(cfg[k], render[k], k);
     assert.deepEqual([cfg.labels['mug-flake'], cfg.labels['mug-fir'], cfg.labels['mug-waves']], ['Blue snowflake mug', 'Orange fir mug', 'Grey wavy mug']);
     assert.deepEqual(layout.items.filter((i) => i.decoy).map((i) => i.id).sort(), ['cracker', 'crisp-packet', 'dry-pen', 'memo-ball']);
     assert.match(readFileSync(path.join(dir, 'thumb.svg'), 'utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 240 280 416" width="128" height="190">/);

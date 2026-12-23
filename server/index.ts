@@ -13,12 +13,14 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { isIP } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkCard, fontFile } from './cards.ts';
-import { renderConfirmRemove, renderEdit, renderIndex, renderLogin, renderMessage } from './html.ts';
+import { GUIDE_PICTURES } from './foldingGuide.ts';
+import { renderConfirmRemove, renderEdit, renderFolding, renderIndex, renderLogin, renderMessage } from './html.ts';
 import { HostConfigError, resolveHosts, type HostConfig } from './hosts.ts';
 import { GAME_PATH, isOffListInternetRequest, rateKey } from './internet.ts';
 import { MultipartError, multipartBoundary, parseMultipart } from './multipart.ts';
 import { cleanPhoto, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
+import { printPdf, printWarnings } from './printCard.ts';
+import { PRINT_FIELDS, type PrintField } from './printTexts.ts';
 import { createStaticHandler, notFound, slashRedirectLocation } from './static.ts';
 import { type ImageKind, levelOf, qrBaseName, type Recipient, RecipientStore, ValidationError } from './store.ts';
 import { sceneThumb } from './sceneThumb.ts';
@@ -30,6 +32,8 @@ const ENV_FILE = path.join(ROOT, '.env');
 // F11: scene thumbnails for the admin picker (design/scenes/<id>/thumb.svg, or render/thumb.webp once the
 // rendered version is live: sceneThumb.ts). The Docker image holds only these files of design/scenes/ and the texts (sceneTexts.ts).
 const SCENES_DIR = path.join(ROOT, 'design', 'scenes');
+// F23: the pictures of the printed card (server/printCard.ts) and of its folding guide.
+const PRINT_DIR = path.join(ROOT, 'design', 'print');
 
 const SESSION_COOKIE = 'admin_sid';
 const SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000; // absolute lifetime
@@ -38,7 +42,7 @@ const MAX_SESSIONS = 50;
 const FAIL_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILS_PER_IP = 10;
 const MAX_FAILS_GLOBAL = 100;
-const MAX_BODY_BYTES = 16 * 1024;
+const MAX_BODY_BYTES = 32 * 1024; // every text of the edit form at its longest, in emoji (12 bytes each once encoded)
 const MAX_UPLOAD_BYTES = PHOTO_MAX_BYTES + 64 * 1024; // the photo plus the form around it
 const MAX_DRAINED_UPLOAD_BYTES = 32 * 1024 * 1024; // larger uploads are cut off with a bare 413
 const MAX_API_BODY_BYTES = 1024; // {"token":"..."}
@@ -319,11 +323,6 @@ function sessionCookie(req: IncomingMessage, sid: string, maxAgeSec: number): st
 
 const ADMIN_CSP =
   "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
-/** The print cards page: the admin policy plus the self-hosted card font (no script, nothing external). */
-const CARDS_CSP = `${ADMIN_CSP}; font-src 'self'`;
-/** The saved copy (download): fonts embedded as data: URLs, nothing else. */
-const CARDS_SAVED_CSP = `${ADMIN_CSP}; font-src data:`;
-
 function adminHeaders(req: IncomingMessage): Record<string, string> {
   const headers: Record<string, string> = {
     'Content-Security-Policy': ADMIN_CSP,
@@ -404,8 +403,22 @@ const store = new RecipientStore(DATA_DIR, PUBLIC_BASE_URL, HOSTS.cardSites);
 const serveStatic = createStaticHandler(DIST_DIR);
 
 /** The "Level and present…" page of a recipient, with both stored images (present photo and F14 jigsaw photo). */
-function editPage(r: Recipient, csrf: string, extra: Omit<Parameters<typeof renderEdit>[0], 'r' | 'csrf' | 'cardSites' | 'photo' | 'jigsaw'> = {}): string {
-  return renderEdit({ r, csrf, cardSites: store.cardSites, photo: store.photoFor(r), jigsaw: store.jigsawFor(r), ...extra });
+async function editPage(
+  r: Recipient,
+  csrf: string,
+  extra: Omit<Parameters<typeof renderEdit>[0], 'r' | 'csrf' | 'cardSites' | 'photo' | 'jigsaw' | 'printWarnings'> = {},
+): Promise<string> {
+  return renderEdit({ r, csrf, cardSites: store.cardSites, photo: store.photoFor(r), jigsaw: store.jigsawFor(r), printWarnings: await cardWarnings(r), ...extra });
+}
+
+/** F23: what to look at before printing a recipient's card. A failed check must not take the admin down. */
+async function cardWarnings(r: Recipient): Promise<readonly string[]> {
+  try {
+    return await printWarnings(store.printItem(r).texts);
+  } catch (err) {
+    console.error(err);
+    return ['The printed card could not be checked (see the server log).'];
+  }
 }
 
 const SAVED_NOTICES: Record<string, string> = { photo: 'Photo saved.', jigsaw: 'Jigsaw photo saved.' };
@@ -492,8 +505,7 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     const recipients = [];
     for (const r of store.list()) {
       const url = store.urlFor(r);
-      const cardProblems = checkCard({ name: r.name, url }).problems;
-      recipients.push({ r, url, svg: await store.svgFor(r), file: qrBaseName(r), cardProblems });
+      recipients.push({ r, url, svg: await store.svgFor(r), file: qrBaseName(r), cardWarnings: await cardWarnings(r) });
     }
     return renderIndex({ recipients, cardSites: store.cardSites, privateDir: DATA_DIR, csrf: session.csrf, ...extra });
   };
@@ -540,7 +552,7 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
       const saved = url.searchParams.get('saved');
       // Own keys only: ?saved=constructor must not reach Object.prototype (it gets the plain "Saved.", as any other value).
       const notice = saved === null ? undefined : Object.hasOwn(SAVED_NOTICES, saved) ? SAVED_NOTICES[saved] : 'Saved.';
-      return send(200, editPage(r, session.csrf, { notice }));
+      return send(200, await editPage(r, session.csrf, { notice }));
     }
     if (form) {
       const values = {
@@ -552,12 +564,14 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
         cardTitle: form.get('cardTitle'), // F22: null (a form opened before F22) keeps the stored one, empty clears it
         cardEyebrow: form.get('cardEyebrow'),
         cardHost: form.get('cardHost'), // F19: the same; a change rewrites the QR files, the token stays
+        // F23: the printed card's texts, the same as cardTitle
+        ...(Object.fromEntries(PRINT_FIELDS.map((k) => [k, form.get(k)])) as Record<PrintField, string | null>),
       };
       try {
         await store.updateLevel(r.id, values);
       } catch (err) {
         if (err instanceof ValidationError) {
-          return send(400, editPage(r, session.csrf, { error: err.message, values }));
+          return send(400, await editPage(r, session.csrf, { error: err.message, values }));
         }
         throw err;
       }
@@ -600,16 +614,21 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     return send(200, await store.sheetHtml(), 'text/html; charset=utf-8', download);
   }
 
-  // Print cards: the approved card design with every recipient (server/cards.ts). Fonts are the only
-  // extra resource, served from /admin/fonts/ (same origin, behind the login); the saved copy embeds them.
-  if (route === '/admin/cards' && method === 'GET') {
-    if (url.searchParams.has('download')) {
-      return send(200, store.cards('embed').html, 'text/html; charset=utf-8', {
-        'Content-Disposition': 'attachment; filename="cards.html"',
-        'Content-Security-Policy': CARDS_SAVED_CSP,
-      });
-    }
-    return send(200, store.cards('link').html, 'text/html; charset=utf-8', { 'Content-Security-Policy': CARDS_CSP });
+  // F23: the printed cards, one A4 page per recipient (server/printCard.ts). Made for this request and not stored;
+  // they hold private links, so no-store (adminHeaders) and always a download.
+  m = /^\/admin\/(?:recipients\/([0-9a-f]{8})\/card|cards)\.pdf$/.exec(url.pathname);
+  if (m && method === 'GET') {
+    const one = m[1] ? store.get(m[1]) : undefined;
+    const cards = m[1] ? (one ? [one] : []) : store.list();
+    if (cards.length === 0) return send(404, renderMessage('Not found', m[1] ? 'No recipient with that id.' : 'No recipients yet: add one first.'));
+    const pdf = await printPdf(cards.map((r) => store.printItem(r)));
+    return send(200, pdf, 'application/pdf', { 'Content-Disposition': `attachment; filename="${one ? `card-${qrBaseName(one)}` : 'cards-all'}.pdf"` });
+  }
+  if (route === '/admin/folding' && method === 'GET') return send(200, renderFolding());
+  m = /^\/admin\/print\/([a-z-]+\.[a-z]+)$/.exec(url.pathname);
+  if (m && method === 'GET') {
+    if (!Object.hasOwn(GUIDE_PICTURES, m[1])) return text(404, 'Not found.');
+    return send(200, await readFile(path.join(PRINT_DIR, m[1])), GUIDE_PICTURES[m[1]]);
   }
 
   // F11: scene thumbnails for the picker. Only ids of src/sceneList.ts reach the file system; raw path, exact name.
@@ -625,14 +644,6 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
       return text(404, 'Not found.');
     }
     return send(200, thumb, picture.type);
-  }
-
-  // Matched on the raw path, not `route` (which drops trailing slashes): only the exact file name.
-  m = /^\/admin\/fonts\/([a-z0-9-]+\.woff2)$/.exec(url.pathname);
-  if (m && method === 'GET') {
-    const font = fontFile(m[1]);
-    if (!font) return text(404, 'Not found.');
-    return send(200, font, 'font/woff2');
   }
 
   send(404, renderMessage('Not found', 'There is nothing here.'));
@@ -661,7 +672,7 @@ async function handlePhotoUpload(req: IncomingMessage, id: string, kind: ImageKi
     await new Promise<void>((resolve, reject) => req.on('end', resolve).on('error', reject).resume());
     const r = store.get(id);
     if (!r) return out.send(404, renderMessage('Not found', 'No recipient with that id.'));
-    return out.send(413, editPage(r, csrf, { error: `The photo is larger than ${PHOTO_MAX_MB} MB. Make it smaller and try again.` }));
+    return out.send(413, await editPage(r, csrf, { error: `The photo is larger than ${PHOTO_MAX_MB} MB. Make it smaller and try again.` }));
   }
   // At most MAX_CONCURRENT_UPLOADS bodies (each <= MAX_UPLOAD_BYTES, plus its cleaned copy) in memory at once.
   if (uploadsInFlight >= MAX_CONCURRENT_UPLOADS) throw new HttpError(429, 'Another photo is still uploading. Try again in a moment.');
@@ -690,7 +701,7 @@ async function storeUploadedPhoto(req: IncomingMessage, id: string, kind: ImageK
     await store.setImage(r.id, kind, photo);
   } catch (err) {
     if (err instanceof PhotoError || err instanceof ValidationError) {
-      return out.send(400, editPage(r, csrf, { error: err.message }));
+      return out.send(400, await editPage(r, csrf, { error: err.message }));
     }
     throw err;
   }
