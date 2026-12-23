@@ -1,383 +1,868 @@
 {
-  "placeholder": true,
-  "room": {
-    "off": "room-off.webp",
-    "on": "room-on.webp",
-    "rect": [-120, -60, 630, 964]
+ "items": {
+  "book-blue": {
+   "upright": {
+    "src": "items/book-blue.webp",
+    "rect": [
+     -0.67,
+     -1.0,
+     25.33,
+     56.0
+    ]
+   },
+   "loose": {
+    "src": "items/book-blue-loose.webp",
+    "rect": [
+     -17.21,
+     1.79,
+     74.0,
+     60.33
+    ]
+   },
+   "shadow": {
+    "src": "items/book-blue-shadow.webp",
+    "rect": [
+     0.33,
+     -2.0,
+     27.5,
+     60.5
+    ]
+   }
   },
-  "edge": "#b9bdb4",
-  "front": {
-    "off": "front-off.webp",
-    "on": "front-on.webp",
-    "rect": [-74, 584, 460, 280]
+  "stocking-green": {
+   "upright": {
+    "src": "items/stocking-green.webp",
+    "rect": [
+     -1.0,
+     1.33,
+     42.0,
+     57.33
+    ]
+   },
+   "loose": {
+    "src": "items/stocking-green-loose.webp",
+    "rect": [
+     -12.06,
+     9.94,
+     69.0,
+     44.67
+    ]
+   },
+   "shadow": {
+    "src": "items/stocking-green-shadow.webp",
+    "rect": [
+     -2.5,
+     0.83,
+     50.5,
+     66.0
+    ]
+   }
   },
-  "lit": {
-    "lit-mantel-candle": {
-      "src": "lit/lit-mantel-candle.webp",
-      "rect": [162, 244, 104, 112]
-    }
+  "spinning-top": {
+   "upright": {
+    "src": "items/spinning-top.webp",
+    "rect": [
+     1.33,
+     -1.0,
+     27.33,
+     34.0
+    ]
+   },
+   "loose": {
+    "src": "items/spinning-top-loose.webp",
+    "rect": [
+     2.4,
+     -0.6,
+     36.33,
+     38.33
+    ]
+   }
   },
-  "items": {
-    "book-blue": {
-      "upright": {
-        "src": "items/book-blue.webp",
-        "rect": [-2, -2, 28, 58]
-      },
-      "loose": {
-        "src": "items/book-blue-loose.webp",
-        "rect": [-24, -1, 76, 62]
-      },
-      "shadow": {
-        "src": "items/book-blue-shadow.webp",
-        "rect": [-6, 47, 36, 14]
-      }
-    },
-    "stocking-green": {
-      "upright": {
-        "src": "items/stocking-green.webp",
-        "rect": [-2, -2, 44, 64]
-      },
-      "loose": {
-        "src": "items/stocking-green-loose.webp",
-        "rect": [-18, 1, 80, 64]
-      }
-    },
-    "spinning-top": {
-      "upright": {
-        "src": "items/spinning-top.webp",
-        "rect": [-2, -2, 34, 36]
-      },
-      "loose": {
-        "src": "items/spinning-top-loose.webp",
-        "rect": [-12, -11, 58, 60]
-      }
-    },
-    "card-wide": {
-      "upright": {
-        "src": "items/card-wide.webp",
-        "rect": [-2, -2, 40, 30]
-      },
-      "loose": {
-        "src": "items/card-wide-loose.webp",
-        "rect": [-11, -14, 62, 60]
-      },
-      "shadow": {
-        "src": "items/card-wide-shadow.webp",
-        "rect": [-6, 19, 48, 14]
-      }
-    },
-    "paper-ball": {
-      "upright": {
-        "src": "items/paper-ball.webp",
-        "rect": [-2, -2, 34, 32]
-      },
-      "loose": {
-        "src": "items/paper-ball-loose.webp",
-        "rect": [-12, -13, 58, 60]
-      }
-    },
-    "bauble-snow": {
-      "upright": {
-        "src": "items/bauble-snow.webp",
-        "rect": [-2, -2, 38, 44]
-      },
-      "loose": {
-        "src": "items/bauble-snow-loose.webp",
-        "rect": [-10, -5, 58, 56]
-      }
-    },
-    "bauble-red": {
-      "upright": {
-        "src": "items/bauble-red.webp",
-        "rect": [-2, -2, 38, 44]
-      },
-      "loose": {
-        "src": "items/bauble-red-loose.webp",
-        "rect": [-10, -5, 58, 56]
-      },
-      "looseEasy": {
-        "src": "items/bauble-red-loose-easy.webp",
-        "rect": [-7, -7, 51, 59]
-      },
-      "ghost": {
-        "src": "items/bauble-red.webp",
-        "rect": [-2, -2, 38, 44]
-      }
-    },
-    "bauble-gold": {
-      "upright": {
-        "src": "items/bauble-gold.webp",
-        "rect": [-2, -2, 38, 44]
-      },
-      "loose": {
-        "src": "items/bauble-gold-loose.webp",
-        "rect": [-8, -7, 54, 60]
-      },
-      "looseEasy": {
-        "src": "items/bauble-gold-loose-easy.webp",
-        "rect": [-13, -11, 64, 68]
-      },
-      "ghost": {
-        "src": "items/bauble-gold.webp",
-        "rect": [-2, -2, 38, 44]
-      }
-    },
-    "bauble-frost": {
-      "upright": {
-        "src": "items/bauble-frost.webp",
-        "rect": [-2, -2, 38, 44]
-      },
-      "loose": {
-        "src": "items/bauble-frost-loose.webp",
-        "rect": [-9, -4, 56, 53]
-      }
-    },
-    "book-red": {
-      "upright": {
-        "src": "items/book-red.webp",
-        "rect": [-2, -2, 28, 58]
-      },
-      "loose": {
-        "src": "items/book-red-loose.webp",
-        "rect": [-21, 8, 70, 43]
-      },
-      "looseEasy": {
-        "src": "items/book-red-loose-easy.webp",
-        "rect": [-21, 8, 70, 43]
-      },
-      "shadow": {
-        "src": "items/book-red-shadow.webp",
-        "rect": [-6, 47, 36, 14]
-      },
-      "ghost": {
-        "src": "items/book-red.webp",
-        "rect": [-2, -2, 28, 58]
-      }
-    },
-    "book-green": {
-      "upright": {
-        "src": "items/book-green.webp",
-        "rect": [-2, -2, 28, 58]
-      },
-      "loose": {
-        "src": "items/book-green-loose.webp",
-        "rect": [-8, -7, 44, 74]
-      },
-      "looseEasy": {
-        "src": "items/book-green-loose-easy.webp",
-        "rect": [-16, -9, 60, 78]
-      },
-      "shadow": {
-        "src": "items/book-green-shadow.webp",
-        "rect": [-6, 47, 36, 14]
-      },
-      "ghost": {
-        "src": "items/book-green.webp",
-        "rect": [-2, -2, 28, 58]
-      }
-    },
-    "mug-cocoa": {
-      "upright": {
-        "src": "items/mug-cocoa.webp",
-        "rect": [-2, -2, 46, 42]
-      },
-      "loose": {
-        "src": "items/mug-cocoa-loose.webp",
-        "rect": [-5, -9, 56, 62]
-      },
-      "looseEasy": {
-        "src": "items/mug-cocoa-loose-easy.webp",
-        "rect": [-4, -9, 54, 61]
-      },
-      "shadow": {
-        "src": "items/mug-cocoa-shadow.webp",
-        "rect": [-6, 31, 54, 14]
-      },
-      "ghost": {
-        "src": "items/mug-cocoa.webp",
-        "rect": [-2, -2, 46, 42]
-      }
-    },
-    "mug-candy": {
-      "upright": {
-        "src": "items/mug-candy.webp",
-        "rect": [-2, -2, 46, 42]
-      },
-      "loose": {
-        "src": "items/mug-candy-loose.webp",
-        "rect": [-13, -14, 72, 72]
-      },
-      "shadow": {
-        "src": "items/mug-candy-shadow.webp",
-        "rect": [-6, 31, 54, 14]
-      }
-    },
-    "stocking-red": {
-      "upright": {
-        "src": "items/stocking-red.webp",
-        "rect": [-2, -2, 44, 64]
-      },
-      "loose": {
-        "src": "items/stocking-red-loose.webp",
-        "rect": [-17, -12, 78, 90]
-      },
-      "looseEasy": {
-        "src": "items/stocking-red-loose-easy.webp",
-        "rect": [-16, 3, 76, 59]
-      },
-      "ghost": {
-        "src": "items/stocking-red.webp",
-        "rect": [-2, -2, 44, 64]
-      }
-    },
-    "stocking-frost": {
-      "upright": {
-        "src": "items/stocking-frost.webp",
-        "rect": [-2, -2, 44, 64]
-      },
-      "loose": {
-        "src": "items/stocking-frost-loose.webp",
-        "rect": [-17, -12, 78, 90]
-      }
-    },
-    "gift-small": {
-      "upright": {
-        "src": "items/gift-small.webp",
-        "rect": [-2, -2, 52, 48]
-      },
-      "loose": {
-        "src": "items/gift-small-loose.webp",
-        "rect": [-7, -7, 66, 64]
-      },
-      "looseEasy": {
-        "src": "items/gift-small-loose-easy.webp",
-        "rect": [-4, -9, 60, 67]
-      },
-      "shadow": {
-        "src": "items/gift-small-shadow.webp",
-        "rect": [-6, 37, 60, 14]
-      },
-      "ghost": {
-        "src": "items/gift-small.webp",
-        "rect": [-2, -2, 52, 48]
-      }
-    },
-    "candle-pillar": {
-      "upright": {
-        "src": "items/candle-pillar.webp",
-        "rect": [-2, -2, 28, 36]
-      },
-      "loose": {
-        "src": "items/candle-pillar-loose.webp",
-        "rect": [-14, -9, 56, 56]
-      },
-      "shadow": {
-        "src": "items/candle-pillar-shadow.webp",
-        "rect": [-6, 25, 36, 14]
-      }
-    },
-    "photo-frame": {
-      "upright": {
-        "src": "items/photo-frame.webp",
-        "rect": [-2, -2, 34, 42]
-      },
-      "loose": {
-        "src": "items/photo-frame-loose.webp",
-        "rect": [-11, -3, 56, 50]
-      },
-      "shadow": {
-        "src": "items/photo-frame-shadow.webp",
-        "rect": [-6, 31, 42, 14]
-      }
-    },
-    "teddy": {
-      "upright": {
-        "src": "items/teddy.webp",
-        "rect": [-2, -2, 46, 50]
-      },
-      "loose": {
-        "src": "items/teddy-loose.webp",
-        "rect": [-13, -12, 72, 76]
-      },
-      "shadow": {
-        "src": "items/teddy-shadow.webp",
-        "rect": [-6, 39, 54, 14]
-      }
-    },
-    "toy-soldier": {
-      "upright": {
-        "src": "items/toy-soldier.webp",
-        "rect": [-2, -2, 30, 54]
-      },
-      "loose": {
-        "src": "items/toy-soldier-loose.webp",
-        "rect": [-18, 5, 66, 45]
-      },
-      "shadow": {
-        "src": "items/toy-soldier-shadow.webp",
-        "rect": [-6, 43, 38, 14]
-      }
-    },
-    "card-tall": {
-      "upright": {
-        "src": "items/card-tall.webp",
-        "rect": [-2, -2, 28, 36]
-      },
-      "loose": {
-        "src": "items/card-tall-loose.webp",
-        "rect": [-10, -3, 48, 43]
-      },
-      "shadow": {
-        "src": "items/card-tall-shadow.webp",
-        "rect": [-6, 25, 36, 14]
-      }
-    },
-    "yarn-ball": {
-      "upright": {
-        "src": "items/yarn-ball.webp",
-        "rect": [-2, -2, 36, 34]
-      },
-      "loose": {
-        "src": "items/yarn-ball-loose.webp",
-        "rect": [-12, -12, 60, 60]
-      }
-    },
-    "ribbon-spool": {
-      "upright": {
-        "src": "items/ribbon-spool.webp",
-        "rect": [-2, -2, 38, 32]
-      },
-      "loose": {
-        "src": "items/ribbon-spool-loose.webp",
-        "rect": [-4, -10, 46, 54]
-      }
-    },
-    "gift-final": {
-      "upright": {
-        "src": "items/gift-final.webp",
-        "rect": [-2, -2, 76, 68]
-      },
-      "loose": {
-        "src": "items/gift-final-loose.webp",
-        "rect": [-9, -10, 94, 90]
-      },
-      "looseEasy": {
-        "src": "items/gift-final-loose-easy.webp",
-        "rect": [-9, -9, 94, 88]
-      },
-      "shadow": {
-        "src": "items/gift-final-shadow.webp",
-        "rect": [-6, 57, 84, 14]
-      },
-      "ghost": {
-        "src": "items/gift-final.webp",
-        "rect": [-2, -2, 76, 68]
-      },
-      "open": {
-        "src": "items/gift-final-open.webp",
-        "rect": [-2, -2, 76, 68]
-      }
-    }
+  "card-wide": {
+   "upright": {
+    "src": "items/card-wide.webp",
+    "rect": [
+     1.33,
+     -1.0,
+     33.33,
+     28.0
+    ]
+   },
+   "loose": {
+    "src": "items/card-wide-loose.webp",
+    "rect": [
+     -2.87,
+     -5.2,
+     47.0,
+     37.0
+    ]
+   },
+   "shadow": {
+    "src": "items/card-wide-shadow.webp",
+    "rect": [
+     2.0,
+     11.0,
+     42.5,
+     16.5
+    ]
+   }
   },
-  "thumb": "thumb.webp"
+  "paper-ball": {
+   "upright": {
+    "src": "items/paper-ball.webp",
+    "rect": [
+     1.33,
+     -1.0,
+     27.33,
+     30.0
+    ]
+   },
+   "loose": {
+    "src": "items/paper-ball-loose.webp",
+    "rect": [
+     1.82,
+     -4.18,
+     40.0,
+     38.0
+    ]
+   }
+  },
+  "bauble-snow": {
+   "upright": {
+    "src": "items/bauble-snow.webp",
+    "rect": [
+     0.0,
+     -1.0,
+     34.0,
+     42.0
+    ]
+   },
+   "loose": {
+    "src": "items/bauble-snow-loose.webp",
+    "rect": [
+     -4.58,
+     3.08,
+     58.67,
+     43.0
+    ]
+   },
+   "shadow": {
+    "src": "items/bauble-snow-shadow.webp",
+    "rect": [
+     -2.5,
+     -1.5,
+     44.0,
+     51.5
+    ]
+   }
+  },
+  "bauble-red": {
+   "upright": {
+    "src": "items/bauble-red.webp",
+    "rect": [
+     -1.0,
+     -0.67,
+     36.0,
+     41.33
+    ]
+   },
+   "ghost": {
+    "src": "items/bauble-red.webp",
+    "rect": [
+     -1.0,
+     -0.67,
+     36.0,
+     41.33
+    ]
+   },
+   "loose": {
+    "src": "items/bauble-red-loose.webp",
+    "rect": [
+     -4.25,
+     2.08,
+     57.67,
+     44.67
+    ]
+   },
+   "looseEasy": {
+    "src": "items/bauble-red-loose-easy.webp",
+    "rect": [
+     -3.92,
+     2.08,
+     47.67,
+     40.33
+    ]
+   },
+   "shadow": {
+    "src": "items/bauble-red-shadow.webp",
+    "rect": [
+     -3.0,
+     -1.17,
+     45.0,
+     51.0
+    ]
+   }
+  },
+  "bauble-gold": {
+   "upright": {
+    "src": "items/bauble-gold.webp",
+    "rect": [
+     -1.0,
+     -0.67,
+     36.0,
+     41.33
+    ]
+   },
+   "ghost": {
+    "src": "items/bauble-gold.webp",
+    "rect": [
+     -1.0,
+     -0.67,
+     36.0,
+     41.33
+    ]
+   },
+   "loose": {
+    "src": "items/bauble-gold-loose.webp",
+    "rect": [
+     -3.92,
+     2.42,
+     53.67,
+     45.33
+    ]
+   },
+   "looseEasy": {
+    "src": "items/bauble-gold-loose-easy.webp",
+    "rect": [
+     -4.58,
+     2.08,
+     49.67,
+     40.67
+    ]
+   },
+   "shadow": {
+    "src": "items/bauble-gold-shadow.webp",
+    "rect": [
+     -3.5,
+     -1.17,
+     46.0,
+     51.0
+    ]
+   }
+  },
+  "bauble-frost": {
+   "upright": {
+    "src": "items/bauble-frost.webp",
+    "rect": [
+     0.67,
+     -1.0,
+     32.67,
+     42.0
+    ]
+   },
+   "loose": {
+    "src": "items/bauble-frost-loose.webp",
+    "rect": [
+     -4.58,
+     3.42,
+     58.0,
+     42.33
+    ]
+   },
+   "shadow": {
+    "src": "items/bauble-frost-shadow.webp",
+    "rect": [
+     -1.83,
+     -1.5,
+     42.5,
+     51.0
+    ]
+   }
+  },
+  "book-red": {
+   "upright": {
+    "src": "items/book-red.webp",
+    "rect": [
+     -0.67,
+     -1.0,
+     25.33,
+     56.0
+    ]
+   },
+   "ghost": {
+    "src": "items/book-red.webp",
+    "rect": [
+     -0.67,
+     -1.0,
+     25.33,
+     56.0
+    ]
+   },
+   "loose": {
+    "src": "items/book-red-loose.webp",
+    "rect": [
+     -15.55,
+     6.12,
+     71.0,
+     52.0
+    ]
+   },
+   "looseEasy": {
+    "src": "items/book-red-loose-easy.webp",
+    "rect": [
+     -15.55,
+     6.12,
+     64.0,
+     42.33
+    ]
+   },
+   "shadow": {
+    "src": "items/book-red-shadow.webp",
+    "rect": [
+     0.83,
+     -2.5,
+     30.5,
+     61.0
+    ]
+   }
+  },
+  "book-green": {
+   "upright": {
+    "src": "items/book-green.webp",
+    "rect": [
+     -0.67,
+     -1.0,
+     25.33,
+     56.0
+    ]
+   },
+   "ghost": {
+    "src": "items/book-green.webp",
+    "rect": [
+     -0.67,
+     -1.0,
+     25.33,
+     56.0
+    ]
+   },
+   "loose": {
+    "src": "items/book-green-loose.webp",
+    "rect": [
+     -13.55,
+     1.12,
+     70.0,
+     65.33
+    ]
+   },
+   "looseEasy": {
+    "src": "items/book-green-loose-easy.webp",
+    "rect": [
+     -9.21,
+     0.45,
+     64.33,
+     68.0
+    ]
+   },
+   "shadow": {
+    "src": "items/book-green-shadow.webp",
+    "rect": [
+     0.83,
+     -2.5,
+     30.5,
+     61.0
+    ]
+   }
+  },
+  "mug-cocoa": {
+   "upright": {
+    "src": "items/mug-cocoa.webp",
+    "rect": [
+     -1.0,
+     0.67,
+     44.0,
+     36.67
+    ]
+   },
+   "ghost": {
+    "src": "items/mug-cocoa.webp",
+    "rect": [
+     -1.0,
+     0.67,
+     44.0,
+     36.67
+    ]
+   },
+   "loose": {
+    "src": "items/mug-cocoa-loose.webp",
+    "rect": [
+     2.68,
+     -1.99,
+     46.67,
+     53.67
+    ]
+   },
+   "looseEasy": {
+    "src": "items/mug-cocoa-loose-easy.webp",
+    "rect": [
+     2.68,
+     -1.99,
+     50.33,
+     52.33
+    ]
+   },
+   "shadow": {
+    "src": "items/mug-cocoa-shadow.webp",
+    "rect": [
+     2.0,
+     17.5,
+     51.5,
+     21.0
+    ]
+   }
+  },
+  "mug-candy": {
+   "upright": {
+    "src": "items/mug-candy.webp",
+    "rect": [
+     -1.0,
+     0.67,
+     44.0,
+     36.67
+    ]
+   },
+   "loose": {
+    "src": "items/mug-candy-loose.webp",
+    "rect": [
+     -1.32,
+     0.68,
+     55.33,
+     48.67
+    ]
+   },
+   "shadow": {
+    "src": "items/mug-candy-shadow.webp",
+    "rect": [
+     0.5,
+     17.5,
+     53.0,
+     22.0
+    ]
+   }
+  },
+  "stocking-red": {
+   "upright": {
+    "src": "items/stocking-red.webp",
+    "rect": [
+     -1.0,
+     1.33,
+     42.0,
+     57.33
+    ]
+   },
+   "ghost": {
+    "src": "items/stocking-red.webp",
+    "rect": [
+     -1.0,
+     1.33,
+     42.0,
+     57.33
+    ]
+   },
+   "loose": {
+    "src": "items/stocking-red-loose.webp",
+    "rect": [
+     -6.06,
+     2.61,
+     59.0,
+     59.67
+    ]
+   },
+   "looseEasy": {
+    "src": "items/stocking-red-loose-easy.webp",
+    "rect": [
+     -12.39,
+     10.28,
+     69.33,
+     44.0
+    ]
+   },
+   "shadow": {
+    "src": "items/stocking-red-shadow.webp",
+    "rect": [
+     -2.5,
+     0.83,
+     50.5,
+     66.0
+    ]
+   }
+  },
+  "stocking-frost": {
+   "upright": {
+    "src": "items/stocking-frost.webp",
+    "rect": [
+     -1.0,
+     1.33,
+     42.0,
+     57.33
+    ]
+   },
+   "loose": {
+    "src": "items/stocking-frost-loose.webp",
+    "rect": [
+     -6.06,
+     2.61,
+     59.0,
+     59.67
+    ]
+   },
+   "shadow": {
+    "src": "items/stocking-frost-shadow.webp",
+    "rect": [
+     -2.5,
+     0.83,
+     50.5,
+     66.0
+    ]
+   }
+  },
+  "gift-small": {
+   "upright": {
+    "src": "items/gift-small.webp",
+    "rect": [
+     0.0,
+     -1.0,
+     48.0,
+     46.0
+    ]
+   },
+   "ghost": {
+    "src": "items/gift-small.webp",
+    "rect": [
+     0.0,
+     -1.0,
+     48.0,
+     46.0
+    ]
+   },
+   "loose": {
+    "src": "items/gift-small-loose.webp",
+    "rect": [
+     -4.56,
+     -7.56,
+     72.0,
+     70.33
+    ]
+   },
+   "looseEasy": {
+    "src": "items/gift-small-loose-easy.webp",
+    "rect": [
+     1.11,
+     -5.22,
+     61.67,
+     66.0
+    ]
+   },
+   "shadow": {
+    "src": "items/gift-small-shadow.webp",
+    "rect": [
+     2.5,
+     22.5,
+     69.0,
+     23.0
+    ]
+   }
+  },
+  "candle-pillar": {
+   "upright": {
+    "src": "items/candle-pillar.webp",
+    "rect": [
+     1.0,
+     -1.0,
+     22.0,
+     30.33
+    ]
+   },
+   "loose": {
+    "src": "items/candle-pillar-loose.webp",
+    "rect": [
+     -2.95,
+     1.71,
+     40.0,
+     34.33
+    ]
+   },
+   "shadow": {
+    "src": "items/candle-pillar-shadow.webp",
+    "rect": [
+     1.9,
+     14.0,
+     34.0,
+     15.5
+    ]
+   }
+  },
+  "photo-frame": {
+   "upright": {
+    "src": "items/photo-frame.webp",
+    "rect": [
+     -1.0,
+     0.0,
+     32.0,
+     38.0
+    ]
+   },
+   "loose": {
+    "src": "items/photo-frame-loose.webp",
+    "rect": [
+     -6.21,
+     3.46,
+     45.33,
+     32.67
+    ]
+   }
+  },
+  "teddy": {
+   "upright": {
+    "src": "items/teddy.webp",
+    "rect": [
+     -0.33,
+     -1.0,
+     42.67,
+     48.0
+    ]
+   },
+   "loose": {
+    "src": "items/teddy-loose.webp",
+    "rect": [
+     -0.48,
+     1.19,
+     58.0,
+     56.0
+    ]
+   },
+   "shadow": {
+    "src": "items/teddy-shadow.webp",
+    "rect": [
+     5.0,
+     26.5,
+     57.0,
+     23.0
+    ]
+   }
+  },
+  "toy-soldier": {
+   "upright": {
+    "src": "items/toy-soldier.webp",
+    "rect": [
+     -0.33,
+     -1.0,
+     26.67,
+     52.0
+    ]
+   },
+   "loose": {
+    "src": "items/toy-soldier-loose.webp",
+    "rect": [
+     -14.51,
+     12.82,
+     66.67,
+     30.67
+    ]
+   },
+   "shadow": {
+    "src": "items/toy-soldier-shadow.webp",
+    "rect": [
+     2.5,
+     32.0,
+     48.0,
+     19.5
+    ]
+   }
+  },
+  "card-tall": {
+   "upright": {
+    "src": "items/card-tall.webp",
+    "rect": [
+     0.33,
+     -1.0,
+     23.33,
+     34.0
+    ]
+   },
+   "loose": {
+    "src": "items/card-tall-loose.webp",
+    "rect": [
+     -4.33,
+     4.0,
+     38.33,
+     25.0
+    ]
+   },
+   "shadow": {
+    "src": "items/card-tall-shadow.webp",
+    "rect": [
+     0.5,
+     17.5,
+     38.5,
+     16.0
+    ]
+   }
+  },
+  "yarn-ball": {
+   "upright": {
+    "src": "items/yarn-ball.webp",
+    "rect": [
+     2.33,
+     -1.0,
+     27.33,
+     32.0
+    ]
+   },
+   "loose": {
+    "src": "items/yarn-ball-loose.webp",
+    "rect": [
+     -0.6,
+     -2.6,
+     40.0,
+     41.67
+    ]
+   }
+  },
+  "ribbon-spool": {
+   "upright": {
+    "src": "items/ribbon-spool.webp",
+    "rect": [
+     0.67,
+     -1.0,
+     32.67,
+     30.0
+    ]
+   },
+   "loose": {
+    "src": "items/ribbon-spool-loose.webp",
+    "rect": [
+     4.27,
+     -2.4,
+     38.67,
+     38.67
+    ]
+   }
+  },
+  "gift-final": {
+   "upright": {
+    "src": "items/gift-final.webp",
+    "rect": [
+     1.33,
+     -1.0,
+     69.33,
+     66.0
+    ]
+   },
+   "ghost": {
+    "src": "items/gift-final.webp",
+    "rect": [
+     1.33,
+     -1.0,
+     69.33,
+     66.0
+    ]
+   },
+   "loose": {
+    "src": "items/gift-final-loose.webp",
+    "rect": [
+     0.83,
+     -1.5,
+     102.67,
+     69.0
+    ]
+   },
+   "looseEasy": {
+    "src": "items/gift-final-loose-easy.webp",
+    "rect": [
+     1.17,
+     -1.17,
+     102.33,
+     68.33
+    ]
+   },
+   "shadow": {
+    "src": "items/gift-final-shadow.webp",
+    "rect": [
+     4.0,
+     35.0,
+     101.0,
+     30.5
+    ]
+   },
+   "open": {
+    "src": "items/gift-final-open.webp",
+    "rect": [
+     -24.0,
+     -10.0,
+     145.33,
+     86.0
+    ]
+   }
+  }
+ },
+ "lit": {
+  "lit-mantel-candle": {
+   "src": "lit/lit-mantel-candle.webp",
+   "rect": [
+    190.0,
+    257.0,
+    50.33,
+    50.33
+   ]
+  }
+ },
+ "room": {
+  "off": "room-off.webp",
+  "on": "room-on.webp",
+  "rect": [
+   -120,
+   -60,
+   630,
+   964
+  ]
+ },
+ "edge": "#5C4B3E",
+ "front": {
+  "off": "front-off.webp",
+  "on": "front-on.webp",
+  "rect": [
+   -109.2,
+   576.0,
+   491.6,
+   274.4
+  ]
+ },
+ "thumb": "thumb.webp",
+ "flames": [
+  {
+   "src": "lit/fire.webp",
+   "rect": [
+    254.8,
+    451.8,
+    74.8,
+    76.0
+   ],
+   "origin": [
+    294.0,
+    526.8
+   ],
+   "from": 0.04,
+   "grow": true
+  },
+  {
+   "src": "lit/candle-right.webp",
+   "rect": [
+    347.0,
+    260.0,
+    50.33,
+    50.33
+   ],
+   "from": 0.5
+  }
+ ]
 }

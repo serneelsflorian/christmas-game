@@ -28,12 +28,23 @@ export interface ItemArt {
   open?: Img;
 }
 
+/** A fire or candle flame, absolute room units like the room. Always at full strength, so it never looks half there. */
+export interface Flame extends Img {
+  /** The foot of the flame, the point it grows from. Default: the middle of the rect's bottom edge. */
+  origin?: [number, number];
+  /** Progress (placed / total) from which it burns. */
+  from: number;
+  /** Grows with the progress, from FLAME_START at `from` to its full size when the room is tidy. */
+  grow?: boolean;
+}
+
 export interface RenderManifest {
   /** Test images from design/tools/gen-placeholder-render.mjs: never live. */
   placeholder?: boolean;
   room: Pair;
   edge: string;
   front: Pair;
+  flames?: Flame[];
   lit: Record<string, Img>;
   items: Record<string, ItemArt>;
   thumb: string;
@@ -43,6 +54,19 @@ export interface RenderManifest {
   labels?: Record<string, string>;
   startThumbs?: string[];
 }
+
+const FLAME_START = 0.35;
+
+/** The size of a flame at a progress of 0 to 1; 0 is not burning. */
+export function flameScale({ from, grow }: Pick<Flame, 'from' | 'grow'>, progress: number): number {
+  if (progress < from) return 0;
+  if (!grow || from >= 1) return 1;
+  return FLAME_START + (1 - FLAME_START) * ((Math.min(progress, 1) - from) / (1 - from));
+}
+
+/** The foot of a flame inside its own rect. */
+export const flameOrigin = ({ rect: [x, y, w, h], origin }: Pick<Flame, 'rect' | 'origin'>): [number, number] =>
+  origin ? [origin[0] - x, origin[1] - y] : [w / 2, h];
 
 /**
  * The image of an item lying at its start, or null: then the upright image is shown at the start's rotation.
@@ -59,7 +83,7 @@ export const shadowImage = (art: ItemArt, def: ItemDef): Img | null => (def.deco
 
 /** Every image a level shows, from its start card to the opened present; the room first. No doubles. */
 export function imagesFor(m: RenderManifest, plan: LevelPlan): string[] {
-  const out = new Set<string>([m.room.off, m.front.off, m.room.on, m.front.on]);
+  const out = new Set<string>([m.room.off, m.front.off, m.room.on, m.front.on, ...(m.flames ?? []).map((f) => f.src)]);
   const add = (i: Img | null | undefined) => i && out.add(i.src);
   for (const p of plan.items) {
     const a = m.items[p.def.id];

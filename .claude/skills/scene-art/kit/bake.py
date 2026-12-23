@@ -82,11 +82,22 @@ def _clean(im, cut=.16):
     return im.getchannel('A').point(lambda a: 0 if a <= t else round((a - t) / (255 - t) * 255))
 
 
+SHADOW = None        # optional ((r, g, b), strength): warm colour and softer opacity of the baked contact shadows
+
+
+def _soften(im):
+    (tr, tg, tb), k = SHADOW; r, g, b, a = im.split()
+    t = [c.point(lambda v, m=m: max(v, m)) for c, m in ((r, tr), (g, tg), (b, tb))]
+    solid = a.point(lambda v: 255 if v >= 250 else 0)
+    t = [Image.composite(o, n, solid) for o, n in zip((r, g, b), t)]
+    return Image.merge('RGBA', (*t, a.point(lambda v: round(v * k) if v <= 215 else round(215 * k + (v - 215) / 40 * (255 - 215 * k)))))
+
+
 def _trim(png, webp, w, h, px, q, bw, bh):
     """Crops transparent edges, saves the WebP, returns the rect [x, y, w, h] in room units, relative to the
     top-left of the bw x bh item box whose centre is the centre of the picture."""
     im = Image.open(png).convert('RGBA')
-    if webp.endswith(('-loose.webp', '-loose-easy.webp', '-shadow.webp')): im.putalpha(_clean(im))
+    if webp.endswith(('-loose.webp', '-loose-easy.webp', '-shadow.webp')): im.putalpha(_clean(im)); im = _soften(im) if SHADOW else im
     bb = im.getchannel('A').point(lambda a: 255 if a > 5 else 0).getbbox()
     pad = 2; bb = (max(0, bb[0] - pad), max(0, bb[1] - pad), min(im.width, bb[2] + pad), min(im.height, bb[3] + pad))
     if bb[0] == 0 or bb[1] == 0 or bb[2] == im.width or bb[3] == im.height: print('WARN clipped', webp)

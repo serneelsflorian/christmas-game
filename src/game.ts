@@ -257,11 +257,12 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     'front',
     scene.roomFront && !pics ? svg(scene.roomFront, 'class="room-svg"') + svg(scene.roomFront, 'class="room-svg front-shade"') : '',
   );
+  const flames = pics?.flames();
   if (pics) {
     // V1: lamps off, with lamps on fading in over it; no dusk layer and no shade
     root.classList.add('is-rendered');
     root.style.background = pics.edge;
-    roomLayer.append(...pics.room());
+    roomLayer.append(...pics.room(), ...(flames?.els ?? []));
     frontLayer.append(...pics.front());
   }
   const decorLayer = el('div', 'decor');
@@ -575,6 +576,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const n = placedCount();
     // only on the layers that read it (.dim, .lit, .front-shade; rendered: .pic-on): set on the root it restyled the whole page
     for (const e of pics ? [roomLayer, frontLayer] : [dim, lit, frontLayer]) e.style.setProperty('--progress', String(n / TOTAL));
+    flames?.at(n / TOTAL);
     // the fill slides in (a composited transform); a width transition laid out the header every frame
     (counterBar.firstElementChild as HTMLElement).style.transform = `translateX(${(n / TOTAL - 1) * 100}%)`;
     restartBtn.disabled = n === 0;

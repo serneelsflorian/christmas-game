@@ -162,7 +162,7 @@ export function checkRender(id, scenes = SCENES) {
     return p.rect;
   }
 
-  const known = ['placeholder', 'room', 'edge', 'front', 'lit', 'items', 'thumb', 'layout', 'labels', 'startThumbs'];
+  const known = ['placeholder', 'room', 'edge', 'front', 'flames', 'lit', 'items', 'thumb', 'layout', 'labels', 'startThumbs'];
   for (const k of Object.keys(m)) if (!known.includes(k) && !k.startsWith('_')) errors.push(`unknown field "${k}" (known: ${known.join(', ')})`);
   if (!/^#[0-9a-f]{6}$/i.test(m.edge ?? '')) errors.push(`edge: "${m.edge}" must be a colour like #caa57f`);
 
@@ -194,6 +194,24 @@ export function checkRender(id, scenes = SCENES) {
     if (!wantLit.has(l)) errors.push(`lit: "${l}" is not a target.lit id of the layout`);
     const r = entry(`lit.${l}`, e);
     if (r && room && !inside(r, room)) errors.push(`lit.${l}: its rect must lie inside the room rect (absolute room units)`);
+  }
+
+  // ---------- flames ----------
+  const flameParts = ['src', 'rect', 'origin', 'from', 'grow'];
+  if (m.flames !== undefined && !Array.isArray(m.flames)) errors.push('flames: must be a list of { src, rect, from }');
+  else for (const [i, f] of (m.flames ?? []).entries()) {
+    const name = `flames[${i}]`;
+    const r = entry(name, f);
+    if (!isObject(f)) continue;
+    for (const k of Object.keys(f)) if (!flameParts.includes(k)) errors.push(`${name}: unknown field "${k}" (known: ${flameParts.join(', ')})`);
+    if (r && room && !inside(r, room)) errors.push(`${name}: its rect must lie inside the room rect (absolute room units)`);
+    if (!(typeof f.from === 'number' && f.from >= 0 && f.from <= 1)) errors.push(`${name}: from must be a number from 0 to 1 (the progress from which it burns)`);
+    if (f.grow !== undefined && typeof f.grow !== 'boolean') errors.push(`${name}: grow must be true or false`);
+    if (f.origin !== undefined) {
+      const o = f.origin;
+      if (!Array.isArray(o) || o.length !== 2 || !o.every(Number.isFinite)) errors.push(`${name}: origin must be [x, y]`);
+      else if (r && !inside([o[0], o[1], 0, 0], r)) errors.push(`${name}: origin ${o.join(' ')} must lie in its rect (absolute room units, the foot of the flame)`);
+    }
   }
 
   // ---------- items ----------
