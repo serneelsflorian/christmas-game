@@ -1,0 +1,32 @@
+// Extra frames for the pixel comparison: coach, bulb bubble, tip 1 and 2, held item, reveal, opened room, puzzle card, jigsaw, plus a desktop frame.
+// vui.cjs OUT   Env BASE REPO DATA_DIR NAMES (name:scene,...) QUERY
+const { chromium, devices } = require('playwright'); const fs = require('fs'); const OUT = process.argv[2]; fs.mkdirSync(OUT, { recursive: true });
+const { BASE, REPO, DATA_DIR } = process.env, QUERY = process.env.QUERY || ''; const sleep = ms => new Promise(r => setTimeout(r, ms)); const cen = b => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+(async () => { const b = await chromium.launch(); let bad = 0;
+  await Promise.all(process.env.NAMES.split(',').map(async pair => { const [name, scene] = pair.split(':'); const T = JSON.parse(fs.readFileSync(REPO + (scene === 'living-room' ? '/design/targets.json' : `/design/scenes/${scene}/targets.json`))); const DEF = Object.fromEntries(T.items.map(i => [i.id, i]));
+    const ctx = await b.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', extraHTTPHeaders: { 'CF-Connecting-IP': `10.1.${1 + Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}` } }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+    await p.addInitScript(() => { localStorage.setItem('cg-music', 'off'); let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; crypto.getRandomValues = a => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 4294967296); return a; }; }); const cdp = await ctx.newCDPSession(p); const touch = (t, x, y) => cdp.send('Input.dispatchTouchEvent', { type: t, touchPoints: t === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    const tap = async s => { const q = await p.locator(s).first().evaluate(e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }); await touch('touchStart', q.x, q.y); await sleep(40); await touch('touchEnd'); };
+    let n = 0; const shot = async s => { await sleep(500); await p.screenshot({ path: `${OUT}/ui-${name}-${n++}${s}.png`, animations: 'disabled' }); };
+    try {
+      const tok = JSON.parse(fs.readFileSync(DATA_DIR + '/recipients.json')).recipients.find(r => r.name === name).token;
+      await p.goto(`${BASE}/play/${QUERY}#${tok}`); await p.waitForSelector('text=Start tidying'); await tap('text=Start tidying'); await sleep(1200); await shot('coach');
+      await p.keyboard.press('Escape'); await sleep(700); await tap('.hud .help-chip'); await sleep(700); await shot('bubble'); await tap('.help-bubble .guide-btn.is-main'); await sleep(900); await shot('tip1');
+      await tap('.hud .help-chip'); await sleep(900); await shot('tip2'); await tap('.hud .help-chip'); await sleep(600); await p.keyboard.press('Escape'); await sleep(5000);
+      const view = () => p.evaluate(() => { const r = document.getElementById('app').getBoundingClientRect(); const m = /translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([-\d.]+)\)/.exec(document.querySelectorAll('.stage')[1].style.transform); return { l: r.left + +m[1], t: r.top + +m[2], s: +m[3] }; });
+      const R = await import(REPO + '/src/rules.ts'), OCC = R.frontOccluders(T);
+      const items = () => p.evaluate(() => [...document.querySelectorAll('.stage .item')].map(e => { const cs = getComputedStyle(e); const [x, y] = cs.translate.split(' ').map(parseFloat); return { id: e.dataset.id, state: e.dataset.state, x, y, rot: cs.rotate === 'none' ? 0 : parseFloat(cs.rotate), back: !!e.closest('.items--back') }; }));
+      const ids = (await items()).map(i => i.id); const order = ids.filter(i => !DEF[i].locked).concat(ids.filter(i => DEF[i].locked)); let held = false;
+      for (const id of order) for (let k = 0; k < 3; k++) { const v = await view(), its = await items(), me = its.find(i => i.id === id), d = DEF[id]; if (me.state === 'placed') break;
+        const c = [...its.filter(i => i.back), ...its.filter(i => !i.back)].filter(i => ['loose', 'locked', 'moving'].includes(i.state)).map(i => ({ id: i.id, cx: i.x, cy: i.y, width: DEF[i.id].width, height: DEF[i.id].height, rotation: i.rot, back: i.back })); let g = me; const r = me.rot * Math.PI / 180;
+        for (const [fx, fy] of [[0, 0], [.25, 0], [-.25, 0], [0, .25], [0, -.25], [.3, .3], [-.3, -.3], [.3, -.3], [-.3, .3], [.4, 0], [-.4, 0], [0, .4], [0, -.4]]) { const lx = fx * d.width, ly = fy * d.height, q = { x: me.x + lx * Math.cos(r) - ly * Math.sin(r), y: me.y + lx * Math.sin(r) + ly * Math.cos(r) }; if (R.pickAt(q, c, 44 / v.s, OCC) === id) { g = q; break; } }
+        const to = d.decoy ? cen(T.basket) : cen(d.target), S = q => ({ x: v.l + q.x * v.s, y: v.t + q.y * v.s }), a = S(g), z = S(to); z.y += 24; await touch('touchStart', a.x, a.y); await sleep(170);
+        if (!held) { held = true; await touch('touchMove', 195, 520); await sleep(600); await shot('held'); }
+        for (let s = 1; s <= 8; s++) { await touch('touchMove', a.x + (z.x - a.x) * s / 8, a.y + (z.y - a.y) * s / 8); await sleep(16); } await touch('touchEnd'); await sleep(d.locked ? 1200 : 420); }
+      await sleep(3500); await shot('tidy'); await tap('.bubble'); await sleep(2500);
+      if (await p.$('.puzzle-layer.is-on')) { await shot('puzzlecard'); await tap('.puzzle-layer .btn-primary'); await p.waitForSelector('.jig'); await sleep(6000); await shot('jigsaw'); for (let k = 0; k < 40; k++) { if (!await p.evaluate(() => { const e = document.querySelector('.jig .jig-cell .piece:not(.is-placed)'); if (!e) return false; e.focus(); return true; })) break; await p.keyboard.press('Enter'); await sleep(90); } }
+      await p.waitForFunction(() => { const c = document.querySelector('.reveal-card'); return c && +getComputedStyle(c).opacity > .99; }, null, { timeout: 12000 }); await sleep(2500); await shot('reveal');
+      await tap('.reveal-card [data-act="close"]'); await sleep(1500); await shot('opened'); await p.setViewportSize({ width: 1200, height: 800 }); await sleep(800); await shot('desktop');
+      console.log(name, `${n} frames`, 'errors', errs.length ? errs : 'none'); if (errs.length) bad = 1;
+    } catch (e) { bad = 1; console.log('FAILED', name, n, e.message.slice(0, 300)); await p.screenshot({ path: `${OUT}/zz-fail-${name}.png` }); }
+    await ctx.close(); })); await b.close(); process.exit(bad); })();
