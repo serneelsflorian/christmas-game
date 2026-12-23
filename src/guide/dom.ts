@@ -107,6 +107,22 @@ export interface SlotFrame {
   width: number;
 }
 
+const slotOf = (f: SlotFrame, kind: 'panel' | 'toast') => ({
+  top0: f.safeTop + 60 + (kind === 'panel' ? GUIDE.panelGap : GUIDE.toastGap),
+  maxBottom: f.height - f.safeBottom - GUIDE.placeBottomGap,
+  centreX: f.width / 2,
+});
+
+/** Where placeBySlot would put a panel, without moving it: for many tries, its size is read once. */
+export function trySlot(e: HTMLElement, f: SlotFrame, boxes: readonly Rect[]): (clear: readonly Rect[]) => SlotResult & { rect: Rect } {
+  const slot = { ...slotOf(f, 'panel'), width: e.offsetWidth, height: e.offsetHeight, boxes };
+  const left = slot.centreX - slot.width / 2;
+  return (clear) => {
+    const r = placeInSlot({ ...slot, clear });
+    return { ...r, rect: { left, top: r.y, right: left + slot.width, bottom: r.y + slot.height } };
+  };
+}
+
 /**
  * Places a panel or a toast by the rule of 2.8 (top slot first, then lower in 4 px steps) and returns the
  * result. A panel in the top slot points its tail at the chip; lower it has none (.is-free).
@@ -119,9 +135,10 @@ export function placeBySlot(
   chip?: HTMLElement | null,
   /** The panel has a compact form (.is-compact, the help bubble): a second size candidate, used only when the full one fits nowhere. */
   compact = false,
+  /** V8: what must stay wholly in view (the coach's example). */
+  clear: readonly Rect[] = [],
 ): SlotResult {
-  const top0 = f.safeTop + 60 + (kind === 'panel' ? GUIDE.panelGap : GUIDE.toastGap);
-  const slot = { top0, maxBottom: f.height - f.safeBottom - GUIDE.placeBottomGap, centreX: f.width / 2, boxes };
+  const slot = { ...slotOf(f, kind), boxes, clear };
   let r: SlotResult;
   if (compact) {
     e.classList.remove('is-compact');

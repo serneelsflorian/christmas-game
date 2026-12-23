@@ -35,10 +35,10 @@ import {
 import { GUIDE, GUIDE_TEXT, coachKey } from './guide/config.ts';
 import { createGuide, type Tip } from './guide/guide.ts';
 import { coachForced, createCoachMemory, createCoachTracker, type CoachMemory } from './guide/coach.ts';
-import { boxRect, circleRect, ringRadius, rotatedBox, spotHole, tipArea, type Circle, type Rect } from './guide/geometry.ts';
+import { boxRect, circleRect, exampleBoxes, pickExample, ringRadius, rotatedBox, spotHole, tipArea, type Circle, type Rect } from './guide/geometry.ts';
 import { circleBox, overlaps, windowRect } from './guide/dim.ts';
 import { dimLayer, narrowLayer, paintDim, patchLayer, releaseCanvases } from './guide/spotlight.ts';
-import { announce, buildBubble, buildCoach, checkGuideCover, counterGroup, panelText, placeBySlot, shrinkToText, slip, type SlotFrame } from './guide/dom.ts';
+import { announce, buildBubble, buildCoach, checkGuideCover, counterGroup, panelText, placeBySlot, shrinkToText, slip, trySlot, type SlotFrame } from './guide/dom.ts';
 import { readSafe } from './jigsaw/view.ts';
 import type { Pictures } from './render/pictures.ts';
 import { dragDemo, keepControls, newUi, shapeGlow } from './look/ui.ts';
@@ -910,6 +910,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     for (const it of items) it.el.classList.remove('is-left');
     demoEl?.remove();
     demoEl = null;
+    demoClear = [];
     const g = ringsGroup;
     ringsGroup = null;
     const behind = behindRings;
@@ -973,22 +974,50 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
   /** V8 (#74), the new UI's coach: one example thing, dragged by a hand all the way to its place. */
   let demoEl: HTMLElement | null = null;
+  /** What the slip must leave in view of a chosen example (room units); empty for a room's own example (coachThing). */
+  let demoClear: readonly Rect[] = [];
+  let demoThing: Item | null = null;
+  const DEMO_HAND = { width: 53, height: 75 }; // .g-demo-hand, from the thing's centre
+  const placeRing = (it: Item): Circle => {
+    const b = placeOf(it);
+    const p = centre(b);
+    return { cx: p.x, cy: p.y, r: Math.max(b.width, b.height) / 2 + 12 };
+  };
+  const wayOf = (it: Item) => {
+    const t = centre(placeOf(it));
+    const c = startCentre(it.play);
+    return { dx: t.x - c.x, dy: t.y - c.y, d: Math.hypot(t.x - c.x, t.y - c.y) };
+  };
+  /** The room's own example, else the shortest way that the slip can leave in view at this size. */
+  function chooseExample(): { it: Item | null; clear: readonly Rect[] } {
+    const free = ORDER.map(byId).filter((it): it is Item => !!it && isLoose(it) && !it.def.decoy);
+    const named = (GUIDE.coachThing[scene.id] ?? []).map(byId).find((i) => i && free.includes(i));
+    if (named) return { it: named, clear: [] };
+    const open = free.filter((i) => !i.inBack && wayOf(i).d > 90).sort((a, b) => wayOf(a).d - wayOf(b).d);
+    const list = open.length ? open : free;
+    if (!list.length || !coachEl || !rootW) return { it: list[0] ?? null, clear: [] };
+    const things = items.filter(inTheWay).map(artRect);
+    const place = trySlot(coachEl, slotFrame(), things);
+    const toRoom = (r: Rect): Rect => ({ left: (r.left - offX) / scale, top: (r.top - offY) / scale, right: (r.right - offX) / scale, bottom: (r.bottom - offY) / scale });
+    const pick = pickExample(
+      list.map((i) => exampleBoxes(ringOf(i), placeRing(i), DEMO_HAND)),
+      (clear) => {
+        const r = place(clear.map(toScreen));
+        return { ...r, rect: toRoom(r.rect) };
+      },
+    );
+    return { it: list[pick.index], clear: pick.clear };
+  }
   function showExample() {
     if (drag) return;
     removeRings(true);
-    const free = ORDER.map(byId).filter((it): it is Item => !!it && isLoose(it) && !it.def.decoy);
-    const way = (it: Item) => {
-      const t = centre(placeOf(it));
-      const c = startCentre(it.play);
-      return { dx: t.x - c.x, dy: t.y - c.y, d: Math.hypot(t.x - c.x, t.y - c.y) };
-    };
-    const named = (GUIDE.coachThing[scene.id] ?? []).map(byId).find((i) => i && free.includes(i));
-    const open = free.filter((i) => !i.inBack && way(i).d > 90).sort((a, b) => way(a).d - way(b).d);
-    const it = named ?? open[0] ?? free[0] ?? null;
+    const { it, clear } = chooseExample();
     if (!it) return showRings(); // only basket things, or the present, are left
+    demoThing = it;
+    demoClear = clear;
     const c = ringOf(it);
     const place = placeOf(it);
-    const { dx, dy } = way(it);
+    const { dx, dy } = wayOf(it);
     ringsGroup = fxBox('g-ring-set', ringMarkup(c, '', 0));
     ringFx.prepend(ringsGroup);
     shapeRings(ringsGroup, [it]);
@@ -1009,7 +1038,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     stage.append(demoEl);
     // the coach panel leaves the thing and its place visible
     ringsShown.set(it.def.id, c);
-    ringsShown.set('demo', { cx: p.x, cy: p.y, r: Math.max(place.width, place.height) / 2 + 12 });
+    ringsShown.set('demo', placeRing(it));
     relayoutGuide();
   }
   function hopBadge() {
@@ -1476,11 +1505,12 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
 
   // ---------- placement rule (2.8) for the toast, the coach and the bubble ----------
+  const inTheWay = (it: Item) => it.state === 'loose' || it.state === 'locked' || it.state === 'moving';
   /** What a coach, the bubble or a room toast must leave visible: every ring (rest size) and every loose thing. */
   function roomBoxes(): Rect[] {
     const out: Rect[] = [];
     for (const c of ringsShown.values()) out.push(toScreen(circleRect(c)));
-    for (const it of items) if (it.state === 'loose' || it.state === 'locked' || it.state === 'moving') out.push(artRect(it));
+    for (const it of items) if (inTheWay(it)) out.push(artRect(it));
     return out;
   }
   /** What the tip text must leave visible: the gold ring, the place, the held thing. */
@@ -1518,7 +1548,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     }
     for (const p of [coachEl, helpOpen ? helpBubble.el : null]) {
       if (!p) continue;
-      const r = placeBySlot(p, f, [...roomBoxes(), ...(toastRect ? [toastRect] : [])], 'panel', chip, p === helpBubble.el);
+      const r = placeBySlot(p, f, [...roomBoxes(), ...(toastRect ? [toastRect] : [])], 'panel', chip, p === helpBubble.el, p === coachEl ? demoClear.map(toScreen) : []);
+      // V8: another size (a turned phone, the browser's bars, a late font): the example may no longer be in view
+      if (p === coachEl && demoEl && demoClear.length && !r.ok && chooseExample().it !== demoThing) return showExample();
       if (import.meta.env.DEV) checkGuideCover(p === coachEl ? 'coach' : 'help bubble', r);
     }
   }

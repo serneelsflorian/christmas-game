@@ -114,6 +114,8 @@ export interface SlotInput {
   height: number;
   centreX: number;
   boxes: readonly Rect[];
+  /** V8: what must stay wholly in view (the coach's example); any cover of these fails the candidate. */
+  clear?: readonly Rect[];
   coverMax?: number;
   step?: number;
 }
@@ -136,17 +138,62 @@ export function placeInSlot(i: SlotInput): SlotResult {
   const step = i.step ?? GUIDE.placeStep;
   const left = i.centreX - i.width / 2;
   const right = left + i.width;
+  // a touched `clear` box counts as more than the most that may be covered, so it never passes and is given up last
+  const score = (r: Rect) => {
+    const c = i.clear?.length ? worstCover(r, i.clear) : 0;
+    return Math.max(worstCover(r, i.boxes), c > 0 ? max + c : 0);
+  };
   let best: { y: number; s: number } | null = null;
   for (let y = i.top0; y + i.height <= i.maxBottom; y += step) {
-    const s = worstCover({ left, right, top: y, bottom: y + i.height }, i.boxes);
+    const s = score({ left, right, top: y, bottom: y + i.height });
     if (s <= max) return { y, cover: s, free: y !== i.top0, ok: true };
     if (!best || s < best.s) best = { y, s };
   }
   if (!best) {
-    const s = worstCover({ left, right, top: i.top0, bottom: i.top0 + i.height }, i.boxes);
+    const s = score({ left, right, top: i.top0, bottom: i.top0 + i.height });
     return { y: i.top0, cover: s, free: false, ok: s <= max };
   }
   return { y: best.y, cover: best.s, free: best.y !== i.top0, ok: false };
+}
+
+/**
+ * V8, the coach's example: what the slip must leave in view of one trip. `ends`: the thing's ring and its place;
+ * `trip`: those, the way between them and the hand that hangs `hand` below and right of the thing. Room units.
+ */
+export function exampleBoxes(from: Circle, to: Circle, hand: { width: number; height: number }): { ends: Rect[]; trip: Rect[] } {
+  const ends = [circleRect(from), circleRect(to)];
+  const n = Math.max(1, Math.ceil(Math.hypot(to.cx - from.cx, to.cy - from.cy) / 24));
+  const trip = [...ends];
+  for (let k = 0; k <= n; k++) {
+    const x = from.cx + ((to.cx - from.cx) * k) / n;
+    const y = from.cy + ((to.cy - from.cy) * k) / n;
+    trip.push({ left: x - 12, top: y - 12, right: x + hand.width, bottom: y + hand.height });
+  }
+  return { ends, trip };
+}
+
+/** The mean share of the boxes' area that `r` covers (0 to 1). */
+const meanCover = (r: Rect, boxes: readonly Rect[]) => boxes.reduce((sum, b) => sum + worstCover(r, [b]), 0) / Math.max(1, boxes.length);
+
+/**
+ * V8: the first example (they come in order of preference) for which the slip has a place that hides nothing of
+ * its trip. If there is none: both ends in view, and of those the one with the least of its way behind the slip.
+ * `place` tries the slip and says where it would lie, in the boxes' units.
+ */
+export function pickExample(
+  list: readonly { ends: readonly Rect[]; trip: readonly Rect[] }[],
+  place: (clear: readonly Rect[]) => SlotResult & { rect: Rect },
+): { index: number; clear: readonly Rect[] } {
+  const whole = list.findIndex((e) => place(e.trip).ok);
+  if (whole >= 0) return { index: whole, clear: list[whole].trip };
+  let best = { index: 0, cover: Infinity, hidden: Infinity };
+  for (const [index, e] of list.entries()) {
+    const r = place(e.ends);
+    const cover = r.ok ? 0 : r.cover;
+    const hidden = meanCover(r.rect, e.trip);
+    if (cover < best.cover || (cover === best.cover && hidden < best.hidden)) best = { index, cover, hidden };
+  }
+  return { index: best.index, clear: list[best.index]?.ends ?? [] };
 }
 
 /**
