@@ -26,7 +26,7 @@ export type SceneId = (typeof SCENES)[number]['id'];
  * flag (design/scenes/README.md, "Rendered scenes"); the build refuses true for a missing or placeholder render.
  */
 export const RENDERED_LIVE: Readonly<Record<SceneId, boolean>> = {
-  'living-room': false,
+  'living-room': true,
   'kitchen': false,
   'attic': false,
   'porch': false,
