@@ -6,4 +6,4 @@ export function renderedScenes(scenes?: string): string[];
 export function checkRender(
   id: string,
   scenes?: string,
-): { errors: string[]; warnings: string[]; info: string; placeholder: boolean; layoutFile: string | null };
+): { errors: string[]; warnings: string[]; info: string; placeholder: boolean; layoutFile: string | null; things: { normal: number; easy: number } | null; labels: Record<string, string> };

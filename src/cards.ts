@@ -69,10 +69,15 @@ export interface StartCardExtras {
   /** F15: the card's own music toggle (top-right corner), after the caption in the DOM. */
   musicButton?: HTMLElement;
   /**
-   * V1: the room is still loading (a rendered scene's images). The button waits until this resolves with the scene
-   * that will be played: the same one, or its flat version when the images did not come. It never rejects.
+   * V1: the room is still loading (a rendered scene's images). The button waits until this resolves with what will be
+   * played: this scene, or its flat version when the images did not come. It never rejects.
    */
-  ready?: Promise<Scene> | null;
+  ready?: Promise<Played> | null;
+}
+
+export interface Played {
+  scene: Scene;
+  timeTargetSec: number;
 }
 
 export function showStartCard(
@@ -95,13 +100,14 @@ export function showStartCard(
   title.id = 'start-title';
   card.append(title);
   card.append(node('p', 'card-body', lv.greeting.trim() || scene.config.defaultGreeting));
-  let strip = thumbs(scene);
+  const strip = thumbs(scene);
   card.append(strip);
   const note = demo ? DEMO_NOTES[demo] : null;
   if (note) card.append(node('p', 'card-note', note));
   const btn = node('button', 'btn btn-primary', START);
   btn.type = 'button';
   card.append(btn);
+  const caption = node('p', 'caption', startCaption(timeTargetSec, extras.jigsaw === true));
   let waiting = false;
   const { ready } = extras;
   if (ready) {
@@ -123,14 +129,13 @@ export function showStartCard(
       btn.classList.remove('is-waiting');
       btn.removeAttribute('aria-disabled');
       live.textContent = 'The room is ready.';
-      if (played !== scene) {
-        const flat = thumbs(played);
-        strip.replaceWith(flat);
-        strip = flat;
+      if (played.scene !== scene) {
+        strip.replaceWith(thumbs(played.scene));
+        caption.textContent = startCaption(played.timeTargetSec, extras.jigsaw === true);
       }
     });
   }
-  card.append(node('p', 'caption', startCaption(timeTargetSec, extras.jigsaw === true)));
+  card.append(caption);
   if (extras.musicButton) card.append(extras.musicButton);
   layer.append(card);
   btn.addEventListener('click', () => {

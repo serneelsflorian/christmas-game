@@ -9,7 +9,7 @@ import {
   MESSAGE_MAX_LENGTH,
   MESSAGE_MAX_LINE_BREAKS,
 } from '../src/levelConfig.ts';
-import { DEFAULT_SCENE, isSceneId, SCENES, sceneName, type SceneId } from '../src/sceneList.ts';
+import { DEFAULT_SCENE, isSceneId, SCENES, sceneName, thingsOf, type SceneId } from '../src/sceneList.ts';
 import { PHOTO_MAX_BYTES } from './photo.ts';
 import { CARD_HOST_IDS, type CardHostId, DEFAULT_CARD_HOST, isCardHostId } from './hosts.ts';
 import { cardHostOf, difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, photoExtOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
@@ -60,7 +60,7 @@ const ADMIN_CSS = `
  * scenes differ, the label leaves the number out rather than show a wrong one.
  */
 export function difficultyLabel(d: Difficulty): string {
-  const counts = new Set(SCENES.map((sc) => sc.things[d]));
+  const counts = new Set(SCENES.map((sc) => thingsOf(sc.id)[d]));
   const n = counts.size === 1 ? [...counts][0] : null;
   // F12 (difficulty.md section 9): normal takes a first-time adult about 3 minutes in every scene.
   if (d === 'normal') return n === null ? 'Normal (about 3 min)' : `Normal (${n} things, about 3 min)`;

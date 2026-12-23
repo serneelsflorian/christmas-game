@@ -70,8 +70,8 @@ const START_GAP_V1 = 8, EDGE = 8;
 
 const SCENES = fileURLToPath(new URL('../scenes/', import.meta.url));
 
-/** `ownLayout`: the layout of the scene's rendered version, instead of the one scene.json names. */
-function check(id, ownLayout = null) {
+/** `ownLayout`: the layout of the scene's rendered version, instead of the one scene.json names; `labels`: its labels. */
+function check(id, ownLayout = null, labels = {}) {
 const dir = path.join(SCENES, id);
 const scene = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
 const cfg = JSON.parse(readFileSync(ownLayout ?? path.join(dir, scene.layout), 'utf8'));
@@ -240,8 +240,8 @@ if (v2) {
 }
 
 // F11 scene checks: labels and dropped
-for (const it of cfg.items) if (!scene.labels?.[it.id]) errors.push(`${it.id}: no label in scene.json labels`);
-for (const [difficulty, ids] of Object.entries(scene.dropped ?? {})) {
+for (const it of cfg.items) if (!labels[it.id] && !scene.labels?.[it.id]) errors.push(`${it.id}: no label in scene.json labels`);
+for (const [difficulty, ids] of Object.entries((svgArt && scene.dropped) || {})) {
   if (difficulty.startsWith('_')) continue;
   for (const did of ids) {
     const it = cfg.items.find((i) => i.id === did);
@@ -278,7 +278,7 @@ function checkRendered(id) {
   if (r.errors.length) console.error(`check-layout ${id} (render): ${r.errors.length} problem(s)\n  ${r.errors.join('\n  ')}${warnings}`);
   else console.log(`check-layout ${id} (render): ok (${r.info})${warnings}`);
   const ownLayout = r.layoutFile && path.dirname(r.layoutFile) === path.join(SCENES, id, 'render');
-  return (!ownLayout || check(id, r.layoutFile)) && r.errors.length === 0;
+  return (!ownLayout || check(id, r.layoutFile, r.labels)) && r.errors.length === 0;
 }
 
 const ids = process.argv[2]

@@ -50,6 +50,20 @@ function silhouette(img: HTMLImageElement, w: number, h: number, colour: string)
   return c;
 }
 
+/** The solid part of an image in one colour: the thing itself, without the soft floor shadow baked in with it. */
+function solidSilhouette(img: HTMLImageElement, w: number, h: number, colour: string): HTMLCanvasElement {
+  const c = silhouette(img, w, h, '#000');
+  const g = c.getContext('2d');
+  if (!g) return c;
+  const px = g.getImageData(0, 0, c.width, c.height);
+  // alpha 200 to 250 becomes 0 to 255, so the edge stays smooth
+  for (let i = 3; i < px.data.length; i += 4) px.data[i] = (px.data[i] - 200) * 5.1;
+  g.putImageData(px, 0, 0);
+  g.fillStyle = colour;
+  g.fillRect(0, 0, w, h); // still source-in
+  return c;
+}
+
 /** A ghost from the alpha of an image: a light fill and an outline just outside it (dashed at rest). */
 function ghostCanvas(img: HTMLImageElement, w: number, h: number, look: { fill: string; line: string; dashed: boolean }): HTMLCanvasElement {
   const { pad, line, dash } = GHOST;
@@ -130,7 +144,7 @@ export function createPictures(art: RenderedArt, images: Images): Pictures {
       }
       if (def.locked) {
         const at = loose ?? a.upright;
-        const veil = place(silhouette(decoded(at.src), at.rect[2], at.rect[3], LOCK_VEIL), at.rect, 'pic-veil');
+        const veil = place(solidSilhouette(decoded(at.src), at.rect[2], at.rect[3], LOCK_VEIL), at.rect, 'pic-veil');
         if (loose) unturn(veil, loose.rect);
         out.push(veil);
       }

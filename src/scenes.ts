@@ -138,13 +138,16 @@ export function sceneFor(id: unknown): Scene {
 }
 
 /**
- * V1 (#72): the rendered version of a scene (its images, and its own layout when render.json names one), or null
- * when it has none. Texts, labels and the flat art stay the flat scene's.
+ * V1 (#72): the rendered version of a scene (its images, and the layout, labels and start card items of its own that
+ * render.json gives), or null when it has none. The other texts stay the flat scene's.
  */
 export function renderedSceneFor(id: unknown): Scene | null {
   const flat = sceneFor(id);
   const render = renderedArt(flat.id);
-  return render ? { ...flat, layout: render.layout ?? flat.layout, render } : null;
+  if (!render) return null;
+  const { labels, startThumbs } = render.manifest;
+  const config = { ...flat.config, labels: { ...flat.config.labels, ...labels }, startThumbs: startThumbs ?? flat.config.startThumbs };
+  return { ...flat, config, layout: render.layout ?? flat.layout, render };
 }
 
 // Item and ghost art of every scene, keyed by path. The living room's lives in design/assets/,

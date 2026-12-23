@@ -34,6 +34,22 @@ export const RENDERED_LIVE: Readonly<Record<SceneId, boolean>> = {
   'office': false,
 };
 
+/**
+ * V1 (#72): items per difficulty of a rendered version with a layout of its own, where they differ from `things`
+ * above. npm test and the build check them against render/.
+ */
+export const RENDERED_THINGS: Partial<Record<SceneId, Things>> = {};
+
+export interface Things {
+  normal: number;
+  easy: number;
+}
+
+/** Items per difficulty of the version that recipients see (or, with `rendered`, of that version). */
+export function thingsOf(id: SceneId, rendered: boolean = RENDERED_LIVE[id]): Things {
+  return (rendered ? RENDERED_THINGS[id] : undefined) ?? SCENES.find((s) => s.id === id)!.things;
+}
+
 /** The scene of every recipient that has none stored (all recipients from before F11). */
 export const DEFAULT_SCENE: SceneId = 'living-room';
 

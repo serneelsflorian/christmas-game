@@ -37,7 +37,11 @@ export interface RenderManifest {
   lit: Record<string, Img>;
   items: Record<string, ItemArt>;
   thumb: string;
+  /** Own layout file in render/. It may have other items than the flat scene; their texts are in `labels`. */
   layout?: string;
+  /** Over the ones of scene.json, in the rendered version only. */
+  labels?: Record<string, string>;
+  startThumbs?: string[];
 }
 
 /**

@@ -64,8 +64,9 @@ so scenes move over one at a time.
   placeholder. Setting it back to `false` brings the flat version back.
 - **No code needed:** the game finds `render/render.json` by itself (`src/render/registry.ts`).
 - **Loading:** only the recipient's own scene is fetched, and only the images of their difficulty. The start card's
-  button waits until all are decoded. If one image fails twice, or it takes longer than 15 seconds, the card plays
-  the flat version (layout and art together). So keep the flat files, also after going live.
+  button waits until all are decoded. If one image fails twice, no new image comes in for 15 seconds, it all takes
+  longer than 40 seconds, or the room cannot be built, the card plays the flat version (layout and art together). The
+  clock stands still in a hidden tab. So keep the flat files, also after going live.
 
 ### Files
 
@@ -99,27 +100,36 @@ A rect is `[x, y, width, height]` in room units and has the shape of its image.
 | --- | --- | --- | --- |
 | `room` | Opaque. Lamps `off` and `on`, same size | Room; covers 0 0 390 844 with extra on all sides (phones show up to 53 units left and right) | `on` fades in over `off` as the room fills. No dusk layer, no lit SVG |
 | `edge` | A colour | | Beyond the room's rect, on wide screens |
-| `front` | Alpha, cropped, lined up with the room to the pixel | Room; must cover the layout's `occluders` | Same fade. Things on layer `back` are drawn between room and front |
+| `front` | Alpha, cropped, lined up with the room to the pixel | Room; must cover the layout's `occluders` | `on` fades in over `off`, which stays as it is, so half see-through pixels get darker while the room fills. **No soft shadows in the front images**: those belong in the room image. (Not checked: it would take a WebP decoder.) Things on layer `back` are drawn between room and front |
 | `lit` | Alpha, one per `target.lit` id | Room | Shown at full strength once its item is placed (or is easy decor). Drawn under the items, as in the flat scenes |
 | `upright` | Alpha, no shadow. Every item | From the top-left of the item's box (here and below); may stick out | Held and placed. Fill the box: it is what the player presses and what snaps |
 | `shadow` | Alpha. Not for hanging things | | Fades in under the placed item. Not shown in the basket |
 | `loose` | Alpha. Start rotation and floor shadow baked in | Around the item's unrotated box at the start | Drawn as it is, without rotation. On a grab it turns upright while it crosses over to `upright` |
 | `looseEasy` | The same for `easy.start` | | Needed when the easy start has another rotation |
-| `ghost` | Alpha only. Easy items | | The dashed or gold shape on a free spot. Left out: made from `upright` |
+| `ghost` | Alpha only. Easy items | | The dashed or gold shape on a free spot. Left out: made from `upright`. Drawn above the front furniture, unless the item's target is on layer `back` |
 | `open` | Alpha. The big present | | After the reveal |
 | `thumb` | 256 x 380 px, a crop of the tidy room; always `thumb.webp` | | The admin's scene picker |
-| `layout` | Optional: an own layout file in `render/`, for a scene whose positions change | | Replaces the scene's `targets.json` in the rendered version only. Same items and modes as the flat one |
+| `layout` | Optional: an own layout file in `render/`, for a scene whose positions or items change | | Replaces the scene's `targets.json` in the rendered version only |
+| `labels`, `startThumbs` | Optional: the label of each new or changed item, and the items on the start card (as in `scene.json`) | | Go over the ones of `scene.json`, in the rendered version only |
 
 Without `loose` (or a needed `looseEasy`) the game shows the upright image at the start's rotation; check-layout
-warns about it. A held thing gets a soft shadow from the game. The locked present is dulled a little by the game and
+warns about it. A held thing gets a soft shadow from the game. The locked present is dulled a little by the game (not its floor shadow) and
 carries the lock badge, so render it in its normal colours. Light the items neutrally: the same image is used with
 the lamps off and on.
+
+### A layout with other items
+
+Set `layout` in `render.json` and give every item the scene does not know yet a label in `labels`. When an item of the
+start card is gone, set `startThumbs`. Images are needed for the items of the own layout only. The big present stays
+`gift-final`, the one item with `last`. When the number of things differs from the flat version, put it in
+`RENDERED_THINGS` (`src/sceneList.ts`; the build names the numbers): the admin's difficulty labels use it once the
+scene is live. The flat version keeps its own items, and stays the fallback.
 
 ### Checks
 
 `node design/tools/check-layout.mjs <id>` checks the render too (`design/tools/rendered.mjs`): files, shapes, alpha,
 rects against the item boxes, ids and the budget are errors; low resolution, missing loose images and unused files are
-warnings. An own `layout` gets all the layout rules. `npm test` and `npm run build` stop on the same errors.
+warnings. A thing without an alpha channel is a warning too: encoders drop it when the thing fills its image. An own `layout` gets all the layout rules. `npm test` and `npm run build` stop on the same errors.
 
 `node design/tools/gen-placeholder-render.mjs <id>` makes a placeholder render from the flat art, to work on the game
 before the real images exist. It never overwrites a real one. To replace a placeholder, replace the whole `render/`
