@@ -1,0 +1,354 @@
+{
+ "main": {
+  "look": "flat (no flag)",
+  "detail": {
+   "pickup": [
+    {
+     "frames": 2,
+     "raster": 4,
+     "rasterMs": 4.4,
+     "who": {
+      "#document": 1,
+      "stage": 1,
+      "item": 1
+     }
+    },
+    {
+     "frames": 1,
+     "raster": 8,
+     "rasterMs": 5.4,
+     "who": {
+      "#document": 1,
+      "stage": 1,
+      "item": 1
+     }
+    }
+   ],
+   "drag": [
+    {
+     "frames": 0,
+     "raster": 0,
+     "rasterMs": 0,
+     "who": {}
+    },
+    {
+     "frames": 0,
+     "raster": 0,
+     "rasterMs": 0,
+     "who": {}
+    }
+   ],
+   "wrongdrop": [
+    {
+     "frames": 3,
+     "raster": 13,
+     "rasterMs": 16.9,
+     "who": {
+      "#document": 3,
+      "stage": 1,
+      "g-spot": 2,
+      "item": 1,
+      "toast toast--top is-shown": 2
+     }
+    },
+    {
+     "frames": 1,
+     "raster": 20,
+     "rasterMs": 19.7,
+     "who": {
+      "#document": 1,
+      "stage": 1,
+      "item": 1
+     }
+    }
+   ],
+   "rightdrop": [
+    {
+     "frames": 8,
+     "raster": 36,
+     "rasterMs": 30.6,
+     "who": {
+      "#document": 8,
+      "stage": 2,
+      "item": 1,
+      "hud": 3,
+      "sparkle": 3,
+      "counter-group": 3,
+      "I": 2
+     }
+    },
+    {
+     "frames": 9,
+     "raster": 36,
+     "rasterMs": 31.9,
+     "who": {
+      "#document": 8,
+      "stage": 1,
+      "item": 1,
+      "sparkle": 3,
+      "hud": 2,
+      "counter-group": 3,
+      "I": 2
+     }
+    }
+   ]
+  },
+  "pickup": {
+   "paints": [
+    3,
+    3
+   ],
+   "paintMs": [
+    4,
+    3
+   ],
+   "areaMpx": [
+    281474943.81,
+    281474943.81
+   ],
+   "longTasks": [
+    "-",
+    "-"
+   ]
+  },
+  "drag": {
+   "paints": [
+    0,
+    0
+   ],
+   "paintMs": [
+    0,
+    0
+   ],
+   "areaMpx": [
+    0,
+    0
+   ],
+   "longTasks": [
+    "-",
+    "-"
+   ]
+  },
+  "wrongdrop": {
+   "paints": [
+    9,
+    3
+   ],
+   "paintMs": [
+    7.2,
+    4
+   ],
+   "areaMpx": [
+    1407374717.1,
+    281474943.81
+   ],
+   "longTasks": [
+    "-",
+    "-"
+   ]
+  },
+  "rightdrop": {
+   "paints": [
+    22,
+    20
+   ],
+   "paintMs": [
+    13.1,
+    11.4
+   ],
+   "areaMpx": [
+    2533274492.69,
+    2533274492.03
+   ],
+   "longTasks": [
+    "-",
+    "-"
+   ]
+  },
+  "end": [
+   "placed",
+   "placed"
+  ]
+ },
+ "real": {
+  "look": "rendered",
+  "detail": {
+   "pickup": [
+    {
+     "frames": 4,
+     "raster": 13,
+     "rasterMs": 3.2,
+     "who": {
+      "#document": 4,
+      "stage": 1,
+      "item has-loose": 3,
+      "pic pic-loose": 1
+     }
+    },
+    {
+     "frames": 4,
+     "raster": 9,
+     "rasterMs": 1.3,
+     "who": {
+      "#document": 4,
+      "stage": 1,
+      "item has-loose": 3,
+      "pic pic-loose": 1
+     }
+    }
+   ],
+   "drag": [
+    {
+     "frames": 0,
+     "raster": 0,
+     "rasterMs": 0,
+     "who": {}
+    },
+    {
+     "frames": 0,
+     "raster": 0,
+     "rasterMs": 0,
+     "who": {}
+    }
+   ],
+   "wrongdrop": [
+    {
+     "frames": 6,
+     "raster": 18,
+     "rasterMs": 10.3,
+     "who": {
+      "#document": 6,
+      "stage": 1,
+      "g-spot": 2,
+      "item has-loose": 1,
+      "toast toast--top is-shown": 2,
+      "pic-lift": 1,
+      "pic pic-loose": 1,
+      "pic pic-up": 1
+     }
+    },
+    {
+     "frames": 4,
+     "raster": 15,
+     "rasterMs": 3.9,
+     "who": {
+      "#document": 4,
+      "stage": 1,
+      "item has-loose": 1,
+      "pic-lift": 1,
+      "pic pic-loose": 1,
+      "pic pic-up": 1
+     }
+    }
+   ],
+   "rightdrop": [
+    {
+     "frames": 11,
+     "raster": 32,
+     "rasterMs": 16.5,
+     "who": {
+      "#document": 10,
+      "stage": 2,
+      "item has-loose": 2,
+      "hud": 3,
+      "pic-lift": 1,
+      "sparkle": 3,
+      "counter-group": 3,
+      "I": 2
+     }
+    },
+    {
+     "frames": 10,
+     "raster": 32,
+     "rasterMs": 15.8,
+     "who": {
+      "#document": 10,
+      "stage": 1,
+      "item has-loose": 2,
+      "pic-lift": 1,
+      "sparkle": 3,
+      "hud": 2,
+      "counter-group": 3,
+      "I": 2
+     }
+    }
+   ]
+  },
+  "pickup": {
+   "paints": [
+    9,
+    9
+   ],
+   "paintMs": [
+    2.6,
+    6.8
+   ],
+   "areaMpx": [
+    1125899774.27,
+    1125899774.27
+   ],
+   "longTasks": [
+    "-",
+    "-"
+   ]
+  },
+  "drag": {
+   "paints": [
+    0,
+    0
+   ],
+   "paintMs": [
+    0,
+    0
+   ],
+   "areaMpx": [
+    0,
+    0
+   ],
+   "longTasks": [
+    "-",
+    "-"
+   ]
+  },
+  "wrongdrop": {
+   "paints": [
+    15,
+    9
+   ],
+   "paintMs": [
+    9.6,
+    9.5
+   ],
+   "areaMpx": [
+    2251799547.55,
+    1125899774.27
+   ],
+   "longTasks": [
+    "-",
+    "-"
+   ]
+  },
+  "rightdrop": {
+   "paints": [
+    26,
+    24
+   ],
+   "paintMs": [
+    17,
+    20.9
+   ],
+   "areaMpx": [
+    3096224379.66,
+    3096224379
+   ],
+   "longTasks": [
+    "-",
+    "-"
+   ]
+  },
+  "end": [
+   "placed",
+   "placed"
+  ]
+ }
+}
