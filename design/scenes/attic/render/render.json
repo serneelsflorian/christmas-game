@@ -370,7 +370,7 @@
     ]
    },
    "ghost": {
-    "src": "items/sled.webp",
+    "src": "items/sled-ghost.webp",
     "rect": [
      4.33,
      -1.0,
@@ -654,7 +654,7 @@
     ]
    },
    "ghost": {
-    "src": "items/wreath.webp",
+    "src": "items/wreath-ghost.webp",
     "rect": [
      -1.0,
      -0.67,
