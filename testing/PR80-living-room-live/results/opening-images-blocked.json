@@ -1,0 +1,36 @@
+{
+ "Bert:living-room:fail": {
+  "errs": [],
+  "look": "flat",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 356,
+   "windowMs": 356,
+   "presentVisibleMs": 310,
+   "framesVisible": "20/20",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  }
+ }
+}
