@@ -603,7 +603,16 @@ def grade(im, state, k=1.10):
 def feather(im, px):
     """Softens the front layer's edge by about a third of a room unit, so that it melts into the same pixels of the room picture."""
     from PIL import ImageFilter
-    a = im.getchannel('A'); im.putalpha(a.filter(ImageFilter.GaussianBlur(.3 * px)).point(lambda v: max(0, min(255, round((v - 40) * 255 / 200))))); return im
+    a = im.getchannel('A'); im.putalpha(a.filter(ImageFilter.GaussianBlur(.3 * px)).point(lambda v: max(0, min(255, round((v - 40) * 255 / 200))))); return tabletop(im, px)
+
+
+def tabletop(im, px, x0=FRONT[0], y0=FRONT[1]):
+    """The strip of tabletop left of the crate (from rx 286, ry 592 to 634) starts softly: a straight cut showed as a line beside the present."""
+    import numpy as np
+    from PIL import Image
+    a = np.array(im); X, Y = x0 + (np.arange(im.width) + .5) / px, y0 + (np.arange(im.height) + .5) / px
+    m = np.clip((X - 286) / 12, 0, 1); m = m * m * (3 - 2 * m); zone = np.outer((Y > 592) & (Y < 634), (X > 280) & (X < 298))
+    a[..., 3] = np.where(zone, a[..., 3] * m, a[..., 3]).round().astype('uint8'); return Image.fromarray(a, 'RGBA')
 
 
 def publish(src, q=82, R=None):
