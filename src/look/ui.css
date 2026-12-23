@@ -908,6 +908,38 @@
   background-size: 43px 43px;
 }
 
+/* F22: a long title of the recipient's own, in steps (src/cards.ts fitTitle, style.css) */
+:root[data-ui='new'] .start-card .eyebrow {
+  padding: 0; /* the music button is on the green half */
+}
+:root[data-ui='new'] .start-card .eyebrow[hidden] + .card-title {
+  margin-top: 0;
+}
+
+:root[data-ui='new'] .start-card .card-title[data-fit='1'] {
+  font-size: 24px;
+  line-height: 28px;
+}
+
+:root[data-ui='new'] .start-card .card-title[data-fit='2'] {
+  font-size: 21px;
+  line-height: 25px;
+}
+
+:root[data-ui='new'] .start-card .card-title:is([data-fit='3'], [data-fit='4'], [data-fit='5']) {
+  font-size: 18px;
+  line-height: 22px;
+}
+
+:root[data-ui='new'] .start-card .card-title:is([data-fit='4'], [data-fit='5']) {
+  flex: 0 1 auto;
+  min-height: 44px;
+}
+
+:root[data-ui='new'] .start-card .card-title:is([data-fit='4'], [data-fit='5']) ~ .card-body {
+  flex-shrink: 1000;
+}
+
 /* short screens: the green half gives way first */
 @media (max-height: 700px) {
   :root[data-ui='new'] .card-front {
@@ -925,6 +957,49 @@
   }
   :root[data-ui='new'] .card-sheet {
     padding-top: 24px;
+  }
+}
+
+/* a phone held sideways: the card is folded the other way, the green half on the left */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root[data-ui='new'] .start-layer {
+    padding-top: calc(var(--safe-top) + 10px);
+    padding-bottom: calc(var(--safe-bottom) + 10px);
+  }
+  :root[data-ui='new'] .start-card {
+    flex-direction: row;
+    max-width: 620px;
+  }
+  :root[data-ui='new'] .card-front {
+    flex: 0 0 34%;
+    height: auto;
+    background-size: cover;
+    background-position: center;
+  }
+  :root[data-ui='new'] .card-front::after {
+    display: none;
+  }
+  :root[data-ui='new'] .card-present {
+    bottom: calc(50% - 72px);
+  }
+  :root[data-ui='new'] .card-present-shade {
+    bottom: calc(50% - 82px);
+  }
+  :root[data-ui='new'] .card-sheet {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    margin: 0;
+    padding-top: 10px;
+    clip-path: none;
+  }
+  :root[data-ui='new'] .start-layer .start-card .card-body {
+    margin-bottom: 0;
+  }
+  :root[data-ui='new'] .card .music-card {
+    top: 14px;
+    right: auto;
+    left: 14px;
   }
 }
 

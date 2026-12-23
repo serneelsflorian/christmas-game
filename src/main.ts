@@ -17,6 +17,7 @@ import { loadImages } from './render/loader.ts';
 import { imagesFor } from './render/manifest.ts';
 import { createPictures, type Pictures } from './render/pictures.ts';
 import type { RenderedArt } from './render/registry.ts';
+import { customTitle } from './levelConfig.ts';
 import { showStartCard, type Played } from './cards.ts';
 import { createPresent, type PresentSource } from './present.ts';
 import { createReveal, type Reveal } from './reveal.ts';
@@ -27,6 +28,7 @@ import { coachForced, createCoachMemory } from './guide/coach.ts';
 import { art, svg } from './assets.ts';
 
 const root = document.getElementById('app');
+const PAGE_TITLE = document.title; // index.html's
 // V8 (#74): the new UI, live or previewed with ?look=new. Without it the page has no data-ui and looks as before.
 if (wantsNewUi(window.location.search)) document.documentElement.dataset.ui = 'new';
 
@@ -101,6 +103,7 @@ async function start() {
   document.documentElement.dataset.level = loaded.kind === 'recipient' ? 'recipient' : `demo-${loaded.reason}`;
 
   const level = loaded.level;
+  document.title = customTitle(level) || PAGE_TITLE; // F22; a new link in the same tab sets it back
   const demo = loaded.kind === 'demo';
   // Start loading the present (photo fetched and decoded) now, with the level: never on the tap.
   const source = createPresent(level, loaded.kind === 'recipient' ? loaded.fetchPhoto : null, demo);

@@ -1,0 +1,112 @@
+[
+ {
+  "n": "Carl 1 empty fields of an old recipient, standard texts in grey",
+  "pass": true,
+  "d": "[\"A christmas card for\",\"Merry Christmas, Carl!\",\"The party was lovely, but the living room is a mess. Put everything back in its place and your present will be waiting under the tree.\"]"
+ },
+ {
+  "n": "Carl 2 filled in: fields come back as typed",
+  "pass": true,
+  "d": "[\"Čedomir & {name} – ĳs, Œuvre\",\"Zalig kerstfeest, {name}! 🎄👨‍👩‍👧\",\"Hé {name}, <b>vet</b> & \\\"quotes\\\" <img src=x onerror=alert(1)> 🎁 één twee\"]"
+ },
+ {
+  "n": "Carl 3 token, present, photo, scene, difficulty the same; other recipients and all files the same",
+  "pass": true,
+  "d": "fields that differ: [[\"cardHost\",null,\"christmas-card\"]]"
+ },
+ {
+  "n": "Carl 4 card, old look (3D living room): the three texts, plain, name filled in; tab title",
+  "pass": true,
+  "d": "{\"eyebrow\":\"Čedomir & Carl – ĳs, Œuvre\",\"title\":\"Zalig kerstfeest, Carl! 🎄👨‍👩‍👧\",\"body\":\"Hé Carl, <b>vet</b> & \\\"quotes\\\" <img src=x onerror=alert(1)> 🎁 één twee\",\"tab\":\"Zalig kerstfeest, Carl! 🎄👨‍👩‍👧\",\"hid\":false,\"html\":0,\"errs\":[]}"
+ },
+ {
+  "n": "Carl 4 card, new look (3D living room): the three texts, plain, name filled in; tab title",
+  "pass": true,
+  "d": "{\"eyebrow\":\"Čedomir & Carl – ĳs, Œuvre\",\"title\":\"Zalig kerstfeest, Carl! 🎄👨‍👩‍👧\",\"body\":\"Hé Carl, <b>vet</b> & \\\"quotes\\\" <img src=x onerror=alert(1)> 🎁 één twee\",\"tab\":\"Zalig kerstfeest, Carl! 🎄👨‍👩‍👧\",\"hid\":false,\"html\":0,\"errs\":[]}"
+ },
+ {
+  "n": "Carl 5 only the title own: no small line, standard intro; field without grey example, with the hint",
+  "pass": true,
+  "d": "hint: At most 40 characters. With a title of its own and this left empty, the card shows no small line. | {\"eyebrow\":\"\",\"title\":\"Zalig kerstfeest, Carl! 🎄👨‍👩‍👧\",\"body\":\"The party was lovely, but the living room is a mess. Put everything back in its place and your present will be waiting under the tree.\",\"tab\":\"Zalig kerstfeest, Carl! 🎄👨‍👩‍👧\",\"hid\":true,\"html\":0,\"errs\":[]}"
+ },
+ {
+  "n": "Carl 6 emptied: the keys are gone, the card and tab are the standard ones again",
+  "pass": true,
+  "d": "{\"eyebrow\":\"A christmas card for\",\"title\":\"Merry Christmas, Carl!\",\"body\":\"The party was lovely, but the living room is a mess. Put everything back in its place and your present will be waiting under the tree.\",\"tab\":\"A christmas card for you\",\"hid\":false,\"html\":0,\"errs\":[]}"
+ },
+ {
+  "n": "Koen 1 empty fields of an old recipient, standard texts in grey",
+  "pass": true,
+  "d": "[\"A christmas card for\",\"Merry Christmas, Koen!\",\"The cookies are baked, but the kitchen is a mess. Put everything back in its place and your present will be waiting on the table.\"]"
+ },
+ {
+  "n": "Koen 2 filled in: fields come back as typed",
+  "pass": true,
+  "d": "[\"Čedomir & {name} – ĳs, Œuvre\",\"Zalig kerstfeest, {name}! 🎄👨‍👩‍👧\",\"Hé {name}, <b>vet</b> & \\\"quotes\\\" <img src=x onerror=alert(1)> 🎁 één twee\"]"
+ },
+ {
+  "n": "Koen 3 token, present, photo, scene, difficulty the same; other recipients and all files the same",
+  "pass": true,
+  "d": "fields that differ: [[\"cardHost\",null,\"christmas-card\"]]"
+ },
+ {
+  "n": "Koen 4 card, old look (flat kitchen): the three texts, plain, name filled in; tab title",
+  "pass": true,
+  "d": "{\"eyebrow\":\"Čedomir & Koen – ĳs, Œuvre\",\"title\":\"Zalig kerstfeest, Koen! 🎄👨‍👩‍👧\",\"body\":\"Hé Koen, <b>vet</b> & \\\"quotes\\\" <img src=x onerror=alert(1)> 🎁 één twee\",\"tab\":\"Zalig kerstfeest, Koen! 🎄👨‍👩‍👧\",\"hid\":false,\"html\":0,\"errs\":[]}"
+ },
+ {
+  "n": "Koen 4 card, new look (flat kitchen): the three texts, plain, name filled in; tab title",
+  "pass": true,
+  "d": "{\"eyebrow\":\"Čedomir & Koen – ĳs, Œuvre\",\"title\":\"Zalig kerstfeest, Koen! 🎄👨‍👩‍👧\",\"body\":\"Hé Koen, <b>vet</b> & \\\"quotes\\\" <img src=x onerror=alert(1)> 🎁 één twee\",\"tab\":\"Zalig kerstfeest, Koen! 🎄👨‍👩‍👧\",\"hid\":false,\"html\":0,\"errs\":[]}"
+ },
+ {
+  "n": "Koen 5 only the title own: no small line, standard intro; field without grey example, with the hint",
+  "pass": true,
+  "d": "hint: At most 40 characters. With a title of its own and this left empty, the card shows no small line. | {\"eyebrow\":\"\",\"title\":\"Zalig kerstfeest, Koen! 🎄👨‍👩‍👧\",\"body\":\"The cookies are baked, but the kitchen is a mess. Put everything back in its place and your present will be waiting on the table.\",\"tab\":\"Zalig kerstfeest, Koen! 🎄👨‍👩‍👧\",\"hid\":true,\"html\":0,\"errs\":[]}"
+ },
+ {
+  "n": "Koen 6 emptied: the keys are gone, the card and tab are the standard ones again",
+  "pass": true,
+  "d": "{\"eyebrow\":\"A christmas card for\",\"title\":\"Merry Christmas, Koen!\",\"body\":\"The cookies are baked, but the kitchen is a mess. Put everything back in its place and your present will be waiting on the table.\",\"tab\":\"A christmas card for you\",\"hid\":false,\"html\":0,\"errs\":[]}"
+ },
+ {
+  "n": "7 title of 61: refused with a message, what was typed stays, nothing saved",
+  "pass": true,
+  "d": "400 The title is longer than 60 characters."
+ },
+ {
+  "n": "8 exactly 60 emoji, 40 and 200 characters: saved",
+  "pass": true,
+  "d": 303
+ },
+ {
+  "n": "9 a form from before this change (without the two fields) keeps them",
+  "pass": true,
+  "d": 303
+ },
+ {
+  "n": "10 only spaces counts as empty",
+  "pass": true,
+  "d": 303
+ },
+ {
+  "n": "11 text direction tricks are refused",
+  "pass": true,
+  "d": 400
+ },
+ {
+  "n": "12 small line of 41: refused",
+  "pass": true,
+  "d": "The small line above the title is longer than 40 characters."
+ },
+ {
+  "n": "13 not signed in: nothing saved",
+  "pass": true,
+  "d": 403
+ },
+ {
+  "n": "14 no alert ran anywhere",
+  "pass": true,
+  "d": 0
+ }
+]

@@ -2,7 +2,7 @@
 //
 // The token comes from the URL fragment (never sent with the page request) and is only ever
 // sent in the body of a same-origin POST: never in a URL, never stored, never logged.
-import { DEFAULT_DIFFICULTY, FROM_MAX_LENGTH, isDifficulty, type LevelData } from './levelConfig.ts';
+import { CARD_EYEBROW_MAX_LENGTH, CARD_TITLE_MAX_LENGTH, DEFAULT_DIFFICULTY, FROM_MAX_LENGTH, isDifficulty, type LevelData } from './levelConfig.ts';
 import { DEFAULT_SCENE, sceneIdOf } from './sceneList.ts';
 import { isValidToken } from './tokenFormat.ts';
 import { PhotoError } from './photoError.ts';
@@ -82,6 +82,12 @@ export function parseLevel(value: unknown): LevelData | null {
     // F11: a scene this build does not know (a newer server) or none at all (an older one) is the living room.
     scene: sceneIdOf(v.scene),
   };
+  // F22: the start card's own title and small line; missing, blank or odd means the standard text.
+  const line = (text: unknown, max: number) => (typeof text === 'string' ? [...text.trim()].slice(0, max).join('') : '');
+  const cardTitle = line(v.cardTitle, CARD_TITLE_MAX_LENGTH);
+  if (cardTitle) out.cardTitle = cardTitle;
+  const cardEyebrow = line(v.cardEyebrow, CARD_EYEBROW_MAX_LENGTH);
+  if (cardEyebrow) out.cardEyebrow = cardEyebrow;
   const p = v.present as Record<string, unknown> | undefined;
   if (typeof p === 'object' && p !== null) {
     const message = typeof p.message === 'string' && p.message.trim() !== '' ? p.message.slice(0, 1000) : undefined;

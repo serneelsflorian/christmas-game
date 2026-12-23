@@ -549,6 +549,8 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
         message: form.get('message') ?? '',
         from: form.get('from') ?? '',
         scene: form.get('scene'), // F11: null (no scene in the form) keeps the stored one
+        cardTitle: form.get('cardTitle'), // F22: null (a form opened before F22) keeps the stored one, empty clears it
+        cardEyebrow: form.get('cardEyebrow'),
         cardHost: form.get('cardHost'), // F19: the same; a change rewrites the QR files, the token stays
       };
       try {

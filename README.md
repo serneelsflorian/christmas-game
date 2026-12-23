@@ -28,7 +28,9 @@ game, max 40 characters; removing asks for confirmation), download each QR code 
 download the printable A4 QR sheet (print at 100% scale). `/` redirects to `/admin`.
 
 **Level and present** (`/admin/recipients/<id>`, "Level and present…" in the list) sets, per recipient:
-the greeting on the start card (one paragraph, max 200 characters; empty = the standard text), the difficulty
+the three texts of the start card (F22): the small line above the title (`cardEyebrow`, max 40 characters), the title
+(`cardTitle`, max 60; also the browser tab's title) and the intro text (`greeting`, one paragraph, max 200). Empty = the
+standard text, of the scene if it has its own (but no small line above an own title), and `{name}` in any of them becomes the recipient's name (`src/levelConfig.ts` `startCardTexts`). Then the difficulty
 (F12, `docs/design/difficulty.md`: normal: 24 things, about 3 minutes: each thing has exactly one spot marked by a
 clue in the room, no ghost outlines, 4 things that belong nowhere go in the basket, 5 start partly hidden; easy: the
 8 things of before with ghost outlines, the other things already in place. F18 (`docs/design/guide.md`): help comes
@@ -74,7 +76,7 @@ tunnel's, the proxy's or the server's access logs, and is never stored in the br
 
 | Request | Answer |
 |---|---|
-| `POST /play/api/level` with `{"token":"..."}` (`Content-Type: application/json`, max 1 KB) | `200 {"found":true,"name","greeting","difficulty","present"?:{"message"?,"hasPhoto"},"from"?}` (`from` only when set for that recipient), or `200 {"found":false}` for an unknown or malformed token |
+| `POST /play/api/level` with `{"token":"..."}` (`Content-Type: application/json`, max 1 KB) | `200 {"found":true,"name","greeting","difficulty","present"?:{"message"?,"hasPhoto"},"from"?,"cardTitle"?,"cardEyebrow"?}` (`from`, `cardTitle` and `cardEyebrow` only when set for that recipient, `{name}` not filled in), or `200 {"found":false}` for an unknown or malformed token |
 | `POST /play/api/photo` with `{"token":"..."}` | `200` and the photo (`image/jpeg`, `image/png` or `image/webp`), or `404 {"error":"not_found"}` |
 | `POST /play/api/jigsaw` with `{"token":"..."}` | The same for the jigsaw photo (F14). The level answer has `"jigsaw":{"hasPhoto":true}` only when there is one. |
 
@@ -138,8 +140,8 @@ per-recipient card host and the game on every public name).
 
 ### Data folder
 
-- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, difficulty?, message?, from?, photo?, scene?, jigsaw?, cardHost? }] }`.
-  Written atomically. `greeting`, `message` and `from` are strings, `difficulty` is `"normal"` or `"easy"`, `photo` is
+- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, cardTitle?, cardEyebrow?, difficulty?, message?, from?, photo?, scene?, jigsaw?, cardHost? }] }`.
+  Written atomically. `greeting`, `cardTitle`, `cardEyebrow`, `message` and `from` are strings, `difficulty` is `"normal"` or `"easy"`, `photo` is
   `{ ext, size, updatedAt }` (the file is `photos/<id>.<ext>`), `jigsaw` the same for `jigsaw/<id>.<ext>`, `cardHost` is `"christmas-card"` or `"steven-card"` (F19; missing means christmas-card). A missing or malformed optional field counts as
   not set. Unknown extra fields are kept, so later features can add some.
 - `photos/<id>.jpg|png|webp`: present photos, metadata removed (see above). Removing a recipient keeps the
