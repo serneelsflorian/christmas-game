@@ -30,7 +30,7 @@ download the printable A4 QR sheet (print at 100% scale). `/` redirects to `/adm
 **Level and present** (`/admin/recipients/<id>`, "Level and present…" in the list) sets, per recipient:
 the three texts of the start card (F22): the small line above the title (`cardEyebrow`, max 40 characters), the title
 (`cardTitle`, max 60; also the browser tab's title) and the intro text (`greeting`, one paragraph, max 200). Empty = the
-standard text, and `{name}` in any of them becomes the recipient's name (`src/levelConfig.ts` `startCardTexts`). Then the difficulty
+standard text, of the scene if it has its own (but no small line above an own title), and `{name}` in any of them becomes the recipient's name (`src/levelConfig.ts` `startCardTexts`). Then the difficulty
 (F12, `docs/design/difficulty.md`: normal: 24 things, about 3 minutes: each thing has exactly one spot marked by a
 clue in the room, no ghost outlines, 4 things that belong nowhere go in the basket, 5 start partly hidden; easy: the
 8 things of before with ghost outlines, the other things already in place. F18 (`docs/design/guide.md`): help comes
