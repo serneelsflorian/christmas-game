@@ -26,10 +26,11 @@ export const MESSAGE_MAX_LENGTH = 280;
 export const MESSAGE_DESIGN_LENGTH = 280;
 /** Line breaks allowed in the present message (so at most 5 lines). */
 export const MESSAGE_MAX_LINE_BREAKS = 4;
-/** Signature name on the reveal card ("Liefs, {from}"); empty means DEFAULT_FROM. */
+/** Signature name on the reveal card ("Liefs, {from}", see signOff); empty means DEFAULT_FROM. */
 export const FROM_MAX_LENGTH = 40;
 export const DEFAULT_FROM = 'Florian';
-export const SIGN_OFF = 'Liefs,';
+/** The words before the signature name: an office card can go to a colleague. */
+export const signOff = (scene: string): string => (scene === 'office' ? 'Groetjes,' : 'Liefs,');
 /** The standard start card title, before the name. */
 export const CHRISTMAS_WISH = 'Vrolijk kerstfeest';
 
