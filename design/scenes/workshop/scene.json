@@ -5,6 +5,7 @@
   "artRoot": "",
   "roomLabel": "Het atelier van de Kerstman, laat op de avond. Leg alles terug op zijn plek.",
   "basketWord": "krat",
+  "glow": { "x": 318, "y": 590 },
   "startThumbs": [],
   "labels": {
     "tin-star": "het verfblik met de ster",
@@ -30,6 +31,6 @@
     "candy-broken": "de gebroken zuurstok",
     "pencil-snapped": "het gebroken potlood",
     "paper-ball": "de prop papier",
-    "offcut": "het afgezaagde plankje"
+    "offcut": "het gebroken plankje"
   }
 }

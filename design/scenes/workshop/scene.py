@@ -143,9 +143,9 @@ def garland():
 
 
 def reindeer():
-    """A reindeer's head sawn from pale wood on the beam, over the garland: antlers ry 46, chin ry 77."""
-    w, w2, k = calm('#C7A877'), calm('#A98455'), mat('#2B2026', .4, 0, 0)
-    with group(P(212, 77, -.38), (0, 0, 0), .78):
+    """A reindeer's head sawn from pale wood on the wall, between the lamps and the cork board: antlers ry 117, chin ry 142 (the header of the game covers the beam)."""
+    w, w2, k = calm('#C7A877'), calm('#74502F'), mat('#2B2026', .4, 0, 0)
+    with group(P(343, 142, -.05), (0, 0, 0), .62):
         extr([(-.045, 0), (.045, 0), (.062, .05), (.060, .11), (.085, .20), (.060, .265), (0, .28), (-.060, .265), (-.085, .20), (-.060, .11), (-.062, .05)], .07, w, bev=.020); ball((0, -.055, .048), .032, mat('#A5423A', .4, .03, 0), (1.15, .8, .9))
         for s in (-1, 1):
             ball((s * .040, -.040, .170), .013, k); extr([(s * .070, .225), (s * .150, .265), (s * .165, .235), (s * .110, .195)], .035, w2, bev=.010)
