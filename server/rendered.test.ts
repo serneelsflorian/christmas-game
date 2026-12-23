@@ -156,6 +156,35 @@ describe('the checker (design/tools/rendered.mjs)', () => {
     m.lit.nothing = { src: 'c.webp', rect: [-120, 104, 630, 800] };
     fails(/^lit: "nothing" is not a target\.lit id/);
   });
+  it('flames: a missing file, no alpha, or a rect, from, origin or grow that makes no sense', () => {
+    put('fire.webp', webp(120, 160, true));
+    const flame = { src: 'fire.webp', rect: [100, 200, 60, 80], origin: [130, 275], from: 0.04, grow: true };
+    m.flames = [flame, { src: 'fire.webp', rect: [100, 200, 60, 80], from: 0.5 }];
+    const good = run();
+    assert.deepEqual(good.errors, []);
+    assert.ok(!good.warnings.some((w: string) => w.includes('fire.webp')), 'used');
+    const cases: [object, RegExp][] = [
+      [{ src: 'none.webp' }, /flames\[0\]: render\/none\.webp is missing/],
+      [{ rect: [900, 200, 60, 80], origin: undefined }, /flames\[0\]: its rect must lie inside the room/],
+      [{ rect: [100, 200, 60, 60], origin: undefined }, /flames\[0\]: .*not the shape of its rect/],
+      [{ from: 4 }, /flames\[0\]: from must be a number from 0 to 1/],
+      [{ from: undefined }, /flames\[0\]: from must be/],
+      [{ origin: [30, 75] }, /flames\[0\]: origin 30 75 must lie in its rect/],
+      [{ origin: [130] }, /flames\[0\]: origin must be \[x, y\]/],
+      [{ grow: 'yes' }, /flames\[0\]: grow must be true or false/],
+      [{ form: 0.5 }, /flames\[0\]: unknown field "form"/],
+    ];
+    for (const [change, re] of cases) {
+      m.flames = [{ ...flame, ...change }];
+      fails(re);
+    }
+    m.flames = flame;
+    fails(/flames: must be a list/);
+    m.flames = [flame];
+    put('fire.webp', webp(120, 160, false));
+    fails(/flames\[0\]: render\/fire\.webp must have an alpha channel/);
+  });
+
   it('low resolution is a warning', () => {
     for (const f of ['a.webp', 'b.webp']) put(f, webp(630, 964, false));
     const r = run();
