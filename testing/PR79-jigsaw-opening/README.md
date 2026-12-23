@@ -2,7 +2,7 @@
 
 **Verdict: PASS.** Both bugs happen on main every time and are gone in the fix.
 
-- **Build:** PR 79 at head `b9bb2d2` against main `0be6ff6`. Unit tests on the first commit of the fix (`0dcd57d`, merged with main): 288 of 288 pass.
+- **Build:** PR 79 at head `b9bb2d2` against main `0be6ff6`. Unit tests: 288 of 288 pass.
 - **How:** headless Chromium, iPhone 13 profile, touch through CDP, animations on. The script `vopen.cjs` reads the present, the dimming and the card on every frame.
 
 ## 1. The present after the jigsaw
