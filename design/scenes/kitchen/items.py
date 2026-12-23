@@ -98,9 +98,10 @@ def _tz(prof, z):
     return lo
 
 
-def cutter(kind, yaw=.50, D=.135, r=.0125):
-    """Cookie cutter: a thin open band of bright tin in the shape, its front edge rolled, seen a little from the side."""
-    m = STEEL(); m2 = mat('#8F9BAA', .35, .02, 0, metal=.35); p = mo.cutter_outline(kind); n = len(p); at = lambda u: p[int(round(u * n)) % n]
+def cutter(kind, yaw=.50, D=.135, r=.0125, dark=False):
+    """Cookie cutter: a thin open band of bright tin in the shape, its front edge rolled, seen a little from the side.
+    dark: for the lying pose, where the light falls flat on it: the same cool steel as the hung one, a darker inside."""
+    m = mat('#B9C7D6', .26, .02, 0, metal=.55) if dark else STEEL(); m2 = mat('#4F5D70', .4, .02, 0, metal=.25) if dark else mat('#8F9BAA', .35, .02, 0, metal=.35); p = mo.cutter_outline(kind); n = len(p); at = lambda u: p[int(round(u * n)) % n]
     with group((0, 0, .15), (0, 0, yaw)):
         patch(lambda u, v: (at(u)[0], (v - .5) * D, at(u)[1]), n, 3, m2, .008)
         tube([(x, -D / 2, z) for x, z in p], r, m, True); tube([(x, D / 2, z) for x, z in p], .006, m, True)
@@ -188,16 +189,17 @@ def tray(D=.33, pitch=1.9, h=.27):
 
 
 def towel_cloth(f):
-    """Cream cloth f(u, v) with red bands and a fringe: v = 1 at the top."""
-    c = mat('#FFF8EA', .9, .04, .25, 70); r = mat('#D13A33', .9, .05, .25, 70); patch(f, 28, 44, c, .012); g = lambda e: (lambda u, v: Vector(f(u, v)) + Vector((0, -e, 0)))
+    """Cream cloth f(u, v) with green bands and a fringe: v = 1 at the top."""
+    c = mat('#FFF8EA', .9, .04, .25, 70); r = mat('#2C7A54', .9, .05, .25, 70); patch(f, 28, 44, c, .012); g = lambda e: (lambda u, v: Vector(f(u, v)) + Vector((0, -e, 0)))
     for a, b in ((.07, .13), (.17, .28), (.32, .38), (.80, .84), (.88, .92)): patch(lambda u, v: g(.005)(u, a + (b - a) * v), 28, 4, r, .010)
     for i in range(12): p = Vector(f((i + .5) / 12, 0)); tube([p + Vector((0, 0, .004)), p + Vector((.002 * (i % 3 - 1), -.002, -.022))], .0075, c)
 
 
 def towel():
-    """Tea towel hung over a bar: soft vertical folds."""
+    """Tea towel hung over a bar: its top is a full round roll that shades the cloth under it, then soft vertical folds."""
     f = lambda u, v: ((u - .5) * .30 * (1 - .06 * (1 - abs(v - .5))), -.02 - .016 * math.sin(u * 13) * (1 - .6 * v) - .03 * math.sin(PI * min(1, (1 - v) * 9) / 2), .022 + .46 * v)
-    towel_cloth(f); tube([(-.148, .0, .482), (.148, .0, .482)], .022, mat('#FFF8EA', .9, .04, .25, 70))
+    towel_cloth(f); tube([(-.142, -.040, .470), (0, -.041, .471), (.142, -.040, .470)], .044, mat('#FFF8EA', .9, .04, .25, 70))
+    patch(lambda u, v: Vector(f(u, .865 + .030 * v)) + Vector((0, -.008, 0)), 28, 3, mat('#B9A98F', .95, 0, 0), .004)
 
 
 def towel_flat():
@@ -309,7 +311,7 @@ def at_scale(fn, like, k=1.0):
     f.like = like; return f
 
 
-LOOSE_MODELS = {'tin-lid': at_scale(lambda: mo.tin_lid(.145, .82, True), mo.tin_lid, 1.05), 'paper-crown': at_scale(lambda: crown(.85), crown, 1.12), **{f'jar-{i}': at_scale(lambda k=k: jar(k), lambda k=k: jar(k), 1.12) for i, k in (('cinnamon', 'star'), ('ginger', 'zigzag'), ('cloves', 'dots'))}, 'candy-jar': at_scale(candy_jar, candy_jar, 1.12), **{f'cutter-{k}': at_scale(lambda k=k: cutter(k, .26, .10), lambda k=k: cutter(k), 1.12) for k in ('star', 'tree')}, 'cutter-bell': at_scale(lambda: cutter('bell', .0, .10, .0150), lambda: cutter('bell', .30), 1.15), 'ribbon-offcut': at_scale(ribbon, ribbon, 1.3), 'egg-carton': at_scale(egg_box, egg_box, 1.15), 'baking-paper': at_scale(baking_paper, baking_paper, 1.12), 'mitts': at_scale(lambda: mitts(.115), mitts, 1.05), 'tea-towel': at_scale(towel_flat, towel), 'baking-tray': at_scale(lambda: tray(.36, 1.25, .28), tray)}
+LOOSE_MODELS = {'tin-lid': at_scale(lambda: mo.tin_lid(.145, .82, True), mo.tin_lid, 1.05), 'paper-crown': at_scale(lambda: crown(.85), crown, 1.12), **{f'jar-{i}': at_scale(lambda k=k: jar(k), lambda k=k: jar(k), 1.12) for i, k in (('cinnamon', 'star'), ('ginger', 'zigzag'), ('cloves', 'dots'))}, 'candy-jar': at_scale(candy_jar, candy_jar, 1.12), **{f'cutter-{k}': at_scale(lambda k=k: cutter(k, .40, .125, dark=True), lambda k=k: cutter(k), 1.12) for k in ('star', 'tree')}, 'cutter-bell': at_scale(lambda: cutter('bell', .30, .120, .0140, True), lambda: cutter('bell', .30), 1.15), 'ribbon-offcut': at_scale(ribbon, ribbon, 1.3), 'egg-carton': at_scale(egg_box, egg_box, 1.15), 'baking-paper': at_scale(baking_paper, baking_paper, 1.12), 'mitts': at_scale(lambda: mitts(.115), mitts, 1.05), 'tea-towel': at_scale(towel_flat, towel), 'baking-tray': at_scale(lambda: tray(.36, 1.25, .28), tray)}
 # how a thing lies: pitch tips its top towards the camera (30 = as in the upright view), 'stand' = on its own base
 POSE = {'gift-final': dict(pose='stand'), **{f'jar-{k}': dict(pitch=22) for k in ('cinnamon', 'ginger', 'cloves')}, **{f'bowl-{k}': dict(pitch=48) for k in ('large', 'medium')}, 'bowl-small': dict(pitch=26), 'cutter-star': dict(pitch=42), 'cutter-bell': dict(pitch=40), 'cutter-tree': dict(pitch=-4),
         'candy-jar': dict(pitch=36), 'baking-tray': dict(pitch=62), 'tin-lid': dict(pitch=68), 'egg-carton': dict(pitch=60), 'paper-crown': dict(pitch=64), 'ribbon-offcut': dict(pitch=50), 'rolling-pin': dict(pitch=20)}

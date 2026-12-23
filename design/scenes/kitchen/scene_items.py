@@ -37,6 +37,30 @@ def reset(film=False, _reset=lib.reset):
     s = _reset(film); n = int(kw.get('threads', 0)); s.render.threads_mode = 'FIXED' if n else 'AUTO'; s.render.threads = n or s.render.threads; return s
 
 
+GROUND = {                              # id: (picture, [(dx, dy, blur, strength)]): a tight contact shadow and a short cast one, room units, laid under the loose picture; for the scraps a picture of their own
+    'whisk': ('loose', [(.5, 1.1, .7, .62), (1.8, 2.6, 1.6, .34)]), 'spatula': ('loose', [(.5, 1.1, .7, .62), (1.8, 2.6, 1.6, .34)]),
+    **{i: ('shadow', [(.6, .9, .9, .50), (1.4, 1.2, 2.0, .34)]) for i in ('egg-carton', 'ribbon-offcut', 'baking-paper', 'paper-crown')},      # in the crate, on the paper shreds
+}
+
+
+def ground(id, px):
+    """The shadows of GROUND: laid under the freshly baked loose picture, or (scraps) on their own as the picture "shadow"."""
+    from PIL import Image, ImageChops, ImageFilter
+    key, soft = GROUND[id]; own = key == 'shadow'; m = json.load(open(MANIFEST))['items'][id]['upright' if own else key]; src = f'items/{id}-shadow.webp' if own else m['src']; path = os.path.join(OUT, src); im = Image.open(os.path.join(OUT, m['src'])).convert('RGBA'); p = 6 * px; k = im.width / m['rect'][2]
+    C = Image.new('RGBA', (im.width + 2 * p, im.height + 2 * p)); C.paste(im, (p, p)); solid = C.getchannel('A').point(lambda v: max(0, min(255, (v - 190) * 5))); S = Image.new('L', C.size)
+    for dx, dy, blur, w in soft: S = ImageChops.lighter(S, ImageChops.offset(solid, round(dx * k), round(dy * k)).filter(ImageFilter.GaussianBlur(blur * k)).point(lambda v, w=w: round(v * w)))
+    U = Image.new('RGBA', C.size, (*bake.SHADOW[0], 0)); U.putalpha(S); own or U.alpha_composite(C); bb = U.getchannel('A').point(lambda v: 255 if v > 5 else 0).getbbox(); U.crop(bb).save(path, 'WEBP', quality=86, method=6, alpha_quality=90)
+    x, y = m['rect'][:2]; merge('items', id, {key: {'src': src, 'rect': [round(v, 2) for v in (x + (bb[0] - p) / k, y + (bb[1] - p) / k, (bb[2] - bb[0]) / k, (bb[3] - bb[1]) / k)]}})
+
+
+def ground_gift(px=3):
+    """The big present: a darker, tight contact line under its front edge, added to the shared shadow picture."""
+    from PIL import Image, ImageDraw, ImageFilter
+    m = json.load(open(MANIFEST))['items']['gift-final']['shadow']; path = os.path.join(OUT, m['src']); im = Image.open(path).convert('RGBA'); k = im.width / m['rect'][2]; q = round(6 * k); C = Image.new('RGBA', (im.width + 2 * q, im.height + 2 * q)); C.paste(im, (q, q)); x, y = m['rect'][0] - q / k, m['rect'][1] - q / k
+    U = Image.new('L', C.size); ImageDraw.Draw(U).rounded_rectangle([(4 - x) * k, (56 - y) * k, (69 - x) * k, (65.0 - y) * k], 3 * k, fill=185); U = U.filter(ImageFilter.GaussianBlur(1.3 * k)); L = Image.new('RGBA', C.size, (46, 22, 18, 0)); L.putalpha(U); L.alpha_composite(C); L.save(path, 'WEBP', quality=80, method=6)
+    merge('items', 'gift-final', {'shadow': {'src': m['src'], 'rect': [round(v, 2) for v in (x, y, C.width / k, C.height / k)]}})
+
+
 B.merge, bake._fit, lib.reset, bake.upright = merge, fit, reset, upright
 bake.SHADOW = ((58, 30, 26), .68)      # warm, for terracotta and wood
 if __name__ == '__main__':
@@ -45,5 +69,7 @@ if __name__ == '__main__':
         if id == 'gift-final':
             old = json.load(open(os.path.join(LR, 'render/render.json')))['items'][id]; e = {k: old[k] for k in ('upright', 'ghost', 'shadow', 'open')}; merge('items', id, e)
             for v in e.values(): shutil.copy(os.path.join(LR, 'render', v['src']), f"{OUT}/{v['src']}")
-        B.item(id, int(kw.get('samples', 112)), int(kw.get('px', 3)), ['loose'] if id == 'gift-final' else only, tmp)
+            if 'shadow' in only: ground_gift()
+        B.item(id, int(kw.get('samples', 112)), int(kw.get('px', 3)), [k for k in only if k == 'loose'] if id == 'gift-final' else only, tmp)
+        if id in GROUND and GROUND[id][0] in only: ground(id, int(kw.get('px', 3)))
     os.remove(tmp)
