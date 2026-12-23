@@ -72,12 +72,12 @@ The flat SVG scenes are replaced one by one by pre-rendered 3D scenes. Item posi
 | V4 | #64 | Snowy porch | Tester pass | Live |
 | V5 | #73 | Kitchen | Tester pass | Live |
 | V6 | #69 | Kids' bedroom | Tester pass | Live |
-| V7 | #68 | Attic | Tester pass | Next |
+| V7 | #68 | Attic | Tester pass | Live |
 | V8 | #74 | UI: start card, HUD, coach, reveal, jigsaw | Tester pass | Live |
 
 After V2, scenes used by real recipients go first. A new scene replaces the old one only after the tester passes it.
 
-## Status (updated 2026-12-23 21:55 Brussels)
+## Status (updated 2026-12-23 22:10 Brussels)
 
 - F0 to F7 and F10: done and live. F8 (polish) and F9 (full link run) were cancelled by Florian, not done.
 - F11 scene picker, F12 harder puzzles, F13 scenes 2 to 5, F14 photo jigsaw, F15 music: live.
@@ -86,5 +86,5 @@ After V2, scenes used by real recipients go first. A new scene replaces the old 
 - F20 office scene: live, redesigned in V3.
 - F22 title, small line and intro per recipient (#83): live.
 - F23 foldable print card as a PDF from the admin (#85): live, waits for Florian's paper test (print at 100 %, fold, scan).
-- V1 to V6 and V8: done and live. Florian approved V2, V3 and V8 on his iPhone.
-- Open: V7, live after a tester pass. Florian adds real recipients and prints their cards himself.
+- V1 to V8: done and live. Florian approved V2, V3 and V8 on his iPhone.
+- Open: only the paper test of F23. Florian adds real recipients and prints their cards himself.

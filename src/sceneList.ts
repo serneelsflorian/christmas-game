@@ -28,7 +28,7 @@ export type SceneId = (typeof SCENES)[number]['id'];
 export const RENDERED_LIVE: Readonly<Record<SceneId, boolean>> = {
   'living-room': true,
   'kitchen': true,
-  'attic': false,
+  'attic': true,
   'porch': true,
   'bedroom': true,
   'office': true,
