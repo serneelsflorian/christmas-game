@@ -23,6 +23,10 @@ def layer(name):
     e = M.get(name)
     if e: put({'src': e['off'], 'rect': e['rect']}); put({'src': e['on'], 'rect': e['rect']}, a=p) if p else None
 layer('room')
+for f in M.get('flames', []):      # above the room pictures, below everything else; full opacity, growing with progress
+    if n and p >= f.get('from', 0):
+        r = f['rect']; g = .35 + .65 * (p - f['from']) / (1 - f['from']) if f.get('grow') else 1; o = f.get('origin', [r[0] + r[2] / 2, r[1] + r[3]])
+        put({'src': f['src'], 'rect': [o[0] + (r[0] - o[0]) * g, o[1] + (r[1] - o[1]) * g, r[2] * g, r[3] * g]})
 slots = iter(T['basket']['slots'])
 def draw(i):
     m = M['items'][i['id']]; t = i['target']

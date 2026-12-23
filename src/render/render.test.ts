@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { levelPlan, type ItemDef, type SceneLayout, type StartDef } from '../rules.ts';
 import { RENDERED_LIVE, SCENES } from '../sceneList.ts';
-import { imagesFor, looseImage, shadowImage, type ItemArt, type RenderManifest } from './manifest.ts';
+import { flameOrigin, flameScale, imagesFor, looseImage, shadowImage, type ItemArt, type RenderManifest } from './manifest.ts';
 import { wantsNewUi, wantsRendered } from './look.ts';
 
 const live = (on: boolean) => ({ ...RENDERED_LIVE, 'living-room': on });
@@ -58,6 +58,23 @@ test('the loose image fits the start: its rotation is baked in', () => {
   assert.equal(shadowImage({ ...art, shadow: img('s') }, def('b', { decoy: true })), null, 'nothing in the basket');
 });
 
+test('a flame burns from its progress on, and grows to full size', () => {
+  const candle = { from: 0.5 };
+  assert.deepEqual([0, 0.49, 0.5, 1].map((p) => flameScale(candle, p)), [0, 0, 1, 1]);
+  const fire = { from: 0.04, grow: true };
+  assert.deepEqual([0, 0.039].map((p) => flameScale(fire, p)), [0, 0]);
+  assert.equal(flameScale(fire, 0.04), 0.35);
+  assert.ok(Math.abs(flameScale(fire, 0.52) - 0.675) < 1e-9, 'half way');
+  assert.equal(flameScale(fire, 1), 1);
+  assert.equal(flameScale({ from: 1, grow: true }, 1), 1, 'only in the tidy room: at full size');
+  assert.equal(flameScale({ from: 0, grow: true }, 0), 0.35, 'burning from the start');
+});
+
+test('a flame grows from its foot', () => {
+  assert.deepEqual(flameOrigin({ rect: [100, 200, 60, 80] }), [30, 80], 'bottom centre');
+  assert.deepEqual(flameOrigin({ rect: [100, 200, 60, 80], origin: [120, 270] }), [20, 70]);
+});
+
 test('a level fetches exactly the images it shows', () => {
   const mode = { matching: 'key' as const, ghosts: 'never' as const, help: null };
   const layout: SceneLayout = {
@@ -83,6 +100,11 @@ test('a level fetches exactly the images it shows', () => {
     thumb: 'thumb.webp',
   };
   const base = ['room-off', 'front-off', 'room-on', 'front-on'];
+  assert.deepEqual(
+    imagesFor({ ...m, flames: [{ ...img('fire'), from: 0.04 }, { ...img('candle-flame'), from: 0.5 }, { ...img('candle-flame'), from: 0.6 }] }, levelPlan(layout, undefined, 'normal')).slice(0, 6),
+    [...base, 'fire', 'candle-flame'],
+    'flames too, each file once',
+  );
   const got = (d: 'normal' | 'easy') => imagesFor(m, levelPlan(layout, undefined, d));
   assert.deepEqual(got('normal').slice(0, 4), base, 'the room first');
   assert.deepEqual(

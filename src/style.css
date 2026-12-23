@@ -372,6 +372,19 @@ button {
   will-change: opacity;
 }
 
+/* never see-through: a flame grows from its foot (inline scale and origin), also when it first lights */
+.pic-flame {
+  transform: scale(0);
+  transition: transform var(--dur-brighten) var(--ease-in-out);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pic-flame {
+    transition: none;
+  }
+}
+
 .game.is-rendered .lit {
   opacity: 1;
   will-change: auto;
