@@ -8,57 +8,72 @@ Everything here is original. It borrows the genre (cozy, soft, satisfying tidy-u
 
 ## 1. Art source
 
-**Decision: hand-authored flat SVG, one style, made for this project.** No icon pack, no stock art, no raster images.
+> V1 (#72, 23 Dec): sections 1, 2, 3 (room colours) and 7 (dim) are rewritten. **The hand-drawn flat SVG style is superseded for scenes.** Scenes that are not replaced yet keep their flat art until their own issue; do not add to it. The rest of this guide still holds, and UI icons stay SVG until V8 (#74).
 
-Why:
+**Decision: pre-rendered 3D, "handmade toy diorama", made from our own Blender scripts.** No stock models, no icon pack, no image generator, nothing taken from another game.
 
-- One source keeps everything consistent: room, items, ghosts and UI icons follow the same outline, palette and shading rules.
-- Small files (room about 14 KB, items 1 to 2 KB each), sharp at any phone density, and no licence question.
-- Works for the builder's two routes: inline `<svg>` (CSS can style it) or `<img src>`.
-- Easy to tweak on 23 Dec: change a hex value or a coordinate, no art tool needed.
+- One camera, one light rig and one set of materials keep every scene and item in the same world.
+- The game only shows images, so it stays a light web page: under 1.5 MB per scene, and only the recipient's scene loads.
+- The source is code (`scene.py`), so a colour, a cue or a position can be changed and rendered again.
 
-Files:
+How to make it: the project skill `.claude/skills/scene-art/SKILL.md` (setup, coordinates, file format, traps, review checklist).
 
 | Path | What |
 |---|---|
-| `design/assets/room.svg` | Room background (viewBox `0 0 390 844`), drawn with the empty target spots |
-| `design/assets/room-lit.svg` | Glow layer, same viewBox, transparent except lights and fire |
-| `design/assets/items/*.svg` | 12 draggable items, one file each |
-| `design/assets/targets/ghost-*.svg` | Dashed ghost outline per item shape |
-| `design/assets/ui/*.svg` | Icons (restart, sound on/off, gift, check, phone-upright), lock badge, sparkle, card bow |
-| `design/tokens.css` | CSS custom properties for every token in this guide |
-| `design/targets.json` | Item sizes, target spots, snap radii, start positions |
-| `design/tools/gen-room.mjs` | Generates `room.svg` + `room-lit.svg`. Edit this, not the two SVGs |
-| `design/build-preview.mjs` | Builds `design/preview.html` (`node design/build-preview.mjs`, no dependencies) |
-| `design/assets/items/gift-final-open.svg` | The present after the reveal: lid propped behind, tissue and a note sticking out, bow on the floor (F7) |
-| `design/assets/reveal/*.svg` | F7 opening: `gift-final-body` + `gift-final-lid` (the present split in two, same 72 × 64 box), `burst-rays` (glow, no outline), `confetti-square` / `-dot` / `-curl` (`fill="currentColor"`, inline them) |
-| `design/build-reveal-preview.mjs` | Builds `design/reveal-preview.html` (F7 reveal + F5 tag and finale) from the F3 builder's helpers |
-| `design/tools/check-layout.mjs` | Checks `targets.json` against the layout rules in section 8 (`node design/tools/check-layout.mjs`, no dependencies, exits 1 on a problem) |
-| `design/assets/ui/icon-music-on.svg`, `icon-music-off.svg` | F15 music toggle (section 14). They replace `icon-sound-on` / `-off`, which the game never shipped |
-| `design/assets/ui/icon-peek.svg`, `icon-piece.svg` | F14 jigsaw: Peek button, counter icon (`docs/design/jigsaw.md`) |
-| `design/jigsaw/*`, `design/build-jigsaw-preview.mjs` | F14 reference engine + CSS, and the builder of `design/jigsaw-preview.html` (F14 + F15 frames) |
-| `design/assets/ui/icon-hint.svg`, `icon-hint-lit`, `icon-how`, `icon-glow`, `icon-edge` | F18 help chip, nudge, bubble buttons and coach rows (`docs/design/guide.md`) |
-| `design/guide/guide.css`, `design/guide/preview-page.js`, `design/build-guide-preview.mjs` | F18 reference CSS, and the builder of `design/guide-preview.html` |
+| `.claude/skills/scene-art/kit/` | Blender helpers, item bake, scene composer |
+| `design/scenes/<id>/scene.py` | Source of a scene |
+| `design/scenes/<id>/render/` | Baked images and `render.json` |
+| `design/assets/ui/*.svg` | UI icons (unchanged) |
+| `design/tokens.css` | CSS tokens (unchanged) |
+| `design/targets.json`, `design/scenes/<id>/targets.json` | Boxes, targets, starts. Still the only truth for positions |
+| `design/tools/check-layout.mjs` | Checks the layout rules, and the files of a rendered scene |
+| `design/assets/room*.svg`, `design/assets/items/`, `design/scenes/<id>/*.svg`, `design/tools/gen-room.mjs` | Superseded flat art, in use until the scene is replaced |
 
-## 2. Drawing rules
+## 2. Rules for the rendered look
 
 | Rule | Value |
 |---|---|
-| Outline colour | `ink` #3B2A2F on everything solid. Never pure black |
-| Outline weight | Items 2.5 units. Room 2 units. Small details (labels, berries, bulbs) 1.5 to 1.75. Icons and the lock badge 2.5 on a 24 grid (inner details of the badge 2). Items are a touch bolder than the room so they read as "things you can pick up" |
-| Joins and caps | Always `round` |
-| Corner radius | Small rects 2 to 3 units, boxes and books 3 to 4, cards 28 px. Nothing sharp-cornered except straight floor lines |
-| Light direction | From the top-left |
-| Shading (items) | Every draggable item: flat fill + one shade shape in the hue's `deep` tone on the right/bottom side (no stroke) + one soft highlight on the top-left (`--c-white` at 40 to 55 % opacity). Cream items shade with `--c-cream-deep`. No gradients on solid objects |
-| Shading (room) | Room art is flat: outline + flat fill, no shade shapes or highlights, so the background recedes and only items look "pick-up-able". The one exception is the tree (tier shade), because it is the focal point |
-| Colour use | Each object uses one body hue (a christmas hue's light / base / deep, or cream / cream-deep) plus at most one accent hue (gold, berry, pine or frost). Cream, white highlights and ink are neutral and never count as the accent; small material details (cocoa, a candy-cane stripe on cream) use their hue's tones. Every colour in every SVG is a token in section 3 |
-| Light and glow | The only exception: glow, fire and candle flames have no outline and may use radial gradients. They live only in `room-lit.svg` |
-| SVG hygiene | `viewBox` always set, no `width`/`height` on the root, no rasters, no `<text>`, no external fonts, no filters. Item files have no `id`s so they can be inlined many times. Room ids are prefixed `room-`, glow ids `lit-` |
-| Bleed | `room.svg` draws wall and floor far outside its viewBox (`overflow="visible"`), so letterboxing on other screen shapes shows more room instead of bars |
+| Camera | Orthographic, 30 degrees down, straight on. The same for every scene and item |
+| Shapes | Chubby, bevelled, slightly irregular, like something made by hand. No outlines, no razor edges |
+| Materials | Wool, painted wood, glazed ceramic, paper, brass, stone. At most two per item |
+| Key light | Warm, from the top left. Cool bounce from the window side. Fire, bulbs, candles and lamps are real light sources in the room |
+| Items | Lit neutrally warm, the same picture in the dark and the lit room. Two poses: upright (dragged, placed) and loose (start pose with its contact shadow baked in) |
+| Contrast | Light walls, mid-tone floor, saturated items. Item values differ clearly from the floor and rug they lie on |
+| Colour use | One dominant colour per scene. Red and gold are strongest on the big present, plus a few small accents |
+| Calm areas | Where loose things lie (rug centre, floor) and under the HUD (room y 0 to 112): low contrast, no small pattern |
+| Readability | Someone who has not seen the label names each item at 1x phone size. If not, change the object, not its texture |
+| Cues | Look-alike spots show the item's pattern **as part of the object**: a carved plaque, a painted coaster, a wooden tag, a sibling book. No floating stickers. Must work in greyscale (`difficulty.md` section 4) |
+| Shadows | Everything touches something: soft warm contact shadow under standing and loose things, none under hanging things |
+| Bleed | The room picture runs to `[-120, -60, 630, 964]` and stays believable there; beyond it a plain edge colour |
+| Motion on images | Only `transform` and `opacity`. No CSS `filter` or blend mode on room, front or item images |
+
+UI icons keep the old rules: ink outline 2.5 on a 24 grid, round joins, flat fill, `viewBox` set, no `<text>`.
 
 ## 3. Palette
 
-Hex values are hard-coded in the SVGs and mirrored as tokens in `design/tokens.css`.
+Rendered scenes use these base colours in their materials (light and material shift them on screen, so judge the render, not the hex). They are constants in the kit's `lib.py`:
+
+| Name | Hex | Use |
+|---|---|---|
+| RED | #C9302C | Berry red: the big present, red items, small accents |
+| GLD | #EDB445 | Gold ribbon and gold items. Metal parts use the brass material (#E9B040, metallic) |
+| GRN | #2E8259 | Green items, holly |
+| BLU | #6FA9D0 | Frost-blue items |
+| CRM | #FBF0DC | Cream: patterns, cuffs, ceramic, paper |
+| Fir | #1F6641 to #3C9C68 | Tree, garland, wreath: four greens mixed |
+| Wood | #7D4A2B to #D0935E | Furniture and floor, always with grain |
+| Wall (living room) | #E9CFA4 / #DDBB88 | Light warm wallpaper. Every scene has its own dominant colour, noted in `docs/design/scenes/<id>.md` |
+
+| Scene | Dominant colour | Light source |
+|---|---|---|
+| Living room | Cream and fir green | Stone fireplace, tree lights |
+| Office | Warm white and light oak, brand hues as accents only | Evening skyline, desk lamp |
+| Snowy porch | Blue hour | Door and window |
+| Kitchen | Sage or cream | Oven |
+| Kids' bedroom | Powder blue | Night light |
+| Attic | Dusty blue | Moon, string lights |
+
+The CSS tokens below stay for the UI. The room and floor tokens (oat, wood, floor, stone, soot, rug, dawn, dusk, glow) only serve the flat scenes that are not replaced yet.
 
 | Token | Hex | Use |
 |---|---|---|
@@ -157,20 +172,20 @@ Design canvas 390 × 844 CSS px, portrait. Checked at 360 × 740, 390 × 844, 43
 
 ## 7. Room and lighting
 
-`room.svg` contains: top wall band with a garland of bulbs (behind the header), striped wallpaper, window with a snowy dawn, wreath, wall bookshelf, fireplace with mantel, hooks and candles, christmas tree with a star and string lights in a short wooden planter, braided rug, coffee table with two coasters and a cookie plate, plank floor.
+**Start state: a cosy evening with the lamps off.** Blue-hour light from outside, a soft warm fill, embers. Not a purple or grey filter: it is a second render of the same room. Every cue and surface stays readable in it. **Tidying turns the lights on:** fire, tree lights, garland, candles, lamps.
 
-Target spots are drawn in so the room "asks" for its things: empty gaps on the shelf, bare hooks under the mantel, empty coasters on the table, open space under the tree and on the tree tiers. Room decor never uses an item's look: there is no decor gift, and the decor books are spines in hues or tones (oat-deeper) that no book item uses side by side with its gap.
+Layers, bottom to top:
 
-The window is a pre-dawn sky (frost) in `room.svg`; `room-lit.svg` lays daylight (`--c-glow-window` at 55 %) over the glass, so the window brightens with progress too. The window and sill sit 22 units higher than the shelf top so the tree's star (y 259) clears the sill (y 244 to 256).
+1. `room-off`, with `room-on` over it at `opacity: var(--progress)`.
+2. Lit parts of placed items (`target.lit`, such as a candle flame), decoys in the basket, things that start behind furniture.
+3. `front-off` and `front-on`, with the same fade.
+4. Contact shadows and items. Loose and placed things are never dimmed.
 
-Lighting (the "room warms up" feedback), three layers, bottom to top:
+`--progress` = placed / total (0 to 1), over `--dur-brighten` (700 ms, `--ease-in-out`). There is no dim overlay and no `room-lit.svg` in a rendered scene. The finale glow (13.3) stays.
 
-1. `room.svg`
-2. Dim overlay: a full-screen element, `background: var(--c-dusk); mix-blend-mode: multiply; opacity: calc(var(--dim-max) * (1 - var(--progress)))`. `--c-dusk` is a warm plum #5B4A6E and `--dim-max` is 0.28, so the untidy room reads "sleepy dusk", not grey.
-3. `room-lit.svg`: `opacity: var(--progress)`. Glow of the fire, candle flames, tree and garland bulbs, star, warm window.
-4. Target ghosts, then items. Placed and loose items always render above all room art (including the tree, planter and table) and are never dimmed, so loose items stay easy to see.
+Target spots ask for their things: exact gaps on the shelf, bare hooks, empty coasters, an empty dish, a paler patch on the wall. Nothing fixed looks like a loose item, and nothing fixed stands in a target box.
 
-`--progress` = placed items / total (0 to 1), transitioned over `--dur-brighten` (700 ms, `--ease-in-out`). At 12 / 12 the room is fully lit and the fire is burning.
+*Flat scenes that are not replaced yet keep the old three layers: `room.svg`, the dusk multiply overlay (`--c-dusk`, `--dim-max` .28) and `room-lit.svg` at `opacity: var(--progress)`.*
 
 ## 8. Items and target spots
 
@@ -204,6 +219,8 @@ Rules:
 - Layout rule: every start box, rotated around its centre, keeps **at least 8 units of clearance** from every other start box and from every target box. Target boxes keep at least 2 units from each other so their dashed outlines never touch (the two bottom-shelf gaps are 4 / 4 / 4 units: decor stack, 276 to 300, 304 to 328, decor book at 332). `node design/tools/check-layout.mjs` checks all of this and must pass after any change to `targets.json`.
 
 ### Target ghosts
+
+*(V1: in a rendered scene the ghost is the shape of the upright picture (its alpha) in the same colours and states.)*
 
 Each free spot shows its ghost (`design/assets/targets/ghost-<shape>.svg`) at the target rect: cream fill at 45 %, ink dashed outline at 60 %, 2 px, dash 4 / 4.
 
@@ -289,6 +306,8 @@ Gap check of issue #12 against sections 7 to 10. Already specified there: the co
 When the 11th item lands (all but the present), the unlock in section 8 starts at 480 ms.
 
 ### 13.2 Brightness per step
+
+*(V1: a rendered scene has no dim; only the "lit" row applies, as the opacity of the lit room picture.)*
 
 Linear, every item counts the same: dim overlay opacity = `.28 × (1 − n / 12)`, `room-lit.svg` opacity = `n / 12`.
 
