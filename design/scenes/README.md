@@ -46,7 +46,9 @@ art; each scene keeps them until its own issue replaces them (V2 to V7).
    the kitchen's entry is the example). The build fails until it is there; a v2 layout without a front layer is
    refused at start-up, and the test checks the imports against `scene.json` and `layers.front`. Item and ghost
    art are found by the glob in that file.
-5. `npm test` (checks every scene's folder, thumbnail, art paths, ghosts on easy items only, `layers`, labels,
+5. The printed card (F23): its Dutch message in `server/printTexts.ts` and its picture `design/print/<id>.jpg`
+   (`design/tools/gen-print.mjs`: add the scene's `CROP_TOP`). See `docs/design/card.md`.
+6. `npm test` (checks every scene's folder, thumbnail, art paths, ghosts on easy items only, `layers`, labels,
    counts, and that the registry imports the files `scene.json` names) and `npm run build`.
 
 A v2 scene can keep its own generators in its folder (the kitchen: `gen-room.mjs`, `gen-items.mjs`, `gen-targets.mjs`,

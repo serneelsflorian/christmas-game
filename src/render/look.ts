@@ -6,7 +6,7 @@ import { RENDERED_LIVE, type SceneId } from '../sceneList.ts';
 export const LOOK_FLAG = 'look';
 
 /** V8 (#74): is the new UI (start card, HUD, coach, tips, reveal, jigsaw) shown to every recipient? One flag for all scenes. */
-export const UI_LIVE: boolean = false;
+export const UI_LIVE: boolean = true;
 
 const previews = (search: string): boolean => new URLSearchParams(search).get(LOOK_FLAG) === 'new';
 

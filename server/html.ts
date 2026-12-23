@@ -13,10 +13,12 @@ import {
   startCardTexts,
 } from '../src/levelConfig.ts';
 import { DEFAULT_SCENE, isSceneId, SCENES, sceneName, thingsOf, type SceneId } from '../src/sceneList.ts';
+import { foldingGuide } from './foldingGuide.ts';
 import { PHOTO_MAX_BYTES } from './photo.ts';
+import { PRINT_LIMITS, PRINT_MESSAGE_MAX_LINE_BREAKS, type PrintField, printTexts } from './printTexts.ts';
 import { CARD_HOST_IDS, type CardHostId, DEFAULT_CARD_HOST, isCardHostId } from './hosts.ts';
 import { standardTexts } from './sceneTexts.ts';
-import { cardEyebrowOf, cardHostOf, cardTitleOf, difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, photoExtOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
+import { cardEyebrowOf, cardHostOf, cardTitleOf, difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, photoExtOf, printOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
 import { sceneThumb } from './sceneThumb.ts';
 
 export function esc(value: unknown): string {
@@ -46,6 +48,7 @@ const ADMIN_CSS = `
   form.inline { display: inline; }
   input[type=text], input[type=password] { padding: .35rem; font-size: 15px; }
   button { padding: .35rem .8rem; font-size: 15px; cursor: pointer; }
+  a.button { display: inline-block; padding: .4rem .9rem; color: #fff; background: #17513b; border-radius: 4px; text-decoration: none; }
   button.danger { color: #fff; background: #b3261e; border: 1px solid #8c1d17; }
   input.wide { width: 100%; max-width: 40rem; box-sizing: border-box; }
   textarea { font: inherit; padding: .35rem; width: 100%; max-width: 40rem; }
@@ -138,7 +141,7 @@ ${error ? `<p class="error">${esc(error)}</p>` : ''}
 }
 
 export interface IndexView {
-  recipients: readonly { r: Recipient; url: string; svg: string; file: string; cardProblems: readonly string[] }[];
+  recipients: readonly { r: Recipient; url: string; svg: string; file: string; cardWarnings: readonly string[] }[];
   /** F19: the game URL of every card host, for the picker labels. */
   cardSites: Readonly<Record<CardHostId, string>>;
   privateDir: string;
@@ -155,15 +158,16 @@ export interface IndexView {
 export function renderIndex(v: IndexView): string {
   const rows = v.recipients
     .map(
-      ({ r, url, svg, file, cardProblems }) => `<tr>
+      ({ r, url, svg, file, cardWarnings }) => `<tr>
   <td><strong>${esc(r.name)}</strong><br><small>added ${esc(r.createdAt)}</small>${
-    cardProblems.length ? `<p class="error"><small>Card: ${cardProblems.map(esc).join(' ')}</small></p>` : ''
+    cardWarnings.length ? `<p class="warn"><small>Printed card: ${cardWarnings.map(esc).join(' ')}</small></p>` : ''
   }</td>
   <td class="qr">${svg}</td>
   <td><code>${esc(url)}</code><br><small>file: qr/${esc(file)}.svg</small></td>
   <td>
     <a href="/admin/qr/${esc(r.id)}.svg?download=1">SVG</a> ·
     <a href="/admin/qr/${esc(r.id)}.png?download=1">PNG</a><br><br>
+    <a href="/admin/recipients/${esc(r.id)}/card.pdf"><strong>Download card (PDF)</strong></a><br><br>
     <a href="/admin/recipients/${esc(r.id)}"><strong>Level and present…</strong></a><br>
     <small>${esc(levelSummary(r))}</small><br><br>
     <a href="/admin/recipients/${esc(r.id)}/remove">Remove…</a>
@@ -171,7 +175,7 @@ export function renderIndex(v: IndexView): string {
 </tr>`,
     )
     .join('\n');
-  const cardIssues = v.recipients.filter((x) => x.cardProblems.length > 0).length;
+  const cardIssues = v.recipients.filter((x) => x.cardWarnings.length > 0).length;
 
   return page(
     'Christmas game admin',
@@ -195,17 +199,17 @@ recipient: that creates a new token and the printed QR code stops working.</p>
 
 <h2>Recipients (${v.recipients.length})</h2>
 <p class="bar">
-  <a href="/admin/cards"><strong>Print cards</strong></a>
-  <a href="/admin/cards?download=1">Download cards (HTML)</a>
+  ${v.recipients.length > 0 ? '<a class="button" href="/admin/cards.pdf">Download all cards (PDF)</a>' : ''}
+  <a href="/admin/folding">How to print and fold</a>
   <a href="/admin/sheet">Open printable QR sheet</a>
   <a href="/admin/sheet?download=1">Download QR sheet (HTML)</a>
 </p>
 ${
   cardIssues > 0
-    ? `<p class="error">${cardIssues} card${cardIssues === 1 ? ' needs' : 's need'} attention before printing (see below). Names on the card: at most 20 characters.</p>`
+    ? `<p class="warn">${cardIssues} printed card${cardIssues === 1 ? ' needs' : 's need'} a look before printing (see below).</p>`
     : ''
 }
-<p><small>Data folder (DATA_DIR): ${esc(v.privateDir)} (recipients.json, qr/, qr-sheet.html, cards.html)</small></p>
+<p><small>Data folder (DATA_DIR): ${esc(v.privateDir)} (recipients.json, qr/, qr-sheet.html)</small></p>
 ${
   v.recipients.length === 0
     ? '<p>No recipients yet.</p>'
@@ -236,6 +240,8 @@ export interface EditView {
   photo: { type: string } | null;
   /** F14: the stored jigsaw photo, or null (absent: none). */
   jigsaw?: { type: string } | null;
+  /** F23: what to look at before printing the card, as saved. */
+  printWarnings?: readonly string[];
   error?: string;
   notice?: string;
   /** The submitted values, shown again after a validation error. */
@@ -248,7 +254,7 @@ export interface EditView {
     cardHost?: string | null;
     cardTitle?: string | null;
     cardEyebrow?: string | null;
-  };
+  } & Partial<Record<PrintField, string | null>>;
 }
 
 const IMAGE_TEXT: Record<ImageKind, { legend: string; none: string; alt: string; remove: string; replace: string; add: string; hint: string }> = {
@@ -297,6 +303,33 @@ function imageFieldset(r: Recipient, kind: ImageKind, stored: { type: string } |
     Only this recipient's link can load it.</div>
   </form>
 </fieldset>`;
+}
+
+/** F23: the texts of the printed card, its download and what is wrong with it. `scene`: the one picked in the form. */
+function printFieldset(v: EditView, scene: SceneId): string {
+  const { r } = v;
+  const own = printOf(r);
+  const standard = printTexts({ name: r.name, from: fromOf(r), scene });
+  const value = (k: PrintField) => esc(v.values?.[k] ?? own[k]);
+  const input = (k: PrintField, label: string, placeholder: string, hint: string) => `<label class="block" for="${k}">${label}</label>
+    <input id="${k}" name="${k}" type="text" class="wide" maxlength="${PRINT_LIMITS[k]}" value="${value(k)}" placeholder="${esc(placeholder.replace(/\n/g, ' '))}" autocomplete="off">
+    <div class="hint">At most ${PRINT_LIMITS[k]} characters. ${hint}</div>`;
+  const warnings = v.printWarnings ?? [];
+  return `<fieldset>
+    <legend>Printed card</legend>
+    <div class="hint">The texts of the card on paper, apart from the ones in the game. Leave one empty for its standard text, shown
+    in grey. Type <code>{name}</code> where ${esc(r.name)}'s name should come. The picture on the front is the scene's.</div>
+    ${warnings.length > 0 ? `<div class="warn" id="print-warnings"><strong>Look at the card before you print it:</strong><ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>` : ''}
+    ${input('printTitle', 'Title on the front', standard.title, 'A long title gets smaller letters.')}
+    <label class="block" for="printMessage">Message inside</label>
+    <textarea id="printMessage" name="printMessage" rows="6" maxlength="${PRINT_LIMITS.printMessage}" placeholder="${esc(standard.message)}">${value('printMessage')}</textarea>
+    <div class="hint">At most ${PRINT_LIMITS.printMessage} characters and ${PRINT_MESSAGE_MAX_LINE_BREAKS} line breaks. Line breaks are kept; an empty line starts a new paragraph.
+    The standard text belongs to the scene.</div>
+    ${input('printClosing', 'Closing', standard.closing, `The "Signed by" name (${esc(standard.from)}) comes below it.`)}
+    ${input('printInstruction', 'Line next to the QR code', standard.instruction, '')}
+    <p><a class="button" href="/admin/recipients/${esc(r.id)}/card.pdf">Download card (PDF)</a> <a href="/admin/folding">How to print and fold</a></p>
+    <div class="hint">The PDF has the saved texts: save your changes first. It holds ${esc(r.name)}'s private link.</div>
+  </fieldset>`;
 }
 
 /** Per-recipient level and present: start card text, difficulty, present message and photo. */
@@ -368,8 +401,9 @@ the token stays the same, and so does the QR code unless the card host changes.<
     <label class="block" for="from">Signed by</label>
     <input id="from" name="from" type="text" maxlength="${FROM_MAX_LENGTH}" value="${esc(from)}" placeholder="${esc(DEFAULT_FROM)}" autocomplete="off">
     <div class="hint">The card ends with "With love, ${esc(from || DEFAULT_FROM)}". At most ${FROM_MAX_LENGTH} characters.
-    Leave empty for "${esc(DEFAULT_FROM)}".</div>
+    Leave empty for "${esc(DEFAULT_FROM)}". The printed card has this name too.</div>
   </fieldset>
+  ${printFieldset(v, scene ?? DEFAULT_SCENE)}
   <button type="submit">Save</button>
 </form>
 
@@ -391,6 +425,13 @@ A copy of the removed record is kept in removed.json in the data folder.</p>
   <a href="/admin">Cancel</a>
 </form>`,
   );
+}
+
+/** F23: how to print the cards and fold them. */
+export function renderFolding(): string {
+  return page('How to print and fold the cards', `<p><a href="/admin">← All recipients</a></p>
+<h1>How to print and fold the cards</h1>
+${foldingGuide()}`);
 }
 
 export function renderMessage(title: string, message: string): string {
