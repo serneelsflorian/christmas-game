@@ -7,7 +7,7 @@ Units: 1 = 100 room px. Flat motifs lie in the x/z plane, centred on (0, 0, 0), 
 Cues, in the size of their rects in targets.json, centred, back at y = .03:
   hat_tag(kind)       .18 x .16   above the peg
   box_plate(kind)     .26 x .21   under the slot: rim pattern above, pictogram below
-  lantern_tag(kind)   .172 x .292 the lantern's outline under its hook, glowing pane, bright shape
+  lantern_tag(kind)   .172 x .292 the lantern's outline under its hook, pale unlit pane, dark shape
   flat_like(fn, m, k) any model as a flat piece, as tall on screen as the model: the recesses and dust outlines of the toy shelf
                       (items.nutcracker, items.snow_globe, items.music_box), the patches of wreath, skates and sled. Use it inside a
                       group with the scale items.FIT[id]; k > 1 makes it larger. Its material needs sss=0
@@ -63,8 +63,9 @@ def rim_pattern(kind, w, h, m=None, y=-.004, t=.008, n=5):
         if kind == 'lights': q = w / n * .25; k = h * .30; extr([(x - q - k * .5, -h / 2, 1), (x + q - k * .5, -h / 2, 1), (x + q + k * .5, h / 2, 1), (x - q + k * .5, h / 2, 1)], t, m, (0, y, 0), bev=.001)
 
 
-def pane(w, h, t=.010, lit=False):
-    """The lantern's window pane, faces -y, centred: a warm glow round the middle, dark towards its edge."""
+def pane(w, h, t=.010, lit=False, dead=False):
+    """The lantern's window pane, faces -y, centred: a warm glow round the middle, dark towards its edge. dead: grey glass, no light."""
+    if dead: return box((0, 0, 0), (w, t, h), mat('#59616F', .35, .04, 0), .003)
     n = 'pane-lit' if lit else 'pane'; m = bpy.data.materials.get(n)
     if not m:
         m = bpy.data.materials.new(n); m.use_nodes = True; nd, l = m.node_tree.nodes, m.node_tree.links; b = next(x for x in nd if x.type == 'BSDF_PRINCIPLED'); b.inputs['Roughness'].default_value = .5
@@ -97,9 +98,9 @@ def box_plate(kind, w=.26, h=.21):
 
 
 def lantern_tag(kind, w=.172, h=.292):
-    """A cut-out wooden lantern: cream, the window dark, its shape bright."""
+    """A cut-out wooden lantern: cream, an unlit grey-cream window with its shape in dark blue."""
     c = paint(CREAM); W = w / 2; H = h / 2
     extr([(-W, -H, 1), (W, -H, 1), (W, -H + .030, 1), (W * .84, -H + .030, 1), (W * .84, H * .28, 1), (W * .36, H * .66, 1), (-W * .36, H * .66, 1), (-W * .84, H * .28, 1), (-W * .84, -H + .030, 1), (-W, -H + .030, 1)], .030, c, (0, .012, 0), bev=.004)
     tor((0, .012, H * .82), h * .070, h * .026, c, (PI / 2, 0, 0)); 
-    with group((0, -.004, -H * .27), sc=w * .74 / .216): pane(.216, h * .50 / (w * .74 / .216))
-    with group((0, -.012, -H * .27)): cut(kind, w * .60, mat('#FFDB6E', .5, 0, 0, emit=.15))
+    box((0, -.004, -H * .27), (w * .74, .010, h * .50), mat('#AEB0AE', .5, .03, 0), .003)
+    with group((0, -.012, -H * .27)): cut(kind, w * .60, mat('#26304A', .6, 0, 0))

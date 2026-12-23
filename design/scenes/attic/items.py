@@ -90,15 +90,16 @@ def deco_box(kind):
             for q in (-1, 1): extr([(q * .020, .060, 1), (q * .060, .135), (q * .135, .190), (q * .165, .165), (q * .150, .110), (q * .100, .062)], .020, w, (0, .035, 0), bev=.007); [tube([(q * a, .020, b), (q * c, .020, d)], .0035, mat('#C9D3E2', .6, 0, 0)) for a, b, c, d in ((.060, .095, .140, .160), (.070, .078, .140, .120))]
 
 
-def lantern(kind, lit=False):
-    """Brass lantern with a pointed roof and a ring, a glow in its dark front pane; the window in it is cut out big as a star, a heart or a moon and shows pale yellow. lit: only what shines."""
+def lantern(kind, lit=False, dead=False):
+    """Brass lantern with a pointed roof and a ring, a glow in its dark front pane; the window in it is cut out big as a star, a heart or a moon and shows pale yellow. lit: only what shines. dead: the light is out, as it lies about."""
     b = BR(); W, H, z0 = .250, .258, .042; g = mat('#FFD04A', .5, 0, 0, emit=.32) if not lit else mat('#FFD766', .5, 0, 0, emit=1.3); D = .16
+    if dead: g = mat('#E9E3D2', .5, 0, 0)
     if not lit:
         box((0, 0, .021), (W + .040, D + .05, .042), b, .010); box((0, 0, z0 + H / 2), (W, D, H), b, .014); box((0, 0, z0 + H + .012), (W + .040, D + .05, .030), b, .010)
         v = [(x * (W / 2 + .032), y * (D / 2 + .036), z0 + H + .024) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(x * .026, y * .022, z0 + H + .168) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         me = bpy.data.meshes.new('roof'); me.from_pydata(v, [], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)]); o = bpy.data.objects.new('roof', me); bpy.context.collection.objects.link(o); fin(o, b, False)
         ball((0, 0, z0 + H + .172), .032, b); tor((0, 0, z0 + H + .236), .050, .0145, b, (PI / 2, 0, 0))
-    with group((0, -D / 2 - .001, z0 + H / 2)): mo.pane(W - .034, H - .030, lit=lit)
+    with group((0, -D / 2 - .001, z0 + H / 2)): mo.pane(W - .034, H - .030, lit=lit, dead=dead)
     with group((0, -D / 2 - .012, z0 + H / 2)): mo.cut(kind, .178, g)
 
 
@@ -318,7 +319,7 @@ def at_scale(fn, like, k=1.0):
     f.like = like; return f
 
 
-LOOSE_MODELS = {'scarf': at_scale(scarf_loose, scarf, 1.0), 'photo-album': at_scale(lambda: photo_album(True), photo_album, 1.05), 'music-box': at_scale(music_box, music_box, 1.15), **{i: at_scale(MODELS[i], MODELS[i], 1.12) for i in ('box-baubles', 'box-lights', 'box-angels', 'light-reel', 'newspaper', 'bubble-wrap', 'paper-tube', 'twine', 'snow-globe')}}
+LOOSE_MODELS = {**{f'lantern-{k}': at_scale(lambda k=k: lantern(k, dead=True), MODELS[f'lantern-{k}'], 1.0) for k in mo.LANTERNS}, 'scarf': at_scale(scarf_loose, scarf, 1.0), 'photo-album': at_scale(lambda: photo_album(True), photo_album, 1.05), 'music-box': at_scale(music_box, music_box, 1.15), **{i: at_scale(MODELS[i], MODELS[i], 1.12) for i in ('box-baubles', 'box-lights', 'box-angels', 'light-reel', 'newspaper', 'bubble-wrap', 'paper-tube', 'twine', 'snow-globe')}}
 # how a thing lies. NET: degrees we look down on it (0 = straight at its front, 30 = as in the upright view), whatever its angle on the floor
 NET = {**{f'hat-{k}': 10 for k in mo.HATS}, **{f'box-{k}': 26 for k in mo.BOXES}, **{f'lantern-{k}': 14 for k in mo.LANTERNS}, 'nutcracker': 12, 'snow-globe': 14, 'music-box': 24, 'skates': 14, 'wreath': 6, 'window-star': 6, 'light-reel': 24, 'scarf': 0, 'sled': 32, 'photo-album': 10,
        'newspaper': 0, 'bubble-wrap': 0, 'paper-tube': 26, 'twine': 26}
@@ -332,5 +333,6 @@ TURN = {'photo-album': (-34, None), 'twine': (14, None)}      # id: (start, easy
 FIT = {'nutcracker': 0.62, 'snow-globe': 0.74, 'music-box': 0.765, 'wreath': 0.852, 'skates': 0.735, 'sled': 0.902, 'light-reel': 0.63, 'photo-album': 1.011, 'scarf': 0.767}      # the scale the bake gives these in their boxes: for their cues in the room
 SHADOW = ('box-baubles', 'box-lights', 'box-angels', 'nutcracker', 'snow-globe', 'music-box', 'photo-album', 'gift-final')      # stand on a surface
 # hang close in front of something: shadow to the right, down, blur, strength (how far at most to the right). Not the window star: behind it is only glass
-SOFT = {**{f'hat-{k}': (1.8, 2.4, 2.0, .5) for k in mo.HATS}, **{f'lantern-{k}': (2.2, 2.8, 2.4, .4) for k in mo.LANTERNS}, 'wreath': (2.0, 2.6, 2.2, .5), 'skates': (2.2, 2.8, 2.2, .45), 'sled': (2.2, 3.0, 2.4, .5), 'scarf': (1.6, 2.0, 1.8, .45), 'light-reel': (1.8, 2.4, 2.0, .45)}
+SOFT = {**{f'hat-{k}': (1.8, 2.4, 2.0, .5) for k in mo.HATS}, **{f'lantern-{k}': (2.2, 2.8, 2.4, .4) for k in mo.LANTERNS}, 'wreath': (2.0, 2.6, 2.2, .5), 'skates': (2.2, 2.8, 2.2, .45), 'sled': (2.2, 3.0, 2.4, .5), 'scarf': (2.0, 3.0, 1.8, .75), 'light-reel': (1.8, 2.4, 2.0, .45)}
+GROUND = ('photo-album', 'music-box', 'box-angels', 'hat-zigzag', 'lantern-heart', 'lantern-moon', 'light-reel')      # lie on furniture or far back at the start: a darker line of shadow where they touch it
 POSE, INSET, LOW, FACING = {}, {}, set(), set()      # see pose(); the others are not needed here

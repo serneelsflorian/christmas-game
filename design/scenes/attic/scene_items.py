@@ -8,7 +8,7 @@ import fcntl, importlib.util, json, math, os, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); LR = os.path.join(HERE, '../living-room'); sys.path.insert(0, HERE)
 import items as I                                                   # before the living room's script, which then uses these items
 import bake, lib
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter
 spec = importlib.util.spec_from_file_location('living_room_bake', os.path.join(LR, 'scene_items.py')); B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B)
 sys.path.insert(0, HERE); B.OUT = OUT = os.path.join(HERE, 'render'); B.T = T = {i['id']: i for i in json.load(open(os.path.join(HERE, 'targets.json')))['items']}
 LIT = [t['target']['lit'] for t in T.values() if 'lit' in t['target']]; kw = dict(a.split('=') for a in sys.argv[1:] if '=' in a); ids = [a for a in sys.argv[1:] if '=' not in a] or [*T, *LIT]; MANIFEST = kw.get('manifest', os.path.join(OUT, 'render.json'))
@@ -40,7 +40,15 @@ def reset(film=False, _reset=lib.reset):
 
 def loose(fn, w, h, rot, out, *a, _loose=bake.loose, **k):
     """The pitch depends on the angle on the floor, so that every thing is seen as items.NET says."""
-    return _loose(fn, w, h, rot, out, *a, **{**k, **I.pose(os.path.basename(out).split('-loose')[0], rot)})
+    id = os.path.basename(out).split('-loose')[0]; r = _loose(fn, w, h, rot, out, *a, **{**k, **I.pose(id, rot)})
+    if id in I.GROUND: ground(out, r[2])
+    return r
+
+
+def ground(path, w):
+    """A dark contact shadow close under a lying thing, behind it: its own outline, a little lower and blurred."""
+    im = Image.open(path).convert('RGBA'); k = im.width / w; solid = im.getchannel('A').point(lambda v: 255 if v > 235 else 0); s = Image.new('L', im.size); s.paste(solid, (round(1.0 * k), round(2.4 * k)))
+    s = s.filter(ImageFilter.GaussianBlur(1.1 * k)).point(lambda v: round(v * .80)); b = Image.new('RGBA', im.size, (24, 18, 30, 0)); b.putalpha(s); b.alpha_composite(im); b.save(path, 'WEBP', quality=84, method=6, alpha_quality=90)
 
 
 def lit(key, S, px, tmp):
@@ -54,7 +62,16 @@ def lit(key, S, px, tmp):
     r = [round(v, 2) for v in (x - m + bb[0] / px, y - m + bb[1] / px, (bb[2] - bb[0]) / px, (bb[3] - bb[1]) / px)]; merge('lit', key, {'src': f'lit/{key}.webp', 'rect': r}); print(key, r, flush=True)
 
 
-B.merge, bake._fit, lib.reset, bake.upright, bake.loose = merge, fit, reset, upright, loose
+def soft_shadow(e, path, out, *a, _soft=B.soft_shadow, **k):
+    """The scarf's shadow starts under its hoop: inside the hoop the neck stays light."""
+    r = _soft(e, path, out, *a, **k)
+    if 'scarf' in os.path.basename(out):
+        im = Image.open(out).convert('RGBA'); u = im.height / r[3]; f = Image.new('L', (1, im.height)); f.putdata([round(255 * max(0, min(1, (r[1] + j / u - 15) / 6))) for j in range(im.height)])
+        im.putalpha(ImageChops.multiply(im.getchannel('A'), f.resize(im.size))); im.save(out, 'WEBP', quality=60, method=6, alpha_quality=80)
+    return r
+
+
+B.soft_shadow, B.merge, bake._fit, lib.reset, bake.upright, bake.loose = soft_shadow, merge, fit, reset, upright, loose
 bake.SHADOW = ((52, 34, 36), .66)
 if __name__ == '__main__':
     os.makedirs(f'{OUT}/items', exist_ok=True); fd, tmp = tempfile.mkstemp(suffix='.png'); os.close(fd); only = kw.get('only', 'upright,loose,shadow').split(',')
