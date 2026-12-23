@@ -1,0 +1,1874 @@
+[
+ {
+  "k": "attic easy",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   70,
+   799,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "attic easy",
+  "tag": "320x568",
+  "slip": [
+   16,
+   70,
+   304,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "attic easy",
+  "tag": "360x740",
+  "slip": [
+   21,
+   70,
+   339,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "attic easy",
+  "tag": "390x664",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "attic easy",
+  "tag": "390x844",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "attic easy",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   117,
+   354,
+   209
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "attic easy",
+  "tag": "430x932",
+  "slip": [
+   56,
+   70,
+   374,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "attic easy",
+  "tag": "844x390",
+  "slip": [
+   263,
+   102,
+   581,
+   194
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 100,
+  "hand": 100,
+  "errs": []
+ },
+ {
+  "k": "attic normal",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   70,
+   799,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "attic normal",
+  "tag": "320x568",
+  "slip": [
+   16,
+   154,
+   304,
+   256
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 100,
+  "hand": 100,
+  "errs": []
+ },
+ {
+  "k": "attic normal",
+  "tag": "360x740",
+  "slip": [
+   21,
+   70,
+   339,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "attic normal",
+  "tag": "390x664",
+  "slip": [
+   36,
+   178,
+   354,
+   280
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 100,
+  "hand": 100,
+  "errs": []
+ },
+ {
+  "k": "attic normal",
+  "tag": "390x844",
+  "slip": [
+   36,
+   70,
+   354,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "attic normal",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   213,
+   354,
+   315
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "attic normal",
+  "tag": "430x932",
+  "slip": [
+   56,
+   70,
+   374,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "attic normal",
+  "tag": "844x390",
+  "slip": [
+   263,
+   106,
+   581,
+   208
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 100,
+  "hand": 100,
+  "errs": []
+ },
+ {
+  "k": "bedroom easy",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   70,
+   799,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom easy",
+  "tag": "320x568",
+  "slip": [
+   16,
+   70,
+   304,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom easy",
+  "tag": "360x740",
+  "slip": [
+   21,
+   70,
+   339,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom easy",
+  "tag": "390x664",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom easy",
+  "tag": "390x844",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom easy",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   117,
+   354,
+   209
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom easy",
+  "tag": "430x932",
+  "slip": [
+   56,
+   70,
+   374,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom easy",
+  "tag": "844x390",
+  "slip": [
+   263,
+   70,
+   581,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom normal",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   70,
+   799,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom normal",
+  "tag": "320x568",
+  "slip": [
+   16,
+   70,
+   304,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom normal",
+  "tag": "360x740",
+  "slip": [
+   21,
+   70,
+   339,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom normal",
+  "tag": "390x664",
+  "slip": [
+   36,
+   70,
+   354,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom normal",
+  "tag": "390x844",
+  "slip": [
+   36,
+   70,
+   354,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom normal",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   117,
+   354,
+   219
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom normal",
+  "tag": "430x932",
+  "slip": [
+   56,
+   70,
+   374,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "bedroom normal",
+  "tag": "844x390",
+  "slip": [
+   263,
+   70,
+   581,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": null,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "kitchen easy",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   70,
+   799,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "kitchen easy",
+  "tag": "320x568",
+  "slip": [
+   16,
+   70,
+   304,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "kitchen easy",
+  "tag": "360x740",
+  "slip": [
+   21,
+   70,
+   339,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "kitchen easy",
+  "tag": "390x664",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "kitchen easy",
+  "tag": "390x844",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "kitchen easy",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   117,
+   354,
+   209
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "kitchen easy",
+  "tag": "430x932",
+  "slip": [
+   56,
+   70,
+   374,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "kitchen easy",
+  "tag": "844x390",
+  "slip": [
+   263,
+   70,
+   581,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "kitchen normal",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   374,
+   799,
+   476
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": null,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 22,
+  "errs": []
+ },
+ {
+  "k": "kitchen normal",
+  "tag": "320x568",
+  "slip": [
+   16,
+   266,
+   304,
+   368
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": null,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 21,
+  "errs": []
+ },
+ {
+  "k": "kitchen normal",
+  "tag": "360x740",
+  "slip": [
+   21,
+   346,
+   339,
+   448
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": null,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 22,
+  "errs": []
+ },
+ {
+  "k": "kitchen normal",
+  "tag": "390x664",
+  "slip": [
+   36,
+   310,
+   354,
+   412
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": null,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 23,
+  "errs": []
+ },
+ {
+  "k": "kitchen normal",
+  "tag": "390x844",
+  "slip": [
+   36,
+   394,
+   354,
+   496
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": null,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 23,
+  "errs": []
+ },
+ {
+  "k": "kitchen normal",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   393,
+   354,
+   495
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": null,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 24,
+  "errs": []
+ },
+ {
+  "k": "kitchen normal",
+  "tag": "430x932",
+  "slip": [
+   56,
+   434,
+   374,
+   536
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": null,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 24,
+  "errs": []
+ },
+ {
+  "k": "kitchen normal",
+  "tag": "844x390",
+  "slip": [
+   263,
+   170,
+   581,
+   272
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 22,
+  "errs": []
+ },
+ {
+  "k": "living-room easy",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   70,
+   799,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room easy",
+  "tag": "320x568",
+  "slip": [
+   16,
+   70,
+   304,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room easy",
+  "tag": "360x740",
+  "slip": [
+   21,
+   70,
+   339,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room easy",
+  "tag": "390x664",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room easy",
+  "tag": "390x844",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room easy",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   117,
+   354,
+   209
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room easy",
+  "tag": "430x932",
+  "slip": [
+   56,
+   70,
+   374,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room easy",
+  "tag": "844x390",
+  "slip": [
+   263,
+   70,
+   581,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room normal",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   70,
+   799,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room normal",
+  "tag": "320x568",
+  "slip": [
+   16,
+   70,
+   304,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room normal",
+  "tag": "360x740",
+  "slip": [
+   21,
+   70,
+   339,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room normal",
+  "tag": "390x664",
+  "slip": [
+   36,
+   70,
+   354,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room normal",
+  "tag": "390x844",
+  "slip": [
+   36,
+   70,
+   354,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room normal",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   117,
+   354,
+   219
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room normal",
+  "tag": "430x932",
+  "slip": [
+   56,
+   70,
+   374,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "living-room normal",
+  "tag": "844x390",
+  "slip": [
+   263,
+   138,
+   581,
+   240
+  ],
+  "start": 5,
+  "spot": 92,
+  "cue": 100,
+  "off": false,
+  "slipOff": false,
+  "trip": 100,
+  "hand": 48,
+  "errs": []
+ },
+ {
+  "k": "north-pole-2030 easy",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   70,
+   799,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "north-pole-2030 easy",
+  "tag": "320x568",
+  "slip": [
+   16,
+   70,
+   304,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "north-pole-2030 easy",
+  "tag": "360x740",
+  "slip": [
+   21,
+   70,
+   339,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "north-pole-2030 easy",
+  "tag": "390x664",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "north-pole-2030 easy",
+  "tag": "390x844",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "north-pole-2030 easy",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   117,
+   354,
+   209
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "north-pole-2030 easy",
+  "tag": "430x932",
+  "slip": [
+   56,
+   70,
+   374,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "north-pole-2030 easy",
+  "tag": "844x390",
+  "slip": [
+   263,
+   70,
+   581,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office easy",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   70,
+   799,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office easy",
+  "tag": "320x568",
+  "slip": [
+   16,
+   70,
+   304,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office easy",
+  "tag": "360x740",
+  "slip": [
+   21,
+   70,
+   339,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office easy",
+  "tag": "390x664",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office easy",
+  "tag": "390x844",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office easy",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   117,
+   354,
+   209
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office easy",
+  "tag": "430x932",
+  "slip": [
+   56,
+   70,
+   374,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office easy",
+  "tag": "844x390",
+  "slip": [
+   263,
+   70,
+   581,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office normal",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   70,
+   799,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office normal",
+  "tag": "320x568",
+  "slip": [
+   16,
+   70,
+   304,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office normal",
+  "tag": "360x740",
+  "slip": [
+   21,
+   70,
+   339,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office normal",
+  "tag": "390x664",
+  "slip": [
+   36,
+   70,
+   354,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office normal",
+  "tag": "390x844",
+  "slip": [
+   36,
+   70,
+   354,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office normal",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   117,
+   354,
+   219
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office normal",
+  "tag": "430x932",
+  "slip": [
+   56,
+   70,
+   374,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "office normal",
+  "tag": "844x390",
+  "slip": [
+   263,
+   70,
+   581,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch easy",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   70,
+   799,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch easy",
+  "tag": "320x568",
+  "slip": [
+   16,
+   70,
+   304,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch easy",
+  "tag": "360x740",
+  "slip": [
+   21,
+   70,
+   339,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch easy",
+  "tag": "390x664",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch easy",
+  "tag": "390x844",
+  "slip": [
+   36,
+   70,
+   354,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch easy",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   117,
+   354,
+   209
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch easy",
+  "tag": "430x932",
+  "slip": [
+   56,
+   70,
+   374,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch easy",
+  "tag": "844x390",
+  "slip": [
+   263,
+   70,
+   581,
+   162
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch normal",
+  "tag": "1280x800",
+  "slip": [
+   481,
+   70,
+   799,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch normal",
+  "tag": "320x568",
+  "slip": [
+   16,
+   70,
+   304,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch normal",
+  "tag": "360x740",
+  "slip": [
+   21,
+   70,
+   339,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch normal",
+  "tag": "390x664",
+  "slip": [
+   36,
+   70,
+   354,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch normal",
+  "tag": "390x844",
+  "slip": [
+   36,
+   70,
+   354,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch normal",
+  "tag": "390x844+47/34",
+  "slip": [
+   36,
+   117,
+   354,
+   219
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch normal",
+  "tag": "430x932",
+  "slip": [
+   56,
+   70,
+   374,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ },
+ {
+  "k": "porch normal",
+  "tag": "844x390",
+  "slip": [
+   263,
+   70,
+   581,
+   172
+  ],
+  "start": 0,
+  "spot": 0,
+  "cue": 0,
+  "off": false,
+  "slipOff": false,
+  "trip": 0,
+  "hand": 0,
+  "errs": []
+ }
+]
