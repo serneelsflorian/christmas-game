@@ -89,7 +89,7 @@ Layers, bottom to top: `room.svg`, dim overlay, `room-lit.svg`, ghosts (easy) / 
 
 ## 7. Wrong drop
 
-Unchanged: glide back 360 ms with the small wobble, no penalty and no timer. New, **normal only** (under group matching every same-group spot is the item's own): if the drop point was within 1.5 × snap radius of a spot of the item's group that is not its own (normal), that spot gives a "not here" shake: 4 units left-right twice, 240 ms, on the hint ring element at 0 → 40 % → 0 opacity (no ring at rest). Reduced motion: none.
+Unchanged: glide back 360 ms with the small wobble, no penalty and no timer. New, **normal only** (under group matching every same-group spot is the item's own): if the drop point was within 1.5 × snap radius (F24: on touch at least 44 CSS px) of a spot of the item's group that is not its own (normal), that spot gives a "not here" shake: 4 units left-right twice, 240 ms, on the hint ring element at 0 → 40 % → 0 opacity (no ring at rest). Reduced motion: none.
 
 ## 8. Phone constraints
 

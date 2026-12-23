@@ -207,25 +207,62 @@ export function accepts(matching: 'key' | 'group', item: { key: string; group: s
   return matching === 'key' ? spot.key === item.key : spot.group === item.group;
 }
 
-/** Nearest free spot that takes the item and whose centre is within the item's snap radius of the drop point. */
-export function findSpot(
-  matching: 'key' | 'group',
-  item: { key: string; group: string; snapRadius: number },
-  at: { x: number; y: number },
-  spots: readonly SpotState[],
-): SpotState | null {
-  let best: SpotState | null = null;
+/** The spot of `list` whose centre is nearest to `at`, no further than `max`. */
+function nearest<S extends SpotState>(list: readonly S[], at: { x: number; y: number }, max: number): S | null {
+  let best: S | null = null;
   let bestD = Infinity;
-  for (const s of spots) {
-    if (!isFree(s) || !accepts(matching, item, s)) continue;
-    const c = centre(s.box);
-    const d = Math.hypot(c.x - at.x, c.y - at.y);
-    if (d <= item.snapRadius && d < bestD) {
+  for (const s of list) {
+    const d = Math.hypot(s.box.x + s.box.width / 2 - at.x, s.box.y + s.box.height / 2 - at.y);
+    if (d <= max && d < bestD) {
       best = s;
       bestD = d;
     }
   }
   return best;
+}
+
+/** F24, a touch drag (room units): where the finger is, and the smallest drop area (radius, and box side under the finger). */
+export interface TouchDrop {
+  finger: { x: number; y: number };
+  min: number;
+}
+
+/** How far from a spot's centre a drop counts: the item's snap radius, on touch at least the smallest drop area. */
+export const dropReach = (item: { snapRadius: number }, touch: TouchDrop | null): number => Math.max(item.snapRadius, touch?.min ?? 0);
+
+/**
+ * F24 (#99): where a held item goes when it is let go now, for the drop and for the landing marker both.
+ * `spot`: the free spot that takes it. The nearest spot of the item's group within reach of the item decides; under key
+ * matching filled spots and look-alikes count too, so a drop nearest to a look-alike's spot never slides to the right
+ * one. With no spot of its group in reach, a finger inside a spot's box means that spot (touch only), but not while
+ * the item itself lies on a free spot of any kind (within half its reach).
+ * `mark`: that spot, else the nearest free spot of any other group (or look-alike) in reach of the item, else the one
+ * under the finger. So wrong spots light with the same look as the right one; but once the item's own spot is in reach
+ * it lights, also when a spot of another kind is nearer. Never the item's own spot when the drop would be refused.
+ */
+export function landing<S extends SpotState>(
+  matching: 'key' | 'group',
+  item: { key: string; group: string; snapRadius: number },
+  at: { x: number; y: number },
+  spots: readonly S[],
+  touch: TouchDrop | null = null,
+): { spot: S | null; mark: S | null } {
+  const reach = dropReach(item, touch);
+  const byFinger = touch && !nearest(spots.filter(isFree), at, reach / 2) ? touch : null;
+  const pick = (list: readonly S[]): S | null => {
+    const near = nearest(list, at, reach);
+    if (near || !byFinger) return near;
+    const { finger, min } = byFinger;
+    const under = list.filter(
+      ({ box: b }) =>
+        Math.abs(finger.x - b.x - b.width / 2) <= Math.max(b.width, min) / 2 && Math.abs(finger.y - b.y - b.height / 2) <= Math.max(b.height, min) / 2,
+    );
+    return nearest(under, finger, Infinity);
+  };
+  const own = (s: S) => accepts(matching, item, s);
+  const hit = pick(spots.filter((s) => (matching === 'key' ? own(s) || s.group === item.group : own(s) && isFree(s))));
+  if (hit && own(hit) && isFree(hit)) return { spot: hit, mark: hit };
+  return { spot: null, mark: pick(spots.filter((s) => isFree(s) && !own(s))) };
 }
 
 /**
@@ -249,28 +286,23 @@ export function placeBox(spot: SpotState): Box {
 }
 
 /**
- * Section 7, normal only: a spot of the item's group that is not its own, within 1.5 x the snap radius of
- * the drop point, gives a "not here" shake. Nearest such spot, or null (always null under group matching).
+ * Section 7, normal only: a spot of the item's group that is not its own, within 1.5 x the snap radius (or
+ * `reach`, F24: the touch drop area, when that is more) of the drop point, gives a "not here" shake.
+ * Nearest such spot, or null (always null under group matching).
  */
 export function wrongSpotNear(
   matching: 'key' | 'group',
   item: { key: string; group: string; snapRadius: number },
   at: { x: number; y: number },
   spots: readonly SpotState[],
+  reach = 0,
 ): SpotState | null {
   if (matching !== 'key') return null;
-  let best: SpotState | null = null;
-  let bestD = Infinity;
-  for (const s of spots) {
-    if (s.group !== item.group || s.key === item.key) continue;
-    const c = centre(s.box);
-    const d = Math.hypot(c.x - at.x, c.y - at.y);
-    if (d <= 1.5 * item.snapRadius && d < bestD) {
-      best = s;
-      bestD = d;
-    }
-  }
-  return best;
+  return nearest(
+    spots.filter((s) => s.group === item.group && s.key !== item.key),
+    at,
+    Math.max(1.5 * item.snapRadius, reach),
+  );
 }
 
 /** A release counts as a wrong drop only when the item was really moved (a tap is not a try). Room units. */
