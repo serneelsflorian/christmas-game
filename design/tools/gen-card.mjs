@@ -216,10 +216,10 @@ writeFileSync(`${ROOT}card/card.svg`, cardSvg);
 // ---------- sheet.html ----------
 // Built-in samples: fake tokens, only used when recipients.local.js is missing. Never put real names or tokens here.
 const sample = [
-  { name: 'Anna', url: 'https://nestchristmas.scaffoldes.be/play/#q8KxZ0vR3mTfLw9JpYc2aA' },
-  { name: 'Lotte & Bram', url: 'https://nestchristmas.scaffoldes.be/play/#H3n_7uQe5sVb1kXoGd8r-w' },
-  { name: 'Mémé Ghislaine', url: 'https://nestchristmas.scaffoldes.be/play/#Zt0mWc4yPa-9LhE2NqRfUg' },
-  { name: 'Charlotte Vandenberg', url: 'https://nestchristmas.scaffoldes.be/play/#bR6s_Kv1JxOe8Yq3TzMi0Q' },
+  { name: 'Anna', url: 'https://christmas-card.scaffoldes.be/play/#q8KxZ0vR3mTfLw9JpYc2aA' },
+  { name: 'Lotte & Bram', url: 'https://christmas-card.scaffoldes.be/play/#H3n_7uQe5sVb1kXoGd8r-w' },
+  { name: 'Mémé Ghislaine', url: 'https://christmas-card.scaffoldes.be/play/#Zt0mWc4yPa-9LhE2NqRfUg' },
+  { name: 'Charlotte Vandenberg', url: 'https://christmas-card.scaffoldes.be/play/#bR6s_Kv1JxOe8Yq3TzMi0Q' },
 ];
 const M = SHEET.mark;
 // Page CSS, shared with the admin's print page (server/cards.ts) through the generated template.

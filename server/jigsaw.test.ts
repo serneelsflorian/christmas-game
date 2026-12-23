@@ -78,7 +78,7 @@ interface Raw {
 }
 
 describe('jigsaw photo on a running server', () => {
-  const PUBLIC = 'nestchristmas.example';
+  const PUBLIC = 'card.example';
   const password = 'test-password-for-jigsaw-1234';
   const TOKEN = 'q8KxZ0vR3mTfLw9JpYc2aA';
   const OTHER = 'Zm9vYmFyYmF6cXV4MTIzNA';

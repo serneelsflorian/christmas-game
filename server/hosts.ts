@@ -4,15 +4,13 @@
 //   url                christmas-card-admin.scaffoldes.be  tailnet only, the whole app (admin)
 //   public_host        christmas-card.scaffoldes.be        internet, /play only; the default card host
 //   public_aliases     steven-card.scaffoldes.be           internet, /play only; the second card host
-//                      nestchristmas.scaffoldes.be         internet, /play only; 301 to the default card host
 //
 // The environment (docker-compose.platform.yml) says the same with one variable per fact:
 //   PUBLIC_HOST      the main public name
 //   PUBLIC_ALIASES   every other public name, exactly the manifest's public_aliases
 //   CARD_HOSTS       id=name for each card host other than the default; the default uses PUBLIC_BASE_URL
-//   REDIRECT_HOSTS   public names that only redirect /play to the origin of PUBLIC_BASE_URL
-// A public alias that is in neither CARD_HOSTS nor REDIRECT_HOSTS is a plain alias: it serves the
-// game, locked like every public name (nestchristmas during the cut-over, see the README).
+// A public alias that is not in CARD_HOSTS is a plain alias: it serves the game, locked like every
+// public name.
 // Every public name gets the same lock (server/internet.ts), is added to the allowed hosts and is
 // never an origin for a form POST. server/exposure.test.ts keeps manifest, compose and this file in step.
 
@@ -31,7 +29,6 @@ export interface HostEnv {
   PUBLIC_HOST?: string;
   PUBLIC_ALIASES?: string;
   CARD_HOSTS?: string;
-  REDIRECT_HOSTS?: string;
   ALLOWED_HOSTS?: string;
 }
 
@@ -42,10 +39,6 @@ export interface HostConfig {
   publicHost: string | null;
   /** Every public name: publicHost first, then the aliases. Empty without publicHost. */
   publicNames: readonly string[];
-  /** Public names that answer /play with a 301 to redirectOrigin. */
-  redirectHosts: readonly string[];
-  /** Where a redirect host sends /play: the origin of PUBLIC_BASE_URL. */
-  redirectOrigin: string;
   /** The game URL (ending in /play/) of every card host; a QR code is that plus #<token>. */
   cardSites: Readonly<Record<CardHostId, string>>;
   /** Host header values the server answers to. */
@@ -102,9 +95,9 @@ function allowedHostEntry(raw: string): string {
  * Resolves the names from the environment. `publicBaseUrl` is the parsed PUBLIC_BASE_URL (the default
  * card host's game URL), `appHost` the host of APP_BASE_URL, `port` the listen port (for the local
  * defaults of ALLOWED_HOSTS). Throws HostConfigError on a configuration that would leave a name unlocked,
- * make the private name public, or point a link or the redirect at a name that does not serve the game:
- * with PUBLIC_HOST set, PUBLIC_BASE_URL must be on a public name that is not a redirect host (on an
- * alias other than PUBLIC_HOST only a warning). Every ALLOWED_HOSTS entry must be host or host:port.
+ * make the private name public, or point a link at a name that does not serve the game: with
+ * PUBLIC_HOST set, PUBLIC_BASE_URL must be on a public name (on an alias other than PUBLIC_HOST only
+ * a warning). Every ALLOWED_HOSTS entry must be host or host:port.
  */
 export function resolveHosts(env: HostEnv, publicBaseUrl: string, appHost: string | null, port: number): HostConfig {
   const warnings: string[] = [];
@@ -116,38 +109,30 @@ export function resolveHosts(env: HostEnv, publicBaseUrl: string, appHost: strin
     throw new HostConfigError(`PUBLIC_HOST ${publicHost} is the private name (APP_BASE_URL); the private name must never be public. Use another name, or leave PUBLIC_HOST unset.`);
   }
   const aliases = nameList(env.PUBLIC_ALIASES, 'PUBLIC_ALIASES');
-  const redirectHosts = nameList(env.REDIRECT_HOSTS, 'REDIRECT_HOSTS');
   const cardMap = cardHostMap(env.CARD_HOSTS);
 
-  if (publicHost === null && (aliases.length > 0 || redirectHosts.length > 0 || cardMap.size > 0)) {
-    throw new HostConfigError('PUBLIC_ALIASES, CARD_HOSTS and REDIRECT_HOSTS need PUBLIC_HOST (the main public name).');
+  if (publicHost === null && (aliases.length > 0 || cardMap.size > 0)) {
+    throw new HostConfigError('PUBLIC_ALIASES and CARD_HOSTS need PUBLIC_HOST (the main public name).');
   }
   if (publicHost !== null && !HOSTNAME.test(publicHost)) throw new HostConfigError(`PUBLIC_HOST "${publicHost}" is not a host name.`);
   for (const a of aliases) {
     if (a === publicHost) throw new HostConfigError(`PUBLIC_ALIASES: ${a} is already PUBLIC_HOST.`);
     if (a === appHostname) throw new HostConfigError(`PUBLIC_ALIASES: ${a} is the private name (APP_BASE_URL); it must never be public.`);
   }
-  for (const r of redirectHosts) {
-    if (!aliases.includes(r)) throw new HostConfigError(`REDIRECT_HOSTS: ${r} is not in PUBLIC_ALIASES.`);
-  }
   const publicNames = publicHost === null ? [] : [publicHost, ...aliases];
   for (const [id, name] of cardMap) {
     if (!publicNames.includes(name)) throw new HostConfigError(`CARD_HOSTS: ${id}=${name} is not a public name (PUBLIC_HOST or PUBLIC_ALIASES).`);
-    if (redirectHosts.includes(name)) throw new HostConfigError(`CARD_HOSTS: ${name} only redirects (REDIRECT_HOSTS); a card cannot point there.`);
   }
   if (publicHost !== null) {
-    // The default card links and the redirect go to PUBLIC_BASE_URL: it must be a name that serves the game.
+    // The default card links go to PUBLIC_BASE_URL: it must be a name that serves the game.
     if (base.hostname === appHostname) {
       throw new HostConfigError(`PUBLIC_BASE_URL (${base.host}) is the private name (APP_BASE_URL): QR codes would send the internet to the tailnet.`);
     }
     if (!publicNames.includes(base.hostname)) {
       throw new HostConfigError(`PUBLIC_BASE_URL (${base.host}) is not a public name (PUBLIC_HOST or PUBLIC_ALIASES).`);
     }
-    if (redirectHosts.includes(base.hostname)) {
-      throw new HostConfigError(`PUBLIC_BASE_URL (${base.host}) is a redirect host (REDIRECT_HOSTS): the redirect would loop to itself.`);
-    }
     if (base.hostname !== publicHost) {
-      warnings.push(`PUBLIC_BASE_URL (${base.host}) is not on PUBLIC_HOST (${publicHost}): the default card links and the redirect go there.`);
+      warnings.push(`PUBLIC_BASE_URL (${base.host}) is not on PUBLIC_HOST (${publicHost}): the default card links go there.`);
     }
   }
 
@@ -182,5 +167,5 @@ export function resolveHosts(env: HostEnv, publicBaseUrl: string, appHost: strin
     if (publicNames.includes(new URL(origin).hostname)) allowedOrigins.delete(origin);
   }
 
-  return { appHost, publicHost, publicNames, redirectHosts, redirectOrigin: base.origin, cardSites, allowedHosts, allowedOrigins, warnings };
+  return { appHost, publicHost, publicNames, cardSites, allowedHosts, allowedOrigins, warnings };
 }

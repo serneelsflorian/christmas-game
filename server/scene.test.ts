@@ -305,7 +305,7 @@ describe('scene field of a recipient (server/store.ts)', () => {
     after(() => rmSync(dir, { recursive: true, force: true }));
 
     it('loads a pre-F11 file unchanged: no migration, no rewrite, the living room', async () => {
-      const store = new RecipientStore(dir, 'https://nestchristmas.example/play/');
+      const store = new RecipientStore(dir, 'https://card.example/play/');
       await store.init();
       assert.equal(readFileSync(file(), 'utf8'), OLD_FILE, 'the file is not touched');
       const anna = store.get('0a1b2c3d')!;
@@ -314,7 +314,7 @@ describe('scene field of a recipient (server/store.ts)', () => {
     });
 
     it('writes the scene key only when one is set, and keeps version 1', async () => {
-      const store = new RecipientStore(dir, 'https://nestchristmas.example/play/');
+      const store = new RecipientStore(dir, 'https://card.example/play/');
       await store.init();
       await store.updateLevel('0a1b2c3d', { greeting: '', difficulty: 'easy', message: '', from: '' });
       let data = JSON.parse(readFileSync(file(), 'utf8'));
@@ -345,7 +345,7 @@ describe('scene field of a recipient (server/store.ts)', () => {
       const data = JSON.parse(readFileSync(file(), 'utf8'));
       data.recipients[1].scene = 'moon-base'; // written by a newer build, then rolled back
       writeFileSync(file(), JSON.stringify(data, null, 2) + '\n');
-      const store = new RecipientStore(dir, 'https://nestchristmas.example/play/');
+      const store = new RecipientStore(dir, 'https://card.example/play/');
       await store.init();
       assert.equal(levelOf(store.get(data.recipients[1].id)!).scene, 'living-room');
       await store.updateLevel(data.recipients[1].id, { greeting: '', difficulty: 'normal', message: '', from: '' });
@@ -367,7 +367,7 @@ const freePort = (): Promise<number> =>
   });
 
 describe('scenes on a running server', () => {
-  const PUBLIC = 'nestchristmas.example';
+  const PUBLIC = 'card.example';
   const password = 'test-password-for-scenes-1234';
   const ID = '0a1b2c3d';
   let child: ChildProcess;

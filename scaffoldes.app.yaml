@@ -7,11 +7,9 @@ exposure:
   level: public-paths
   public_host: christmas-card.scaffoldes.be   # the default name on the QR codes
   # More public names with the same paths and the same lock (F19), one deploy and the same data:
-  # steven-card is the second card host; nestchristmas (the printed test card) serves the game until
-  # christmas-card is verified live, then only redirects /play there (REDIRECT_HOSTS in the compose
-  # file, a one-line change; the manifest stays as it is). Keep in step with PUBLIC_ALIASES in docker-compose.platform.yml:
+  # steven-card is the second card host. Keep in step with PUBLIC_ALIASES in docker-compose.platform.yml:
   # server/exposure.test.ts (npm test) fails when the two differ.
-  public_aliases: [steven-card.scaffoldes.be, nestchristmas.scaffoldes.be]
+  public_aliases: [steven-card.scaffoldes.be]
   # Keep in step with INTERNET_PATHS in server/internet.ts:
   # server/exposure.test.ts (npm test) fails when the two differ.
   public_paths:

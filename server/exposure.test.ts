@@ -8,7 +8,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { cardQr } from './cards.ts';
 import { CARD_HOST_IDS, DEFAULT_CARD_HOST, resolveHosts } from './hosts.ts';
-import { GAME_PATH, INTERNET_PATHS, isInternetPath, isOffListInternetRequest, redirectLocation } from './internet.ts';
+import { GAME_PATH, INTERNET_PATHS, isInternetPath, isOffListInternetRequest } from './internet.ts';
 import { resolveStaticPath, slashRedirectLocation } from './static.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -63,7 +63,7 @@ describe('scaffoldes.app.yaml (what the internet can reach on the platform)', ()
 
   it('lists the same public aliases in the manifest and in PUBLIC_ALIASES (F19)', () => {
     const aliases = manifestList('public_aliases');
-    assert.deepEqual(aliases, ['steven-card.scaffoldes.be', 'nestchristmas.scaffoldes.be']);
+    assert.deepEqual(aliases, ['steven-card.scaffoldes.be']);
     assert.deepEqual(composeEnv('PUBLIC_ALIASES').split(','), aliases);
     assert.ok(!aliases.includes(manifestValue('url')), 'the private name is never public');
     assert.ok(!aliases.includes(manifestValue('public_host')));
@@ -72,24 +72,20 @@ describe('scaffoldes.app.yaml (what the internet can reach on the platform)', ()
   it('gives every public name a role and lets the server answer every name (F19)', () => {
     const aliases = manifestList('public_aliases');
     const cardNames = composeEnv('CARD_HOSTS').split(',').map((pair) => pair.split('=')[1]);
-    const redirects: string[] = composeEnv('REDIRECT_HOSTS').split(',').filter((n) => n !== '');
-    // Cut-over step 1: empty (nestchristmas is a plain alias that serves the game); step 2: nestchristmas only.
-    assert.ok(redirects.every((n): boolean => n === 'nestchristmas.scaffoldes.be'), redirects.join(','));
-    // An alias is a card host, a redirect host, or a plain alias (neither); never both.
-    for (const alias of aliases) assert.ok(!(cardNames.includes(alias) && redirects.includes(alias)), `${alias}: not a card host and a redirect at once`);
-    for (const name of [...cardNames, ...redirects]) assert.ok(aliases.includes(name), `${name} is a manifest alias`);
+    for (const name of cardNames) assert.ok(aliases.includes(name), `${name} is a manifest alias`);
     const allowed = composeEnv('ALLOWED_HOSTS').split(',');
-    for (const name of [manifestValue('url'), manifestValue('public_host'), ...aliases]) assert.ok(allowed.includes(name), `ALLOWED_HOSTS has ${name}`);
+    const names = [manifestValue('url'), manifestValue('public_host'), ...aliases];
+    assert.deepEqual([...allowed].sort(), [...names].sort(), 'ALLOWED_HOSTS is exactly the manifest names');
+    // The redirect-only names are gone: a leftover REDIRECT_HOSTS would be ignored by the app without a word.
+    assert.doesNotMatch(platformCompose, /REDIRECT_HOSTS/);
   });
 
   it('resolves the compose environment in the app to the manifest names, every public name locked (F19)', () => {
-    const env = Object.fromEntries(['PUBLIC_HOST', 'PUBLIC_ALIASES', 'CARD_HOSTS', 'REDIRECT_HOSTS', 'ALLOWED_HOSTS'].map((k) => [k, composeEnv(k)]));
+    const env = Object.fromEntries(['PUBLIC_HOST', 'PUBLIC_ALIASES', 'CARD_HOSTS', 'ALLOWED_HOSTS'].map((k) => [k, composeEnv(k)]));
     const hosts = resolveHosts(env, composeEnv('PUBLIC_BASE_URL'), new URL(composeEnv('APP_BASE_URL')).host, 3000);
     const publicNames = [manifestValue('public_host'), ...manifestList('public_aliases')];
     assert.deepEqual(hosts.warnings, []);
     assert.deepEqual([...hosts.publicNames], publicNames);
-    assert.deepEqual([...hosts.redirectHosts], composeEnv('REDIRECT_HOSTS').split(',').filter((n) => n !== ''));
-    assert.equal(hosts.redirectOrigin, 'https://christmas-card.scaffoldes.be');
     assert.deepEqual(hosts.cardSites, {
       'christmas-card': 'https://christmas-card.scaffoldes.be/play/',
       'steven-card': 'https://steven-card.scaffoldes.be/play/',
@@ -104,7 +100,7 @@ describe('scaffoldes.app.yaml (what the internet can reach on the platform)', ()
 
   it('keeps every card link a version 5 QR code with a 22-character token (F19)', () => {
     const hosts = resolveHosts(
-      Object.fromEntries(['PUBLIC_HOST', 'PUBLIC_ALIASES', 'CARD_HOSTS', 'REDIRECT_HOSTS', 'ALLOWED_HOSTS'].map((k) => [k, composeEnv(k)])),
+      Object.fromEntries(['PUBLIC_HOST', 'PUBLIC_ALIASES', 'CARD_HOSTS', 'ALLOWED_HOSTS'].map((k) => [k, composeEnv(k)])),
       composeEnv('PUBLIC_BASE_URL'),
       null,
       3000,
@@ -129,7 +125,7 @@ describe('scaffoldes.app.yaml (what the internet can reach on the platform)', ()
 });
 
 describe('internet guard', () => {
-  const names = ['christmas-card.scaffoldes.be', 'steven-card.scaffoldes.be', 'nestchristmas.scaffoldes.be'];
+  const names = ['christmas-card.scaffoldes.be', 'steven-card.scaffoldes.be'];
   const admin = 'christmas-card-admin.scaffoldes.be';
   const h = (host: string, xfh?: string) => ({ host, 'x-forwarded-host': xfh });
 
@@ -158,42 +154,6 @@ describe('internet guard', () => {
     assert.equal(isOffListInternetRequest('/admin', h(admin), names), false);
     assert.equal(isOffListInternetRequest('/admin', h('evil-christmas-card.scaffoldes.be'), names), false, 'whole names only');
     assert.equal(isOffListInternetRequest('/admin', h(names[0]), []), false);
-  });
-});
-
-describe('the redirect of an old public name (F19)', () => {
-  const OLD = ['nestchristmas.scaffoldes.be'];
-  const TARGET = 'https://christmas-card.scaffoldes.be';
-  const loc = (raw: string, host = OLD[0]) => {
-    const u = new URL(raw, 'http://localhost');
-    return redirectLocation(u.pathname, u.search, { host }, OLD, TARGET);
-  };
-
-  it('keeps path and query, on the default card host', () => {
-    assert.equal(loc('/play/'), 'https://christmas-card.scaffoldes.be/play/');
-    assert.equal(loc('/play'), 'https://christmas-card.scaffoldes.be/play');
-    assert.equal(loc('/play/?coach'), 'https://christmas-card.scaffoldes.be/play/?coach');
-    assert.equal(loc('/play/assets/index-1.js?v=2&x=%20y'), 'https://christmas-card.scaffoldes.be/play/assets/index-1.js?v=2&x=%20y');
-    assert.equal(loc('/play/', 'NESTCHRISTMAS.scaffoldes.be:443'), 'https://christmas-card.scaffoldes.be/play/');
-  });
-
-  it('only redirects /play paths on a redirect name', () => {
-    for (const p of ['/', '/admin', '/healthz', '/playground', '/christmas-game/']) assert.equal(loc(p), null, p);
-    assert.equal(loc('/play/', 'christmas-card.scaffoldes.be'), null);
-    assert.equal(loc('/play/', 'steven-card.scaffoldes.be'), null);
-    assert.equal(loc('/play/', 'christmas-card-admin.scaffoldes.be'), null);
-    assert.equal(redirectLocation('/play/', '', { host: OLD[0] }, [], TARGET), null);
-  });
-
-  it('is no open redirect: the target host never comes from the request', () => {
-    for (const raw of ['/play//evil.example/', '/play/..//evil.example', '/play/?//evil.example', '/play/?%0d%0aSet-Cookie:x=1', '/play/@evil.example', '/play/%2f%2fevil.example']) {
-      const l = loc(raw);
-      if (l === null) continue;
-      assert.equal(new URL(l).origin, TARGET, `${raw} -> ${l}`);
-      assert.ok(!/[\r\n]/.test(l), l);
-    }
-    assert.equal(redirectLocation('/play/', '?a\r\nb', { host: OLD[0] }, OLD, TARGET), 'https://christmas-card.scaffoldes.be/play/?ab');
-    assert.equal(loc('/play/../admin'), null, 'dot segments are resolved before the check');
   });
 });
 

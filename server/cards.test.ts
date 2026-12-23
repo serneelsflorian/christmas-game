@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { cardQr, fitName, NAME_FIT_MARGIN_MM, renderCards } from './cards.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const URL64 = 'https://nestchristmas.scaffoldes.be/play/#q8KxZ0vR3mTfLw9JpYc2aA';
+const PROD_URL = 'https://christmas-card.scaffoldes.be/play/#q8KxZ0vR3mTfLw9JpYc2aA';
 
 describe('runtime dependencies', () => {
   it('has @fontsource/fredoka in dependencies, not devDependencies (the runner image omits dev deps)', () => {
@@ -64,9 +64,9 @@ describe('card name rule (docs/design/card.md section 5)', () => {
 });
 
 describe('card QR code (section 6)', () => {
-  it('is version 5 (37 modules), ECC M, for the 64-character production link', () => {
-    assert.equal(URL64.length, 64);
-    const qr = cardQr(URL64);
+  it('is version 5 (37 modules), ECC M, for the 65-character production link', () => {
+    assert.equal(PROD_URL.length, 65);
+    const qr = cardQr(PROD_URL);
     assert.equal(qr.version, 5);
     assert.equal(qr.modules, 37);
     // first run starts after the 4-module quiet zone (finder pattern at the top-left)
@@ -82,7 +82,7 @@ describe('card QR code (section 6)', () => {
 
 describe('print page', () => {
   const items = ['Anna', 'Mémé Ghislaine', '<script>alert(1)</script>', 'Charlotte Vandenberg', 'Marie-Josée Vanderpypen', 'Jo'].map(
-    (name, i) => ({ name, url: `https://nestchristmas.scaffoldes.be/play/#${String(i).repeat(22)}` }),
+    (name, i) => ({ name, url: `https://christmas-card.scaffoldes.be/play/#${String(i).repeat(22)}` }),
   );
   const { html } = renderCards(items, { fonts: 'link' });
 
@@ -126,7 +126,7 @@ const freePort = (): Promise<number> =>
   });
 
 describe('print route on a running server', () => {
-  const PUBLIC = 'nestchristmas.example';
+  const PUBLIC = 'card.example';
   const password = 'test-password-for-cards-1234';
   let child: ChildProcess;
   let base: string;

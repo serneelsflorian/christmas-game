@@ -1,7 +1,7 @@
 // Run with `npm test`. F19: card hosts. The host configuration (server/hosts.ts: public names, allowed
 // hosts, POST origins, refused configurations), the per-recipient card host in the store (old files,
 // QR files and sheet rewritten on a change, token kept) and, against a real server process, the admin
-// form, the game on every public name and the redirect of the old name.
+// form and the game on every public name.
 
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -23,9 +23,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
 
 const PROD: HostEnv = {
   PUBLIC_HOST: 'christmas-card.scaffoldes.be',
-  PUBLIC_ALIASES: 'steven-card.scaffoldes.be,nestchristmas.scaffoldes.be',
+  PUBLIC_ALIASES: 'steven-card.scaffoldes.be',
   CARD_HOSTS: 'steven-card=steven-card.scaffoldes.be',
-  REDIRECT_HOSTS: 'nestchristmas.scaffoldes.be',
   ALLOWED_HOSTS: 'christmas-card-admin.scaffoldes.be',
 };
 const PROD_BASE = 'https://christmas-card.scaffoldes.be/play/';
@@ -34,10 +33,10 @@ const ADMIN_HOST = 'christmas-card-admin.scaffoldes.be';
 describe('host configuration (server/hosts.ts)', () => {
   it('locks every public name, allows every name, and posts admin forms only from the private name', () => {
     const h = resolveHosts(PROD, PROD_BASE, ADMIN_HOST, 3000);
-    assert.deepEqual([...h.publicNames], ['christmas-card.scaffoldes.be', 'steven-card.scaffoldes.be', 'nestchristmas.scaffoldes.be']);
+    assert.deepEqual([...h.publicNames], ['christmas-card.scaffoldes.be', 'steven-card.scaffoldes.be']);
     assert.deepEqual(
       [...h.allowedHosts].sort(),
-      ['christmas-card-admin.scaffoldes.be', 'christmas-card.scaffoldes.be', 'nestchristmas.scaffoldes.be', 'steven-card.scaffoldes.be'],
+      ['christmas-card-admin.scaffoldes.be', 'christmas-card.scaffoldes.be', 'steven-card.scaffoldes.be'],
     );
     assert.deepEqual([...h.allowedOrigins], ['https://christmas-card-admin.scaffoldes.be']);
     assert.deepEqual(h.warnings, []);
@@ -47,16 +46,14 @@ describe('host configuration (server/hosts.ts)', () => {
     const h = resolveHosts({ ...PROD, ALLOWED_HOSTS: 'localhost:8080' }, 'http://christmas-card.scaffoldes.be:8080/play/', null, 8080);
     assert.equal(h.cardSites['christmas-card'], 'http://christmas-card.scaffoldes.be:8080/play/');
     assert.equal(h.cardSites['steven-card'], 'http://steven-card.scaffoldes.be:8080/play/');
-    assert.equal(h.redirectOrigin, 'http://christmas-card.scaffoldes.be:8080');
     assert.ok(h.allowedHosts.has('steven-card.scaffoldes.be:8080'), 'the host of every card link is allowed');
-    assert.ok(![...h.allowedOrigins].some((o) => /card|nestchristmas/.test(o)), 'an http public base is still no POST origin');
+    assert.ok(![...h.allowedOrigins].some((o) => /card/.test(o)), 'an http public base is still no POST origin');
     assert.ok(h.allowedOrigins.has('http://localhost:8080'));
   });
 
   it('keeps local use as before: one link, no public names, local origins over http', () => {
     const h = resolveHosts({}, 'http://localhost:5174/play/', null, 5174);
     assert.deepEqual([...h.publicNames], []);
-    assert.deepEqual([...h.redirectHosts], []);
     assert.equal(h.cardSites['steven-card'], 'http://localhost:5174/play/');
     assert.deepEqual([...h.allowedHosts], ['localhost:5174', '127.0.0.1:5174']);
     assert.ok(h.allowedOrigins.has('http://127.0.0.1:5174'));
@@ -74,15 +71,15 @@ describe('host configuration (server/hosts.ts)', () => {
     assert.equal(missing.cardSites['steven-card'], PROD_BASE);
     assert.equal(missing.warnings.length, 1);
     const onAlias = resolveHosts({ ...PROD, CARD_HOSTS: '' }, 'https://steven-card.scaffoldes.be/play/', ADMIN_HOST, 1);
-    assert.equal(onAlias.redirectOrigin, 'https://steven-card.scaffoldes.be');
+    assert.equal(onAlias.cardSites['christmas-card'], 'https://steven-card.scaffoldes.be/play/');
     assert.equal(onAlias.warnings.length, 2);
   });
 
-  it('accepts a plain alias: locked and allowed, neither card host nor redirect (cut-over step 1)', () => {
-    const h = resolveHosts({ ...PROD, REDIRECT_HOSTS: '' }, PROD_BASE, ADMIN_HOST, 3000);
-    assert.deepEqual([...h.redirectHosts], []);
-    assert.ok(h.publicNames.includes('nestchristmas.scaffoldes.be'));
-    assert.ok(h.allowedHosts.has('nestchristmas.scaffoldes.be'));
+  it('accepts a plain alias: locked and allowed, but no card host', () => {
+    const h = resolveHosts({ ...PROD, PUBLIC_ALIASES: 'steven-card.scaffoldes.be,extra.example' }, PROD_BASE, ADMIN_HOST, 3000);
+    assert.ok(h.publicNames.includes('extra.example'));
+    assert.ok(h.allowedHosts.has('extra.example'));
+    assert.ok(!Object.values(h.cardSites).some((site) => site.includes('extra.example')));
     assert.deepEqual(h.warnings, []);
   });
 
@@ -99,26 +96,24 @@ describe('host configuration (server/hosts.ts)', () => {
     const bad: [HostEnv, RegExp][] = [
       [{ PUBLIC_ALIASES: 'steven-card.scaffoldes.be' }, /need PUBLIC_HOST/],
       [{ CARD_HOSTS: 'steven-card=steven-card.scaffoldes.be' }, /need PUBLIC_HOST/],
-      [{ ...PROD, PUBLIC_ALIASES: 'steven-card.scaffoldes.be' }, /REDIRECT_HOSTS: nestchristmas.scaffoldes.be is not in PUBLIC_ALIASES/],
-      [{ ...PROD, PUBLIC_ALIASES: 'nestchristmas.scaffoldes.be' }, /CARD_HOSTS: steven-card=steven-card.scaffoldes.be is not a public name/],
-      [{ ...PROD, CARD_HOSTS: 'steven-card=nestchristmas.scaffoldes.be' }, /only redirects/],
+      [{ ...PROD, PUBLIC_ALIASES: 'extra.example' }, /CARD_HOSTS: steven-card=steven-card.scaffoldes.be is not a public name/],
+      [{ ...PROD, PUBLIC_ALIASES: '' }, /CARD_HOSTS: steven-card=steven-card.scaffoldes.be is not a public name/],
       [{ ...PROD, CARD_HOSTS: 'christmas-card=steven-card.scaffoldes.be' }, /default card host/],
       [{ ...PROD, CARD_HOSTS: 'bob-card=steven-card.scaffoldes.be' }, /is not <card host>=<name>/],
       [{ ...PROD, CARD_HOSTS: 'steven-card' }, /is not <card host>=<name>/],
       [{ ...PROD, PUBLIC_ALIASES: 'https://steven-card.scaffoldes.be' }, /not a host name/],
       [{ ...PROD, PUBLIC_ALIASES: 'steven-card.scaffoldes.be:443' }, /not a host name/],
-      [{ ...PROD, PUBLIC_ALIASES: `${ADMIN_HOST},steven-card.scaffoldes.be,nestchristmas.scaffoldes.be` }, /private name/],
+      [{ ...PROD, PUBLIC_ALIASES: `${ADMIN_HOST},steven-card.scaffoldes.be` }, /private name/],
       [{ ...PROD, PUBLIC_ALIASES: 'christmas-card.scaffoldes.be' }, /already PUBLIC_HOST/],
       [{ ...PROD, PUBLIC_ALIASES: 'a.example,a.example' }, /twice/],
     ];
     for (const [env, message] of bad) {
       assert.throws(() => resolveHosts(env, PROD_BASE, ADMIN_HOST, 3000), (err: unknown) => err instanceof HostConfigError && message.test(err.message), JSON.stringify(env));
     }
-    // PUBLIC_BASE_URL (the default card links and the redirect target) must be on a public name that serves the game.
+    // PUBLIC_BASE_URL (the default card links) must be on a public name that serves the game.
     const badBase: [string, RegExp][] = [
       [`https://${ADMIN_HOST}/play/`, /is the private name \(APP_BASE_URL\)/],
       ['https://other.example/play/', /is not a public name/],
-      ['https://nestchristmas.scaffoldes.be/play/', /is a redirect host .* loop/],
     ];
     for (const [base, message] of badBase) {
       assert.throws(() => resolveHosts(PROD, base, ADMIN_HOST, 3000), (err: unknown) => err instanceof HostConfigError && message.test(err.message), base);
@@ -187,7 +182,7 @@ describe('card host in the store (server/store.ts)', () => {
     await store.init();
     assert.equal('cardHost' in (await store.add('Bram')), false);
     assert.equal((await store.add('Cas', null, 'steven-card')).cardHost, 'steven-card');
-    await assert.rejects(store.add('Dirk', null, 'nestchristmas'), /Unknown card host/);
+    await assert.rejects(store.add('Dirk', null, 'bob-card'), /Unknown card host/);
     assert.equal(store.list().length, 3);
   });
 
@@ -219,7 +214,7 @@ interface Raw {
 describe('card hosts on a running server', () => {
   const MAIN = 'christmas-card.example';
   const STEVEN = 'steven-card.example';
-  const OLD = 'nestchristmas.example';
+  const EXTRA = 'extra.example';
   const password = 'test-password-for-card-hosts-1234';
   const ID = '0a1b2c3d';
   let child: ChildProcess;
@@ -253,9 +248,8 @@ describe('card hosts on a running server', () => {
         HOST: '127.0.0.1',
         PUBLIC_BASE_URL: `https://${MAIN}/play/`,
         PUBLIC_HOST: MAIN,
-        PUBLIC_ALIASES: `${STEVEN},${OLD}`,
+        PUBLIC_ALIASES: `${STEVEN},${EXTRA}`,
         CARD_HOSTS: `steven-card=${STEVEN}`,
-        REDIRECT_HOSTS: OLD,
         TRUST_PROXY: '1',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -325,10 +319,10 @@ describe('card hosts on a running server', () => {
   });
 
   it('refuses an unknown card host and a save from a public name', async () => {
-    const bad = await saveLevel({ cardHost: 'nestchristmas' });
+    const bad = await saveLevel({ cardHost: 'bob-card' });
     assert.equal(bad.status, 400);
     assert.match(bad.body, /Unknown card host/);
-    for (const name of [MAIN, STEVEN, OLD]) {
+    for (const name of [MAIN, STEVEN, EXTRA]) {
       const cross = await saveLevel({ cardHost: 'christmas-card' }, `https://${name}`);
       assert.equal(cross.status, 403, `Origin ${name}`);
       const onPublic = await saveLevel({ cardHost: 'christmas-card' }, `https://${name}`, name);
@@ -346,7 +340,7 @@ describe('card hosts on a running server', () => {
   });
 
   it('answers the token on every public name: level, game page and jigsaw photo', async () => {
-    for (const name of [MAIN, STEVEN]) {
+    for (const name of [MAIN, STEVEN, EXTRA]) {
       const level = await api(name, 'level');
       assert.equal(level.status, 200, name);
       assert.equal(JSON.parse(level.body).name, 'Anna');
@@ -361,30 +355,13 @@ describe('card hosts on a running server', () => {
   });
 
   it('locks every public name to /play', async () => {
-    for (const name of [MAIN, STEVEN, OLD]) {
+    for (const name of [MAIN, STEVEN, EXTRA]) {
       for (const p of ['/', '/admin', '/admin/login', '/healthz', `/admin/qr/${ID}.svg`]) {
         const res = await raw('GET', p, { Host: name, Cookie: cookie });
         assert.equal(res.status, 404, `${name}${p}`);
         assert.equal(res.body, '');
       }
     }
-  });
-
-  it('redirects /play on the old name to the main name, path and query kept', async () => {
-    for (const [p, want] of [
-      ['/play/', `https://${MAIN}/play/`],
-      ['/play', `https://${MAIN}/play`],
-      ['/play/?coach', `https://${MAIN}/play/?coach`],
-      ['/play/assets/x.js?v=1', `https://${MAIN}/play/assets/x.js?v=1`],
-    ]) {
-      const res = await raw('GET', p, { Host: OLD });
-      assert.equal(res.status, 301, p);
-      assert.equal(res.headers.location, want);
-    }
-    const api = await raw('POST', '/play/api/level', { Host: OLD, 'Content-Type': 'application/json' }, JSON.stringify({ token: TOKEN }));
-    assert.equal(api.status, 301);
-    assert.ok(!api.body.includes('Anna'), 'no level answer on the old name');
-    assert.equal((await raw('GET', '/play//evil.example/', { Host: OLD })).headers.location, `https://${MAIN}/play//evil.example/`);
   });
 
   // A real request on the wire: node:http would not send two Host headers, so the bytes go out by hand.
@@ -398,7 +375,7 @@ describe('card hosts on a running server', () => {
     });
 
   it('answers 400 to a request with more than one Host header, before the guard and the routing', async () => {
-    for (const [first, second] of [[local, MAIN], [MAIN, local], [local, local], [OLD, MAIN]]) {
+    for (const [first, second] of [[local, MAIN], [MAIN, local], [local, local], [EXTRA, MAIN]]) {
       const answer = await wire(`GET /admin/login HTTP/1.1\r\nHost: ${first}\r\nhost: ${second}\r\nConnection: close\r\n\r\n`);
       assert.match(answer, /^HTTP\/1\.1 400 /, `${first} + ${second}`);
       assert.doesNotMatch(answer, /Christmas game admin|Location:/i);
