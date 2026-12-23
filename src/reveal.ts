@@ -21,7 +21,7 @@ const T = {
   photoClose: 'Sluit de foto',
   photoAlt: 'Foto van je cadeautje',
   errNetTitle: 'Het lint zit vast',
-  errNetBody: 'Je cadeautje wil nog niet open. Kijk je internet na en probeer het opnieuw.',
+  errNetBody: 'Je cadeautje wil nog niet open. Kijk je internetverbinding na en probeer het opnieuw.',
   errRetry: 'Probeer opnieuw',
   errBrokenTitle: 'De strik zit in de knoop',
   errBrokenBody: 'Laat het even weten aan Florian, dan komt het in orde. Sorry!',

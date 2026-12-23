@@ -60,13 +60,13 @@ export const coachKey = (step: CoachStep, mode: 'normal' | 'easy') => `cg-guide:
 /** Dutch copy (F27; guide.md section 8 holds the design). `word` and the labels come with their article ("de krat", "het rode boek"). */
 export const GUIDE_TEXT = {
   coachGlow: 'Leg alles wat oplicht op zijn plek.',
-  coachGlowEasy: 'Leg alles wat oplicht op zijn vorm.',
+  coachGlowEasy: 'Leg alles wat oplicht op de vorm die past.',
   /** V8 (#74), the new UI: the coach shows one thing being dragged, not a glow on each. */
   coachDrag: 'Sleep alles naar zijn plek. Kleine aanwijzingen tonen waar.',
   coachDragEasy: 'Sleep alles naar de vorm die past.',
   coachStuck: 'Zit je vast? Tik op het lampje.',
   /** V8: after a wrong drop (first time): somewhere in the room, in the basket, and the tip's thing during tip 1. */
-  notItsSpot: (word: string) => `Dit hoort hier niet. Dingen zonder plek gaan in ${word}.`,
+  notItsSpot: (word: string) => `Dit hoort hier niet. Wat nergens hoort, mag in ${word}.`,
   notItsOutline: 'Dit hoort hier niet. Zoek de vorm die past.',
   hasOwnSpot: 'Dit heeft wel een eigen plek. Zoek een aanwijzing.',
   almost: 'Bijna. Tik op het lampje voor de juiste plek.',
@@ -88,8 +88,8 @@ export const GUIDE_TEXT = {
   tipTwo: 'Dit is de juiste plek.',
   tipTwoDecoy: 'Dit heeft geen vaste plek. Het mag hierin.',
   lock: 'Eerst de rest opruimen, dan pas het grote cadeau.',
-  basket: (word: string) => `Dingen zonder plek gaan in ${word}.`,
+  basket: (word: string) => `Wat nergens hoort, mag in ${word}.`,
   stuck: 'Zit je vast? Tik op het lampje voor een tip.',
-  jigTipOne: 'Dit stukje hoort in het licht.',
+  jigTipOne: 'Sleep dit stukje naar het licht.',
   jigTipTwo: 'Hier hoort het.',
 } as const;

@@ -18,7 +18,7 @@ const json = (file: string) => JSON.parse(read(file));
 
 /** Words that are in nearly every English sentence and in no Dutch one ("is", "in", "of", "open" are in both). */
 const ENGLISH =
-  /(?<![\w-])(the|your|you|this|that|it|its|and|to|for|from|with|when|here|there|now|again|not|almost|left|tap|drag|take|put|find|look|help|start|piece|pieces|thing|things|spot|present|puzzle|solve|solved|card|christmas|merry|photo|music|tidy|tidied|loading|please|try|minutes?)(?![\w-])/i;
+  /(?<![\w-])(the|your|you|this|that|it|its|and|to|for|from|with|when|here|there|now|again|not|almost|left|tap|drag|take|put|find|look|help|start|piece|pieces|thing|things|spot|present|puzzle|solve|solved|card|christmas|merry|photo|music|tidy|tidied|loading|please|try|minutes?|message|give|goes|how|play|close|show|back|all|more|one|wrong|later|found)(?![\w-])/i;
 /** Two words of a sentence, or one with a capital: not a class name, an event, a CSS value or an id. */
 const SENTENCE = /^\s*[A-Z][a-z]+[.!?…]?\s*$|[A-Za-z’']{2,}[,.:!?…]?\s+[A-Za-z’'{$]/;
 
@@ -58,6 +58,9 @@ function textsOf(name: string, code: string): string[] {
 const CLASSES = /^[a-z\d_ {…}-]*[a-z]-[a-z\d_ {…}-]*$/;
 const english = (texts: string[]) => texts.filter((t) => ENGLISH.test(t) && SENTENCE.test(t) && !CLASSES.test(t) && !ALLOWED.includes(t));
 
+/** A small thing (-je) with "de": the noun is the last word before "met", "van" and the like. */
+const deTje = (label: string) => /^de .*je$/.test(label.split(/ (?:met|van|voor|aan) /)[0]);
+
 /** Each scene as it can be played: flat, and rendered over it. */
 const versions = SCENES.flatMap(({ id }) => {
   const dir = `design/scenes/${id}/`;
@@ -76,9 +79,14 @@ describe('F27: Dutch for the players', () => {
     const code = `
       // Tap to open
       const a = 'Tap to open', b = \`\${1} pieces left\`, c = 'Solved!', d = '<span>Turn your phone upright</span>';
+      const i = 'Message', j = 'Give me a tip';
       const e = 'card start-card', f = 'Tik om te openen', g = 'translate(0px, 4px)', h = 'present';
       throw new Error('This is for the console');`;
-    assert.deepEqual(english(textsOf('x.ts', code)), ['Tap to open', '{…} pieces left', 'Solved!', 'Turn your phone upright']);
+    assert.deepEqual(english(textsOf('x.ts', code)), ['Tap to open', '{…} pieces left', 'Solved!', 'Turn your phone upright', 'Message', 'Give me a tip']);
+  });
+
+  it('the article check sees a small thing with "de", with a word before it or a part after it', () => {
+    assert.deepEqual(['de rode vogeltje', 'de potje met de ster', 'het rode vogeltje', 'de rode laarsjes', 'de doos met het lampje'].map(deTje), [true, true, false, false, false]);
   });
 
   it('no English in the built game', async () => {
@@ -102,6 +110,15 @@ describe('F27: Dutch for the players', () => {
 
   it('no English in what the server says next to the game', () => {
     assert.deepEqual(english(textsOf('static.ts', read('server/static.ts'))), []);
+    // server/index.ts is mostly the admin; the answers to everyone else are from handle() on
+    const index = read('server/index.ts');
+    const from = index.indexOf('async function handle(');
+    const to = index.indexOf('\nserver.', from); // after it: starting and stopping
+    assert.ok(from > 0 && to > from);
+    const texts = textsOf('index.ts', index.slice(from, to));
+    assert.ok(texts.includes('Er ging iets mis. Probeer het straks nog eens.'));
+    // left: an unknown host name (no card points to one) and the admin's own error
+    assert.deepEqual(english(texts), ['Unknown host. Add it to ALLOWED_HOSTS if this is intended.', 'Something went wrong. See the server log.']);
   });
 
   for (const { what, cfg, layout } of versions) {
@@ -113,7 +130,7 @@ describe('F27: Dutch for the players', () => {
         for (const id of ids) {
           assert.match(cfg.labels[id] ?? '', /^(de|het) \p{Ll}[\p{Ll} ]*\p{Ll}$/u, `${id} (${difficulty})`);
           // adjectives after "het" end in -e too: this is the definite form; a small thing is always "het"
-          if (/^de \S*(tje|pje|kje|etje)( |$)/.test(cfg.labels[id])) assert.fail(`${id}: ${cfg.labels[id]} should be "het"`);
+          if (deTje(cfg.labels[id])) assert.fail(`${id}: ${cfg.labels[id]} should be "het"`);
         }
         const names = ids.map((id) => cfg.labels[id]);
         assert.equal(new Set(names).size, names.length, `each item has its own name (${difficulty})`);

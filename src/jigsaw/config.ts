@@ -107,7 +107,7 @@ export const JIGSAW_TEXT = {
   cardBody: 'Je cadeautje zit nog op slot. Leg de foto weer in elkaar om het te openen.',
   cardButton: 'Los de puzzel op',
   dialog: 'Puzzel',
-  help: 'Toon oplossing',
+  help: 'Toon de oplossing',
   /** V8 (#74): asked once more in the new UI. */
   helpArmed: 'Zeker? Tik nog eens',
   hint: 'Sleep de stukjes in de lijst.',

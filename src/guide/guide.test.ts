@@ -625,6 +625,6 @@ test('copy: counts, the locked present named, buttons and tip texts (guide.md se
   assert.equal(GUIDE_TEXT.thingsLeft(1, true), 'Nog 1 ding, en dan het grote cadeau');
   assert.equal(GUIDE_TEXT.piecesLeft(1), 'Nog 1 stukje');
   assert.equal(GUIDE_TEXT.piecesLeft(12), 'Nog 12 stukjes');
-  assert.equal(GUIDE_TEXT.basket('de krat'), 'Dingen zonder plek gaan in de krat.');
+  assert.equal(GUIDE_TEXT.basket('de krat'), 'Wat nergens hoort, mag in de krat.');
   assert.equal(GUIDE_TEXT.tipOne.join('de rode kerstbal'), 'Sleep de rode kerstbal naar het licht.');
 });

@@ -1530,7 +1530,7 @@
 :root[data-ui='new'] .jig-help {
   isolation: isolate;
   top: calc(100% - var(--tray-h) - 27px); /* clear of the pieces' tabs below it */
-  --w: 154px;
+  --w: 178px;
   left: calc(50% - var(--w) / 2); /* whole pixels: the wood's nine parts meet without a line */
   translate: none;
   width: var(--w);

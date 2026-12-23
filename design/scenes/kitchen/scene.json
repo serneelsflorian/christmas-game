@@ -56,13 +56,13 @@
   "labels": {
     "bowl-medium": "de middelste mengkom",
     "cutter-tree": "het kerstboomvormpje",
-    "jar-cloves": "het potje kruidnagel",
-    "recipe-card": "het recept",
+    "jar-cloves": "het potje met de stippen",
+    "recipe-card": "het receptkaartje",
     "ribbon-offcut": "het restje lint",
     "tea-towel": "de keukenhanddoek",
     "egg-carton": "de lege eierdoos",
-    "jar-cinnamon": "het potje kaneel",
-    "jar-ginger": "het potje gember",
+    "jar-cinnamon": "het potje met de ster",
+    "jar-ginger": "het potje met de zigzag",
     "bowl-large": "de grote mengkom",
     "bowl-small": "de kleine mengkom",
     "cutter-star": "het stervormpje",
@@ -75,7 +75,7 @@
     "tin-lid": "het deksel van de koekjesdoos",
     "candy-jar": "de pot met zuurstokken",
     "baking-tray": "de bakplaat met peperkoekjes",
-    "baking-paper": "het verfrommelde bakpapier",
+    "baking-paper": "het gebruikte bakpapier",
     "paper-crown": "de papieren kroon",
     "gift-final": "het grote cadeau"
   }

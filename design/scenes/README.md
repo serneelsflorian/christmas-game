@@ -139,7 +139,7 @@ give `render.json` its own where they no longer fit:
 | `cardEyebrow` | The small line above the title, the same way | At most 40 characters |
 | `presentPlace` | "Het grote cadeau mag nu ..." | At most 40 characters, no full stop |
 | `roomLabel` | Read out by a screen reader | At most 200 characters |
-| `basketWord` | "Dingen zonder plek gaan in ...", so with its article ("de krat"). Left out here and in `scene.json`: "de mand". The key and spot of the decoys in the layout stay `basket` | At most 16 characters |
+| `basketWord` | "Wat nergens hoort, mag in ...", so with its article ("de krat"). Left out here and in `scene.json`: "de mand". The key and spot of the decoys in the layout stay `basket` | At most 16 characters |
 | `glow` | Centre of the warm glow at the end, `{ "x": .., "y": .. }` in room units | Inside the room |
 
 When the card falls back to the flat version, all texts are those of `scene.json` again. Images are needed for the items of the own layout only. The big present stays
