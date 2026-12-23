@@ -801,7 +801,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   // 4.1 rule 3: help.order (easy: the normal order filtered to its things); a layout without one goes by items[]
   const normalOrder = scene.layout.modes?.normal.help?.order ?? [];
   const ORDER = normalOrder.length ? normalOrder.filter((id) => items.some((i) => i.def.id === id && !i.def.locked)) : items.filter((i) => !i.def.locked).map((i) => i.def.id);
-  const basketWord = GUIDE.basketWord[scene.id] ?? 'basket';
+  const basketWord = scene.config.basketWord ?? 'basket';
   const scheduler = { set: (fn: () => void, delay: number) => window.setTimeout(fn, delay), clear: (h: unknown) => window.clearTimeout(h as number) };
   const coachMemory = opts.coach ?? createCoachMemory(deviceStore(), coachForced(window.location.search));
   const COACH_KEY = coachKey('tidy', MODE);
@@ -1632,7 +1632,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     it.scale = 1;
     write(it);
     setState(it, 'placed');
-    it.el.setAttribute('aria-label', `${LABELS[it.def.id] ?? it.def.id}, ${it.def.decoy ? 'in the basket' : 'in place'}`);
+    it.el.setAttribute('aria-label', `${LABELS[it.def.id] ?? it.def.id}, ${it.def.decoy ? `in the ${basketWord}` : 'in place'}`);
     syncLit();
 
     const glide = ms('--dur-snap', 200);

@@ -4,9 +4,11 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
-import { checkRender, renderedScenes, SCENES as DIR, webpInfo } from '../design/tools/rendered.mjs';
+import { checkRender, renderedScenes, SCENES as DIR, TEXTS, webpInfo } from '../design/tools/rendered.mjs';
 import { RENDERED_LIVE, SCENES, thingsOf, type SceneId } from '../src/sceneList.ts';
+import { GREETING_MAX_LENGTH } from '../src/levelConfig.ts';
 import { scenePicker } from './html.ts';
+import { defaultGreeting } from './sceneTexts.ts';
 import { sceneThumb } from './sceneThumb.ts';
 
 describe('rendered scenes in the repo', () => {
@@ -233,5 +235,51 @@ describe('the checker (design/tools/rendered.mjs)', () => {
     own.items.find((i: { last?: boolean }) => i.last).last = false;
     writeFileSync(path.join(render, 'targets.json'), JSON.stringify(own));
     assert.ok(run().errors.some((e) => /exactly one item must be "last"/.test(e)));
+  });
+
+  it('own texts and glow, checked', () => {
+    Object.assign(m, { defaultGreeting: 'x'.repeat(200), presentPlace: 'next to the sofa', roomLabel: 'A room.', basketWord: 'bin', glow: { x: 0, y: 844 } });
+    assert.deepEqual(run().errors, []);
+    const good = structuredClone(m);
+    const cases: [object, RegExp][] = [
+      [{ defaultGreeting: 'x'.repeat(201) }, /^defaultGreeting: 201 characters, at most 200$/],
+      [{ defaultGreeting: 'Two\nlines' }, /^defaultGreeting: must be one line/],
+      [{ presentPlace: ' ' }, /^presentPlace: must be a text/],
+      [{ roomLabel: 7 }, /^roomLabel: must be a text/],
+      [{ basketWord: 'a very long basket word' }, /^basketWord: 23 characters, at most 16$/],
+      [{ glow: { x: 391, y: 10 } }, /^glow: 391 10 must lie in the room/],
+      [{ glow: { x: 10 } }, /^glow: must be/],
+      [{ glow: [10, 10] }, /^glow: must be/],
+      [{ startThumbs: [] }, /^startThumbs: must name at least one/],
+    ];
+    for (const [change, re] of cases) {
+      m = { ...structuredClone(good), ...change };
+      fails(re);
+    }
+  });
+
+  it('allows the greeting the length the admin allows', () => {
+    assert.equal(TEXTS.defaultGreeting, GREETING_MAX_LENGTH);
+  });
+
+  it('an own layout keeps the size of the present', () => {
+    const own = structuredClone(layout);
+    own.items.find((i: { last?: boolean }) => i.last).width = 76;
+    writeFileSync(path.join(render, 'targets.json'), JSON.stringify(own));
+    m.layout = 'targets.json';
+    fails(/^layout: gift-final is 76 x 64, it must stay 72 x 64/);
+  });
+
+  it("the admin's hint has the standard greeting of the live version", () => {
+    const live = (on: boolean) => Object.fromEntries(SCENES.map((s) => [s.id, on])) as Record<SceneId, boolean>;
+    const flat = JSON.parse(readFileSync(path.join(DIR, id, 'scene.json'), 'utf8')).defaultGreeting;
+    m.defaultGreeting = 'Another room.';
+    run();
+    assert.equal(defaultGreeting(id, live(false), scenes), flat);
+    assert.equal(defaultGreeting(id, live(true), scenes), 'Another room.');
+    assert.equal(defaultGreeting(id, live(true), path.join(scenes, 'nowhere')), '');
+    delete m.defaultGreeting;
+    run();
+    assert.equal(defaultGreeting(id, live(true), scenes), flat);
   });
 });

@@ -8,6 +8,7 @@
   "roomLabel": "A warm christmas kitchen on baking day. Put everything back where it belongs.",
   "defaultGreeting": "The cookies are baked, but the kitchen is a mess. Put everything back in its place and your present will be waiting on the table.",
   "presentPlace": "on the kitchen table",
+  "basketWord": "crate",
   "dropped": {
     "normal": [],
     "easy": [

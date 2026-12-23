@@ -12,9 +12,9 @@ COPY . .
 # The game is served under /play/ (the only public path on the platform).
 ARG VITE_BASE=/play/
 RUN VITE_BASE="$VITE_BASE" npm run build
-# The server needs only the scene thumbnails of design/scenes/: the game's own art (and the big images of rendered
+# The server needs only the thumbnails and the texts (server/sceneTexts.ts) of design/scenes/: the game's own art (and the big images of rendered
 # scenes) is in dist/ already.
-RUN find design/scenes -type f ! -name thumb.svg ! -path '*/render/thumb.webp' -delete
+RUN find design/scenes -type f ! -name thumb.svg ! -name scene.json ! -path '*/render/thumb.webp' ! -path '*/render/render.json' -delete
 
 FROM node:22-alpine AS runner
 ENV NODE_ENV=production \
@@ -27,7 +27,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY server ./server
 COPY src/tokenFormat.ts src/levelConfig.ts src/sceneList.ts ./src/
-# Scene thumbnails for the admin's scene picker (design/scenes/<id>/thumb.svg and render/thumb.webp).
+# For the admin: scene thumbnails (thumb.svg, render/thumb.webp) and standard greetings (scene.json, render/render.json).
 COPY --from=build /app/design/scenes ./design/scenes
 # Entry on the Scaffoldes platform (docker-compose.platform.yml): secrets from files.
 COPY scripts/env-from-files.sh ./scripts/env-from-files.sh

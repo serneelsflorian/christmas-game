@@ -99,7 +99,9 @@ export function showStartCard(
   const title = node('h1', 'card-title', personal ? `Merry Christmas, ${lv.name}!` : 'Merry Christmas!');
   title.id = 'start-title';
   card.append(title);
-  card.append(node('p', 'card-body', lv.greeting.trim() || scene.config.defaultGreeting));
+  const greeting = (sc: Scene) => lv.greeting.trim() || sc.config.defaultGreeting;
+  const body = node('p', 'card-body', greeting(scene));
+  card.append(body);
   const strip = thumbs(scene);
   card.append(strip);
   const note = demo ? DEMO_NOTES[demo] : null;
@@ -130,6 +132,7 @@ export function showStartCard(
       btn.removeAttribute('aria-disabled');
       live.textContent = 'The room is ready.';
       if (played.scene !== scene) {
+        body.textContent = greeting(played.scene);
         strip.replaceWith(thumbs(played.scene));
         caption.textContent = startCaption(played.timeTargetSec, extras.jigsaw === true);
       }

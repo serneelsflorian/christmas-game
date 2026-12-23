@@ -47,8 +47,6 @@ export const GUIDE = {
   jigAreaCells: 1.7,
   jigAreaOffset: 0.55,
   jigSpotCells: 0.95,
-  /** The container decoys go in, per scene (default "basket"). */
-  basketWord: { kitchen: 'crate' } as Record<string, string>,
   /** Item ring radius: clamp(k x hypot(w, h) + add, min, max) room units (2.2). */
   ring: { k: 0.41, add: 6, min: 20, max: 44 },
 } as const;
