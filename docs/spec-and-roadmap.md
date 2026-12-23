@@ -40,11 +40,9 @@ Each recipient scans a QR code on a printed christmas card, plays a short origin
 | Mon 21 Dec | F0, F1, F3, F4, F10, F2 build | Repo approved by Florian |
 | Tue 22 Dec | Real print scan, iPhone check, print run. F6. | QR sheet checked by Florian before print |
 | Wed 23 Dec | F5, F6, F7. | Presents entered by Florian in the admin |
-| Thu 24 Dec, morning | F8, F9, final deploy. | none |
+| Thu 24 Dec | No feature work planned. F8 and F9 were cancelled by Florian. | none |
 
-Actual: F5, F6 and F7 were live on Mon 21 Dec. Remaining work is Florian's real recipients and print run, the Safari pass and F9.
-
-Cut order if late: F8 animations, art detail, per-recipient item sets. F1, F6 and F7 are never cut.
+Actual: F5, F6 and F7 were live on Mon 21 Dec. See Status below for what is left.
 
 ## Feature flow
 
@@ -66,24 +64,27 @@ Labels: `status:todo`, `status:design`, `status:build`, `status:test`, `status:b
 
 The flat SVG scenes are replaced one by one by pre-rendered 3D scenes. Item positions, game rules, tokens, card URLs, scene ids and recipients do not change (the office is the only scene whose layout may change).
 
-| Step | Issue | Work | Gate |
-|---|---|---|---|
-| V1 | #72 | Style guide, `scene-art` skill, image support | Existing scenes unchanged |
-| V2 | #67 | Living room pilot, behind a preview switch | Florian approves it on his phone; no other scene ships before that |
-| V3 | #66 | Office redesign (includes the feedback on #57) | Florian checks recognisability |
-| V4 | #64 | Snowy porch | Tester pass |
-| V5 | #73 | Kitchen | Tester pass |
-| V6 | #69 | Kids' bedroom | Tester pass |
-| V7 | #68 | Attic | Tester pass |
-| V8 | #74 | UI: start card, HUD, coach, reveal, jigsaw | Tester pass |
+| Step | Issue | Work | Gate | State |
+|---|---|---|---|---|
+| V1 | #72 | Style guide, `scene-art` skill, image support | Existing scenes unchanged | Done |
+| V2 | #67 | Living room pilot, behind a preview switch | Florian approves it on his phone; no other scene ships before that | Live |
+| V3 | #66 | Office redesign (includes the feedback on #57) | Florian checks recognisability | Live |
+| V4 | #64 | Snowy porch | Tester pass | Next |
+| V5 | #73 | Kitchen | Tester pass | After V4 |
+| V6 | #69 | Kids' bedroom | Tester pass | After V5 |
+| V7 | #68 | Attic | Tester pass | After V6 |
+| V8 | #74 | UI: start card, HUD, coach, reveal, jigsaw | Tester pass | Live |
 
 After V2, scenes used by real recipients go first. A new scene replaces the old one only after the tester passes it.
 
-## Status (updated 2026-12-23 10:45 Brussels)
+## Status (updated 2026-12-23 16:35 Brussels)
 
-- F0 to F8 and F10: done and live. F9 (full link run) was cancelled by Florian.
+- F0 to F7 and F10: done and live. F8 (polish) and F9 (full link run) were cancelled by Florian, not done.
 - F11 scene picker, F12 harder puzzles, F13 scenes 2 to 5, F14 photo jigsaw, F15 music: live.
 - F16 to F18 (drag twitch, music on silent, guide and tips): live, confirmed on Florian's iPhone.
 - F19 christmas-card and steven-card hosts, F21 music on by default: live.
-- F20 office scene: live, redesign moved to V3.
-- Open: V1 to V8. Florian adds real recipients and prints their cards himself.
+- F20 office scene: live, redesigned in V3.
+- F22 title, small line and intro per recipient (#83): live.
+- F23 foldable print card as a PDF from the admin (#85): live, waits for Florian's paper test (print at 100 %, fold, scan).
+- V1, V2, V3 and V8: done and live, approved by Florian on his iPhone.
+- Open: V4 to V7, one by one, each live after a tester pass. Florian adds real recipients and prints their cards himself.
