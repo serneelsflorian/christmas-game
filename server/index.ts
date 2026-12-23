@@ -21,12 +21,14 @@ import { MultipartError, multipartBoundary, parseMultipart } from './multipart.t
 import { cleanPhoto, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
 import { createStaticHandler, notFound, slashRedirectLocation } from './static.ts';
 import { type ImageKind, levelOf, qrBaseName, type Recipient, RecipientStore, ValidationError } from './store.ts';
+import { sceneThumb } from './sceneThumb.ts';
 import { isSceneId } from '../src/sceneList.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST_DIR = path.join(ROOT, 'dist');
 const ENV_FILE = path.join(ROOT, '.env');
-// F11: scene thumbnails for the admin picker (design/scenes/<id>/thumb.svg; the Docker image copies design/scenes/).
+// F11: scene thumbnails for the admin picker (design/scenes/<id>/thumb.svg, or render/thumb.webp once the
+// rendered version is live: sceneThumb.ts). The Docker image holds only these files of design/scenes/.
 const SCENES_DIR = path.join(ROOT, 'design', 'scenes');
 
 const SESSION_COOKIE = 'admin_sid';
@@ -609,16 +611,18 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
   }
 
   // F11: scene thumbnails for the picker. Only ids of src/sceneList.ts reach the file system; raw path, exact name.
-  m = /^\/admin\/scenes\/([a-z0-9-]+)\.svg$/.exec(url.pathname);
+  m = /^\/admin\/scenes\/([a-z0-9-]+)\.(?:svg|webp)$/.exec(url.pathname);
   if (m && method === 'GET') {
     if (!isSceneId(m[1])) return text(404, 'Not found.');
+    const picture = sceneThumb(m[1]);
+    if (picture.href !== url.pathname) return text(404, 'Not found.');
     let thumb: Buffer;
     try {
-      thumb = await readFile(path.join(SCENES_DIR, m[1], 'thumb.svg'));
+      thumb = await readFile(path.join(SCENES_DIR, picture.file));
     } catch {
       return text(404, 'Not found.');
     }
-    return send(200, thumb, 'image/svg+xml; charset=utf-8');
+    return send(200, thumb, picture.type);
   }
 
   // Matched on the raw path, not `route` (which drops trailing slashes): only the exact file name.

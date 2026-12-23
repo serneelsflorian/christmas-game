@@ -40,10 +40,14 @@
 //      they are reported, not failed (living room; fix them in its generator, then empty the list).
 //  16. Toast clear: no start (normal or easy; top of the rotated bounding box) and no target top edge above room y
 //      TOAST_CLEAR_Y. Toasts sit at the top, under the header (style guide section 6), and fail, not report.
+// Rendered scenes (V1, #72): a scene with a render/ folder also gets the checks of rendered.mjs (files, sizes, alpha,
+// boxes, budget), and when its render.json names a layout of its own, that layout gets every rule above except the
+// ones about SVG files.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { corners, gap, bbox, overlaps, startVisibility, HIDDEN_MAX } from './geom.mjs';
+import { checkRender, renderedScenes } from './rendered.mjs';
 
 const START_GAP = { normal: 6, easy: 8 };
 const TARGET_CLEAR = 8;
@@ -66,10 +70,11 @@ const START_GAP_V1 = 8, EDGE = 8;
 
 const SCENES = fileURLToPath(new URL('../scenes/', import.meta.url));
 
-function check(id) {
+/** `ownLayout`: the layout of the scene's rendered version, instead of the one scene.json names; `labels`: its labels. */
+function check(id, ownLayout = null, labels = {}) {
 const dir = path.join(SCENES, id);
 const scene = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
-const cfg = JSON.parse(readFileSync(path.join(dir, scene.layout), 'utf8'));
+const cfg = JSON.parse(readFileSync(ownLayout ?? path.join(dir, scene.layout), 'utf8'));
 const artRoot = path.join(dir, scene.artRoot ?? '');
 const read = (p) => readFileSync(path.join(artRoot, p), 'utf8');
 const has = (p) => existsSync(path.join(artRoot, p));
@@ -77,6 +82,8 @@ const ROOM_W = cfg.viewBox[2];
 const errors = [];
 const info = [];
 const v2 = cfg.version === 2;
+const svgArt = ownLayout === null;
+const title = svgArt ? id : `${id} (render layout)`;
 
 const box = (it, s) => ({ x: s.x, y: s.y, width: it.width, height: it.height, rotation: s.rotation ?? 0 });
 const centre = (b) => [b.x + b.width / 2, b.y + b.height / 2];
@@ -210,21 +217,22 @@ for (const mode of modes) {
 }
 // 7, 8, 14
 const keys = new Map();
-const lit = v2 ? read(cfg.layers.lit) : '';
+const lit = v2 && svgArt ? read(cfg.layers.lit) : '';
 for (const it of cfg.items) {
   if (v2 && Math.min(it.width, it.height) < MIN_SIDE || it.width * it.height < MIN_AREA) errors.push(`${it.id}: ${it.width}x${it.height} is below ${MIN_SIDE} units / ${MIN_AREA} units^2`);
-  if (!has(it.art)) errors.push(`${it.id}: missing art ${it.art}`);
+  if (!svgArt) { /* rendered images: rendered.mjs */ }
+  else if (!has(it.art)) errors.push(`${it.id}: missing art ${it.art}`);
   else if (v2) {
     const vb = read(it.art).match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
     if (Math.abs(vb[2] / vb[3] - it.width / it.height) > 0.02 * (it.width / it.height)) errors.push(`${it.id}: art viewBox ${vb[2]}x${vb[3]} does not match the box ${it.width}x${it.height}`);
   }
-  if (it.ghost && !has(it.ghost)) errors.push(`${it.id}: missing ghost ${it.ghost}`);
+  if (svgArt && it.ghost && !has(it.ghost)) errors.push(`${it.id}: missing ghost ${it.ghost}`);
   if (v2 && it.modes.includes('easy') && !it.ghost) errors.push(`${it.id} is in easy mode but has no ghost`);
   if (v2 && !it.modes.includes('easy') && it.ghost) errors.push(`${it.id} has a ghost but is not in easy (ghosts are easy only)`);
   if (v2 && !it.decoy) { if (keys.has(it.key)) errors.push(`key ${it.key} used by ${keys.get(it.key)} and ${it.id}`); keys.set(it.key, it.id); }
   if (v2 && it.decoy && it.key !== 'basket') errors.push(`${it.id}: decoys use key "basket"`);
   if (v2 && cfg.modes.easy.otherItems === 'decor' && !it.decoy && !it.modes.includes('easy') && !it.easy?.decor) errors.push(`${it.id}: normal-only item without easy.decor`);
-  if (v2 && it.target.lit && !lit.includes(`id="${it.target.lit}"`)) errors.push(`${it.id}: target.lit ${it.target.lit} is not a group in ${cfg.layers.lit}`);
+  if (v2 && svgArt && it.target.lit && !lit.includes(`id="${it.target.lit}"`)) errors.push(`${it.id}: target.lit ${it.target.lit} is not a group in ${cfg.layers.lit}`);
 }
 if (v2) {
   const order = cfg.modes.normal.help.order, want = cfg.items.filter((i) => i.modes.includes('normal') && !i.locked).map((i) => i.id);
@@ -232,8 +240,8 @@ if (v2) {
 }
 
 // F11 scene checks: labels and dropped
-for (const it of cfg.items) if (!scene.labels?.[it.id]) errors.push(`${it.id}: no label in scene.json labels`);
-for (const [difficulty, ids] of Object.entries(scene.dropped ?? {})) {
+for (const it of cfg.items) if (!labels[it.id] && !scene.labels?.[it.id]) errors.push(`${it.id}: no label in scene.json labels`);
+for (const [difficulty, ids] of Object.entries((svgArt && scene.dropped) || {})) {
   if (difficulty.startsWith('_')) continue;
   for (const did of ids) {
     const it = cfg.items.find((i) => i.id === did);
@@ -241,7 +249,7 @@ for (const [difficulty, ids] of Object.entries(scene.dropped ?? {})) {
     else if (it.last) errors.push(`dropped.${difficulty}: "${did}" is the last item and can never be dropped`);
   }
 }
-if (v2) {
+if (v2 && svgArt) {
   for (const [k, file] of [['room', scene.room], ['lit', scene.roomLit]]) {
     if (path.resolve(artRoot, cfg.layers[k]) !== path.resolve(dir, file)) errors.push(`layers.${k} (${cfg.layers[k]}) is not the file scene.json names (${file})`);
   }
@@ -255,12 +263,22 @@ if (v2) {
 }
 
 if (errors.length) {
-  console.error(`check-layout ${id}: ${errors.length} problem(s)\n  ` + errors.join('\n  '));
+  console.error(`check-layout ${title}: ${errors.length} problem(s)\n  ` + errors.join('\n  '));
   console.error(info.join('\n'));
   return false;
 }
-console.log(`check-layout ${id}: ok (v${cfg.version ?? 1}, ${cfg.items.length} items, ${targets.length} targets)\n  ` + info.join('\n  '));
+console.log(`check-layout ${title}: ok (v${cfg.version ?? 1}, ${cfg.items.length} items, ${targets.length} targets)\n  ` + info.join('\n  '));
 return true;
+}
+
+/** The rendered version of a scene. */
+function checkRendered(id) {
+  const r = checkRender(id);
+  const warnings = r.warnings.map((w) => `\n  warning: ${w}`).join('');
+  if (r.errors.length) console.error(`check-layout ${id} (render): ${r.errors.length} problem(s)\n  ${r.errors.join('\n  ')}${warnings}`);
+  else console.log(`check-layout ${id} (render): ok (${r.info})${warnings}`);
+  const ownLayout = r.layoutFile && path.dirname(r.layoutFile) === path.join(SCENES, id, 'render');
+  return (!ownLayout || check(id, r.layoutFile, r.labels)) && r.errors.length === 0;
 }
 
 const ids = process.argv[2]
@@ -270,5 +288,8 @@ const ids = process.argv[2]
       .map((d) => d.name);
 let ok = ids.length > 0;
 if (!ok) console.error('check-layout: no scene found');
-for (const sid of ids) ok = check(sid) && ok;
+for (const sid of ids) {
+  ok = check(sid) && ok;
+  if (renderedScenes().includes(sid)) ok = checkRendered(sid) && ok;
+}
 if (!ok) process.exit(1);

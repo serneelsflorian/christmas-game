@@ -190,6 +190,7 @@ button {
 
 /* ---------- F12: easy decor (the items easy leaves out, drawn in place; not interactive) and the hint
    ring: both above the front furniture (z 1, later in the tree) and below the items ---------- */
+.stage > .ghosts--front,
 .stage > .decor,
 .stage > .rings {
   z-index: 1;
@@ -352,6 +353,140 @@ button {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* ---------- V1 (#72): rendered scenes (src/render/pictures.ts) ----------
+   .is-rendered on the game root: images instead of SVG art. Lamps on (.pic-on) fades in over lamps off, there is no
+   dusk and no shade, and no CSS filter anywhere: shadows are images or gradients. */
+.pic {
+  position: absolute;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* never quite 0: the browser then draws the big image ahead of the first fade instead of during it */
+.pic-on {
+  opacity: max(var(--progress), 0.004);
+  transition: opacity var(--dur-brighten) var(--ease-in-out);
+  will-change: opacity;
+}
+
+.game.is-rendered .lit {
+  opacity: 1;
+  will-change: auto;
+}
+
+.pic-lit {
+  opacity: 0;
+  transition: opacity 300ms var(--ease-in-out);
+}
+
+.pic-lit.is-on {
+  opacity: 1;
+}
+
+.game.is-rendered .decor-item,
+.game.is-rendered .item .art {
+  filter: none;
+}
+
+/* The loose image (start rotation and floor shadow baked in) and the upright one lie on top of each other and turn
+   together. On a grab the upright one fades in under the loose one, which then fades out, so the thing is never
+   see-through; on the glide back the loose one comes in over the last part of the way. */
+.item.has-loose .pic-up {
+  opacity: 0;
+  transition: opacity calc(var(--dur-return) * 0.25) linear calc(var(--dur-return) * 0.85);
+}
+
+.item .pic-loose {
+  opacity: 1;
+  transition: opacity calc(var(--dur-return) * 0.35) linear calc(var(--dur-return) * 0.5);
+}
+
+.item.has-loose[data-state='dragging'] .pic-up,
+.item.has-loose[data-state='placed'] .pic-up {
+  opacity: 1;
+  transition: opacity calc(var(--dur-lift) * 0.5) linear;
+}
+
+.item[data-state='dragging'] .pic-loose,
+.item[data-state='placed'] .pic-loose {
+  opacity: 0;
+  transition: opacity calc(var(--dur-lift) * 0.6) linear calc(var(--dur-lift) * 0.4);
+}
+
+/* shadows under the thing: a soft one while it is held, its contact shadow once it stands */
+.pic-under {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+}
+
+.pic-lift {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  bottom: -20px;
+  height: 22px;
+  background: radial-gradient(closest-side, rgba(43, 28, 36, 0.42), rgba(43, 28, 36, 0.2) 55%, rgba(43, 28, 36, 0));
+  opacity: 0;
+  transition: opacity 80ms linear;
+}
+
+/* after most of the turn, so it never swings around the thing */
+.item[data-state='dragging'] .pic-lift {
+  opacity: 1;
+  transition: opacity calc(var(--dur-lift) * 0.8) linear calc(var(--dur-lift) * 0.4);
+}
+
+.pic-shadow {
+  opacity: 0;
+  transition: opacity 80ms linear;
+}
+
+.item[data-state='placed'] .pic-shadow {
+  opacity: 1;
+  transition: opacity 180ms linear var(--dur-snap);
+}
+
+/* the locked present is dulled by a tinted copy of its own shape instead of a saturate filter */
+.pic-veil {
+  opacity: 0;
+  transition: opacity 400ms var(--ease-in-out);
+}
+
+/* only once it lies there: on a start over it glides back upright first */
+.item.is-locked[data-state='locked'] .pic-veil {
+  opacity: 1;
+}
+
+.pic-open,
+.item.is-open[data-state] .pic-up {
+  opacity: 0;
+  transition: none;
+}
+
+.item.is-open .pic-open {
+  opacity: 1;
+}
+
+/* easy ghosts, drawn from the item's shape: at rest and lit up (same states as the SVG ghosts above) */
+.ghost-on,
+.ghost.is-active .ghost-rest,
+.ghost.is-calling .ghost-rest {
+  opacity: 0;
+}
+
+.ghost.is-active .ghost-on,
+.ghost.is-calling .ghost-on {
+  opacity: 1;
+}
+
+.thumb-pic {
+  display: block;
+  flex: none;
 }
 
 /* ---------- F5: name tag (style guide 13.4) ---------- */
@@ -962,6 +1097,16 @@ button {
 .btn-primary:active {
   transform: translateY(3px);
   box-shadow: var(--shadow-btn-primary-pressed);
+}
+
+/* V1: the start button while the room's images load */
+.btn-primary.is-waiting,
+.btn-primary.is-waiting:active {
+  transform: none;
+  background: var(--c-oat-deeper);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-btn-secondary);
+  cursor: progress;
 }
 
 .btn-primary:focus-visible {
