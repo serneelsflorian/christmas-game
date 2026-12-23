@@ -15,7 +15,7 @@ import math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../.claude/skills/scene-art/kit'))
 import bpy
 from mathutils import Vector
-from lib import (RED, GRN, CRM, BLU, GLD, ball, box, cyl, extr, fin, gold, group, lathe, mat, star, tor, tube, wool, woodv)
+from lib import (RED, GRN, CRM, BLU, GLD, ball, box, cyl, extr, fin, gold, group, hexc, lathe, mat, star, tor, tube, wool, woodv)
 
 BERRY = '#A81E3C'       # the band of the gold bauble and the cocoa mug, the candy mug
 DEEP = '#2F6FA8'        # deep blue: the snowflake on cream
@@ -184,7 +184,7 @@ def bauble_model(kind):
     """Ball of 0.34 with cap and ring; about 0.40 high."""
     r = .17; c = (0, 0, r); w = paint(); col = {'red': RED, 'gold': GLD, 'frost': BLU, 'snow': CRM}.get(kind, kind)
     ball(c, r, mat(col, .16, .04, 0, sss=0)); g = gold()
-    cyl((0, 0, r * 2.03), .052, .06, g); tor((0, 0, r * 2.03 + .055), .034, .012, g, (PI / 2, 0, 0))
+    cyl((0, 0, r * 2.05), .044, .075, mat('#B97A1C', .35, .03, 0, metal=.6), bev=.008); tor((0, 0, r * 2.05 + .068), .04, .0095, g, (PI / 2, 0, 0))
     at = lambda a, e, k=1.0: (r * k * math.cos(e) * math.sin(a), -r * k * math.cos(e) * math.cos(a), r + r * k * math.sin(e))
     if kind == 'red':
         n = 14; p = [at(2 * PI * i / n, math.radians(38 if i % 2 else 2), 1.0) for i in range(n)]
@@ -208,7 +208,7 @@ def stocking_model(kind):
     box((-.015, 0, .53), (.28, .2, .14), w, .055)
     extr([(.165, .173, 1), (.2, .152), (.23, .065), (.165, .006), (.145, .001, 1), (.14, .09)], .165, a, bev=.06)      # toe and heel
     extr([(-.126, .145, 1), (-.085, .11), (-.05, .05), (-.045, .01, 1), (-.07, .016), (-.132, .09)], .165, a, bev=.06)
-    tor((-.1, 0, .635), .034, .012, gold(), (PI / 2, 0, 0)); y = -.078
+    tor((.022, 0, .645), .042, .012, gold(), (PI / 2, 0, 0)); y = -.078      # the loop sits where the hook of the mantel is
     if kind == 'red':
         for x, z in ((-.055, .41), (.04, .36), (-.06, .29), (.03, .235), (-.0, .15), (.085, .13)): ball((x, y, z), .031, paint(), (1, .45, 1))
     if kind == 'frost': snowflake(.108, paint(), (-.012, y, .315), .014)
@@ -234,8 +234,8 @@ def mug_model(kind):
     for x, y, r in ((-.062, -.03, .4), (.045, -.02, 1), (-.01, .065, .2), (0, -.09, .9)): box((x, y, .285), (.075, .075, .06), mat('#FFFFFF', .8, .02, .05), .025, (.1, .1, r))
 
 
-def book_model(col=RED, emblem='star', w=.24, h=.475, d=.28, band=True):
-    """Standing book, spine to the front, cream pages in view at the top. emblem: star | holly | snowflake | None."""
+def book_model(col=RED, emblem='star', w=.24, h=.475, d=.28, band=True, at=.5):
+    """Standing book, spine to the front, cream pages in view at the top. emblem: star | holly | snowflake | None; at: its height on the spine, 0..1."""
     m = mat(col, .5, .1, .15, 40); t = w * .17; bow = w * .13
     for s in (-1, 1): box((s * (w / 2 - t / 2), 0, h / 2), (t, d, h), m, t * .45)
     # rounded spine
@@ -244,7 +244,7 @@ def book_model(col=RED, emblem='star', w=.24, h=.475, d=.28, band=True):
     for i in (-1, 0, 1): box((i * w * .15, .012, h - .0195), (.007, d - .035, .012), mat('#C9AD7F', .9, 0, 0), 0)       # lines between the pages
     if band:
         for z in (.085, .15, .85, .915): patch(lambda u, v, z=z: ((u - .5) * w * .97, -d / 2 - bow * math.cos((u - .5) * PI) - .006, h * z + (v - .5) * .018), 14, 1, gold(), .01)
-    c = (0, -d / 2 - bow - .012, h * .5); R = w * .42
+    c = (0, -d / 2 - bow - .012, h * at); R = w * .42
     if emblem == 'star': star_emblem(R * 1.05, mat(GLD, .35, .04, 0), c, .03)
     if emblem == 'holly': holly(R * 1.05, paint(), mat(RED, .35, .03, 0), (0, c[1], c[2] + R * .16), .024)
     if emblem == 'snowflake': snowflake(R, paint(), c, R * .115)
@@ -300,16 +300,32 @@ def candle_model(w=.22, h=.27, lit=False, band=True):
     if lit: flame_model((.014, 0, h + .03), w * .32)
 
 
+def _flame_mat():
+    """One glow from a white-yellow heart at the foot to an orange tip and rim."""
+    m = bpy.data.materials.get('flame')
+    if m: return m
+    m = bpy.data.materials.new('flame'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear()
+    t = n.new('ShaderNodeTexCoord'); x = n.new('ShaderNodeSeparateXYZ'); l.new(t.outputs['Generated'], x.inputs[0]); f = n.new('ShaderNodeLayerWeight'); f.inputs[0].default_value = .35
+    a = n.new('ShaderNodeMath'); a.operation = 'MULTIPLY_ADD'; l.new(f.outputs['Facing'], a.inputs[0]); a.inputs[1].default_value = .42; l.new(x.outputs[2], a.inputs[2])
+    c = n.new('ShaderNodeValToRGB'); l.new(a.outputs[0], c.inputs[0]); e = c.color_ramp.elements; e[0].position, e[1].position = .28, 1.0; e[0].color, e[1].color = hexc('#FFF6C8'), hexc('#F26A0A')
+    for p, h in ((.48, '#FFDC63'), (.74, '#FFA01E')): e.new(p).color = hexc(h)
+    s = n.new('ShaderNodeEmission'); s.inputs[1].default_value = 1.5; l.new(c.outputs[0], s.inputs[0]); o = n.new('ShaderNodeOutputMaterial'); l.new(s.outputs[0], o.inputs[0]); return m
+
+
 def flame_model(c=(0, 0, 0), s=.07):
-    """Teardrop flame, s = its radius; the bottom is at c."""
-    p = [(0, 0), (.6, .25), (.95, .75), (.98, 1.15), (.75, 1.8), (.4, 2.5), (.12, 3.1), (0, 3.35)]
-    lathe(c, [(r * s, z * s) for r, z in p], mat('#FF9C22', .5, 0, 0, emit=1.7))
-    lathe((c[0], c[1] - s * .9, c[2] + s * .25), [(r * s * .5, z * s * .5) for r, z in p], mat('#FFE9A0', .5, 0, 0, emit=3))
+    """One teardrop flame, s = its radius; the bottom is at c."""
+    p = [(0, 0), (.35, .06), (.7, .3), (.95, .75), (.98, 1.15), (.8, 1.75), (.5, 2.4), (.2, 3.05), (0, 3.45)]
+    lathe(c, [(r * s, z * s) for r, z in p], _flame_mat())
+
+
+def satin():
+    """Shiny gold ribbon of the big present."""
+    return mat('#FFC93A', .24, .04, .03, 20, metal=.3)
 
 
 def gift_model(w, d, h, col, rib, bow_s=1.0):
     """Present with lid, ribbon and a big bow. w, d: the lid; h: height without the bow."""
-    m = mat(col, .45, .1, .08, 30); r = mat(rib, .35, .05, .05); b = w * .045
+    m = mat(col, .45, .1, .08, 30); r = satin() if rib == GLD else mat(rib, .35, .05, .05); b = w * .045
     box((0, 0, h * .39), (w * .92, d * .92, h * .78), m, b); box((0, 0, h * .85), (w, d, h * .3), m, b)
     for z, H, k in ((h * .39, h * .78, .92), (h * .85, h * .3, 1)):
         box((0, 0, z), (w * .17, d * k + .018, H + .012), r, .01); box((0, 0, z), (w * k + .018, d * .17, H + .012), r, .01)
@@ -325,7 +341,7 @@ def big_bow(c, m, s):
                 return (k * x * .97, (v - .5) * (.16 + .32 * x), .16 + z + .25 * x)
             patch(loop, 28, 3, m, .075)
             patch(lambda u, v, k=k: (k * (.08 + .66 * u), -.1 - .34 * u + (v - .5) * .05, .13 - .1 * math.sin(u * PI / 2) + (v - .5) * .26), 8, 2, m, .05)
-        ball((0, -.04, .2), .17, m, (1, 1, .95))
+        ball((0, -.04, .2), .17, m, (1, 1, .95)); ball((0, -.06, .07), .13, m)
 
 
 def photo_frame_model():

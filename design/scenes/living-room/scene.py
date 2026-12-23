@@ -1,12 +1,12 @@
 """The living room: the complete set, in two light states and two layers, from one model.
 
-python scene.py state=on|off pass=room|front px=2.5 samples=128 out=<dir> [crop=x,y,w,h]     renders <dir>/<pass>-<state>.png
+python scene.py state=on|off pass=room|front|fire px=2.5 samples=128 out=<dir> [crop=x,y,w,h]     renders <dir>/<pass>-<state>.png
 python scene.py publish=<dir> [q=82]     PNGs of <dir> -> render/*.webp, the thumb and the room's keys of render/render.json
 
 All positions follow design/targets.json: a number in a comment such as "ry 316" is a room coordinate.
 Items are not in the picture; the items agent's bake lays them on top. Kit: .claude/skills/scene-art/kit.
 """
-import json, math, os, random, sys, time
+import json, math, os, random, shutil, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '../../../.claude/skills/scene-art/kit')]
 import bpy
@@ -19,17 +19,18 @@ RECT = [-120, -60, 630, 964]           # room rect with bleed
 EDGE = '#5C4B3E'                       # the page around the picture; the outer FADE units blend into it
 FADE = 44
 FRONT = [-122, 560, 510, 330]          # everything of the front layer lies inside
+FIRE = [234, 405, 120, 145]            # the flames
 PI, V = math.pi, Vector
 TOWARD = V((0, -CA, SA))               # to the camera
 FACING = (-lib.A, 0, 0)                # turns a thing that faces -y straight at the camera
-FRONT_OBJECTS, GROUND = set(), set()    # front layer; floor and rug, which hide what is sunk into them
+FRONT_OBJECTS, FLAMES = set(), set()    # front layer; the fire, a picture of its own
 
 # strength of every light per state
 STATES = {
-    'on': dict(sun=2.35, sun_col='#FFEFD6', fill=85, fill_col='#FFD2A0', amb=.40, amb_col='#F0D3C4', moon=.5, sky=.80, window=10,
-               fire=1.0, bulbs=2.4, lamp=1.0, candle=1.0, embers=2.4, expo=.19),
-    'off': dict(sun=.80, sun_col='#D0DAF0', fill=112, fill_col='#FFB26A', amb=.52, amb_col='#B9BED4', moon=1.7, sky=.62, window=30,
-                fire=0, bulbs=0, lamp=0, candle=0, embers=1.5, expo=.16),
+    'on': dict(sun=2.35, sun_col='#FFEFD6', fill=85, fill_col='#FFD2A0', amb=.40, amb_col='#F0D3C4', moon=.5, sky=.72, sky_cols=('#B4CCE8', '#6E9AD0', '#34639F'), sill='#FFF8EC', window=10,
+               fire=1.0, bulbs=2.4, lamp=1.0, candle=1.0, embers=1.6, expo=.19),
+    'off': dict(sun=.80, sun_col='#D0DAF0', fill=112, fill_col='#FFB26A', amb=.52, amb_col='#B9BED4', moon=1.7, sky=.50, sky_cols=('#8FB2DE', '#4470B0', '#1B3A78'), sill='#C3C3C4', window=30,
+                fire=0, bulbs=0, lamp=0, candle=0, embers=1.4, expo=.16),
 }
 S = STATES['on']
 
@@ -116,6 +117,14 @@ def lit_mat(name, col, strength, off_col):
     return mat(col, .4, 0, 0, emit=strength) if strength > 0 else mat(off_col, .3, .05, 0)
 
 
+def contact(x, y, a, b, z=.003, k=.5):
+    """Soft contact shadow under a thing that stands at x, y: an ellipse that darkens what lies below it. Room picture only."""
+    n = Nodes('contact'); d = n.add('VectorMath', n.add('TexCoord').outputs['Object'], operation='LENGTH').outputs['Value']
+    o = lib.prim('contact', lambda bm: lib.bmesh.ops.create_circle(bm, cap_ends=True, segments=48, radius=1), n.done(n.add('BsdfTransparent', n.ramp(d, ((.45, 1 - k), (.72, 1 - k * .42), (1, 1.0)))).outputs[0]))
+    o.location = (x, y, z); o.scale = (a, b, 1)
+    for q in ('diffuse', 'glossy', 'transmission', 'shadow'): setattr(o, 'visible_' + q, False)
+
+
 # ---------- architecture
 FX = 2.94                              # centre of the fireplace
 HOLES = [(.36, 1.46, z_at(244, 0), z_at(120, 0)), (FX - .56, FX + .56, 0, 1.75)]       # window, firebox
@@ -168,16 +177,23 @@ def architecture():
 def window():
     x0, x1, z0, z1 = HOLES[0]; cx, w, h = (x0 + x1) / 2, x1 - x0, z1 - z0; white = mat('#FFF8EC', .45, .03, .04); on = S['sky']
     n = Nodes('sky'); z = n.add('SeparateXYZ', n.add('TexCoord').outputs['Object']).outputs[2]
-    col = n.ramp(n.math('DIVIDE', n.math('SUBTRACT', z, 2.6), 2.4), ((0, '#BFD3E8'), (.42, '#86ACD8'), (1, '#3E6CAE')))
+    col = n.ramp(n.math('DIVIDE', n.math('SUBTRACT', z, 2.6), 2.4), tuple(zip((0, .45, .9), S['sky_cols'])))
     mesh('sky', [(cx - 2, 1.5, 1.5), (cx + 2, 1.5, 1.5), (cx + 2, 1.5, 6), (cx - 2, 1.5, 6)], [(0, 1, 2, 3)], n.done(n.add('Emission', col, on).outputs[0]))
     snow, dim = mat('#EAF2FC', .9, .03, .1, emit=.55 * on), mat('#C3D6EE', .9, .03, .1, emit=.5 * on)
     ball((cx + .5, 1.3, z_at(262, 1.3)), .8, dim, (1.5, .1, .6)); ball((cx - .45, 1.0, z_at(270, 1.0)), .8, snow, (1.5, .1, .55))
-    mx, mz = cx - .27, z_at(158, 1.4); ball((mx, 1.4, mz), .105, mat('#FFF6DC', .8, 0, 0, emit=1.7), (1, .2, 1)); halo((mx, 1.38, mz), .5, '#CFE0FF', .5, .45)
-    for x, ry, s, y in ((.36, 243, .38, .75), (.12, 238, .27, .9), (-.36, 236, .25, .9)):
-        z = z_at(ry, y); green = mat('#4F8C94' if y > .8 else '#2F7476', .85, .08, .1, emit=.12 * on)
-        for k in range(3):
-            cyl((cx + x, y, z + s * (.3 + k * .42)), s * (.52 - .12 * k), s * .62, green, r2=0, bev=0)
-            cyl((cx + x, y - .012, z + s * (.42 + k * .42)), s * (.33 - .08 * k), s * .38, snow, r2=0, bev=0)
+    mx, mz = cx - .27, z_at(158, 1.3); m = Nodes('moon'); d = m.add('VectorMath', m.add('TexCoord').outputs['Object'], operation='LENGTH').outputs['Value']
+    m = m.done(m.add('MixShader', m.ramp(d, ((.80, 1.0), (1, 0.0))), m.add('BsdfTransparent').outputs[0], m.add('Emission', hexc('#FFF4D6'), 1.25).outputs[0]).outputs[0])
+    o = lib.prim('moon', lambda bm: lib.bmesh.ops.create_circle(bm, cap_ends=True, segments=48, radius=1), m); o.location = (mx, 1.3, mz); o.rotation_euler = (PI / 2 - lib.A, 0, 0); o.scale = (.115,) * 3
+    halo((mx, 1.3, mz), .5, '#CFE0FF', .34, .3)
+    def fir(haze):                                     # hazy firs with snow on the upper half of every tier, softly shaded, no outline
+        n = Nodes('fir'); t = n.add('TexCoord'); z = n.add('SeparateXYZ', t.outputs['Generated']).outputs[2]; w = n.add('TexNoise', t.outputs['Object'], None, 9.0, 1.0).outputs[0]
+        f = n.ramp(n.math('ADD', z, n.math('MULTIPLY', n.math('SUBTRACT', w, .5), .35)), ((.36, 0.0), (.44, 1.0)))
+        g = n.add('VectorMath', n.add('NewGeometry').outputs['Normal'], (-.62, -.62, .48), operation='DOT_PRODUCT').outputs['Value']; g = n.ramp(g, ((.1, 0.0), (1, 1.0)))
+        tree_ = n.mix(g, hexc('#3F6F90'), hexc('#5F93A8')); cap = n.mix(g, hexc('#A9C2E2'), hexc('#F2F7FF')); sky = hexc(S['sky_cols'][0])
+        return n.done(n.add('Emission', n.mix(haze, n.mix(f, tree_, cap), sky), on * 1.15).outputs[0])
+    for x, ry, k_, y, haze in ((.36, 243, .38, .75, .12), (.12, 238, .27, .9, .34), (-.36, 236, .25, .9, .34)):
+        z = z_at(ry, y); m = fir(haze)
+        for k in range(3): cyl((cx + x, y - .02 * k, z + k_ * (.3 + k * .42)), k_ * (.52 - .12 * k), k_ * .66, m, r2=0, bev=0)
     rnd = random.Random(5)
     for i in range(34): ball((cx + rnd.uniform(-.5, .5), .35, z_at(rnd.uniform(122, 232), .35)), rnd.uniform(.008, .017), snow)
     # frame: reveal, casing, glazing bars
@@ -186,7 +202,7 @@ def window():
     box((cx, -.03, z1 + .05), (w + .24, .1, .13), white, .025); box((cx, .07, z1 - .02), (w, .1, .05), white, .015); box((cx, .07, z0 + .03), (w, .1, .06), white, .015)
     box((cx, .07, (z0 + z1) / 2), (.045, .07, h), white, .015); box((cx, .07, z0 + h * .56), (w, .07, .045), white, .015)
     # sill: cards stand at ry 244, y -.36, clear of the curtains
-    zs = z_at(244, -.36); box((cx, -.23, zs - .045), (1.56, .50, .09), white, .03); box((cx, -.06, zs - .13), (1.36, .16, .09), white, .025)
+    zs = z_at(244, -.36); box((cx, -.23, zs - .045), (1.56, .50, .09), mat(S['sill'], .5, .03, .04), .03); box((cx, -.06, zs - .13), (1.36, .16, .09), white, .025)
     for kind, r in (('snow', (27, 218, 22, 26)), ('tree', (76, 220, 21, 24)), ('star', (136, 216, 22, 28))): fit(lambda: pt.card_model(kind), r, z=zs, stretch=True)
     # curtains to the sill, held by a tie, on a brass rod
     zr = z_at(112, -.12); rod = gold(); tube([(.12, -.12, zr), (cx, -.12, zr), (1.7, -.12, zr)], .018, rod)
@@ -412,48 +428,50 @@ MANTEL = z_at(318, MANTEL_Y)           # top of the mantel, front edge at ry 318
 SHELF_D = .36
 
 
-def flame_mat(name, stops, strength, soft=1.0):
-    n = Nodes(name); g = n.add('TexCoord').outputs['Generated']; z = n.add('SeparateXYZ', g).outputs[2]
-    face = n.math('SUBTRACT', 1.0, n.add('LayerWeight', .35).outputs['Facing'])
-    col = n.ramp(n.math('ADD', n.math('MULTIPLY', face, .75), n.math('MULTIPLY', n.math('SUBTRACT', 1.0, z), .32)), stops)
-    alpha = n.math('MULTIPLY', n.math('POWER', face, soft), n.math('MINIMUM', 1.0, n.math('MULTIPLY', n.math('SUBTRACT', 1.06, z), 2.2)))
-    return n.done(n.add('MixShader', alpha, n.add('BsdfTransparent').outputs[0], n.add('Emission', col, strength).outputs[0]).outputs[0])
-
-
-def flame(c, h, w, m, seed, bend=.16):
-    """A licking tongue of fire: a teardrop that sways as it rises."""
-    rnd = random.Random(seed); ph, s = rnd.uniform(0, 6), rnd.choice((-1, 1)); N, M = 28, 26; v = []
-    for j in range(M + 1):
-        t = j / M; r = w * (math.sin(PI * min(1, t ** .62)) ** .85) * (1 - .25 * t) + .001
-        ox = s * bend * h * (math.sin(t * 4.2 + ph) - math.sin(ph)) * t * .55; oy = .05 * math.sin(t * 5 + ph) * t
-        for i in range(N): a = 2 * PI * i / N; v.append((ox + r * math.cos(a), oy + r * .6 * math.sin(a), h * t))
-    f = [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(M) for i in range(N)]
-    o = mesh('flame', v, f, m); o.location = c; o.visible_shadow = False; return o
+def flames(c):
+    """Chubby tongues of fire grown together into one body, coloured by height and depth: pale core, orange tips. c: the foot."""
+    tongues = ((0, .03, .80, .150, .05), (-.165, .0, .56, .115, -.05), (.175, .0, .62, .120, .045), (-.275, .02, .34, .075, -.03), (.055, -.07, .40, .100, -.03))
+    N, M, v, f = 28, 24, [], []; axis = lambda i, u: (lambda x, y, h, w, l: (x + l * (1.9 * u * u + .9 * math.sin(u * 4.6)), y, w * (math.sin(PI * min(1, .13 + .87 * u) ** .72) ** .8) * (1 - .12 * u) + .012 + .003 * u))(*tongues[i])
+    for i, (x, y, h, w, l) in enumerate(tongues):
+        k = len(v)
+        for j in range(M + 1):
+            u = j / M; ax, ay, rr = axis(i, u); v += [(ax + rr * math.cos(2 * PI * q / N), ay + rr * .62 * math.sin(2 * PI * q / N), h * u) for q in range(N)]
+        f += [(k + j * N + q, k + j * N + (q + 1) % N, k + (j + 1) * N + (q + 1) % N, k + (j + 1) * N + q) for j in range(M) for q in range(N)] + [tuple(range(k, k + N))[::-1], tuple(range(k + M * N, k + M * N + N))]
+    raw = mesh('raw', v, f, None); q = raw.modifiers.new('r', 'REMESH'); q.mode = 'VOXEL'; q.voxel_size = .011; q = raw.modifiers.new('s', 'SMOOTH'); q.factor = .5; q.iterations = 14
+    bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(raw.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(raw)
+    heat = []
+    for p in me.vertices:                              # heat: 1 at the foot, 0 at the tip of the tongue the point belongs to
+        a = b = 0
+        for i, t in enumerate(tongues):
+            u = max(0, p.co.z / t[2])
+            if u < 1.08: ax, ay, rr = axis(i, min(1, u)); g = math.exp(-9 * math.hypot(p.co.x - ax, (p.co.y - ay) * .8) / (rr + .035)); a += g * (1 - min(1, u)); b += g
+        heat.append(a / b if b > 1e-9 else 0)
+    me.attributes.new('heat', 'FLOAT', 'POINT').data.foreach_set('value', heat)
+    n = Nodes('fire'); h = n.add('Attribute', attribute_name='heat').outputs['Fac']; face = n.math('SUBTRACT', 1.0, n.add('LayerWeight', .5).outputs['Facing'])
+    x = n.math('ADD', n.math('MULTIPLY', h, .60), n.math('MULTIPLY', n.math('POWER', face, 2.2), .52))
+    col = n.ramp(x, ((.10, '#E44A06'), (.34, '#F66E0C'), (.54, '#FF9A1E'), (.70, '#FFC23E'), (.82, '#FFE48C'), (.93, '#FFF8DA')))
+    o = bpy.data.objects.new('flames', me); bpy.context.collection.objects.link(o); me.materials.clear(); me.materials.append(n.done(n.add('Emission', col, 1.0).outputs[0])); o.location = c
+    for p in me.polygons: p.use_smooth = True
+    o.visible_shadow = False; FLAMES.add(o)
 
 
 def fire():
     y = .24; z = HEARTH; rnd = random.Random(2)
     iron = mat('#2E2A2C', .5, .1, .1, metal=.4)
     for x in (-.24, .24): box((FX + x, y - .02, z + .06), (.035, .5, .035), iron, .01); tube([(FX + x, y - .27, z), (FX + x, y - .28, z + .16), (FX + x, y - .33, z + .22)], .02, iron); ball((FX + x, y - .33, z + .24), .034, iron)
-    e = S['embers']                                    # ember bed: lumps with glowing cracks
-    n = Nodes('embers'); q = n.add('TexNoise', None, None, 9.0, 3.0).outputs[0]; hot = n.ramp(q, ((.44, 0.0), (.62, 1.0)))
-    b = n.add('AddShader', n.principled(hexc('#2B1D1A'), .95), n.add('Emission', n.ramp(q, ((.45, '#B02000'), (.7, '#FF8000'))), n.math('MULTIPLY', hot, e)).outputs[0])
-    m = n.done(b.outputs[0])
-    for i in range(60): a, r = rnd.uniform(0, 6.3), rnd.random() ** .5; box((FX + .36 * r * math.cos(a), y + .17 * r * math.sin(a), z + .03 + .03 * (1 - r)), (rnd.uniform(.05, .1),) * 3, m, .02, (rnd.random() * 3, rnd.random() * 3, 0))
+    # ember bed: smooth dark lumps, packed on a glowing core that shows in the cracks between them
+    glow = Nodes('ember glow'); q = glow.add('TexNoise', None, None, 5.0, 1.0).outputs[0]; glow = glow.done(glow.add('Emission', glow.ramp(q, ((.35, '#C22A00'), (.65, '#FF9A14'))), S['embers']).outputs[0])
+    ball((FX, y - .01, z + .02), 1, glow, (.40, .215, .052)); coal = [mat(h, .85, .12, .15, 9) for h in ('#4A342E', '#5A4038', '#3E2C28')]
+    for k, (n, R) in enumerate(((22, 1.0), (17, .74), (10, .45))):
+        for i in range(n):
+            a = 2 * PI * (i + .5 * (k % 2)) / n + rnd.uniform(-.06, .06); r = rnd.uniform(.043, .056)
+            ball((FX + .39 * R * math.cos(a), y - .01 + .21 * R * math.sin(a), z + .026 + .012 * k), r, rnd.choice(coal), (1, .85, .72), (0, 0, rnd.uniform(0, 3)))
     bark, cut = mat('#7B4C2E', .85, .3, .8, 12, stretch=(1, 5, 5)), mat('#D9A871', .7, .12, .1)
     for x, yy, h, r, a in ((-.02, -.10, .145, .07, .05), (.02, .11, .15, .075, -.08), (-.05, .0, .265, .065, .16), (.1, -.03, .36, .05, -.5)):
         L = .62 if a > -.4 else .42; d = V((math.cos(a), 0, math.sin(a))); c = V((FX + x, y + yy, z + h))
         cyl(c, r, L, bark, (0, PI / 2 - a, 0), .012)
         for s in (-1, 1): cyl(c + d * s * L * .495, r * .82, .015, cut, (0, PI / 2 - a, 0), 0)
-    if S['fire']:
-        red = flame_mat('flame red', ((.1, '#6E0E00'), (.4, '#D23A00'), (.75, '#FF7A00'), (1, '#FF9C00')), 1.0, 1.3)
-        org = flame_mat('flame orange', ((.1, '#B83000'), (.4, '#FF7200'), (.75, '#FFA200'), (1, '#FFC020')), 1.25, 1.2)
-        yel = flame_mat('flame yellow', ((.1, '#FF7A00'), (.5, '#FFB400'), (1, '#FFE070')), 1.7, 1.1)
-        for x, yy, h, w, k in ((-.24, .10, .46, .085, 3), (.23, .10, .52, .09, 5), (-.10, .14, .78, .12, 8), (.10, .16, .88, .12, 12)): flame((FX + x, y + yy, z + .14), h, w, red, k)
-        for x, yy, h, w, k in ((-.17, .02, .50, .085, 13), (.17, .02, .46, .08, 6), (-.03, .06, .66, .11, 21), (.07, .04, .52, .085, 4), (-.27, 0, .27, .05, 7), (.28, 0, .26, .05, 11)): flame((FX + x, y + yy, z + .15), h, w, org, k)
-        for x, yy, h, w, k in ((-.02, -.06, .42, .08, 9), (.12, -.08, .30, .055, 14), (-.13, -.08, .29, .055, 2)): flame((FX + x, y + yy, z + .17), h, w, yel, k)
-        for i in range(12): ball((FX + rnd.uniform(-.26, .26), y - .05, z + rnd.uniform(.5, 1.2)), rnd.uniform(.004, .009), mat('#FFB040', .5, 0, 0, emit=7))
-        halo((FX, y - .2, z + .38), .78, '#FF7A10', .34, .25)
+    if S['fire']: flames((FX, y - .13, z + .165)); halo((FX, y - .2, z + .38), .78, '#FF7A10', .34, .25)
 
 
 def fireplace():
@@ -463,7 +481,7 @@ def fireplace():
     extr([(x1, .0, 1), (x1, top, 1), (x0, top, 1), (x0, .0, 1), (FX - Ra, .0, 1)] + arch[::-1] + [(FX + Ra, .0, 1)], .11, mortar, (0, yf + .055, 0), bev=.004)
     # firebox: dark brick, open at the front
     soot, joint = [mat(h, .95, .2, .5, 9) for h in ('#5A3A30', '#4A302A', '#634234')], mat('#2A1D1B', .95, 0, 0); yb = .62
-    box((FX, yb + .06, .9), (1.3, .1, 2), joint, 0); box((FX, .26, HEARTH - .05), (1.2, .8, .1), mat('#6A5348', .95, .2, .4), .01); box((FX, .3, 1.86), (1.3, .8, .1), joint, 0)
+    box((FX, yb + .06, .9), (1.3, .1, 2), joint, 0); box((FX, .26, HEARTH - .062), (1.2, .8, .1), mat('#6A5348', .95, .2, .4), .01); box((FX, .3, 1.86), (1.3, .8, .1), joint, 0)
     for s in (-1, 1): box((FX + s * .56, .32, .9), (.06, .66, 2), joint, 0)
     for r in range(13):
         for k in range(-3, 4):
@@ -486,9 +504,9 @@ def fireplace():
     # hearth slab: front edge ry 564
     x = FX - .90; yh = -.44
     for w in (.52, .74, .56): box((x + w / 2, yh / 2 - .02, HEARTH / 2), (w - .014, -yh + .04, HEARTH), mat(rnd.choice(tones[:3]), .85, .1, .4, 7), .035); x += w
-    # toy stand: a turned disc with painted feet marks for the soldier (feet at ry 556)
-    c = V((3.57, F(0, 555 + HEARTH * CA * 100).y, HEARTH)); cyl(c + V((0, 0, .018)), .138, .036, wood('#6E4227'), bev=.012); cyl(c + V((0, 0, .03)), .124, .02, mat('#FFF6E4', .5, .04, .04), bev=.006); tor(c + V((0, 0, .04)), .094, .009, mat('#C9483E', .5, 0, 0), (0, 0, 0), (1, 1, .4))
-    for s in (-1, 1): ball(c + V((s * .035, -.005, .04)), .024, mat('#5A3A28', .5, .04, 0), (.8, 1.9, .2))
+    # toy stand: a plain round of wood with a blue rim and a brass post at the back (the soldier's feet at ry 556)
+    c = V((3.57, F(0, 555 + HEARTH * CA * 100).y, HEARTH)); cyl(c + V((0, 0, .02)), .138, .04, mat('#3F74A8', .45, .04, .03), bev=.012); cyl(c + V((0, 0, .032)), .114, .024, wood('#C58A50'), bev=.006)
+    cyl(c + V((0, .085, .13)), .011, .19, gold(), bev=0); ball(c + V((0, .085, .235)), .021, gold())
     fire()
 
 
@@ -508,8 +526,8 @@ def mantel():
         lathe((x / 100, y, MANTEL), [(0, .008), (.075, .006), (.10, .012), (.128, .034), (.134, .04), (.128, .044), (.098, .024), (.07, .02), (0, .02)], mat('#D8A23C', .3, .04, 0, metal=.8)); tor((x / 100, y, MANTEL + .02), .062, .006, mat('#D8A23C', .3, .04, 0, metal=.8))
     fit(lambda: pt.candle_model(), (360.5, 286, 21, 29), z=MANTEL + .02)
     if S['candle']:
-        p = P(371, 283, y - .02); flame_ = lambda s, m, dy: flame((p.x, p.y + dy, p.z - .02), .19 * s, .038 * s, m, 1, .06)
-        flame_(1, flame_mat('candle', ((.0, '#FF8A1C'), (.45, '#FFB53A'), (.85, '#FFE9A6')), 2.4, .5), 0); halo(p + V((0, 0, .05)), .36, '#FFB04A', .55)
+        p = P(371, 283, y - .02); halo(                                                  # the flame itself is lit/candle-right.webp
+            p + V((0, 0, .05)), .36, '#FFB04A', .55)
         light('POINT', p + V((0, -.12, .08)), 1.6, '#FFB866', .05)
 
 
@@ -539,8 +557,13 @@ def shelf():
 
 def frame_patch():
     """Where the photo frame hung: unfaded wallpaper and a nail."""
-    a, b = P(172, 280, -.004), P(202, 242, -.004)
-    mesh('patch', [(a.x, -.002, a.z), (b.x, -.002, a.z), (b.x, -.002, b.z), (a.x, -.002, b.z)], [(0, 1, 2, 3)], wallpaper('#FFFBF0', '#FAF0DA', '#E9D9B8', 'fresh wallpaper'))
+    a, b = P(173.5, 278.5, -.002), P(200.5, 243.5, -.002)
+    mesh('patch', [(a.x, -.002, a.z), (b.x, -.002, a.z), (b.x, -.002, b.z), (a.x, -.002, b.z)], [(0, 1, 2, 3)], wallpaper('#FBF0D6', '#EEDCB6', '#C6A06A', 'fresh wallpaper'))
+    n = Nodes('dust'); q = n.add('SeparateXYZ', n.add('TexCoord').outputs['Object']); w = .03                                                       # dust that settled along the frame
+    dx, dz = (n.math('MAXIMUM', n.math('SUBTRACT', n.math('ABSOLUTE', q.outputs[i]), h), 0.0) for i, h in ((0, (b.x - a.x) / 2), (2, (b.z - a.z) / 2)))
+    d = n.math('DIVIDE', n.math('SQRT', n.math('ADD', n.math('MULTIPLY', dx, dx), n.math('MULTIPLY', dz, dz))), w); f = n.ramp(d, ((0, '#DCCCB4'), (.4, '#EADFCF'), (1, '#FFFFFF')))
+    X, Z = (b.x - a.x) / 2 + w, (b.z - a.z) / 2 + w; o = mesh('dust', [(-X, 0, -Z), (X, 0, -Z), (X, 0, Z), (-X, 0, Z)], [(0, 1, 2, 3)], n.done(n.add('BsdfTransparent', f).outputs[0])); o.location = ((a.x + b.x) / 2, -.001, (a.z + b.z) / 2)
+    for k in ('shadow', 'diffuse'): setattr(o, 'visible_' + k, False)
     n = P(187, 246, -.03); cyl(n, .013, .06, gold(), (PI / 2, 0, 0), 0); ball(n + V((0, -.03, 0)), .023, gold(), (1, .5, 1))
 
 
@@ -569,8 +592,8 @@ def table():
     top, leg = wood('#B0713F'), woodv('#96603A'); yf, yb = -2.99, -2.39; zt = TABLE; th = .095
     box((2, (yf + yb) / 2, zt - th / 2), (1.84, yb - yf, th), top, .045)
     for x in (1.28, 2.72):
-        for y in (-2.90, -2.48): box((x, y, (zt - th) / 2), (.12, .12, zt - th + .01), leg, .025)
-    box((2, -2.90, .165), (1.40, .06, .092), leg, .02); box((2, -2.48, .165), (1.40, .06, .092), leg, .02)
+        for y in (-2.90, -2.48): box((x, y, (zt - th + .05) / 2), (.12, .12, zt - th - .03), leg, .018)
+    box((2, -2.90, .165), (1.40, .06, .092), leg, .02)
     y = lambda ry: ((lib.FLOOR - ry) / 100 - zt * CA) / SA
     for kind, x in (('cocoa', 150), ('candy', 246)):
         with group((x / 100, y(648), zt)): coaster(kind)
@@ -587,7 +610,7 @@ def basket(front):
     """Oval wicker basket: rim ellipse ry 563..591 at rx 304..380, foot ry 628. front: only the wall towards the camera."""
     cx, cy, H = 3.42, -1.12, .43; a0, a1 = (PI, 2 * PI) if front else (0, PI); m1, m2 = mat('#CB9C60', .75, .15, .3, 24), mat('#B9874C', .75, .15, .3, 24)
     size = lambda t: (.30 + .062 * t ** .8, .205 + .058 * t ** .8)                     # half width and depth at height t
-    p = lambda a, t, o=0: V((cx + (size(t)[0] + o) * math.cos(a), cy + (size(t)[1] + o) * math.sin(a), H * t))
+    p = lambda a, t, o=0: V((cx + (size(t)[0] + o) * math.cos(a), cy + (size(t)[1] + o) * math.sin(a), H * t + .022 * (1 - t)))
     rows, stakes = 9, 13
     for r in range(rows):
         t = (r + .5) / rows * .93 + .015; n = stakes * 4
@@ -599,8 +622,8 @@ def basket(front):
         tube([p(a0 + (a1 - a0) * i / n, .03, .008 + tw(i, .01)[0]) + V((0, 0, tw(i, .01)[1])) for i in range(n + 1)], .014, m2)
     N, v = 40, []                                      # lining: closes the gaps between the canes
     for j in range(7):
-        for i in range(N + 1): v.append(p(a0 + (a1 - a0) * i / N, j / 6 * .97, -.012))
-    mesh('lining', v, [(j * (N + 1) + i, j * (N + 1) + i + 1, (j + 1) * (N + 1) + i + 1, (j + 1) * (N + 1) + i) for j in range(6) for i in range(N)], mat('#7A5230', .95, .15, .4, 20))
+        for i in range(N + 1): v.append(p(a0 + (a1 - a0) * i / N, j / 6 * .97, -.026 if front else -.012))
+    mesh('lining', v, [(j * (N + 1) + i, j * (N + 1) + i + 1, (j + 1) * (N + 1) + i + 1, (j + 1) * (N + 1) + i) for j in range(6) for i in range(N)], mat('#A07040' if front else '#7A5230', .95, .15, .4, 20))
     if not front: mesh('bottom', [p(2 * PI * i / 40, .04, -.01) for i in range(40)], [tuple(range(40))], mat('#5E3D24', .95, .1, .3, 20))
 
 
@@ -672,8 +695,10 @@ def lights():
 
 
 def build():
-    architecture(); GROUND.update(o for o in bpy.data.objects if o.name.startswith('box') and o.location.z < 0)
-    window(); garland_top(); wreath(); frame_patch(); shelf(); fireplace(); mantel(); tree(); old = set(bpy.data.objects); rug(); GROUND.update(set(bpy.data.objects) - old); floor_lamp(); sled(); plant(4.93, -.5, 1.15, 3); plant(-.92, -.55, 1.2, 5)
+    architecture(); window(); garland_top(); wreath(); frame_patch(); shelf(); fireplace(); mantel(); tree(); rug(); floor_lamp(); sled(); plant(4.93, -.5, 1.15, 3); plant(-.92, -.55, 1.2, 5)
+    contact(3.42, -1.12, .47, .36, k=.55)
+    for x in (1.28, 2.72): contact(x, -2.90, .125, .115, .043, .5); contact(x, -2.48, .125, .115, .043, .5)
+    for x in (-.91, .93): contact(x, -5.75, .16, .13, k=.5)
     basket(False)
     with front_layer(): basket(True); table(); armchair()
     lights()
@@ -684,11 +709,15 @@ def render(state, layer, px, samples, out, crop=None):
     global S; S = STATES[state]; t = time.time()
     s = lib.reset(); s.view_settings.exposure = S['expo']; s.cycles.max_bounces = 6; s.cycles.transparent_max_bounces = 24
     s.cycles.use_adaptive_sampling = True; s.cycles.adaptive_threshold = .012; s.cycles.sample_clamp_indirect = 6
+    for q in (FRONT_OBJECTS, FLAMES): q.clear()
     build(); rect = RECT
     if crop: rect = crop                                                                 # a detail, for checks
-    if layer == 'front': 
+    if layer == 'front':
         rect = FRONT; bake.only_visible(FRONT_OBJECTS)
-        for o in GROUND: o.visible_camera = o.is_holdout = True
+    if layer == 'fire':                                                                  # only the flames, uncut because they grow; exact colours
+        rect = FIRE; bake.only_visible(FLAMES); s.view_settings.view_transform = 'Standard'; s.view_settings.look = 'None'; s.view_settings.exposure = 0
+    else:
+        for o in FLAMES: o.visible_camera = False                                        # they still light the hearth
     bake.room_camera(rect, px); print('built', round(time.time() - t, 1), len(bpy.data.objects), flush=True)
     os.makedirs(out, exist_ok=True); bake.render(os.path.join(out, f'{layer}-{state}.png'), samples); print('rendered', layer, state, round(time.time() - t, 1), flush=True)
 
@@ -704,6 +733,15 @@ def publish(src, q=82):
     data = json.load(open(path)) if os.path.exists(path) else {}
     data.update(room={'off': 'room-off.webp', 'on': 'room-on.webp', 'rect': RECT}, edge=EDGE,
                 front={'off': 'front-off.webp', 'on': 'front-on.webp', 'rect': [round(FRONT[0] + bb[0] / fx, 3), round(FRONT[1] + bb[1] / fx, 3), round((bb[2] - bb[0]) / fx, 3), round((bb[3] - bb[1]) / fx, 3)]}, thumb='thumb.webp')
+    # flames: the fire grows from the logs with progress; the right candle uses the pillar candle's own flame, moved to its wick
+    fl = Image.open(os.path.join(src, 'fire-on.png')).convert('RGBA'); k = fl.width / FIRE[2]; bb = fl.getchannel('A').point(lambda a: 255 if a > 2 else 0).getbbox(); os.makedirs(os.path.join(R, 'lit'), exist_ok=True)
+    fl.crop(bb).save(os.path.join(R, 'lit/fire.webp'), 'WEBP', quality=88, method=6, alpha_quality=95)
+    rect = [round(v, 2) for v in (FIRE[0] + bb[0] / k, FIRE[1] + bb[1] / k, (bb[2] - bb[0]) / k, (bb[3] - bb[1]) / k)]
+    data['flames'] = [{'src': 'lit/fire.webp', 'rect': rect, 'origin': [round(FX * 100, 1), round(rect[1] + rect[3] - 1, 2)], 'from': .04, 'grow': True}]
+    left = data.get('lit', {}).get('lit-mantel-candle')
+    if left:
+        shutil.copyfile(os.path.join(R, left['src']), os.path.join(R, 'lit/candle-right.webp')); x, y, w, h = left['rect']
+        data['flames'].append({'src': 'lit/candle-right.webp', 'rect': [x + 157, y + 3, w, h], 'from': .5})
     if not os.path.exists(os.path.join(R, 'thumb.webp')) or 'items' not in data: thumb(im['on'], px, R)
     bake.write_manifest(path, data); print({f: os.path.getsize(os.path.join(R, f)) for f in sorted(os.listdir(R)) if f.endswith('.webp')}, data['front'])
 

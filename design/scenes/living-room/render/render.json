@@ -18,6 +18,15 @@
      74.0,
      60.33
     ]
+   },
+   "shadow": {
+    "src": "items/book-blue-shadow.webp",
+    "rect": [
+     0.33,
+     -2.0,
+     27.5,
+     60.5
+    ]
    }
   },
   "stocking-green": {
@@ -25,18 +34,27 @@
     "src": "items/stocking-green.webp",
     "rect": [
      -1.0,
-     1.67,
+     1.33,
      42.0,
-     56.67
+     57.33
     ]
    },
    "loose": {
     "src": "items/stocking-green-loose.webp",
     "rect": [
-     -11.06,
+     -12.06,
      9.94,
-     67.0,
+     69.0,
      44.67
+    ]
+   },
+   "shadow": {
+    "src": "items/stocking-green-shadow.webp",
+    "rect": [
+     -2.5,
+     0.83,
+     50.5,
+     66.0
     ]
    }
   },
@@ -44,19 +62,19 @@
    "upright": {
     "src": "items/spinning-top.webp",
     "rect": [
-     0.0,
+     1.33,
      -1.0,
-     30.0,
+     27.33,
      34.0
     ]
    },
    "loose": {
     "src": "items/spinning-top-loose.webp",
     "rect": [
-     0.4,
-     -2.27,
-     40.67,
-     42.0
+     2.4,
+     -0.6,
+     36.33,
+     38.33
     ]
    }
   },
@@ -113,9 +131,9 @@
    "upright": {
     "src": "items/bauble-snow.webp",
     "rect": [
-     -0.67,
+     0.0,
      -1.0,
-     35.0,
+     34.0,
      42.0
     ]
    },
@@ -123,9 +141,18 @@
     "src": "items/bauble-snow-loose.webp",
     "rect": [
      -4.58,
-     2.42,
-     59.0,
-     45.0
+     3.08,
+     58.67,
+     43.0
+    ]
+   },
+   "shadow": {
+    "src": "items/bauble-snow-shadow.webp",
+    "rect": [
+     -2.5,
+     -1.5,
+     44.0,
+     51.5
     ]
    }
   },
@@ -134,36 +161,45 @@
     "src": "items/bauble-red.webp",
     "rect": [
      -1.0,
-     0.33,
+     -0.67,
      36.0,
-     39.33
+     41.33
     ]
    },
    "ghost": {
     "src": "items/bauble-red.webp",
     "rect": [
      -1.0,
-     0.33,
+     -0.67,
      36.0,
-     39.33
+     41.33
     ]
    },
    "loose": {
     "src": "items/bauble-red-loose.webp",
     "rect": [
-     -3.58,
+     -4.25,
      2.08,
-     56.0,
+     57.67,
      44.67
     ]
    },
    "looseEasy": {
     "src": "items/bauble-red-loose-easy.webp",
     "rect": [
-     -0.92,
-     2.75,
-     48.67,
-     50.33
+     -3.92,
+     2.08,
+     47.67,
+     40.33
+    ]
+   },
+   "shadow": {
+    "src": "items/bauble-red-shadow.webp",
+    "rect": [
+     -3.0,
+     -1.17,
+     45.0,
+     51.0
     ]
    }
   },
@@ -172,36 +208,45 @@
     "src": "items/bauble-gold.webp",
     "rect": [
      -1.0,
-     0.0,
+     -0.67,
      36.0,
-     40.0
+     41.33
     ]
    },
    "ghost": {
     "src": "items/bauble-gold.webp",
     "rect": [
      -1.0,
-     0.0,
+     -0.67,
      36.0,
-     40.0
+     41.33
     ]
    },
    "loose": {
     "src": "items/bauble-gold-loose.webp",
     "rect": [
-     -3.25,
+     -3.92,
      2.42,
-     52.0,
+     53.67,
      45.33
     ]
    },
    "looseEasy": {
     "src": "items/bauble-gold-loose-easy.webp",
     "rect": [
-     -0.58,
-     0.42,
-     48.67,
-     49.67
+     -4.58,
+     2.08,
+     49.67,
+     40.67
+    ]
+   },
+   "shadow": {
+    "src": "items/bauble-gold-shadow.webp",
+    "rect": [
+     -3.5,
+     -1.17,
+     46.0,
+     51.0
     ]
    }
   },
@@ -209,9 +254,9 @@
    "upright": {
     "src": "items/bauble-frost.webp",
     "rect": [
-     0.33,
+     0.67,
      -1.0,
-     33.33,
+     32.67,
      42.0
     ]
    },
@@ -219,9 +264,18 @@
     "src": "items/bauble-frost-loose.webp",
     "rect": [
      -4.58,
-     2.75,
-     58.33,
-     44.0
+     3.42,
+     58.0,
+     42.33
+    ]
+   },
+   "shadow": {
+    "src": "items/bauble-frost-shadow.webp",
+    "rect": [
+     -1.83,
+     -1.5,
+     42.5,
+     51.0
     ]
    }
   },
@@ -258,8 +312,17 @@
     "rect": [
      -15.55,
      6.12,
-     71.67,
-     52.33
+     64.0,
+     42.33
+    ]
+   },
+   "shadow": {
+    "src": "items/book-red-shadow.webp",
+    "rect": [
+     0.83,
+     -2.5,
+     30.5,
+     61.0
     ]
    }
   },
@@ -298,6 +361,15 @@
      0.45,
      64.33,
      68.0
+    ]
+   },
+   "shadow": {
+    "src": "items/book-green-shadow.webp",
+    "rect": [
+     0.83,
+     -2.5,
+     30.5,
+     61.0
     ]
    }
   },
@@ -382,36 +454,45 @@
     "src": "items/stocking-red.webp",
     "rect": [
      -1.0,
-     1.67,
+     1.33,
      42.0,
-     56.67
+     57.33
     ]
    },
    "ghost": {
     "src": "items/stocking-red.webp",
     "rect": [
      -1.0,
-     1.67,
+     1.33,
      42.0,
-     56.67
+     57.33
     ]
    },
    "loose": {
     "src": "items/stocking-red-loose.webp",
     "rect": [
-     -7.06,
-     3.94,
-     61.0,
-     56.67
+     -6.06,
+     2.61,
+     59.0,
+     59.67
     ]
    },
    "looseEasy": {
     "src": "items/stocking-red-loose-easy.webp",
     "rect": [
-     -11.39,
+     -12.39,
      10.28,
-     67.67,
+     69.33,
      44.0
+    ]
+   },
+   "shadow": {
+    "src": "items/stocking-red-shadow.webp",
+    "rect": [
+     -2.5,
+     0.83,
+     50.5,
+     66.0
     ]
    }
   },
@@ -420,18 +501,27 @@
     "src": "items/stocking-frost.webp",
     "rect": [
      -1.0,
-     1.67,
+     1.33,
      42.0,
-     56.67
+     57.33
     ]
    },
    "loose": {
     "src": "items/stocking-frost-loose.webp",
     "rect": [
-     -7.06,
-     3.94,
-     61.0,
-     56.67
+     -6.06,
+     2.61,
+     59.0,
+     59.67
+    ]
+   },
+   "shadow": {
+    "src": "items/stocking-frost-shadow.webp",
+    "rect": [
+     -2.5,
+     0.83,
+     50.5,
+     66.0
     ]
    }
   },
@@ -486,28 +576,28 @@
    "upright": {
     "src": "items/candle-pillar.webp",
     "rect": [
-     -0.33,
+     1.0,
      -1.0,
-     24.67,
-     34.0
+     22.0,
+     30.33
     ]
    },
    "loose": {
     "src": "items/candle-pillar-loose.webp",
     "rect": [
-     -5.0,
-     -0.33,
-     45.33,
-     39.0
+     -2.95,
+     1.71,
+     40.0,
+     34.33
     ]
    },
    "shadow": {
     "src": "items/candle-pillar-shadow.webp",
     "rect": [
-     0.5,
-     16.5,
-     38.5,
-     17.0
+     1.9,
+     14.0,
+     34.0,
+     15.5
     ]
    }
   },
@@ -622,19 +712,19 @@
    "upright": {
     "src": "items/yarn-ball.webp",
     "rect": [
-     1.0,
+     2.33,
      -1.0,
-     30.0,
+     27.33,
      32.0
     ]
    },
    "loose": {
     "src": "items/yarn-ball-loose.webp",
     "rect": [
-     -1.93,
-     -3.6,
-     43.0,
-     42.67
+     -0.6,
+     -2.6,
+     40.0,
+     41.67
     ]
    }
   },
@@ -642,19 +732,19 @@
    "upright": {
     "src": "items/ribbon-spool.webp",
     "rect": [
-     0.67,
-     -1.0,
-     32.67,
-     30.0
+     8.33,
+     3.0,
+     18.33,
+     26.0
     ]
    },
    "loose": {
     "src": "items/ribbon-spool-loose.webp",
     "rect": [
-     2.31,
-     -5.02,
-     45.0,
-     45.33
+     4.27,
+     -2.4,
+     38.67,
+     38.67
     ]
    }
   },
@@ -682,8 +772,8 @@
     "rect": [
      0.83,
      -1.5,
-     103.67,
-     67.33
+     102.67,
+     69.0
     ]
    },
    "looseEasy": {
@@ -691,17 +781,17 @@
     "rect": [
      1.17,
      -1.17,
-     103.33,
-     66.67
+     102.33,
+     68.33
     ]
    },
    "shadow": {
     "src": "items/gift-final-shadow.webp",
     "rect": [
      4.0,
-     34.5,
+     35.0,
      101.0,
-     31.0
+     30.5
     ]
    },
    "open": {
@@ -709,7 +799,7 @@
     "rect": [
      -24.0,
      -10.0,
-     146.0,
+     145.33,
      86.0
     ]
    }
@@ -747,5 +837,32 @@
    274.4
   ]
  },
- "thumb": "thumb.webp"
+ "thumb": "thumb.webp",
+ "flames": [
+  {
+   "src": "lit/fire.webp",
+   "rect": [
+    254.8,
+    451.8,
+    74.8,
+    76.0
+   ],
+   "origin": [
+    294.0,
+    526.8
+   ],
+   "from": 0.04,
+   "grow": true
+  },
+  {
+   "src": "lit/candle-right.webp",
+   "rect": [
+    347.0,
+    260.0,
+    50.33,
+    50.33
+   ],
+   "from": 0.5
+  }
+ ]
 }
