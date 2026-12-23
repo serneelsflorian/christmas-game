@@ -71,7 +71,9 @@ const LABELS = {
   'banana-peel': 'Banana peel', 'apple-core': 'Apple core', 'crushed-can': 'Crushed drinks can', 'paper-crumple': 'Crumpled sheet of paper', 'gift-final': 'Big present',
 };
 const TEXTS = {
-  defaultGreeting: "It's the last day at the office and somehow everything ended up everywhere. Put it all back in its place. A present is waiting for you.",
+  cardTitle: 'Hi {name}!',
+  cardEyebrow: 'A card for you',
+  defaultGreeting: "The working day is over and somehow everything ended up everywhere. Put it all back in its place. A present is waiting for you.",
   presentPlace: 'on the round stand in the middle',
   roomLabel: 'A small, warm office on a winter evening. Everything is in a muddle. Put it all back where it belongs.',
   glow: { x: 232, y: 420 },

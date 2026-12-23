@@ -1,44 +1,876 @@
 {
- "layout": "targets.json",
- "labels": {
-  "binder-dots": "Orange spotty binder",
-  "binder-slash": "Blue striped binder",
-  "binder-checks": "Grey checked binder",
-  "mug-flake": "Blue snowflake mug",
-  "mug-fir": "Orange fir mug",
-  "mug-waves": "Grey wavy mug",
-  "hat-bands": "Blue woolly hat with stripes",
-  "hat-hearts": "Orange woolly hat with hearts",
-  "hat-diamonds": "Cream woolly hat with diamonds",
-  "cactus": "Cactus",
-  "desk-lamp": "Desk lamp",
-  "keyboard": "Keyboard",
-  "mouse": "Computer mouse",
-  "coffee-jug": "Coffee jug",
-  "calendar": "Wall calendar",
-  "wall-clock": "Wall clock",
-  "headphones": "Headphones",
-  "paper-ream": "Pack of printer paper",
-  "umbrella": "Umbrella",
-  "banana-peel": "Banana peel",
-  "apple-core": "Apple core",
-  "crushed-can": "Crushed drinks can",
-  "paper-crumple": "Crumpled sheet of paper",
-  "gift-final": "Big present"
- },
- "startThumbs": [
-  "wall-clock",
-  "umbrella",
-  "coffee-jug",
-  "mug-flake",
-  "cactus"
- ],
- "defaultGreeting": "It's the last day at the office and somehow everything ended up everywhere. Put it all back in its place. A present is waiting for you.",
- "presentPlace": "on the round stand in the middle",
- "roomLabel": "A small, warm office on a winter evening. Everything is in a muddle. Put it all back where it belongs.",
- "glow": {
-  "x": 232,
-  "y": 420
- },
- "basketWord": "bin"
+  "layout": "targets.json",
+  "labels": {
+    "binder-dots": "Orange spotty binder",
+    "binder-slash": "Blue striped binder",
+    "binder-checks": "Grey checked binder",
+    "mug-flake": "Blue snowflake mug",
+    "mug-fir": "Orange fir mug",
+    "mug-waves": "Grey wavy mug",
+    "hat-bands": "Blue woolly hat with stripes",
+    "hat-hearts": "Orange woolly hat with hearts",
+    "hat-diamonds": "Cream woolly hat with diamonds",
+    "cactus": "Cactus",
+    "desk-lamp": "Desk lamp",
+    "keyboard": "Keyboard",
+    "mouse": "Computer mouse",
+    "coffee-jug": "Coffee jug",
+    "calendar": "Wall calendar",
+    "wall-clock": "Wall clock",
+    "headphones": "Headphones",
+    "paper-ream": "Pack of printer paper",
+    "umbrella": "Umbrella",
+    "banana-peel": "Banana peel",
+    "apple-core": "Apple core",
+    "crushed-can": "Crushed drinks can",
+    "paper-crumple": "Crumpled sheet of paper",
+    "gift-final": "Big present"
+  },
+  "startThumbs": [
+    "wall-clock",
+    "umbrella",
+    "coffee-jug",
+    "mug-flake",
+    "cactus"
+  ],
+  "defaultGreeting": "The working day is over and somehow everything ended up everywhere. Put it all back in its place. A present is waiting for you.",
+  "presentPlace": "on the round stand in the middle",
+  "roomLabel": "A small, warm office on a winter evening. Everything is in a muddle. Put it all back where it belongs.",
+  "glow": {
+    "x": 232,
+    "y": 420
+  },
+  "basketWord": "bin",
+  "cardTitle": "Hi {name}!",
+  "cardEyebrow": "A card for you",
+  "room": {
+    "off": "room-off.webp",
+    "on": "room-on.webp",
+    "rect": [
+      -120,
+      -60,
+      630,
+      964
+    ]
+  },
+  "edge": "#5C4B3E",
+  "front": {
+    "off": "front-off.webp",
+    "on": "front-on.webp",
+    "rect": [
+      -45.2,
+      520.4,
+      431.6,
+      334.4
+    ]
+  },
+  "lit": {
+    "lit-lamp": {
+      "src": "lit/lit-lamp.webp",
+      "rect": [
+        -21.5,
+        414.0,
+        128.0,
+        106.5
+      ]
+    }
+  },
+  "thumb": "thumb.webp",
+  "items": {
+    "binder-checks": {
+      "upright": {
+        "src": "items/binder-checks.webp",
+        "rect": [
+          0.33,
+          -1.0,
+          25.33,
+          56.0
+        ]
+      },
+      "loose": {
+        "src": "items/binder-checks-loose.webp",
+        "rect": [
+          -19.63,
+          -3.3,
+          66.67,
+          62.33
+        ]
+      },
+      "shadow": {
+        "src": "items/binder-checks-shadow.webp",
+        "rect": [
+          1.33,
+          -2.5,
+          30.0,
+          61.0
+        ]
+      }
+    },
+    "hat-diamonds": {
+      "upright": {
+        "src": "items/hat-diamonds.webp",
+        "rect": [
+          2.0,
+          -1.0,
+          36.0,
+          46.0
+        ]
+      },
+      "loose": {
+        "src": "items/hat-diamonds-loose.webp",
+        "rect": [
+          1.27,
+          -1.07,
+          50.67,
+          60.33
+        ]
+      },
+      "shadow": {
+        "src": "items/hat-diamonds-shadow.webp",
+        "rect": [
+          0.0,
+          -1.5,
+          46.0,
+          55.5
+        ]
+      }
+    },
+    "calendar": {
+      "upright": {
+        "src": "items/calendar.webp",
+        "rect": [
+          -0.33,
+          -1.0,
+          44.67,
+          58.0
+        ]
+      },
+      "loose": {
+        "src": "items/calendar-loose.webp",
+        "rect": [
+          -9.94,
+          -3.94,
+          65.33,
+          66.0
+        ]
+      },
+      "shadow": {
+        "src": "items/calendar-shadow.webp",
+        "rect": [
+          -2.33,
+          -1.0,
+          53.5,
+          66.0
+        ]
+      }
+    },
+    "mug-waves": {
+      "upright": {
+        "src": "items/mug-waves.webp",
+        "rect": [
+          -1.0,
+          0.67,
+          36.0,
+          30.67
+        ]
+      },
+      "loose": {
+        "src": "items/mug-waves-loose.webp",
+        "rect": [
+          -0.68,
+          -0.35,
+          43.33,
+          41.33
+        ]
+      },
+      "shadow": {
+        "src": "items/mug-waves-shadow.webp",
+        "rect": [
+          -2.5,
+          0.17,
+          43.5,
+          37.5
+        ]
+      }
+    },
+    "mug-fir": {
+      "upright": {
+        "src": "items/mug-fir.webp",
+        "rect": [
+          -1.0,
+          0.67,
+          36.0,
+          30.67
+        ]
+      },
+      "loose": {
+        "src": "items/mug-fir-loose.webp",
+        "rect": [
+          -0.01,
+          -1.01,
+          41.33,
+          41.67
+        ]
+      },
+      "shadow": {
+        "src": "items/mug-fir-shadow.webp",
+        "rect": [
+          -2.5,
+          0.17,
+          43.5,
+          37.5
+        ]
+      }
+    },
+    "mug-flake": {
+      "upright": {
+        "src": "items/mug-flake.webp",
+        "rect": [
+          -1.0,
+          0.67,
+          36.0,
+          30.67
+        ]
+      },
+      "ghost": {
+        "src": "items/mug-flake.webp",
+        "rect": [
+          -1.0,
+          0.67,
+          36.0,
+          30.67
+        ]
+      },
+      "loose": {
+        "src": "items/mug-flake-loose.webp",
+        "rect": [
+          -0.35,
+          -0.68,
+          45.33,
+          41.0
+        ]
+      },
+      "looseEasy": {
+        "src": "items/mug-flake-loose-easy.webp",
+        "rect": [
+          -1.35,
+          0.65,
+          44.67,
+          39.67
+        ]
+      },
+      "shadow": {
+        "src": "items/mug-flake-shadow.webp",
+        "rect": [
+          -2.5,
+          0.17,
+          43.5,
+          37.5
+        ]
+      }
+    },
+    "paper-crumple": {
+      "upright": {
+        "src": "items/paper-crumple.webp",
+        "rect": [
+          -0.33,
+          -1.0,
+          32.67,
+          32.0
+        ]
+      },
+      "loose": {
+        "src": "items/paper-crumple-loose.webp",
+        "rect": [
+          0.07,
+          -0.27,
+          48.33,
+          39.33
+        ]
+      }
+    },
+    "banana-peel": {
+      "upright": {
+        "src": "items/banana-peel.webp",
+        "rect": [
+          -1.0,
+          2.33,
+          40.0,
+          25.33
+        ]
+      },
+      "loose": {
+        "src": "items/banana-peel-loose.webp",
+        "rect": [
+          -0.21,
+          2.79,
+          46.67,
+          37.0
+        ]
+      }
+    },
+    "apple-core": {
+      "upright": {
+        "src": "items/apple-core.webp",
+        "rect": [
+          0.33,
+          -1.0,
+          23.33,
+          36.0
+        ]
+      },
+      "loose": {
+        "src": "items/apple-core-loose.webp",
+        "rect": [
+          -2.14,
+          -2.14,
+          36.0,
+          44.33
+        ]
+      }
+    },
+    "mouse": {
+      "upright": {
+        "src": "items/mouse.webp",
+        "rect": [
+          3.67,
+          -1.0,
+          23.0,
+          30.0
+        ]
+      },
+      "loose": {
+        "src": "items/mouse-loose.webp",
+        "rect": [
+          2.54,
+          -0.49,
+          28.9,
+          31.62
+        ]
+      },
+      "shadow": {
+        "src": "items/mouse-shadow.webp",
+        "rect": [
+          6.0,
+          11.5,
+          29.0,
+          18.5
+        ]
+      }
+    },
+    "crushed-can": {
+      "upright": {
+        "src": "items/crushed-can.webp",
+        "rect": [
+          3.0,
+          -1.0,
+          20.0,
+          36.0
+        ]
+      },
+      "loose": {
+        "src": "items/crushed-can-loose.webp",
+        "rect": [
+          0.93,
+          -1.07,
+          39.0,
+          42.33
+        ]
+      }
+    },
+    "headphones": {
+      "upright": {
+        "src": "items/headphones.webp",
+        "rect": [
+          -1.4,
+          5.02,
+          40.8,
+          31.96
+        ]
+      },
+      "loose": {
+        "src": "items/headphones-loose.webp",
+        "rect": [
+          -0.32,
+          4.01,
+          46.0,
+          39.0
+        ]
+      }
+    },
+    "hat-hearts": {
+      "upright": {
+        "src": "items/hat-hearts.webp",
+        "rect": [
+          2.0,
+          -1.0,
+          36.0,
+          46.0
+        ]
+      },
+      "loose": {
+        "src": "items/hat-hearts-loose.webp",
+        "rect": [
+          -0.07,
+          -1.07,
+          59.0,
+          59.0
+        ]
+      },
+      "shadow": {
+        "src": "items/hat-hearts-shadow.webp",
+        "rect": [
+          0.0,
+          -1.5,
+          46.0,
+          55.5
+        ]
+      }
+    },
+    "umbrella": {
+      "upright": {
+        "src": "items/umbrella.webp",
+        "rect": [
+          -1.0,
+          0.0,
+          26.0,
+          70.0
+        ]
+      },
+      "ghost": {
+        "src": "items/umbrella.webp",
+        "rect": [
+          -1.0,
+          0.0,
+          26.0,
+          70.0
+        ]
+      },
+      "loose": {
+        "src": "items/umbrella-loose.webp",
+        "rect": [
+          -27.67,
+          23.33,
+          85.67,
+          29.67
+        ]
+      },
+      "looseEasy": {
+        "src": "items/umbrella-loose-easy.webp",
+        "rect": [
+          -27.33,
+          23.0,
+          85.33,
+          30.67
+        ]
+      }
+    },
+    "keyboard": {
+      "upright": {
+        "src": "items/keyboard.webp",
+        "rect": [
+          -1.0,
+          0.67,
+          64.0,
+          22.67
+        ]
+      },
+      "loose": {
+        "src": "items/keyboard-loose.webp",
+        "rect": [
+          -2.57,
+          -9.57,
+          68.67,
+          47.0
+        ]
+      },
+      "shadow": {
+        "src": "items/keyboard-shadow.webp",
+        "rect": [
+          -1.0,
+          8.0,
+          70.0,
+          16.0
+        ]
+      }
+    },
+    "binder-dots": {
+      "upright": {
+        "src": "items/binder-dots.webp",
+        "rect": [
+          0.33,
+          -1.0,
+          25.33,
+          56.0
+        ]
+      },
+      "ghost": {
+        "src": "items/binder-dots.webp",
+        "rect": [
+          0.33,
+          -1.0,
+          25.33,
+          56.0
+        ]
+      },
+      "loose": {
+        "src": "items/binder-dots-loose.webp",
+        "rect": [
+          -18.63,
+          -2.63,
+          71.0,
+          61.0
+        ]
+      },
+      "looseEasy": {
+        "src": "items/binder-dots-loose-easy.webp",
+        "rect": [
+          -18.63,
+          -2.63,
+          71.0,
+          61.0
+        ]
+      },
+      "shadow": {
+        "src": "items/binder-dots-shadow.webp",
+        "rect": [
+          1.33,
+          -2.5,
+          30.0,
+          61.0
+        ]
+      }
+    },
+    "binder-slash": {
+      "upright": {
+        "src": "items/binder-slash.webp",
+        "rect": [
+          0.33,
+          -1.0,
+          25.33,
+          56.0
+        ]
+      },
+      "loose": {
+        "src": "items/binder-slash-loose.webp",
+        "rect": [
+          -16.97,
+          -1.3,
+          63.67,
+          58.33
+        ]
+      },
+      "shadow": {
+        "src": "items/binder-slash-shadow.webp",
+        "rect": [
+          1.33,
+          -2.5,
+          30.0,
+          61.0
+        ]
+      }
+    },
+    "hat-bands": {
+      "upright": {
+        "src": "items/hat-bands.webp",
+        "rect": [
+          2.0,
+          -1.0,
+          36.0,
+          46.0
+        ]
+      },
+      "ghost": {
+        "src": "items/hat-bands.webp",
+        "rect": [
+          2.0,
+          -1.0,
+          36.0,
+          46.0
+        ]
+      },
+      "loose": {
+        "src": "items/hat-bands-loose.webp",
+        "rect": [
+          -0.07,
+          -1.07,
+          59.0,
+          59.0
+        ]
+      },
+      "looseEasy": {
+        "src": "items/hat-bands-loose-easy.webp",
+        "rect": [
+          0.93,
+          -1.07,
+          51.67,
+          60.0
+        ]
+      },
+      "shadow": {
+        "src": "items/hat-bands-shadow.webp",
+        "rect": [
+          0.0,
+          -1.5,
+          46.0,
+          55.5
+        ]
+      }
+    },
+    "wall-clock": {
+      "upright": {
+        "src": "items/wall-clock.webp",
+        "rect": [
+          -1.0,
+          -1.0,
+          48.0,
+          48.0
+        ]
+      },
+      "ghost": {
+        "src": "items/wall-clock.webp",
+        "rect": [
+          -1.0,
+          -1.0,
+          48.0,
+          48.0
+        ]
+      },
+      "loose": {
+        "src": "items/wall-clock-loose.webp",
+        "rect": [
+          -1.7,
+          1.02,
+          51.68,
+          46.24
+        ]
+      },
+      "looseEasy": {
+        "src": "items/wall-clock-loose-easy.webp",
+        "rect": [
+          -1.7,
+          1.02,
+          51.68,
+          46.24
+        ]
+      },
+      "shadow": {
+        "src": "items/wall-clock-shadow.webp",
+        "rect": [
+          -3.0,
+          1.17,
+          57.0,
+          51.5
+        ]
+      }
+    },
+    "coffee-jug": {
+      "upright": {
+        "src": "items/coffee-jug.webp",
+        "rect": [
+          -1.0,
+          3.67,
+          40.0,
+          32.67
+        ]
+      },
+      "ghost": {
+        "src": "items/coffee-jug.webp",
+        "rect": [
+          -1.0,
+          3.67,
+          40.0,
+          32.67
+        ]
+      },
+      "loose": {
+        "src": "items/coffee-jug-loose.webp",
+        "rect": [
+          0.75,
+          1.08,
+          48.0,
+          47.67
+        ]
+      },
+      "looseEasy": {
+        "src": "items/coffee-jug-loose-easy.webp",
+        "rect": [
+          -0.59,
+          2.08,
+          52.0,
+          46.0
+        ]
+      },
+      "shadow": {
+        "src": "items/coffee-jug-shadow.webp",
+        "rect": [
+          1.0,
+          20.0,
+          49.5,
+          18.0
+        ]
+      }
+    },
+    "desk-lamp": {
+      "upright": {
+        "src": "items/desk-lamp.webp",
+        "rect": [
+          -1.0,
+          2.0,
+          44.0,
+          54.0
+        ]
+      },
+      "loose": {
+        "src": "items/desk-lamp-loose.webp",
+        "rect": [
+          -7.14,
+          9.86,
+          76.0,
+          50.33
+        ]
+      },
+      "shadow": {
+        "src": "items/desk-lamp-shadow.webp",
+        "rect": [
+          1.5,
+          37.0,
+          68.5,
+          20.0
+        ]
+      }
+    },
+    "paper-ream": {
+      "upright": {
+        "src": "items/paper-ream.webp",
+        "rect": [
+          -1.0,
+          2.67,
+          50.0,
+          28.67
+        ]
+      },
+      "loose": {
+        "src": "items/paper-ream-loose.webp",
+        "rect": [
+          -3.74,
+          -6.41,
+          62.33,
+          51.0
+        ]
+      },
+      "shadow": {
+        "src": "items/paper-ream-shadow.webp",
+        "rect": [
+          1.0,
+          9.5,
+          53.5,
+          22.0
+        ]
+      }
+    },
+    "cactus": {
+      "upright": {
+        "src": "items/cactus.webp",
+        "rect": [
+          0.33,
+          -1.0,
+          43.33,
+          48.0
+        ]
+      },
+      "ghost": {
+        "src": "items/cactus.webp",
+        "rect": [
+          0.33,
+          -1.0,
+          43.33,
+          48.0
+        ]
+      },
+      "loose": {
+        "src": "items/cactus-loose.webp",
+        "rect": [
+          -3.16,
+          1.51,
+          63.0,
+          50.0
+        ]
+      },
+      "looseEasy": {
+        "src": "items/cactus-loose-easy.webp",
+        "rect": [
+          -3.49,
+          1.17,
+          63.67,
+          49.67
+        ]
+      },
+      "shadow": {
+        "src": "items/cactus-shadow.webp",
+        "rect": [
+          12.0,
+          29.5,
+          52.5,
+          18.0
+        ]
+      }
+    },
+    "gift-final": {
+      "upright": {
+        "src": "items/gift-final.webp",
+        "rect": [
+          1.33,
+          -1.0,
+          69.33,
+          66.0
+        ]
+      },
+      "ghost": {
+        "src": "items/gift-final.webp",
+        "rect": [
+          1.33,
+          -1.0,
+          69.33,
+          66.0
+        ]
+      },
+      "shadow": {
+        "src": "items/gift-final-shadow.webp",
+        "rect": [
+          4.0,
+          35.0,
+          101.0,
+          30.5
+        ]
+      },
+      "open": {
+        "src": "items/gift-final-open.webp",
+        "rect": [
+          -24.0,
+          -10.0,
+          145.33,
+          86.0
+        ]
+      },
+      "loose": {
+        "src": "items/gift-final-loose.webp",
+        "rect": [
+          -0.5,
+          -2.17,
+          103.67,
+          70.67
+        ]
+      },
+      "looseEasy": {
+        "src": "items/gift-final-loose-easy.webp",
+        "rect": [
+          -0.83,
+          -2.5,
+          104.0,
+          71.0
+        ]
+      }
+    }
+  }
 }
