@@ -39,7 +39,7 @@ def draw(i):
     else:
         z = i['easy']['start'] if mode == 'easy' else i['start']
         put(m.get('looseEasy') if mode == 'easy' else m['loose'], z['x'], z['y'])
-def back(i): return (i.get('decoy') if i['id'] in placed else (i['easy']['start'] if mode == 'easy' else i['start']).get('layer') == 'back')
+def back(i): return (i.get('decoy') or i['target'].get('layer') == 'back' if i['id'] in placed else (i['easy']['start'] if mode == 'easy' else i['start']).get('layer') == 'back')
 for i in items:
     if back(i): draw(i)
 layer('front')
