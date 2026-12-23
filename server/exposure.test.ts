@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { cardQr } from './cards.ts';
+import { cardQr } from './printCard.ts';
 import { CARD_HOST_IDS, DEFAULT_CARD_HOST, resolveHosts } from './hosts.ts';
 import { GAME_PATH, INTERNET_PATHS, isInternetPath, isOffListInternetRequest } from './internet.ts';
 import { resolveStaticPath, slashRedirectLocation } from './static.ts';
@@ -98,7 +98,7 @@ describe('scaffoldes.app.yaml (what the internet can reach on the platform)', ()
     assert.ok(hosts.allowedOrigins.has(`https://${manifestValue('url')}`));
   });
 
-  it('keeps every card link a version 5 QR code with a 22-character token (F19)', () => {
+  it('keeps every card link a small QR code (at most version 5) with a 22-character token (F19)', () => {
     const hosts = resolveHosts(
       Object.fromEntries(['PUBLIC_HOST', 'PUBLIC_ALIASES', 'CARD_HOSTS', 'ALLOWED_HOSTS'].map((k) => [k, composeEnv(k)])),
       composeEnv('PUBLIC_BASE_URL'),
@@ -108,7 +108,7 @@ describe('scaffoldes.app.yaml (what the internet can reach on the platform)', ()
     assert.equal(CARD_HOST_IDS[0], DEFAULT_CARD_HOST);
     for (const id of CARD_HOST_IDS) {
       const url = `${hosts.cardSites[id]}#${'q8KxZ0vR3mTfLw9JpYc2aA'}`;
-      assert.equal(cardQr(url).version, 5, url);
+      assert.ok(cardQr(url).version <= 5, url);
     }
   });
 

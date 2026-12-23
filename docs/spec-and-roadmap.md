@@ -12,7 +12,7 @@ Each recipient scans a QR code on a printed christmas card, plays a short origin
 
 - Static web app: Vite + TypeScript, HTML/CSS + Pointer Events, no game engine.
 - Hosting: Florian's Scaffoldes platform (Coolify, Cloudflare tunnel), defined by `scaffoldes.app.yaml` + `docker-compose.platform.yml`. The platform builds every commit on `main`. Only `/play` is public; admin is tailnet-only. Secrets and recipient data live on the server (`/srv/fast/christmas-game/{secrets,state}`), never in git.
-- Small Node server: serves the game and the password-protected admin (add/remove recipients, QR codes, print cards).
+- Small Node server: serves the game and the password-protected admin (add/remove recipients, QR codes, printed cards).
 - One link per recipient: `/play/#<128-bit token>`, token generated once and never changed. Never remove a recipient whose card is printed.
 - Mobile-first, portrait. One art source for everything: pre-rendered 3D art made with Blender scripts (approved by Florian 23 Dec). It replaces the flat SVG style of F3; do not go back to flat SVG for scenes.
 - No reuse of Tidy Room code, art, audio, levels, name or look. Genre only.
