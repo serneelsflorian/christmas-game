@@ -164,6 +164,8 @@ export function roomTagText(name: string): string {
 }
 
 const TAP_MIN = 44; // CSS px, minimum hit box
+/** The second tap on "Start over" and "Play again" counts from this long after the first (ms). */
+export const ARM_GUARD = 600;
 const FINGER_LIFT = 24; // CSS px, item centre floats above the finger
 /** Room tag eyelet on the present, in item units (under the left bow loop), and its inset from the tag's right end (CSS px). */
 const TAG_AT = { x: 12, y: 18 };
@@ -805,7 +807,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   // 4.1 rule 3: help.order (easy: the normal order filtered to its things); a layout without one goes by items[]
   const normalOrder = scene.layout.modes?.normal.help?.order ?? [];
   const ORDER = normalOrder.length ? normalOrder.filter((id) => items.some((i) => i.def.id === id && !i.def.locked)) : items.filter((i) => !i.def.locked).map((i) => i.def.id);
-  const basketWord = GUIDE.basketWord[scene.id] ?? 'basket';
+  const basketWord = scene.config.basketWord ?? 'basket';
   const scheduler = { set: (fn: () => void, delay: number) => window.setTimeout(fn, delay), clear: (h: unknown) => window.clearTimeout(h as number) };
   const coachMemory = opts.coach ?? createCoachMemory(deviceStore(), coachForced(window.location.search));
   const COACH_KEY = coachKey('tidy', MODE);
@@ -1806,7 +1808,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     it.scale = 1;
     write(it);
     setState(it, 'placed');
-    it.el.setAttribute('aria-label', `${LABELS[it.def.id] ?? it.def.id}, ${it.def.decoy ? 'in the basket' : 'in place'}`);
+    it.el.setAttribute('aria-label', `${LABELS[it.def.id] ?? it.def.id}, ${it.def.decoy ? `in the ${basketWord}` : 'in place'}`);
     syncLit();
 
     const glide = ms('--dur-snap', 200);
@@ -1984,12 +1986,12 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   // ---------- restart (two taps) ----------
   let armTimer = 0;
+  let armedAt = 0;
   function disarmRestart() {
     window.clearTimeout(armTimer);
     restartBtn.classList.remove('is-armed');
     restartBtn.setAttribute('aria-label', 'Start over');
   }
-  let armedAt = 0;
   // V8 (#74): a press on anything else takes the question back, so the red knob and its toast always go together
   document.addEventListener(
     'pointerdown',
@@ -2000,16 +2002,16 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     },
     { capture: true, signal },
   );
-  restartBtn.addEventListener('click', (ev) => {
+  restartBtn.addEventListener('click', () => {
     if (restartBtn.classList.contains('is-armed')) {
-      if (newUi() && ev.timeStamp - armedAt < 600) return; // the second half of a double tap is not an answer
+      if (performance.now() - armedAt < ARM_GUARD) return; // a double tap is one tap: the question must be read first
       disarmRestart();
       hideToast();
       restart();
       return;
     }
+    armedAt = performance.now();
     restartBtn.classList.add('is-armed');
-    armedAt = ev.timeStamp;
     restartBtn.setAttribute('aria-label', 'Tap again to start over');
     showToast('Tap again to start over', 3000, 'restart');
     armTimer = window.setTimeout(disarmRestart, 3000);

@@ -358,6 +358,12 @@ button {
 /* ---------- V1 (#72): rendered scenes (src/render/pictures.ts) ----------
    .is-rendered on the game root: images instead of SVG art. Lamps on (.pic-on) fades in over lamps off, there is no
    dusk and no shade, and no CSS filter anywhere: shadows are images or gradients. */
+/* the images reach past the screen: clip, unlike hidden, also stops a focus or a click from scrolling them into view
+   (Safari before 16 keeps the hidden of .game) */
+.game.is-rendered {
+  overflow: clip;
+}
+
 .pic {
   position: absolute;
   display: block;

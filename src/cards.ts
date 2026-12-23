@@ -108,7 +108,9 @@ export function showStartCard(
     title.replaceChildren(node('span', 'title-line', 'Merry Christmas,'), ' ', node('span', 'title-line', `${lv.name}!`));
   }
   page.append(title);
-  page.append(node('p', 'card-body', lv.greeting.trim() || scene.config.defaultGreeting));
+  const greeting = (sc: Scene) => lv.greeting.trim() || sc.config.defaultGreeting;
+  const body = node('p', 'card-body', greeting(scene));
+  page.append(body);
   const strip = thumbs(scene);
   if (!fresh) page.append(strip);
   const note = demo ? DEMO_NOTES[demo] : null;
@@ -139,6 +141,7 @@ export function showStartCard(
       btn.removeAttribute('aria-disabled');
       live.textContent = 'The room is ready.';
       if (played.scene !== scene) {
+        body.textContent = greeting(played.scene);
         strip.replaceWith(thumbs(played.scene));
         caption.textContent = startCaption(played.timeTargetSec, extras.jigsaw === true);
       }

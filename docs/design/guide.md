@@ -158,7 +158,7 @@ The F12 start toast ("Every thing has its own spot.") is gone: the coach row say
 
 **Playing.** Nothing appears by itself except the nudge (section 4). The "not here" shake on a look-alike spot (F12 section 7) stays: it is feedback, not help.
 
-**First wrong drop of any thing** (normal, once per play): the **basket rings** (the 2.4.2 spot ring on the basket box, pulsing, 3 s) and the toast "**Things with no spot go in the basket.**" (kitchen: "…in the crate.", `basketWord`). It fires on the first wrong drop of **any** thing, decoy or not, so its timing says nothing about which things are decoys (review A17). It replaces the F12 toast "Things without a spot go in the basket".
+**First wrong drop of any thing** (normal, once per play): the **basket rings** (the 2.4.2 spot ring on the basket box, pulsing, 3 s) and the toast "**Things with no spot go in the basket.**" (kitchen: "…in the crate.", `basketWord` in `scene.json`). It fires on the first wrong drop of **any** thing, decoy or not, so its timing says nothing about which things are decoys (review A17). It replaces the F12 toast "Things without a spot go in the basket".
 
 **Locked present touched**: wobble (F3), the badge hops, the toast "**The big present unlocks when the rest is tidy.**" (2.5 s). It replaces "Save the big present for last". Unlock is unchanged (F3 / F12: toast "The big present goes {presentPlace}").
 
