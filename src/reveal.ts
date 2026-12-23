@@ -202,7 +202,10 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     const closeBtn = button('btn btn-primary', 'close', T.close);
     againBtn = button('btn-text', 'again', T.again, svg(art.iconRestart, 'width="20" height="20"'));
     actions.append(closeBtn);
-    if (opts.race) actions.append(raceLink(() => closeReveal('race')));
+    if (opts.race) {
+      actions.classList.add('has-race');
+      actions.append(raceLink(() => closeReveal('race')));
+    }
     actions.append(againBtn);
     c.append(actions);
     cardLayer.append(c);

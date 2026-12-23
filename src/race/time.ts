@@ -32,6 +32,9 @@ export function spokenTime(ms: number): string {
   return m ? `${m} ${m === 1 ? 'minuut' : 'minuten'} ${s}` : s;
 }
 
+/** Faster to the eye: in tenths. */
+export const faster = (a: number, b: number): boolean => tenths(a) < tenths(b);
+
 /** Fastest first. Times count as equal when they look equal: in tenths of a second. */
 export function ranked(rows: readonly BoardRow[]): RankedRow[] {
   const by = [...rows].sort((a, b) => tenths(a.ms) - tenths(b.ms) || a.name.localeCompare(b.name));
@@ -48,6 +51,8 @@ export interface RaceResult {
   added: number;
   /** The best time before this race; null: none yet. */
   before: number | null;
+  /** The player's name, for a board that does not have the player yet. */
+  name?: string;
 }
 
 /** The line under the own time. `rows` holds the player's best, this race included. */
@@ -55,9 +60,13 @@ export function resultLine(result: RaceResult, rows: readonly BoardRow[]): strin
   const all = ranked(rows);
   const mine = all.find((r) => r.me);
   if (!mine) return '';
-  if (result.before !== null && tenths(result.ms) >= tenths(result.before)) return `Je beste tijd blijft ${timeText(result.before)}`;
+  if (result.before !== null && !faster(result.ms, result.before)) return `Je beste tijd blijft ${timeText(result.before)}`;
   if (all.length === 1) return result.before === null ? 'De eerste tijd op het bord!' : 'Je nieuwe beste tijd!';
-  const place = mine.rank === 1 && !mine.shared ? 'de snelste' : `${mine.shared ? 'gedeeld ' : ''}${mine.rank}e`;
-  const of = `${place} van de ${all.length}`;
-  return result.before === null ? `${of[0].toUpperCase()}${of.slice(1)}!` : `Je nieuwe beste: ${of}!`;
+  const others = all.filter((r) => !r.me);
+  // the card's title says "Jij bent de snelste!"
+  if (mine.rank === 1 && !mine.shared) return result.before !== null ? 'Je nieuwe beste tijd!' : others.length === 1 ? `Sneller dan ${others[0].name}!` : `Sneller dan de ${others.length} anderen!`;
+  const of = `${mine.shared ? 'gedeeld ' : ''}${mine.rank}e van\u00A0de\u00A0${all.length}`;
+  if (result.before !== null) return `Je nieuwe beste: ${of}!`;
+  const line = of[0].toUpperCase() + of.slice(1);
+  return mine.rank <= 3 || mine.rank <= all.length / 2 ? `${line}!` : `${line}. Nog\u00A0eens\u00A0proberen?`;
 }

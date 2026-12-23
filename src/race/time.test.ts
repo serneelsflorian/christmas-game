@@ -23,11 +23,13 @@ test('equal times share a rank and the next one skips', () => {
 
 test('the line under the own time', () => {
   const line = (ms: number, before: number | null, best = ms, all = mine(best)) => resultLine({ ms, added: 0, before }, all);
-  assert.equal(line(90_000, null), 'De snelste van de 4!');
-  assert.equal(line(112_000, null), '3e van de 4!');
-  assert.equal(line(110_200, null), 'Gedeeld 2e van de 4!');
-  assert.equal(line(90_000, 99_000), 'Je nieuwe beste: de snelste van de 4!');
+  assert.equal(line(90_000, null), 'Sneller dan de 3 anderen!');
+  assert.equal(line(112_000, null), '3e van\u00A0de\u00A04!');
+  assert.equal(line(110_200, null), 'Gedeeld 2e van\u00A0de\u00A04!');
+  assert.equal(line(90_000, 99_000), 'Je nieuwe beste tijd!');
   assert.equal(line(120_000, 99_000, 99_000), 'Je beste tijd blijft 1:39,0');
+  assert.equal(line(120_000, null), '4e van\u00A0de\u00A04. Nog\u00A0eens\u00A0proberen?');
+  assert.equal(line(112_000, 130_000), 'Je nieuwe beste: 3e van\u00A0de\u00A04!');
   const alone = [{ name: 'Anna', ms: 90_000, me: true }];
   assert.equal(line(90_000, null, 90_000, alone), 'De eerste tijd op het bord!');
   assert.equal(line(90_000, 95_000, 90_000, alone), 'Je nieuwe beste tijd!');

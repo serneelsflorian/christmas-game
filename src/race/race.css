@@ -15,6 +15,7 @@
 }
 
 :root[data-ui='new'] .race-btn {
+  white-space: nowrap;
   flex: none;
   width: 100%;
   height: 48px;
@@ -24,6 +25,16 @@
   color: var(--c-pine-deep);
   text-shadow: none;
   cursor: pointer;
+}
+
+:root[data-ui='new'] .race-btn > span::before {
+  content: '';
+  display: inline-block;
+  width: 22px;
+  height: 28px;
+  margin: -8px 9px -6px 0;
+  vertical-align: middle;
+  background: url('../../design/ui/watch.webp') center / contain no-repeat;
 }
 
 :root[data-ui='new'] .race-btn::after {
@@ -70,14 +81,23 @@
   height: 26px;
 }
 
+/* too low for everything: the page scrolls */
+:root[data-ui='new'] .race-card .card-sheet {
+  min-height: 0;
+  overflow: hidden auto;
+  touch-action: pan-y;
+}
+
+:root[data-ui='new'] .race-card .card-sheet > * {
+  flex: none;
+}
+
 :root[data-ui='new'] .race-card .card-title {
   margin: 0 0 10px;
 }
 
 :root[data-ui='new'] .race-rules {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
+  flex: none;
   margin: 0 0 12px;
   padding: 0;
   list-style: none;
@@ -176,7 +196,19 @@
   background: linear-gradient(#faf0dc, #faf0dc) center / calc(100% - 8px) calc(100% - 8px) no-repeat border-box;
 }
 
-:root[data-ui='new'] .race-board > * {
+/* the watch hangs over the edge, so only what is on the card scrolls when a screen is too low for it */
+:root[data-ui='new'] .race-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 -8px;
+  padding: 0 8px;
+  overflow: hidden auto;
+  touch-action: pan-y;
+}
+
+:root[data-ui='new'] .race-body > * {
   flex: none;
 }
 
@@ -200,10 +232,36 @@
   margin: 0 0 12px;
 }
 
-:root[data-ui='new'] .race-board:has(.race-time) .card-title {
+:root[data-ui='new'] .race-board.has-result .card-title {
   margin: 0;
   font-size: 19px;
   line-height: 23px;
+}
+
+:root[data-ui='new'] .race-board.is-won .card-title {
+  font-size: 25px;
+  line-height: 30px;
+}
+
+.race-confetti {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  pointer-events: none;
+}
+
+.race-confetti > i {
+  position: absolute;
+  width: 7px;
+  height: 11px;
+  margin: -5px;
+  border-radius: 1px;
+}
+
+.race-confetti > i.is-round {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
 :root[data-ui='new'] .race-time {
@@ -225,7 +283,7 @@
 }
 
 :root[data-ui='new'] .race-added {
-  margin: 1px 0 0;
+  margin: 0 0 3px;
   font-size: 15px;
   line-height: 19px;
   color: var(--c-ink-soft);
@@ -247,7 +305,7 @@
 
 :root[data-ui='new'] .race-list {
   flex: 0 1 auto;
-  min-height: 108px;
+  min-height: 110px;
   position: relative;
   margin: 12px 0 0;
   padding: 0;
@@ -260,7 +318,7 @@
   border-block: 1px solid rgba(120, 80, 36, 0.3);
 }
 
-:root[data-ui='new'] .race-list:has(> :nth-child(1):last-child) {
+:root[data-ui='new'] .race-list.is-short {
   min-height: 0;
 }
 
@@ -369,8 +427,13 @@
   z-index: 7;
   display: grid;
   place-items: center;
-  background: radial-gradient(70% 45% at 50% 46%, rgba(38, 20, 10, 0.45), rgba(30, 14, 6, 0.3));
   touch-action: none;
+}
+
+.race-count-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 45% at 50% 46%, rgba(38, 20, 10, 0.45), rgba(30, 14, 6, 0.3));
 }
 
 .race-count-plate {
@@ -405,12 +468,15 @@
 
 .race-count.is-go {
   pointer-events: none;
-  animation: race-go 500ms ease-in both;
+}
+
+.race-count.is-go .race-count-veil {
+  animation: race-go 160ms ease-out both;
 }
 
 .race-count.is-go .race-count-plate {
   font-size: 46px;
-  animation: race-go-plate 500ms ease-in both;
+  animation: race-go-plate 800ms ease-in both;
 }
 
 .race-count.is-go .race-count-plate > span {
@@ -418,13 +484,18 @@
 }
 
 @keyframes race-go {
-  0%, 45% { opacity: 1; }
-  100% { opacity: 0; }
+  to { opacity: 0; }
 }
 @keyframes race-go-plate {
-  0% { transform: scale(1.08); }
-  45% { transform: none; }
-  100% { transform: scale(1.35); }
+  0% { transform: scale(1.08); opacity: 1; }
+  25%, 62% { transform: none; opacity: 1; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes race-go-plate {
+    0%, 62% { opacity: 1; }
+    100% { opacity: 0; }
+  }
 }
 
 /* ---------- the clock in the plate ---------- */
@@ -532,6 +603,10 @@
   will-change: transform;
 }
 
+.race-added-slip small {
+  font-size: 0.6em;
+}
+
 /* ---------- small and sideways ---------- */
 @media (max-height: 700px) {
   :root[data-ui='new'] .race-watch {
@@ -591,20 +666,23 @@
   }
   /* time and buttons on the left, the names on the right */
   :root[data-ui='new'] .race-board {
+    width: 100%;
+    max-width: 640px;
+    padding-top: 26px;
+  }
+  :root[data-ui='new'] .race-body {
     display: grid;
     grid-template: 'head list' auto 'actions list' auto / minmax(0, 1fr) minmax(0, 1.15fr);
     column-gap: 20px;
-    align-content: center;
-    width: 100%;
-    max-width: 640px;
-    padding-top: 24px;
   }
-  :root[data-ui='new'] .race-board:not(:has(.race-list)) {
-    grid-template: 'head actions' auto / minmax(0, 1fr) minmax(0, 1fr);
+  :root[data-ui='new'] .race-board.no-list {
     max-width: 560px;
+  }
+  :root[data-ui='new'] .race-board.no-list .race-body {
+    grid-template: 'head actions' auto / minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
   }
-  :root[data-ui='new'] .race-board:not(:has(.race-list)) .race-actions {
+  :root[data-ui='new'] .race-board.no-list .race-actions {
     align-self: center;
     padding: 0;
   }
@@ -621,7 +699,37 @@
   }
   :root[data-ui='new'] .race-list {
     grid-area: list;
-    margin: 0 0 12px;
-    max-height: calc(100dvh - 120px);
+    margin: 0 0 8px;
+    align-self: start;
+    max-height: calc(100vh - 128px);
+    max-height: calc(100dvh - 128px);
+  }
+}
+
+@media (max-width: 359px) {
+  :root[data-ui='new'] .race-btn {
+    padding: 0 6px;
+    font-size: 16px;
+  }
+  :root[data-ui='new'] .race-btn > span::before {
+    width: 19px;
+    height: 24px;
+    margin-right: 6px;
+  }
+  :root[data-ui='new'] .race-board.is-won .card-title {
+    font-size: 21.5px;
+  }
+}
+
+/* zoomed in twice on a phone */
+@media (max-width: 260px) {
+  :root[data-ui='new'] .race-time {
+    font-size: 32px;
+  }
+  :root[data-ui='new'] .race-card .card-title {
+    font-size: 21px;
+  }
+  :root[data-ui='new'] .race-you {
+    display: none;
   }
 }

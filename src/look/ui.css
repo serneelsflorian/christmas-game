@@ -1663,7 +1663,7 @@
 }
 
 /* F26: with the race on it the card has three ways out: the lines move together */
-:root[data-ui='new'] .reveal-actions:has(.race-link) {
+:root[data-ui='new'] .reveal-actions.has-race {
   gap: 0;
 }
 
