@@ -118,9 +118,9 @@ Print-friendly: the only larger fills are light (oat wall, rug) and one 10 mm fl
 
 | Rule | Value |
 |---|---|
-| Content | the full URL `https://nestchristmas.scaffoldes.be/play/#<token>`, token 22 chars base64url: **64 characters**. Byte mode |
+| Content | the full URL `https://christmas-card.scaffoldes.be/play/#<token>` (65 characters) or `https://steven-card.scaffoldes.be/play/#<token>` (62 characters), token 22 chars base64url. Byte mode |
 | Error correction | **M** |
-| Version | auto. 64 characters → **version 5, 37 × 37 modules** (v4-M holds only 62 bytes) |
+| Version | auto. 65 characters → **version 5, 37 × 37 modules**; 62 characters fits version 4 (v4-M holds 62 bytes) |
 | Size | QR box 43.2 mm incl. quiet zone = 45 modules of **0.96 mm**: **code 35.5 mm** (≥ 35 mm), quiet zone 3.84 mm (4 modules) each side |
 | Colours | modules #000, background #FFF |
 | Quiet zone | 4 modules, pure white, nothing drawn in it. The ink outline sits 1.25 mm outside the box; sparkles sit outside the outline |
@@ -142,7 +142,7 @@ The rest of this section is the designer's route, for trying the design without 
    ```js
    window.SENDER_LINE = 'Merry Christmas, Florian';   // optional
    window.RECIPIENTS = [
-     { name: 'Anna', url: 'https://nestchristmas.scaffoldes.be/play/#<22-char token>' },
+     { name: 'Anna', url: 'https://christmas-card.scaffoldes.be/play/#<22-char token>' },
      // ... one entry per card (F1 output); optional per-card `signature`
    ];
    ```
@@ -196,7 +196,7 @@ Punctuation: the message is a statement and ends with a full stop; the instructi
 ## 10. Checks done on the sample sheet
 
 - Rendered with Playwright (Chromium) to screen and to an A4 PDF (1 page, 595 × 842 pt), Fredoka embedded (subset).
-- PDF rasterised at 300 dpi: all 4 codes decode with jsQR to exactly their input URL (64 characters, version 5).
+- PDF rasterised at 300 dpi: all 4 codes decode with jsQR to exactly their input URL (christmas-card links: 65 characters, version 5).
 - Measured in the 300 dpi raster: QR code (dark modules) 419 px = **35.5 mm**; QR outline outer edge 46.06 to 46.14 mm on all 4 cards; quiet zone: no non-white pixels.
 - Outside the 4 card rectangles the only ink is the 11 marks (the darkest pixel there is the mark grey, average 175 of 255): marks end 0.5 mm before each card corner (top y 6.52 to 10.50, bottom 286.66 to 290.65) and the gutter marks run x 103.1 to 107.1. No mark is on a card.
 - Frame outer edge 3.75 to 3.8 mm from every card edge on all 4 cards; signature to frame line 4.15 mm; art line to name 4.1 mm.
