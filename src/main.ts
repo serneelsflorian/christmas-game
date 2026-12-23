@@ -5,6 +5,9 @@ import '@fontsource/fredoka/latin-ext-400.css';
 import '@fontsource/fredoka/latin-ext-500.css';
 import '@fontsource/fredoka/latin-ext-600.css';
 import './style.css';
+// V8 (#74): the new UI. Its fonts (src/look/fonts.css) are only fetched once text uses them, so the old UI never loads them.
+import './look/fonts.css';
+import './look/ui.css';
 import { getToken } from './token.ts';
 import { createGame, roomTagText, type Game } from './game.ts';
 import { loadLevel, type Loaded } from './level.ts';

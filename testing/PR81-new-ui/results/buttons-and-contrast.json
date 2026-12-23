@@ -1,0 +1,577 @@
+{
+ "320 start": {
+  "hit": [
+   {
+    "b": "Start tidying",
+    "seen": "232x56",
+    "w": 236,
+    "h": 64
+   },
+   {
+    "b": "Music",
+    "seen": "40x40",
+    "w": 48,
+    "h": 48
+   }
+  ],
+  "text": [
+   {
+    "t": "A christmas card for you",
+    "px": 15.5,
+    "wt": 500,
+    "dis": false,
+    "worst5": 6.3,
+    "median": 6.5
+   },
+   {
+    "t": "Merry Christmas,",
+    "px": 24,
+    "wt": 900,
+    "dis": false,
+    "worst5": 8,
+    "median": 8.2
+   },
+   {
+    "t": "Anna!",
+    "px": 24,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.9,
+    "median": 8.1
+   },
+   {
+    "t": "The party was lovely, but th",
+    "px": 19,
+    "wt": 400,
+    "dis": false,
+    "worst5": 11.9,
+    "median": 12.4
+   },
+   {
+    "t": "Start tidying",
+    "px": 20,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.7,
+    "median": 8.2
+   },
+   {
+    "t": "Takes about 5 minutes.",
+    "px": 15.5,
+    "wt": 500,
+    "dis": false,
+    "worst5": 6.1,
+    "median": 6.3
+   }
+  ]
+ },
+ "390 start": {
+  "hit": [
+   {
+    "b": "Start tidying",
+    "seen": "286x56",
+    "w": 241,
+    "h": 64
+   },
+   {
+    "b": "Music",
+    "seen": "40x40",
+    "w": 48,
+    "h": 48
+   }
+  ],
+  "text": [
+   {
+    "t": "A christmas card for you",
+    "px": 15.5,
+    "wt": 500,
+    "dis": false,
+    "worst5": 6.3,
+    "median": 6.5
+   },
+   {
+    "t": "Merry Christmas,",
+    "px": 28,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.9,
+    "median": 8.2
+   },
+   {
+    "t": "Anna!",
+    "px": 28,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.7,
+    "median": 8
+   },
+   {
+    "t": "The party was lovely, but th",
+    "px": 19,
+    "wt": 400,
+    "dis": false,
+    "worst5": 11.9,
+    "median": 12.4
+   },
+   {
+    "t": "Start tidying",
+    "px": 20,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.7,
+    "median": 8.2
+   },
+   {
+    "t": "Takes about 5 minutes.",
+    "px": 15.5,
+    "wt": 500,
+    "dis": false,
+    "worst5": 6.1,
+    "median": 6.3
+   }
+  ]
+ },
+ "320 coach": {
+  "hit": [
+   {
+    "b": "Start over",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   },
+   {
+    "b": "Help: show what’s left and",
+    "seen": "46x46",
+    "w": 58,
+    "h": 54
+   },
+   {
+    "b": "Music",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   }
+  ],
+  "text": [
+   {
+    "t": "0",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.8,
+    "median": 8
+   },
+   {
+    "t": "/ 24",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 9.7,
+    "median": 10.1
+   }
+  ]
+ },
+ "390 coach": {
+  "hit": [
+   {
+    "b": "Start over",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   },
+   {
+    "b": "Help: show what’s left and",
+    "seen": "46x46",
+    "w": 58,
+    "h": 54
+   },
+   {
+    "b": "Music",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   }
+  ],
+  "text": [
+   {
+    "t": "0",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.8,
+    "median": 8
+   },
+   {
+    "t": "/ 24",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 9.7,
+    "median": 10.1
+   }
+  ]
+ },
+ "320 bubble": {
+  "hit": [
+   {
+    "b": "Start over",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   },
+   {
+    "b": "Help: show what’s left and",
+    "seen": "46x46",
+    "w": 58,
+    "h": 54
+   },
+   {
+    "b": "Music",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   },
+   {
+    "b": "Give me a tip",
+    "seen": "131x48",
+    "w": 134,
+    "h": 54
+   },
+   {
+    "b": "How to play",
+    "seen": "131x48",
+    "w": 134,
+    "h": 54
+   }
+  ],
+  "text": [
+   {
+    "t": "0",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.8,
+    "median": 8
+   },
+   {
+    "t": "/ 24",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 8.7,
+    "median": 10
+   },
+   {
+    "t": "23 things left, then the big",
+    "px": 17,
+    "wt": 500,
+    "dis": false,
+    "worst5": 12.2,
+    "median": 12.5
+   },
+   {
+    "t": "Give me a tip",
+    "px": 15,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.2,
+    "median": 7.6
+   },
+   {
+    "t": "How to play",
+    "px": 15,
+    "wt": 900,
+    "dis": false,
+    "worst5": 8.7,
+    "median": 8.9
+   }
+  ]
+ },
+ "390 bubble": {
+  "hit": [
+   {
+    "b": "Start over",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   },
+   {
+    "b": "Help: show what’s left and",
+    "seen": "46x46",
+    "w": 58,
+    "h": 54
+   },
+   {
+    "b": "Music",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   },
+   {
+    "b": "Give me a tip",
+    "seen": "149x48",
+    "w": 152,
+    "h": 54
+   },
+   {
+    "b": "How to play",
+    "seen": "149x48",
+    "w": 152,
+    "h": 54
+   }
+  ],
+  "text": [
+   {
+    "t": "0",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.8,
+    "median": 8
+   },
+   {
+    "t": "/ 24",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 8.7,
+    "median": 10
+   },
+   {
+    "t": "23 things left, then the big",
+    "px": 17,
+    "wt": 500,
+    "dis": false,
+    "worst5": 12.2,
+    "median": 12.5
+   },
+   {
+    "t": "Give me a tip",
+    "px": 15.5,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.2,
+    "median": 7.6
+   },
+   {
+    "t": "How to play",
+    "px": 15.5,
+    "wt": 900,
+    "dis": false,
+    "worst5": 8.7,
+    "median": 8.9
+   }
+  ]
+ },
+ "320 tip1": {
+  "hit": [
+   {
+    "b": "Start over",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   },
+   {
+    "b": "Help: show what’s left and",
+    "seen": "46x46",
+    "w": 58,
+    "h": 54
+   },
+   {
+    "b": "Music",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   }
+  ],
+  "text": [
+   {
+    "t": "0",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.8,
+    "median": 8
+   },
+   {
+    "t": "/ 24",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 8.7,
+    "median": 10
+   }
+  ]
+ },
+ "390 tip1": {
+  "hit": [
+   {
+    "b": "Start over",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   },
+   {
+    "b": "Help: show what’s left and",
+    "seen": "46x46",
+    "w": 58,
+    "h": 54
+   },
+   {
+    "b": "Music",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   }
+  ],
+  "text": [
+   {
+    "t": "0",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.8,
+    "median": 8
+   },
+   {
+    "t": "/ 24",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 8.7,
+    "median": 10
+   }
+  ]
+ },
+ "320 tip2": {
+  "hit": [
+   {
+    "b": "Start over",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   },
+   {
+    "b": "Help: show what’s left and",
+    "seen": "46x46",
+    "w": 58,
+    "h": 54
+   },
+   {
+    "b": "Music",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   }
+  ],
+  "text": [
+   {
+    "t": "0",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.8,
+    "median": 8
+   },
+   {
+    "t": "/ 24",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 8.7,
+    "median": 10
+   }
+  ]
+ },
+ "390 tip2": {
+  "hit": [
+   {
+    "b": "Start over",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   },
+   {
+    "b": "Help: show what’s left and",
+    "seen": "46x46",
+    "w": 58,
+    "h": 54
+   },
+   {
+    "b": "Music",
+    "seen": "46x46",
+    "w": 46,
+    "h": 46
+   }
+  ],
+  "text": [
+   {
+    "t": "0",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 7.8,
+    "median": 8
+   },
+   {
+    "t": "/ 24",
+    "px": 21,
+    "wt": 900,
+    "dis": false,
+    "worst5": 8.7,
+    "median": 10
+   }
+  ]
+ },
+ "card badtoken": {
+  "text": "A christmas card / Merry Christmas! / The party was lovely, but the living room is a mess. Put everything back in its place and your present will be waiting under the tree. / This link does not open a personal card, so this is the demo. Check the link or scan the QR code again. / Start tidying / The room is ready. / Takes about 3 minutes.",
+  "hit": [
+   {
+    "b": "Start tidying",
+    "seen": "286x56",
+    "w": 241,
+    "h": 64
+   },
+   {
+    "b": "Music",
+    "seen": "40x40",
+    "w": 48,
+    "h": 48
+   }
+  ]
+ },
+ "card demo": {
+  "text": "A christmas card / Merry Christmas! / The party was lovely, but the living room is a mess. Put everything back in its place and your present will be waiting under the tree. / Start tidying / The room is ready. / Takes about 3 minutes.",
+  "hit": [
+   {
+    "b": "Start tidying",
+    "seen": "286x56",
+    "w": 241,
+    "h": 64
+   },
+   {
+    "b": "Music",
+    "seen": "40x40",
+    "w": 48,
+    "h": 48
+   }
+  ]
+ },
+ "card unavailable": {
+  "text": "A christmas card / Merry Christmas! / The party was lovely, but the living room is a mess. Put everything back in its place and your present will be waiting under the tree. / Your card could not be loaded just now, so this is the demo. Try again in a little while. / Start tidying / The room is ready. / Takes about 3 minutes.",
+  "hit": [
+   {
+    "b": "Start tidying",
+    "seen": "286x56",
+    "w": 241,
+    "h": 64
+   },
+   {
+    "b": "Music",
+    "seen": "40x40",
+    "w": 48,
+    "h": 48
+   }
+  ]
+ }
+}
