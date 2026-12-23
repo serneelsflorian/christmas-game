@@ -613,6 +613,15 @@ def fade_drift(path, rect, px):
     a[..., 3] = np.where(zone, np.asarray(al) * m, a[..., 3]).round().astype('uint8'); Image.fromarray(a, 'RGBA').save(path)
 
 
+def fade_edge(im, px, x0=FRONT[0]):
+    """The front layer goes out at the right with the room picture (lr.fade), which ends in the edge colour there."""
+    import numpy as np
+    from PIL import Image
+    a = np.array(im); X = x0 + (np.arange(im.width) + .5) / px
+    m = np.clip((RECT[0] + RECT[2] - X) / lr.FADE - .04, 0, 1); a[..., 3] = (a[..., 3] * m * m * (3 - 2 * m)).round().astype('uint8')
+    return Image.fromarray(a, 'RGBA')
+
+
 def lit_lantern(R):
     """The lantern's light, absolute room units: a warm glow round it and a pool on the post's cap, the steps and the snow."""
     import numpy as np
@@ -649,6 +658,7 @@ def publish(src, q=82, R=None):
     im = {s: Image.open(os.path.join(src, f'room-{s}.png')).convert('RGB') for s in STATES}; px = im['on'].width / RECT[2]
     for s in STATES: lr.fade(im[s], px).save(os.path.join(R, f'room-{s}.webp'), 'WEBP', quality=q, method=6)
     fr = {s: Image.open(os.path.join(src, f'front-{s}.png')).convert('RGBA') for s in STATES}; fx = fr['on'].width / FRONT[2]
+    fr = {s: fade_edge(fr[s], fx) for s in STATES}
     bb = fr['on'].getchannel('A').point(lambda a: 255 if a > 2 else 0).getbbox()
     for s in STATES: fr[s].crop(bb).save(os.path.join(R, f'front-{s}.webp'), 'WEBP', quality=q, method=6, alpha_quality=92)
     data = json.load(open(path)) if os.path.exists(path) else {}
