@@ -29,6 +29,8 @@ COPY server ./server
 COPY src/tokenFormat.ts src/levelConfig.ts src/sceneList.ts ./src/
 # For the admin: scene thumbnails (thumb.svg, render/thumb.webp) and standard greetings (scene.json, render/render.json).
 COPY --from=build /app/design/scenes ./design/scenes
+# For the printed cards (F23, server/printCard.ts): the pictures. Their fonts and emoji are production dependencies.
+COPY design/print ./design/print
 # Entry on the Scaffoldes platform (docker-compose.platform.yml): secrets from files.
 COPY scripts/env-from-files.sh ./scripts/env-from-files.sh
 # The built-in "node" user (uid 1000) runs the server and owns /data.

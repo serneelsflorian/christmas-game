@@ -76,7 +76,7 @@ const SPACE_BEFORE_LAST_EMOJI =
 export function startCardTexts(
   lv: Pick<LevelData, 'name' | 'greeting' | 'cardTitle' | 'cardEyebrow'>,
   scene: { defaultGreeting: string; cardTitle?: string; cardEyebrow?: string },
-): { eyebrow: string; title: string; body: string; ownEyebrow: boolean; ownTitle: boolean } {
+): { eyebrow: string; title: string; body: string; ownTitle: boolean } {
   const { name } = lv;
   const own = (text: string | undefined) => fillName(text?.trim() ?? '', name);
   const ofScene = (text: string | undefined) => (name || !/\{name\}/i.test(text ?? '') ? own(text) : '');
@@ -84,10 +84,9 @@ export function startCardTexts(
   const title = (customTitle(lv) || ofScene(scene.cardTitle)).replace(SPACE_BEFORE_LAST_EMOJI, '\u00A0');
   const eyebrow = own(lv.cardEyebrow) || (customTitle(lv) ? '' : ofScene(scene.cardEyebrow));
   return {
-    eyebrow: eyebrow || title ? eyebrow : name ? 'A christmas card for' : 'A christmas card',
+    eyebrow: eyebrow || title ? eyebrow : name ? 'A christmas card for you' : 'A christmas card',
     title: title || (name ? `Merry Christmas, ${name}!` : 'Merry Christmas!'),
     body: own(lv.greeting) || scene.defaultGreeting,
-    ownEyebrow: eyebrow !== '',
     ownTitle: title !== '',
   };
 }

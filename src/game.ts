@@ -1024,7 +1024,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     // the clue beside the spot (the medal over a bauble's place) lights up with it
     const p = centre(place);
     const near = (r: number[]) => Math.hypot(r[0] + r[2] / 2 - p.x, r[1] + r[3] / 2 - p.y);
-    const cue = ((scene.layout as { cues?: { rect: number[] }[] }).cues ?? []).map((q) => q.rect).sort((a, b) => near(a) - near(b))[0];
+    // the clue named after the spot, else the nearest: in the porch's fir another bauble's clue is nearer
+    const cues = (scene.layout as { cues?: { id: string; rect: number[] }[] }).cues ?? [];
+    const cue = (cues.find((q) => q.id === `tag-${it.def.target.spot}`) ?? [...cues].sort((a, b) => near(a.rect) - near(b.rect))[0])?.rect;
     demoEl = dragDemo(it.el.querySelector('.art > .pic-up, .art > .art-svg'), {
       x: c.cx,
       y: c.cy,

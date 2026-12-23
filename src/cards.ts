@@ -135,8 +135,7 @@ export function showStartCard(
   const write = (sc: Scene) => {
     const t = startCardTexts(lv, sc.config);
     own = t.ownTitle;
-    // the new card's standard line stands on its own, the old one reads on into the title
-    eyebrow.textContent = fresh && lv.name && !t.ownEyebrow && !own ? 'A christmas card for you' : t.eyebrow;
+    eyebrow.textContent = t.eyebrow;
     eyebrow.hidden = !eyebrow.textContent;
     title.textContent = t.title;
     if (fresh && lv.name && !own) {

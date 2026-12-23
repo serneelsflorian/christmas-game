@@ -18,7 +18,7 @@ presents*
 *.pdf
 !.env.example
 
-# Print-card recipients (real names + token URLs): local only, never commit or deploy
+# Recipients of the old print page (before F23; real names + token URLs): a copy may still be on a computer
 design/card/recipients.local.js
 
 __pycache__/
