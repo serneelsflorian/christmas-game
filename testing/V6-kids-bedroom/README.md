@@ -18,7 +18,7 @@
 | Cut off at the sides at 360x800, 390x844, 430x932 | nothing |
 | Dragging the robe, engine and night light, without a tip and with tip 1 and 2 | **0** paints |
 | Load size | page total 1.76 MB, the bedroom's own art 688 KB. Limit for the room's own: 1.5 MB |
-| Pictures fail: all, halfway, never arrive (15 s), or any single one of the bedroom's | the flat bedroom, playable. The single-picture round ran on PR 95, same art |
+| Pictures fail: all, halfway, never arrive (15 s), or any single one of the bedroom's | the flat bedroom, playable |
 | The five other rooms against main, 40 screenshots | 0 differ |
 | Print cards | bedroom shows the new art. Porch and kitchen: same crop, 334 dpi |
 | Admin | new bedroom thumbnail, no failed requests |
