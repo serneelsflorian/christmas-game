@@ -20,6 +20,12 @@ The living room (scene 1) keeps its original files in place (`design/targets.jso
 `design/assets/room.svg`, `room-lit.svg`, `items/`, `targets/`) so it renders exactly as before; its
 `scene.json` points there (`"layout": "../../targets.json"`, `"artRoot": "../../"`).
 
+## Rendered scenes (V1, #72)
+
+New art is rendered from Blender scripts: `scene.py` plus `render/` (WebP files and `render.json`). Read the project
+skill `.claude/skills/scene-art/SKILL.md` before making or changing any scene art. The SVG files below are the old flat
+art; each scene keeps them until its own issue replaces them (V2 to V7).
+
 ## Adding a scene
 
 1. Make `design/scenes/<id>/` with `scene.json` (copy the living room's; set `"layout": "targets.json"`,

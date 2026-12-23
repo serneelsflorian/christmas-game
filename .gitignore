@@ -20,3 +20,5 @@ presents*
 
 # Print-card recipients (real names + token URLs): local only, never commit or deploy
 design/card/recipients.local.js
+
+__pycache__/
