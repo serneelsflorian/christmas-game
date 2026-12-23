@@ -6,6 +6,7 @@
 // entry in REGISTRY below. The Record type makes the build fail when an id has no entry.
 import { sceneIdOf, type SceneId } from './sceneList.ts';
 import type { Difficulty } from './levelConfig.ts';
+import { renderedConfig, type SceneTexts } from './render/manifest.ts';
 import { renderedArt, type RenderedArt } from './render/registry.ts';
 import { isV2, levelPlan, type Dropped, type LevelPlan, type SceneLayout } from './rules.ts';
 // Scene 1, the living room: its original files, referenced in place (rendering unchanged).
@@ -48,18 +49,12 @@ import officeFrontRaw from '../design/scenes/office/room-front.svg?raw';
 export type { Box, ItemDef, SceneLayout } from './rules.ts';
 
 /** A scene's scene.json (see design/scenes/living-room/scene.json for what each field means). */
-export interface SceneConfig {
+export interface SceneConfig extends SceneTexts {
   id: string;
   artRoot: string;
-  roomLabel: string;
-  defaultGreeting: string;
-  presentPlace: string;
   /** Version 1 layouts only: items each difficulty leaves out. A v2 layout's per-item "modes" decides instead. */
   dropped?: Dropped;
-  glow: { x: number; y: number };
   openArt: string;
-  startThumbs: string[];
-  labels: Record<string, string>;
 }
 
 export interface Scene {
@@ -138,16 +133,14 @@ export function sceneFor(id: unknown): Scene {
 }
 
 /**
- * V1 (#72): the rendered version of a scene (its images, and the layout, labels and start card items of its own that
- * render.json gives), or null when it has none. The other texts stay the flat scene's.
+ * V1 (#72): the rendered version of a scene (its images, and the layout and texts of its own that render.json gives),
+ * or null when it has none.
  */
 export function renderedSceneFor(id: unknown): Scene | null {
   const flat = sceneFor(id);
   const render = renderedArt(flat.id);
   if (!render) return null;
-  const { labels, startThumbs } = render.manifest;
-  const config = { ...flat.config, labels: { ...flat.config.labels, ...labels }, startThumbs: startThumbs ?? flat.config.startThumbs };
-  return { ...flat, config, layout: render.layout ?? flat.layout, render };
+  return { ...flat, config: renderedConfig(flat.config, render.manifest), layout: render.layout ?? flat.layout, render };
 }
 
 // Item and ghost art of every scene, keyed by path. The living room's lives in design/assets/,

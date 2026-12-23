@@ -117,7 +117,7 @@ A rect is `[x, y, width, height]` in room units and has the shape of its image.
 | `open` | Alpha. The big present | | After the reveal |
 | `thumb` | 256 x 380 px, a crop of the tidy room; always `thumb.webp` | | The admin's scene picker |
 | `layout` | Optional: an own layout file in `render/`, for a scene whose positions or items change | | Replaces the scene's `targets.json` in the rendered version only |
-| `labels`, `startThumbs` | Optional: the label of each new or changed item, and the items on the start card (as in `scene.json`) | | Go over the ones of `scene.json`, in the rendered version only |
+| `labels`, `startThumbs`, `defaultGreeting`, `presentPlace`, `roomLabel`, `basketWord`, `glow` | Optional: the texts, start card items and finale glow centre of this version (see below) | | Go over the ones of `scene.json`, in the rendered version only |
 
 Without `loose` (or a needed `looseEasy`) the game shows the upright image at the start's rotation; check-layout
 warns about it. A held thing gets a soft shadow from the game. The locked present is dulled a little by the game (not its floor shadow) and
@@ -127,8 +127,19 @@ the lamps off and on.
 ### A layout with other items
 
 Set `layout` in `render.json` and give every item the scene does not know yet a label in `labels`. When an item of the
-start card is gone, set `startThumbs`. Images are needed for the items of the own layout only. The big present stays
-`gift-final`, the one item with `last`. When the number of things differs from the flat version, put it in
+start card is gone, set `startThumbs`. When the room itself differs, look at the other texts of `scene.json` too, and
+give `render.json` its own where they no longer fit:
+
+| Key | Where it shows | Rule |
+| --- | --- | --- |
+| `defaultGreeting` | Start card of a recipient without a greeting of their own; the hint in the admin once the scene is live | One paragraph, at most 200 characters |
+| `presentPlace` | "The big present goes ..." | At most 40 characters, no full stop |
+| `roomLabel` | Read out by a screen reader | At most 200 characters |
+| `basketWord` | "Things with no spot go in the ...". Left out here and in `scene.json`: basket. The key and spot of the decoys in the layout stay `basket` | At most 16 characters |
+| `glow` | Centre of the warm glow at the end, `{ "x": .., "y": .. }` in room units | Inside the room |
+
+When the card falls back to the flat version, all texts are those of `scene.json` again. Images are needed for the items of the own layout only. The big present stays
+`gift-final`, the one item with `last`, in its own size (72 x 64). When the number of things differs from the flat version, put it in
 `RENDERED_THINGS` (`src/sceneList.ts`; the build names the numbers): the admin's difficulty labels use it once the
 scene is live. The flat version keeps its own items, and stays the fallback.
 

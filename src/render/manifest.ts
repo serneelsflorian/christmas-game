@@ -38,7 +38,24 @@ export interface Flame extends Img {
   grow?: boolean;
 }
 
-export interface RenderManifest {
+/** Texts and the glow of scene.json that a rendered version may replace; in the rendered version only. */
+export interface SceneTexts {
+  /** What the room looks like, for a screen reader. */
+  roomLabel: string;
+  /** On the start card of a recipient without a greeting of their own. */
+  defaultGreeting: string;
+  /** Goes on after "The big present goes ". */
+  presentPlace: string;
+  /** What the decoys go in, after "in the ". Default: basket. */
+  basketWord?: string;
+  /** Centre of the finale glow, room units. */
+  glow: { x: number; y: number };
+  startThumbs: string[];
+  /** By item id. */
+  labels: Record<string, string>;
+}
+
+export interface RenderManifest extends Partial<SceneTexts> {
   /** Test images from design/tools/gen-placeholder-render.mjs: never live. */
   placeholder?: boolean;
   room: Pair;
@@ -48,11 +65,8 @@ export interface RenderManifest {
   lit: Record<string, Img>;
   items: Record<string, ItemArt>;
   thumb: string;
-  /** Own layout file in render/. It may have other items than the flat scene; their texts are in `labels`. */
+  /** Own layout file in render/. It may have other items than the flat scene; `labels` (over the ones of scene.json) names them. */
   layout?: string;
-  /** Over the ones of scene.json, in the rendered version only. */
-  labels?: Record<string, string>;
-  startThumbs?: string[];
 }
 
 const FLAME_START = 0.35;
@@ -67,6 +81,20 @@ export function flameScale({ from, grow }: Pick<Flame, 'from' | 'grow'>, progres
 /** The foot of a flame inside its own rect. */
 export const flameOrigin = ({ rect: [x, y, w, h], origin }: Pick<Flame, 'rect' | 'origin'>): [number, number] =>
   origin ? [origin[0] - x, origin[1] - y] : [w / 2, h];
+
+/** scene.json with what render.json replaces. The flat config itself stays as it is: it is the fallback's. */
+export function renderedConfig<C extends SceneTexts>(flat: C, m: Partial<SceneTexts>): C {
+  return {
+    ...flat,
+    roomLabel: m.roomLabel ?? flat.roomLabel,
+    defaultGreeting: m.defaultGreeting ?? flat.defaultGreeting,
+    presentPlace: m.presentPlace ?? flat.presentPlace,
+    basketWord: m.basketWord ?? flat.basketWord,
+    glow: m.glow ?? flat.glow,
+    startThumbs: m.startThumbs ?? flat.startThumbs,
+    labels: { ...flat.labels, ...m.labels },
+  };
+}
 
 /**
  * The image of an item lying at its start, or null: then the upright image is shown at the start's rotation.

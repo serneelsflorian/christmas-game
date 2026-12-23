@@ -28,7 +28,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST_DIR = path.join(ROOT, 'dist');
 const ENV_FILE = path.join(ROOT, '.env');
 // F11: scene thumbnails for the admin picker (design/scenes/<id>/thumb.svg, or render/thumb.webp once the
-// rendered version is live: sceneThumb.ts). The Docker image holds only these files of design/scenes/.
+// rendered version is live: sceneThumb.ts). The Docker image holds only these files of design/scenes/ and the texts (sceneTexts.ts).
 const SCENES_DIR = path.join(ROOT, 'design', 'scenes');
 
 const SESSION_COOKIE = 'admin_sid';

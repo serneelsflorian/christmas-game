@@ -12,6 +12,7 @@ import {
 import { DEFAULT_SCENE, isSceneId, SCENES, sceneName, thingsOf, type SceneId } from '../src/sceneList.ts';
 import { PHOTO_MAX_BYTES } from './photo.ts';
 import { CARD_HOST_IDS, type CardHostId, DEFAULT_CARD_HOST, isCardHostId } from './hosts.ts';
+import { defaultGreeting } from './sceneTexts.ts';
 import { cardHostOf, difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, photoExtOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
 import { sceneThumb } from './sceneThumb.ts';
 
@@ -297,6 +298,7 @@ export function renderEdit(v: EditView): string {
   const storedUnknown = r.scene !== undefined && !isSceneId(r.scene);
   const submitted = v.values?.scene;
   const scene: SceneId | null = submitted != null ? (isSceneId(submitted) ? submitted : null) : storedUnknown ? null : sceneOf(r);
+  const standard = defaultGreeting(scene ?? DEFAULT_SCENE);
   // The note sits inside the scene picker fieldset; no radio is pre-checked (that would overwrite the stored id on save).
   const sceneNote = storedUnknown ? 'Scene not available in this version, saving keeps it.' : '';
   // F19: the same for the card host.
@@ -324,7 +326,7 @@ the token stays the same, and so does the QR code unless the card host changes.<
     <label class="block" for="greeting">Greeting on the start card</label>
     <textarea id="greeting" name="greeting" rows="3" maxlength="${GREETING_MAX_LENGTH}">${esc(greeting)}</textarea>
     <div class="hint">At most ${GREETING_MAX_LENGTH} characters, one paragraph. Leave empty for the standard text
-    ("The party was lovely, but the living room is a mess. …").</div>
+    of the scene${standard ? ` ("${esc(standard)}")` : ''}.</div>
     <p><strong>Difficulty</strong><br>
     ${options}</p>
   </fieldset>
