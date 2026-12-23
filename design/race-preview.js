@@ -3,7 +3,7 @@ import '../src/main.ts';
 import { showStartCard } from '../src/cards.ts';
 import { createReveal } from '../src/reveal.ts';
 import { sceneFor, renderedSceneFor } from '../src/scenes.ts';
-import { countdown, createClock, showBoard, showRaceIntro, RACE } from '../src/race/ui.ts';
+import { countdown, createClock, raceButton, raceLink, showBoard, showPause, showRaceIntro, RACE } from '../src/race/ui.ts';
 
 const q = new URLSearchParams(location.search);
 const screen = q.get('screen') ?? 'intro';
@@ -35,6 +35,7 @@ const S = {
   intro: () => intro([...others(N), me(121_400)]),
   best: () => intro([...others(N), me(91_400)]),
   first: () => intro([]),
+  pause: () => showPause({ onOn: nop, onAgain: nop, onLeave: nop }),
   offline: () => intro(null),
   loading: () => intro(others(N), new Promise(nop)),
   count: run,
@@ -53,7 +54,7 @@ const S = {
   middle: () => board([...others(N), me(others(N)[N >> 1].ms + 10)], { ms: others(N)[N >> 1].ms + 10, added: 45, before: null }),
   alone: () => board([me(112_300)], { ms: 112_300, added: 0, before: null }),
   board: () => board([...others(N), me(112_300)]),
-  start: () => showStartCard({ name: 'Anna', scene: 'living-room', difficulty: 'normal' }, renderedSceneFor('living-room') ?? sceneFor('living-room'), null, 180, nop, { race: nop }),
+  start: () => showStartCard({ name: 'Anna', scene: 'living-room', difficulty: 'normal' }, renderedSceneFor('living-room') ?? sceneFor('living-room'), null, 180, nop, { race: { button: raceButton, open: nop } }),
   reveal: async () => {
     const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 800 }); const g = c.getContext('2d');
     g.fillStyle = '#9cc3d6'; g.fillRect(0, 0, 1200, 800); g.fillStyle = '#7d9a6b'; g.beginPath(); g.ellipse(400, 800, 700, 300, 0, 0, 7); g.fill();
@@ -62,7 +63,7 @@ const S = {
     const full = { ...text, photo: { img, width: 1200, height: 800 } };
     const box = root.querySelector('.hud');
     createReveal(root, { parts: { hud: box, bubble: box, present: box, tag: box }, presentBox: () => ({ x: 160, y: 500, width: 72, height: 64 }), setInert: nop, showOpened: nop, focusBubble: nop, restart: nop },
-      { text, ready: true, load: async () => full, reload: async () => full, dispose: nop }, { race: () => intro(others(N)) }).open();
+      { text, ready: true, load: async () => full, reload: async () => full, dispose: nop }, { race: () => ({ button: raceLink, open: () => intro(others(N)) }) }).open();
   },
 };
 await S[screen]();

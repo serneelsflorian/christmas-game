@@ -139,6 +139,39 @@ describe('race.json (RaceStore)', () => {
     }
   });
 
+  it('a bad file that cannot be moved at the start is not written over, and is moved at the next save that can', async () => {
+    const text = '{"version":1,"times":{"0000';
+    writeFileSync(file(), text);
+    // it cannot be moved at the start, nor at the first save
+    const refuse = mock.method(RaceStore.prototype as unknown as { setAside(): Promise<void> }, 'setAside', async () => {
+      throw new Error('EACCES');
+    });
+    const s = await open();
+    assert.equal(refuse.mock.callCount(), 1);
+    await assert.rejects(s.record('00000001', 60_000), /EACCES/);
+    assert.equal(refuse.mock.callCount(), 2);
+    assert.equal(s.get('00000001'), undefined);
+    assert.equal(readFileSync(file(), 'utf8'), text, 'still there, unchanged');
+    refuse.mock.restore();
+    assert.equal(await s.record('00000001', 61_000), 61_000);
+    const kept = readdirSync(dir).filter((f) => f !== 'race.json');
+    assert.equal(kept.length, 1);
+    assert.match(kept[0], /^race\.bad-/);
+    assert.equal(readFileSync(path.join(dir, kept[0]), 'utf8'), text);
+    assert.equal(await s.record('00000001', 60_500), 60_500, 'and only once');
+    assert.equal((await open()).get('00000001')!.ms, 60_500);
+    assert.equal(readdirSync(dir).length, 2);
+  });
+
+  it('takes away the temp files of a write that was cut off, and nothing else', async () => {
+    await (await open()).record('00000001', 60_000);
+    const others = ['race.bad-2026.json', 'recipients.json.tmp-1-ab', 'race.json.old'];
+    for (const f of ['race.json.tmp-12-0a1b2c3d', 'race.json.tmp-7-ffffffff', ...others]) writeFileSync(path.join(dir, f), 'x');
+    const s = await open();
+    assert.deepEqual(readdirSync(dir).sort(), ['race.json', ...others].sort());
+    assert.equal(s.get('00000001')!.ms, 60_000);
+  });
+
   it('survives a race.json that cannot be read at all', async () => {
     mkdirSync(file());
     const s = await open();

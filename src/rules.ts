@@ -311,6 +311,10 @@ export function isWrongDrop(from: { x: number; y: number }, to: { x: number; y: 
   return !snapped && Math.hypot(to.x - from.x, to.y - from.y) >= WRONG_DROP_MIN_MOVE;
 }
 
+/** F26: a wrong drop on a place where something else goes: the marker lay there. Next to everything it is not one. */
+export const isWrongSpot = (from: { x: number; y: number }, to: { x: number; y: number }, land: { spot: unknown; mark: unknown }): boolean =>
+  isWrongDrop(from, to, land.spot !== null) && land.mark !== null;
+
 // ---------- help order (F18: guide.md 4.1 rule 3 picks the tip's thing with after = -1) ----------
 
 /**

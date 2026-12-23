@@ -30,6 +30,8 @@ const ALLOWED = [
   'We Wish You a Merry Christmas',
   '(orientation: landscape) and (max-height: 500px)',
 ];
+/** "start" is a word of both languages. The texts that use the Dutch one, in full, so an English one is still found. */
+const DUTCH_START = ['Start de race', 'Start!'];
 
 interface Node {
   type: string;
@@ -56,7 +58,7 @@ function textsOf(name: string, code: string): string[] {
   return out.flatMap((t) => (/<[a-z]/.test(t) ? [...t.replace(/<title>[^<]*<\/title>/g, '').matchAll(/>([^<>]+)</g)].map((m) => m[1]) : [t]));
 }
 const CLASSES = /^[a-z\d_ {…}-]*[a-z]-[a-z\d_ {…}-]*$/;
-const english = (texts: string[]) => texts.filter((t) => ENGLISH.test(t) && SENTENCE.test(t) && !CLASSES.test(t) && !ALLOWED.includes(t));
+const english = (texts: string[]) => texts.filter((t) => ENGLISH.test(t) && SENTENCE.test(t) && !CLASSES.test(t) && !ALLOWED.includes(t) && !DUTCH_START.includes(t));
 
 /** A small thing (-je) with "de": the noun is the last word before "met", "van" and the like. */
 const deTje = (label: string) => /^de .*je$/.test(label.split(/ (?:met|van|voor|aan) /)[0]);
@@ -78,11 +80,11 @@ describe('F27: Dutch for the players', () => {
   it('the search finds English, and leaves Dutch and code alone', () => {
     const code = `
       // Tap to open
-      const a = 'Tap to open', b = \`\${1} pieces left\`, c = 'Solved!', d = '<span>Turn your phone upright</span>';
+      const a = 'Tap to open', b = \`\${1} pieces left\`, c = 'Solved!', d = '<span>Turn your phone upright</span>', k = 'Start!', l = 'Start the race';
       const i = 'Message', j = 'Give me a tip';
       const e = 'card start-card', f = 'Tik om te openen', g = 'translate(0px, 4px)', h = 'present';
       throw new Error('This is for the console');`;
-    assert.deepEqual(english(textsOf('x.ts', code)), ['Tap to open', '{…} pieces left', 'Solved!', 'Turn your phone upright', 'Message', 'Give me a tip']);
+    assert.deepEqual(english(textsOf('x.ts', code)), ['Tap to open', '{…} pieces left', 'Solved!', 'Turn your phone upright', 'Start the race', 'Message', 'Give me a tip']);
   });
 
   it('the article check sees a small thing with "de", with a word before it or a part after it', () => {
@@ -149,6 +151,7 @@ describe('F27: Dutch for the players', () => {
     const texts = [
       ...[GUIDE_TEXT, JIGSAW_TEXT, MUSIC_TEXT].flatMap((t) => Object.values(t).flatMap(say)),
       ...versions.flatMap(({ cfg }) => [cfg.roomLabel, cfg.defaultGreeting, ...Object.values(cfg.labels)]),
+      ...['src/race/ui.ts', 'src/race/time.ts'].flatMap((f) => textsOf(f, read(f)).filter((t) => SENTENCE.test(t) && !CLASSES.test(t))),
     ];
     assert.ok(texts.length > 200);
     for (const t of texts) assert.doesNotMatch(t, /[–—]|\p{L}-(ie|je|ze|we|t|m|r)(?!\p{L})/u);

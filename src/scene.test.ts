@@ -49,4 +49,6 @@ test('the start card title and small line of a level answer are optional, trimme
 test('F26: whether the card takes part in the race changes nothing else in the level', () => {
   const answer = { found: true, name: 'Anna', greeting: '', difficulty: 'normal', scene: 'attic' };
   for (const race of [true, false]) assert.deepEqual({ ...parseLevel({ ...answer, race }), race: null }, { ...parseLevel(answer), race: null });
+  assert.equal(parseLevel({ ...answer, race: true })?.race, true);
+  for (const race of [false, 'true', 1, null, undefined]) assert.equal(parseLevel({ ...answer, race })?.race, undefined, 'only an explicit true');
 });

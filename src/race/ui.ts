@@ -42,8 +42,14 @@ const T = {
   busy: 'Even geduld…',
   you: 'jij',
   go: 'Start!',
+  runs: 'De klok loopt door.',
+  on: 'Race verder',
+  over: 'Begin opnieuw',
   extra: (n: number) => `${n} seconden erbij`,
 };
+
+/** Shown in the room while a time is on its way for longer than usual. */
+export const WAIT_TEXT = T.busy;
 
 /** The race's pictures, fetched with the present's card or the start card, before anyone taps. */
 export const keepRacePictures = (): void => keepPictures([watchUrl, plateUrl, starUrl]);
@@ -118,7 +124,7 @@ function onKey(e: KeyboardEvent): void {
 function openCard(cls: string, titleId: string, children: Node[], back: () => void, describedBy = ''): CardHandle {
   const layer = node('div', 'card-layer race-layer');
   layer.lang = 'nl';
-  const card = node('section', `card ${cls}`);
+  const card = node('section', cls);
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-modal', 'true');
   card.setAttribute('aria-labelledby', titleId);
@@ -167,8 +173,8 @@ function best(label: string, name: string | null, ms: number): HTMLElement {
 }
 
 export interface IntroOptions {
-  /** The board as far as it is known; null: it did not load. */
-  rows: readonly BoardRow[] | null;
+  /** The board as far as it is known; null: it did not load. A promise: the times come in when it settles. */
+  rows: readonly BoardRow[] | null | Promise<readonly BoardRow[] | null>;
   /** The workshop still loads: the button waits until this settles. A room that failed is for `onStart` to deal with. */
   ready?: Promise<unknown> | null;
   onStart(): void;
@@ -187,16 +193,26 @@ export function showRaceIntro({ rows, ready, onStart, onBoard, onBack }: IntroOp
   const list = node('ul', 'race-rules');
   for (const r of T.rules) list.append(node('li', '', r));
   page.append(title, list);
-  const all = rows ? ranked(rows) : [];
-  const mine = all.find((r) => r.me);
-  if (!rows) page.append(node('p', 'race-note', T.noBoard));
-  else if (!all.length) page.append(node('p', 'race-note', T.none));
-  else {
-    const box = node('div', 'race-bests');
-    if (mine?.rank !== 1) box.append(best(T.best, all[0].name, all[0].ms));
-    if (mine) box.append(best(mine.rank === 1 ? T.fastest : T.mine, null, mine.ms));
-    page.append(box);
-  }
+  const more = node('div', 'race-more');
+  more.append(button('btn-text', T.back, onBack));
+  let times: HTMLElement = node('p', 'race-note', T.busy);
+  page.append(times);
+  const fill = (known: readonly BoardRow[] | null) => {
+    const all = known ? ranked(known) : [];
+    const mine = all.find((r) => r.me);
+    let next: HTMLElement;
+    if (!all.length) next = node('p', 'race-note', known ? T.none : T.noBoard);
+    else {
+      next = node('div', 'race-bests');
+      if (mine?.rank !== 1) next.append(best(T.best, all[0].name, all[0].ms));
+      if (mine) next.append(best(mine.rank === 1 ? T.fastest : T.mine, null, mine.ms));
+      more.append(button('btn-text', T.board, onBoard));
+    }
+    times.replaceWith(next);
+    times = next;
+  };
+  if (rows instanceof Promise) void rows.then(fill, () => fill(null));
+  else fill(rows);
   const live = node('p', 'sr-only');
   live.setAttribute('role', 'status');
   let waiting = Boolean(ready);
@@ -215,11 +231,19 @@ export function showRaceIntro({ rows, ready, onStart, onBoard, onBack }: IntroOp
     };
     ready?.then(open, open);
   }
-  const more = node('div', 'race-more');
-  more.append(button('btn-text', T.back, onBack));
-  if (all.length) more.append(button('btn-text', T.board, onBoard));
   page.append(start, more, live);
-  return openCard('start-card race-card', title.id, [front, page], onBack);
+  return openCard('card start-card race-card', title.id, [front, page], onBack);
+}
+
+/** The restart knob during a race: on, over again, or away. The clock goes on under it. */
+export function showPause({ onOn, onAgain, onLeave }: { onOn(): void; onAgain(): void; onLeave(): void }): CardHandle {
+  const page = node('div', 'race-body');
+  const title = node('h1', 'card-title', T.title);
+  title.id = 'race-pause-title';
+  const actions = node('div', 'race-actions');
+  actions.append(button('btn btn-primary', T.on, onOn), button('btn-text', T.over, onAgain), button('btn-text', T.leave, onLeave));
+  page.append(title, node('p', 'race-alone', T.runs), actions);
+  return openCard('card race-board no-list', title.id, [pic('race-top', watchUrl), page], onOn);
 }
 
 export interface BoardOptions {
@@ -304,7 +328,7 @@ export function showBoard({ rows, result, saved = true, onRace, onBack, onRetry 
   else actions.append(button('btn btn-primary', result ? T.again : T.start, onRace), leave);
   body.append(actions);
   head.id = 'race-board-head';
-  const card = openCard(`race-board${result ? ' has-result' : ''}${won ? ' is-won' : ''}${all.length ? '' : ' no-list'}`, title.id, [pic(`race-top${star ? ' is-star' : ''}`, star ? starUrl : watchUrl), body], onBack, result ? head.id : '');
+  const card = openCard(`card race-board${result ? ' has-result' : ''}${won ? ' is-won' : ''}${all.length ? '' : ' no-list'}`, title.id, [pic(`race-top${star ? ' is-star' : ''}`, star ? starUrl : watchUrl), body], onBack, result ? head.id : '');
   // A long list ends in half a row, so it shows that it goes on. It opens at the top when the own row is in sight
   // there, else around the own row, which also sticks to the list's edge (race.css). Not by the row's offsetTop: that includes the sticking.
   const list = card.el.querySelector<HTMLElement>('.race-list');

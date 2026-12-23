@@ -6,13 +6,16 @@ import { readKey, writeKey, type KeyValueStore } from '../storage.ts';
 export const SOLVED_PREFIX = 'cg-jigsaw:';
 
 /** "cg-jigsaw:" + the first 8 hex characters of SHA-256(token), or null if it cannot be hashed here. */
-export async function solvedKey(token: string): Promise<string | null> {
+export const solvedKey = (token: string): Promise<string | null> => deviceKey(SOLVED_PREFIX, token);
+
+/** The same with another prefix, for the other things this device remembers of a card. */
+export async function deviceKey(prefix: string, token: string): Promise<string | null> {
   try {
     const subtle = globalThis.crypto?.subtle;
     if (!subtle) return null;
     const digest = new Uint8Array(await subtle.digest('SHA-256', new TextEncoder().encode(token)));
     const hex = Array.from(digest.slice(0, 4), (b) => b.toString(16).padStart(2, '0')).join('');
-    return SOLVED_PREFIX + hex;
+    return prefix + hex;
   } catch {
     return null;
   }

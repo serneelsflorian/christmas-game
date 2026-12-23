@@ -6,7 +6,7 @@ import { CHRISTMAS_WISH, startCardTexts, type LevelData } from './levelConfig.ts
 import { artFor, type Scene } from './scenes.ts';
 import { timeCaption } from './rules.ts';
 import { cardFront, newUi } from './look/ui.ts';
-import { keepRacePictures, raceButton } from './race/ui.ts';
+import type { RaceWay } from './race/config.ts';
 
 const START = 'Begin met opruimen';
 const WAITING = 'Even geduld…';
@@ -104,7 +104,7 @@ export interface StartCardExtras {
    */
   ready?: Promise<Played> | null;
   /** F26: the present was opened on this device before and this recipient races: the race is offered here too. */
-  race?: () => void;
+  race?: RaceWay;
 }
 
 export interface Played {
@@ -189,11 +189,10 @@ export function showStartCard(
   }
   if (extras.race) {
     const { race } = extras;
-    page.append(raceButton(() => {
+    page.append(race.button(() => {
       layer.remove();
-      race();
+      race.open();
     }));
-    keepRacePictures();
   } else page.append(caption); // the race takes the caption's place
   if (extras.musicButton) card.append(extras.musicButton);
   layer.append(card);

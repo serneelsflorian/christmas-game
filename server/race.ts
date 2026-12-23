@@ -1,7 +1,7 @@
 // F26 (#101): the best race time per recipient, in race.json next to recipients.json, and the scoreboard made of it.
 // Losing this file loses times and nothing else: it must never stop a card from opening, so no error of it stops the server.
 
-import { readFile, rename } from 'node:fs/promises';
+import { readdir, readFile, rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import type { BoardRow } from '../src/race/time.ts';
 import { ID_PATTERN, raceOf, type Recipient, writeAtomic } from './store.ts';
@@ -44,6 +44,7 @@ export class RaceStore {
 
   /** Loads race.json. Never throws: no file is an empty board, and a bad one is kept aside as race.bad-<time>.json. */
   async init(): Promise<void> {
+    await this.sweep();
     try {
       this.times = parseRaceFile(await readFile(this.file, 'utf8'));
     } catch (err) {
@@ -52,6 +53,13 @@ export class RaceStore {
       this.bad = true;
       await this.setAside().catch((e: Error) => console.error(`race: the bad file could not be moved (${e.message}); times are not saved until it can.`));
     }
+  }
+
+  /** Takes away the temp files (writeAtomic) of a server that stopped in the middle of a write. */
+  private async sweep(): Promise<void> {
+    const dir = path.dirname(this.file);
+    const left = (await readdir(dir).catch(() => [])).filter((f) => f.startsWith(`${path.basename(this.file)}.tmp-`));
+    for (const f of left) await unlink(path.join(dir, f)).catch((e: Error) => console.error(`race: ${f} is left over and could not be removed (${e.message}).`));
   }
 
   private async setAside(): Promise<void> {
