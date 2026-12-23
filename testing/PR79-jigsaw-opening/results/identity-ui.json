@@ -1,0 +1,29 @@
+{
+ "compared": 40,
+ "onlyA": [],
+ "onlyB": [],
+ "diffs": [
+  {
+   "n": "ui-Anna-8reveal.png",
+   "px": 938059,
+   "max": 110,
+   "box": [
+    0,
+    0,
+    1170,
+    2532
+   ]
+  },
+  {
+   "n": "ui-Kemal-8reveal.png",
+   "px": 1836831,
+   "max": 164,
+   "box": [
+    0,
+    0,
+    1170,
+    2532
+   ]
+  }
+ ]
+}

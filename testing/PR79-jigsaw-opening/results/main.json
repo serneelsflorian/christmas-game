@@ -1,0 +1,118 @@
+{
+ "Bert:living-room": {
+  "errs": [],
+  "look": "flat",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 390,
+   "windowMs": 390,
+   "presentVisibleMs": 0,
+   "framesVisible": "0/18",
+   "framesInvisible": 18,
+   "where": [
+    36,
+    32,
+    72
+   ],
+   "scrimLowest": 0,
+   "scrimAtCard": 0,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "RESTARTED"
+  }
+ },
+ "Carl:living-room": {
+  "errs": [],
+  "look": "flat",
+  "first": {
+   "jig": false,
+   "shown": true,
+   "cardRiseAfterHandover": null,
+   "windowMs": 900,
+   "presentVisibleMs": 878,
+   "framesVisible": "51/51",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "RESTARTED"
+  }
+ },
+ "Kemal:kitchen": {
+  "errs": [],
+  "look": "flat",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 351,
+   "windowMs": 351,
+   "presentVisibleMs": 0,
+   "framesVisible": "0/20",
+   "framesInvisible": 20,
+   "where": [
+    36,
+    32,
+    72
+   ],
+   "scrimLowest": 0,
+   "scrimAtCard": 0,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "RESTARTED"
+  }
+ },
+ "Anna:living-room:reduce": {
+  "errs": [],
+  "look": "flat",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 33,
+   "windowMs": 33,
+   "presentVisibleMs": 0,
+   "framesVisible": "0/1",
+   "framesInvisible": 0,
+   "where": [
+    -1,
+    -1,
+    -1
+   ],
+   "scrimLowest": 0,
+   "scrimAtCard": 0,
+   "confetti": 0
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "RESTARTED"
+  }
+ }
+}

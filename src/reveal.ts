@@ -32,6 +32,8 @@ const SPR = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
 const EIN = 'cubic-bezier(0.55, 0, 1, 0.45)';
 const COLORS = ['#C63F38', '#E9B44C', '#4C9A75', '#7FB0CF', '#FFF8EE', '#E26A5E', '#F6D78A'];
 const STAGE_SCALE = 2.25;
+/** The second tap on "Play again" counts from this long after the first (ms). */
+const ARM_GUARD = 600;
 const GIFT_W = 72;
 const GIFT_H = 64;
 /** From the tap: the gate (pop at the earliest), and how long after P input stays blocked. */
@@ -767,6 +769,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   }
 
   let armTimer = 0;
+  let armedAt = 0;
   function disarmAgain() {
     window.clearTimeout(armTimer);
     if (!againBtn) return;
@@ -776,10 +779,12 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   function armAgain() {
     if (!againBtn) return;
     if (againBtn.classList.contains('is-armed')) {
+      if (performance.now() - armedAt < ARM_GUARD) return; // a double tap is one tap: the question must be read first
       window.clearTimeout(armTimer);
       closeReveal('again');
       return;
     }
+    armedAt = performance.now();
     againBtn.classList.add('is-armed');
     againBtn.querySelector('span')!.textContent = T.againArmed;
     armTimer = window.setTimeout(disarmAgain, 3000);

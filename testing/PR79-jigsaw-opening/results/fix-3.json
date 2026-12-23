@@ -1,0 +1,142 @@
+{
+ "Kemal:kitchen": {
+  "errs": [],
+  "look": "flat",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 353,
+   "windowMs": 353,
+   "presentVisibleMs": 322,
+   "framesVisible": "19/19",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  }
+ },
+ "Anna:living-room:slow": {
+  "errs": [],
+  "look": "flat",
+  "waiting": {
+   "text": "Unwrapping your present…",
+   "giftOpacity": 1
+  },
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 3384,
+   "windowMs": 3384,
+   "presentVisibleMs": 3347,
+   "framesVisible": "202/202",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  }
+ },
+ "Oli:office": {
+  "errs": [],
+  "look": "flat",
+  "first": {
+   "jig": false,
+   "shown": true,
+   "cardRiseAfterHandover": null,
+   "windowMs": 900,
+   "presentVisibleMs": 867,
+   "framesVisible": "53/53",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  }
+ },
+ "Eva:living-room:new:reduce": {
+  "errs": [],
+  "look": "rendered",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 67,
+   "windowMs": 67,
+   "presentVisibleMs": 0,
+   "framesVisible": "0/3",
+   "framesInvisible": 0,
+   "where": [
+    -1,
+    -1,
+    -1
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 0
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  }
+ }
+}
