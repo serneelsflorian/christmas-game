@@ -1,0 +1,80 @@
+[
+ {
+  "id": "G1",
+  "name": "GET /play/ answers 200 with the same game on christmas-card, steven-card and nestchristmas (no 301 yet)",
+  "pass": true,
+  "detail": "christmas-card 200 961B; steven-card 200 961B; nestchristmas 200 961B"
+ },
+ {
+  "id": "G2",
+  "name": "The game script loads on every public name",
+  "pass": true,
+  "detail": "/play/assets/index-1-CvJ_-e.js: 200/200/200"
+ },
+ {
+  "id": "G3",
+  "name": "The level API gives the same recipient level for one token on all three names",
+  "pass": true,
+  "detail": "christmas-card 200 found=true; steven-card 200 found=true; nestchristmas 200 found=true; name Anna, scene living-room"
+ },
+ {
+  "id": "G4",
+  "name": "The jigsaw photo API gives the same image bytes on all three names",
+  "pass": true,
+  "detail": "200 image/jpeg 158257B; 200 image/jpeg 158257B; 200 image/jpeg 158257B"
+ },
+ {
+  "id": "G5",
+  "name": "An unknown token is unknown on every name",
+  "pass": true,
+  "detail": "200 {\"found\":false}; 200 {\"found\":false}; 200 {\"found\":false}"
+ },
+ {
+  "id": "L1",
+  "name": "On every public name (any case, trailing dot, with or without port) everything outside /play is an empty 404",
+  "pass": true,
+  "detail": "180 requests; leaks: none"
+ },
+ {
+  "id": "L2",
+  "name": "A private Host with X-Forwarded-Host naming a public name is locked too",
+  "pass": true,
+  "detail": "9 of 9 are 404"
+ },
+ {
+  "id": "L3",
+  "name": "The private names still serve the admin",
+  "pass": true,
+  "detail": "localhost:5174 /admin 303->/admin/login /admin/login 200; christmas-card-admin.scaffoldes.be:5174 /admin 303->/admin/login /admin/login 200"
+ },
+ {
+  "id": "L4",
+  "name": "A host that is not configured is refused",
+  "pass": true,
+  "detail": "evil.example /play/ -> 421"
+ },
+ {
+  "id": "P1",
+  "name": "Admin POSTs (save, add, login) with a public Origin get 403; on a public Host they get an empty 404; nothing is stored",
+  "pass": true,
+  "detail": "https://christmas-card.scaffoldes.be: save 403, add 403, login 403 | http://christmas-card.scaffoldes.be:5174: save 403, add 403, login 403 | Host christmas-card.scaffoldes.be: save 404 0B, login 404 0B | https://steven-card.scaffoldes.be: save 403, add 403, login 403 | http://steven-card.scaffoldes.be:5174: save 403, add 403, login 403 | Host steven-card.scaffoldes.be: save 404 0B, login 404 0B | https://nestchristmas.scaffoldes.be: save 403, add 403, login 403 | http://nestchristmas.scaffoldes.be:5174: save 403, add 403, login 403 | Host nestchristmas.scaffoldes.be: save 404 0B, login 404 0B; recipients.json unchanged true"
+ },
+ {
+  "id": "P2",
+  "name": "Control: the same save from the private origin works",
+  "pass": true,
+  "detail": "localhost save -> 303"
+ },
+ {
+  "id": "D1",
+  "name": "Two Host headers (same or different, any order, any path, GET or POST) get a bare 400",
+  "pass": true,
+  "detail": "localhost:5174+localhost:5174/admin=400, localhost:5174+localhost:5174/play/=400, localhost:5174+localhost:5174/healthz=400, localhost:5174+christmas-card/admin=400, localhost:5174+christmas-card/play/=400, localhost:5174+christmas-card/healthz=400, christmas-card+localhost:5174/admin=400, christmas-card+localhost:5174/play/=400, christmas-card+localhost:5174/healthz=400, steven-card+steven-card/admin=400, steven-card+steven-card/play/=400, steven-card+steven-card/healthz=400, nestchristmas+christmas-card-admin/admin=400, nestchristmas+christmas-card-admin/play/=400, nestchristmas+christmas-card-admin/healthz=400; POST login 400, no cookie true; Connection close"
+ },
+ {
+  "id": "D2",
+  "name": "Control: one Host header is served",
+  "pass": true,
+  "detail": "200"
+ }
+]
