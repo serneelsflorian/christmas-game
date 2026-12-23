@@ -37,7 +37,7 @@ def book(kind, H):
 def book_flat(kind, H, up=1, W=.33, T=.092):
     """Lying on its back, as if seen a little from the open side: rounded spine with ridges on the left, the label as a small plate on the cover, the thick
     cream page block in view on the right and at the top (up = 1) or bottom (-1), the cover a little open, a ribbon sticking out from between the pages."""
-    m = mat(PAIRS[kind][0], .5, .06, .08, 40); d = mat({'dots': '#9C2220', 'bands': '#1D5C3E', 'stars': '#2C5F94'}[kind], .5, .06, .08, 40); pg, ln = PAGE(), mat('#B99B6C', .9, 0, 0); K, Z = .72, .55; g = gold()
+    m = mat(PAIRS[kind][0], .5, .06, .08, 40); d = mat({'dots': '#84201E', 'bands': '#1D5C3E', 'stars': '#2C5F94'}[kind], .5, .06, .08, 40); pg, ln = PAGE(), mat('#B99B6C', .9, 0, 0); K, Z = .72, .55; g = gold()
     at = lambda q: (K * (q + T), up * Z * (q + T))                          # a layer at depth q (-T: the front cover) slides away from the viewer
     def slab(q, th, x0, x1, inset, mt, bev=.002): x, z = at(q); box(((x0 + x1) / 2 + x, q, H / 2 + z), (x1 - x0, th, H - 2 * inset), mt, bev)
     slab(-.009, .018, -W / 2, W / 2, 0, m, .005); n = 9; q0, q1 = -T + .028, -.018; dq = (q1 - q0) / n
@@ -91,7 +91,7 @@ def _at(prof, v):
 
 def stocking():
     """Red wool stocking, broad cream cuff, cream heel and toe, a loop."""
-    m, w = wool('#C9302C'), wool('#FFF3DC')
+    m, w = wool('#A02C2A'), wool('#FFF3DC')
     extr([(-.100, .56, 1), (.085, .56, 1), (.092, .29), (.175, .195), (.215, .085), (.13, .012), (-.045, .020), (-.112, .13)], .15, m, bev=.055); box((-.008, 0, .625), (.285, .20, .145), w, .055)
     extr([(.155, .215, 1), (.200, .175), (.226, .085), (.165, .014), (.130, .010, 1), (.128, .10)], .166, w, bev=.055); extr([(-.114, .165, 1), (-.070, .125), (-.036, .060), (-.034, .014, 1), (-.070, .022), (-.122, .10)], .166, w, bev=.055)
     for z in (.485, .435): box((-.006, 0, z), (.200, .160, .020), w, .009)
@@ -131,12 +131,12 @@ def engine():
 
 def nightlight(plug=False, lit=False):
     """Night light: a big cream plug-in base, on it a fat glowing moon with a small star. plug: its two metal pins stick out below, for when it lies about. lit: only what shines, for the lit picture."""
-    m = mat('#FFBE1E', .4, .03, 0, emit=.12, sss=.1) if not lit else mat('#FFD24A', .4, 0, 0, emit=1.1); b = mat('#FFFAF0', .3, .02, 0); a = lambda t: (math.cos(t), math.sin(t)); R, dx, dz = .165, .076, .032; c = .335
+    m = mat('#FFBE1E', .4, .03, 0, emit=.12, sss=.1) if not lit else mat('#FFB01C', .4, 0, 0, emit=.8); b = mat('#FFFAF0', .3, .02, 0); a = lambda t: (math.cos(t), math.sin(t)); R, dx, dz = .165, .076, .032; c = .335
     ts = [math.radians(62 + i * 262 / 24) for i in range(25)]; p = [(R * a(t)[0], c + R * a(t)[1], 1) for t in ts]; e0, e1 = Vector((p[0][0] - dx, p[0][1] - c - dz)), Vector((p[-1][0] - dx, p[-1][1] - c - dz)); a0, a1 = math.atan2(e1.y, e1.x) % (2 * PI), math.atan2(e0.y, e0.x) % (2 * PI)
     q0, q1 = e1.length, e0.length; p += [(dx + (q0 + (q1 - q0) * i / 20) * math.cos(a0 + (a1 - a0) * i / 20), c + dz + (q0 + (q1 - q0) * i / 20) * math.sin(a0 + (a1 - a0) * i / 20), 1) for i in range(1, 20)]
-    extr(p, .090, m, (0, -.03, 0), bev=.026); star_emblem(.056, m, (.082, -.035, .362), .045)
+    with group((0, 0, c), (0, -.42, 0)): extr([(q[0], q[1] - c, *q[2:]) for q in p], .080, m, (0, -.03, 0), bev=.015); star_emblem(.054, m, (.084, -.035, .027), .045)          # leaning back, so that its two horns end in points and not in one upright line
     if lit: return
-    tube([(.082, -.02, .32), (.070, -.02, .24), (.05, -.02, .16)], .009, b); box((0, .0, .095), (.270, .140, .180), b, .040); box((0, -.069, .085), (.120, .010, .070), mat('#D9CDB8', .5, 0, 0), .004)
+    tube([(.066, -.02, .37), (.066, -.02, .26), (.05, -.02, .16)], .009, b); box((0, .0, .095), (.270, .140, .180), b, .040); box((0, -.069, .085), (.120, .010, .070), mat('#D9CDB8', .5, 0, 0), .004)
     if plug: [box((s * .062, .0, -.055), (.036, .022, .150), mat('#EDF1F5', .2, 0, 0, metal=.5), .008) for s in (-1, 1)]
 
 
@@ -200,16 +200,19 @@ def paper_ball():
 
 
 def crayon(tilt=.22):
-    """One blue wax crayon, snapped but still held together by its paper sleeve in one kink of about 25 degrees: a crisp cone with a flat tip, a plain black stripe at both ends of the sleeve."""
-    c, p, k = mat('#1D5FD0', .35, .03, .02), mat('#4B93F0', .75, .03, .04), mat('#15171F', .6, 0, 0); R = .052; q = PI / 2
+    """One orange wax crayon, snapped in two that still lie end to end in a kink: pale wax on both broken ends, the paper sleeve torn there in teeth; a crisp cone with a flat tip, a black stripe at both ends of the sleeve."""
+    c, p, k = mat('#E2660F', .35, .03, .02), mat('#F58A2A', .75, .03, .04), mat('#15171F', .6, 0, 0); R = .052; q = PI / 2
     def rod(x0, x1, mt, e=0): cyl(((x0 + x1) / 2, 0, 0), R + e, x1 - x0, mt, (0, q, 0), .003)
+    pale, torn = mat('#FFDDB0', .7, .04, .2, 40), mat('#FFF1DC', .9, 0, 0); rnd = random.Random(3)
+    def broken(x, s):                                                       # s: which way the broken end looks
+        lathe((x, 0, 0), [(R * .98, 0), (R * .96, .014), (R * .70, .026), (R * .45, .018), (0, .034)], pale, (0, s * q, 0))
+        for i in range(11): a = 2 * PI * i / 11; L = rnd.uniform(.004, .017); patch(lambda u, v: (x - s * .012 + s * (.012 + L) * v, (R + .007) * math.cos(a + (u - .5) * .60 * (1 - v)), (R + .007) * math.sin(a + (u - .5) * .60 * (1 - v))), 3, 3, torn, .003)
     with group((0, -.02, .13), (0, tilt, 0)):
-        with group((0, 0, 0), (0, -.22, 0)):                                # the half with the point, to the left
-            rod(-.165, -.004, c); rod(-.150, -.008, p, .005); rod(-.146, -.128, k, .0065)
+        with group((-.012, 0, .006), (0, -.27, 0)):                                # the half with the point, to the left
+            rod(-.165, -.032, c); rod(-.150, -.036, p, .005); broken(-.032, 1); rod(-.146, -.128, k, .0065)
             lathe((-.165, 0, 0), [(R, 0), (R * .98, .004), (R * .84, .006), (R * .26, .088), (R * .22, .092), (0, .093)], c, (0, -q, 0))
-        with group((0, 0, 0), (0, .22, 0)):                                 # the blunt half
-            rod(.004, .190, c); rod(.008, .165, p, .005); rod(.143, .161, k, .0065)
-        ball((0, 0, -.006), R * .97, p, (.55, 1, .92)); tube([(.002 * (-1) ** i, -(R + .004) * math.cos(a), (R + .004) * math.sin(a)) for i, a in enumerate((-.5, -.1, .3, .7, 1.1, 1.5))], .0045, k)      # the crack in the paper
+        with group((.012, 0, .006), (0, .27, 0)):                                 # the blunt half
+            rod(.032, .190, c); rod(.036, .165, p, .005); broken(.032, -1); rod(.143, .161, k, .0065)
 
 
 def wrapper():
@@ -236,6 +239,11 @@ def balloon():
         tube([K + Vector(q) for q in ((.018, -.03, -.012), (.050, -.03, -.070), (.030, -.03, -.130), (-.040, -.03, -.150), (-.090, -.03, -.110), (-.135, -.03, -.135), (-.200, -.03, -.170), (-.260, -.03, -.130), (-.320, -.03, -.150), (-.360, -.03, -.190))], .0095, w)
 
 
+def on_side(a):
+    """The penguin turned about its own long axis: lying on its back, belly and feet up."""
+    with group((0, 0, 0), (0, 0, a)): mo.plush_model('penguin')
+
+
 BH = {'dots': .50, 'bands': .43, 'stars': .36}
 MODELS = {**{f'book-{k}': (lambda k=k: book(k, BH[k])) for k in mo.BOOKS}, **{f'plush-{k}': (lambda k=k: mo.plush_model(k)) for k in mo.PLUSH}, **{f'orn-{k}': (lambda k=k: mo.orn_model(k)) for k in mo.ORNAMENTS},
           'gown': gown, 'nightlight': nightlight, 'letter': letter, 'cookies': cookies, 'milk': milk, 'stocking': stocking, 'teddy': teddy, 'tree-star': tree_star, 'slippers': slippers, 'engine': engine,
@@ -249,7 +257,7 @@ def at_scale(fn, like, k=1.0):
     f.like = like; return f
 
 
-LOOSE_MODELS = {**{f'book-{k}': at_scale(lambda k=k, up=up: book_flat(k, BH[k], up), lambda k=k: book(k, BH[k]), 1.0) for k, up in (('dots', 1), ('bands', -1), ('stars', -1))}, 'nightlight': at_scale(lambda: nightlight(True), nightlight, 1.12),
+LOOSE_MODELS = {'plush-penguin': at_scale(lambda: on_side(-.58), lambda: mo.plush_model('penguin'), 1.14), **{f'book-{k}': at_scale(lambda k=k, up=up: book_flat(k, BH[k], up), lambda k=k: book(k, BH[k]), 1.0) for k, up in (('dots', 1), ('bands', -1), ('stars', -1))}, 'nightlight': at_scale(lambda: nightlight(True), nightlight, 1.12),
                 'crayon': at_scale(lambda: crayon(0), crayon, 1.25), 'paper-ball': at_scale(paper_ball, paper_ball, 1.12), 'balloon': at_scale(balloon, balloon, 1.25), 'wrapper': at_scale(wrapper, wrapper, 1.12), 'milk': at_scale(milk, milk, 1.12),
                 'orn-bird': at_scale(lambda: mo.orn_model('bird'), lambda: mo.orn_model('bird'), 1.2), 'gown': at_scale(lambda: gown(1), gown, 1.0)}
 # how a thing lies. NET: degrees we look down on it (0 = straight at its front, 30 = as in the upright view), whatever its angle on the floor
@@ -265,4 +273,5 @@ POSE = {}      # see pose()
 SHADOW = ('plush-bunny', 'plush-reindeer', 'plush-penguin', 'engine', 'cookies', 'milk', 'slippers', 'teddy', 'gift-final')      # stand on a surface
 # hang or sit close in front of something: shadow to the right, down, blur, strength (how far at most to the right). Not the star and the letter: nothing is right behind them
 SOFT = {**{f'orn-{k}': (1.6, 2.4, 1.8, .5) for k in mo.ORNAMENTS}, 'gown': (2.6, 3.0, 2.8, .45), 'stocking': (2.4, 3.0, 2.4, .5), 'nightlight': (1.6, 2.2, 1.8, .4), **{f'book-{k}': (1.8, .6, 1.4, .45, 3) for k in mo.BOOKS}}
+FLOOR_AT = {'plush-penguin': (20, 1.5)}      # lies right in front of a wall: its shadow is a tight one on the floor only, from this height of its box down; and how far the picture moves down
 INSET, LOW, FACING = {}, set(), set()
