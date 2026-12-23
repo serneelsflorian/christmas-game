@@ -49,6 +49,10 @@ function covered(r, b) {
   const h = Math.min(r[1] + r[3], b[3]) - Math.max(r[1], b[1]);
   return w <= 0 || h <= 0 ? 0 : (w * h) / ((b[2] - b[0]) * (b[3] - b[1]));
 }
+
+/** Texts of scene.json that render.json may replace, with their longest length. */
+export const TEXTS = { roomLabel: 200, defaultGreeting: 200, presentPlace: 40, basketWord: 16 };
+
 const inside = (r, o, slack = 1) => r[0] >= o[0] - slack && r[1] >= o[1] - slack && r[0] + r[2] <= o[0] + o[2] + slack && r[1] + r[3] <= o[1] + o[3] + slack;
 
 function listFiles(dir, prefix = '') {
@@ -97,6 +101,11 @@ export function checkRender(id, scenes = SCENES) {
   const last = layout.items.filter((i) => i.last).map((i) => i.id);
   if (last.join() !== 'gift-final') errors.push(`layout: exactly one item must be "last", the big present "gift-final" (got ${last.join(', ') || 'none'})`);
 
+  // the reveal draws the same present, at this size (src/reveal.ts GIFT_W, GIFT_H)
+  const size = (l) => l.items.filter((i) => i.last).map((i) => `${i.width} x ${i.height}`).join();
+  const flatSize = size(JSON.parse(readFileSync(flatFile, 'utf8')));
+  if (last.length === 1 && size(layout) !== flatSize) errors.push(`layout: gift-final is ${size(layout)}, it must stay ${flatSize} (the size of the present in the reveal)`);
+
   // ---------- texts of the rendered version, over scene.json ----------
   if (m.labels !== undefined && !(isObject(m.labels) && Object.values(m.labels).every((l) => typeof l === 'string' && l.trim()))) {
     errors.push('labels: must be an object of texts by item id');
@@ -106,6 +115,21 @@ export function checkRender(id, scenes = SCENES) {
   for (const i of byId.keys()) if (!labels[i]) errors.push(`labels: ${i} has no label in scene.json or render.json`);
   if (m.startThumbs !== undefined && !Array.isArray(m.startThumbs)) errors.push('startThumbs: must be a list of item ids');
   else for (const t of m.startThumbs ?? scene.startThumbs) if (!byId.has(t)) errors.push(`startThumbs: "${t}" is not an item of the layout${m.startThumbs ? '' : ' (from scene.json: give render.json its own startThumbs)'}`);
+
+  if (Array.isArray(m.startThumbs) && m.startThumbs.length === 0) errors.push('startThumbs: must name at least one item');
+  for (const [k, max] of Object.entries(TEXTS)) {
+    const t = m[k];
+    if (t === undefined) continue;
+    if (typeof t !== 'string' || !t.trim()) errors.push(`${k}: must be a text (leave it out to keep the one of scene.json)`);
+    else if (/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(t)) errors.push(`${k}: must be one line, without control characters`);
+    else if ([...t].length > max) errors.push(`${k}: ${[...t].length} characters, at most ${max}`);
+  }
+  if (m.glow !== undefined) {
+    const { x, y } = isObject(m.glow) ? m.glow : {};
+    const [, , W, H] = layout.viewBox;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) errors.push('glow: must be { "x": .., "y": .. }, the centre of the finale glow');
+    else if (x < 0 || y < 0 || x > W || y > H) errors.push(`glow: ${x} ${y} must lie in the room, 0 0 ${W} ${H}`);
+  }
 
   // ---------- images ----------
   const used = new Map();
@@ -162,7 +186,7 @@ export function checkRender(id, scenes = SCENES) {
     return p.rect;
   }
 
-  const known = ['placeholder', 'room', 'edge', 'front', 'flames', 'lit', 'items', 'thumb', 'layout', 'labels', 'startThumbs'];
+  const known = ['placeholder', 'room', 'edge', 'front', 'flames', 'lit', 'items', 'thumb', 'layout', 'labels', 'startThumbs', 'glow', ...Object.keys(TEXTS)];
   for (const k of Object.keys(m)) if (!known.includes(k) && !k.startsWith('_')) errors.push(`unknown field "${k}" (known: ${known.join(', ')})`);
   if (!/^#[0-9a-f]{6}$/i.test(m.edge ?? '')) errors.push(`edge: "${m.edge}" must be a colour like #caa57f`);
 

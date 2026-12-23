@@ -592,6 +592,5 @@ test('copy: counts, the locked present named, buttons and tip texts (guide.md se
   assert.equal(GUIDE_TEXT.piecesLeft(1), '1 piece left');
   assert.equal(GUIDE_TEXT.piecesLeft(12), '12 pieces left');
   assert.equal(GUIDE_TEXT.basket('crate'), 'Things with no spot go in the crate.');
-  assert.equal(GUIDE.basketWord.kitchen, 'crate');
   assert.equal(GUIDE_TEXT.tipOne.join('red bauble'), 'Take the red bauble into the light.');
 });

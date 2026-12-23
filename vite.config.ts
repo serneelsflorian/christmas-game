@@ -34,8 +34,24 @@ function checkRenders(): Plugin {
   };
 }
 
+/** A font the bundler cannot find stays in the CSS as a dead url() and is only a warning: here it stops the build. */
+function checkFonts(): Plugin {
+  return {
+    name: 'check-fonts',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      const dead = new Set<string>();
+      for (const file of Object.values(bundle)) {
+        if (file.type !== 'asset' || !file.fileName.endsWith('.css')) continue;
+        for (const m of String(file.source instanceof Uint8Array ? new TextDecoder().decode(file.source) : file.source).matchAll(/url\(["']?([^"')]*@fontsource[^"')]*)/g)) dead.add(m[1]);
+      }
+      if (dead.size) this.error(`fonts not found (npm ci?):\n  ${[...dead].join('\n  ')}`);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [checkRenders()],
+  plugins: [checkRenders(), checkFonts()],
   base: base(process.env.VITE_BASE),
   build: {
     // Never inline fonts as data: URLs: the game's CSP (server/static.ts) only allows fonts from 'self'.

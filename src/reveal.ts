@@ -3,10 +3,12 @@
 // "Try again", close, reopen, "Play again", the photo viewer and the focus handling.
 // Recipient text only ever goes in through textContent.
 import { art, svg, svgParts } from './assets.ts';
-import type { Game } from './game.ts';
+import { ARM_GUARD, type Game } from './game.ts';
 import { PhotoError } from './photoError.ts';
 import { signature, type Present, type PresentSource } from './present.ts';
 import type { GateContext } from './jigsaw/step.ts';
+import { newUi } from './look/ui.ts';
+import { OPEN_MS, PIVOT, bowMarkup, paperConfetti, popOpen, preloadOpening, stageMarkup } from './look/opening.ts';
 
 const T = {
   title: 'Your present',
@@ -32,8 +34,6 @@ const SPR = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
 const EIN = 'cubic-bezier(0.55, 0, 1, 0.45)';
 const COLORS = ['#C63F38', '#E9B44C', '#4C9A75', '#7FB0CF', '#FFF8EE', '#E26A5E', '#F6D78A'];
 const STAGE_SCALE = 2.25;
-/** The second tap on "Play again" counts from this long after the first (ms). */
-const ARM_GUARD = 600;
 const GIFT_W = 72;
 const GIFT_H = 64;
 /** From the tap: the gate (pop at the earliest), and how long after P input stays blocked. */
@@ -84,6 +84,10 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   const ac = new AbortController();
   const { signal } = ac;
 
+  /** V8 (#74): the new UI's present, light, confetti and card (docs/design/ui.md). */
+  const v8 = newUi();
+  const pivot = v8 ? PIVOT : '36px 62px';
+
   // ---------- DOM (reveal.md section 10) ----------
   const R = node('div', 'reveal');
   R.setAttribute('role', 'dialog');
@@ -94,13 +98,16 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   const scrim = node('div', 'scrim scrim-snow reveal-scrim');
   const rays = node('div', 'reveal-rays');
   rays.setAttribute('aria-hidden', 'true');
-  rays.innerHTML = svg(art.rays, 'width="100%" height="100%"'); // inlined exactly once (gradient ids)
+  if (v8) rays.append(node('div', 'rays-light'));
+  else rays.innerHTML = svg(art.rays, 'width="100%" height="100%"'); // inlined exactly once (gradient ids)
   const confetti = node('div', 'confetti');
   confetti.setAttribute('aria-hidden', 'true');
   const status = node('p', 'reveal-status');
   status.setAttribute('role', 'status');
   status.hidden = true;
-  const statusLabel = node('span', '', T.loading);
+  /** V8: the three moving dots say it, so no ellipsis in the text as well. */
+  const dotless = (s: string) => (v8 ? s.replace('…', '') : s);
+  const statusLabel = node('span', '', dotless(T.loading));
   status.append(statusLabel, node('i', ''), node('i', ''), node('i', ''));
   const cardLayer = node('div', 'card-layer reveal-layer');
   cardLayer.inert = true;
@@ -127,12 +134,15 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   function makeStage(): HTMLElement {
     const s = node('div', 'stage-gift');
     s.setAttribute('aria-hidden', 'true');
-    s.innerHTML =
+    if (v8) s.innerHTML = stageMarkup();
+    else s.innerHTML =
       svg(art.giftBody, `class="stage-body" width="${GIFT_W}" height="${GIFT_H}"`) +
       svg(art.giftLid, `class="stage-lid" width="${GIFT_W}" height="${GIFT_H}"`);
     R.insertBefore(s, status);
     return s;
   }
+
+  const stageParts = (s: HTMLElement) => s.querySelectorAll<HTMLElement | SVGElement>('.stage-body, .stage-lid');
 
   // ---------- the reveal card, built once when the present first arrives ----------
   let card: HTMLElement | null = null;
@@ -143,7 +153,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   function buildCard(p: Present): HTMLElement {
     if (card) return card;
     const c = node('section', 'card reveal-card');
-    c.insertAdjacentHTML('beforeend', svg(art.cardBow, 'class="card-bow" width="120" height="64"'));
+    c.insertAdjacentHTML('beforeend', v8 ? bowMarkup() : svg(art.cardBow, 'class="card-bow" width="120" height="64"'));
     const tagP = node('p', 'reveal-tag');
     const tagShape = node('span', 'name-tag name-tag--card');
     const tagBody = node('span', 'name-tag-body');
@@ -157,7 +167,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     c.append(title);
     if (p.photo) {
       const slot = node('div', 'photo-slot');
-      const ratio = Math.min(4 / 3, Math.max(3 / 4, p.photo.width / p.photo.height));
+      const ratio = Math.min(v8 ? 16 / 9 : 4 / 3, Math.max(v8 ? 9 / 16 : 3 / 4, p.photo.width / p.photo.height));
       slot.style.setProperty('--ratio', ratio.toFixed(4));
       photoFrame = button('photo-frame', 'photo', '');
       photoFrame.textContent = '';
@@ -172,12 +182,13 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     if (p.message) {
       messageBox = node('div', 'message');
       const scroll = node('div', 'message-scroll', p.message);
-      scroll.addEventListener(
+      if (!v8) scroll.addEventListener(
         'scroll',
         () => messageBox?.classList.toggle('is-end', scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 2),
         { signal },
       );
       messageBox.append(scroll);
+      if (v8 && p.message.length <= 90) messageBox.classList.add('is-short');
       c.append(messageBox);
     }
     // "With love, " then the name in its own bidi-isolated span (signature() keeps the non-breaking space)
@@ -191,11 +202,26 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     c.append(actions);
     cardLayer.append(c);
     card = c;
+    if (v8) fitCard(); // before the card is seen
     return c;
+  }
+
+  /**
+   * V8: the message never scrolls in a window of its own. The photo gives way first (src/look/ui.css); if that is not
+   * enough the whole card keeps its length, runs off the lower edge of the screen and scrolls, buttons and all.
+   */
+  function fitCard() {
+    const text = messageBox?.firstElementChild as HTMLElement | undefined;
+    if (text) messageBox?.classList.toggle('is-long', text.offsetHeight > 4.5 * parseFloat(getComputedStyle(text).lineHeight));
+    const last = card?.lastElementChild as HTMLElement | null | undefined;
+    if (!card || !last) return;
+    cardLayer.classList.remove('is-tall');
+    cardLayer.classList.toggle('is-tall', last.offsetTop + last.offsetHeight > card.clientHeight + 1);
   }
 
   /** Fade and a tab stop only while the message really scrolls (reveal.md section 4.2). */
   function measureMessage() {
+    if (v8) return fitCard();
     if (!messageBox) return;
     const s = messageBox.firstElementChild as HTMLElement;
     messageBox.classList.remove('is-scrollable');
@@ -291,6 +317,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     confetti.replaceChildren();
     stage?.remove();
     stage = null;
+    R.querySelector('.stage-front')?.remove();
     for (const e of [status, rays, scrim, confetti]) e.removeAttribute('style');
     status.hidden = true;
     layerOn(cardLayer, false);
@@ -318,7 +345,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
         layerOn(cardLayer, true);
         cardLayer.inert = true;
         raysTop();
-        an(rays, [{ opacity: 0 }, { opacity: 0.45 }], { duration: 200, delay: P });
+        an(rays, [{ opacity: 0 }, { opacity: v8 ? 0 : 0.45 }], { duration: 200, delay: P });
         if (card) an(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: P });
       };
       later(200, () => atGate(myAttempt, null, stageCentre(), () => gate(myAttempt, t0, 0, 200)));
@@ -350,8 +377,8 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       { transform: 'rotate(-2deg)' },
       { transform: 'rotate(0)' },
     ];
-    for (const el of stage.querySelectorAll('svg')) {
-      (el as SVGElement).style.transformOrigin = '36px 62px';
+    for (const el of stageParts(stage)) {
+      el.style.transformOrigin = pivot;
       an(el, wig, { duration: 600, delay: 570, easing: EIO, composite: 'add' });
     }
     const st = stage;
@@ -372,6 +399,16 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   /** 4 to 6: lid, burst, confetti, card rise, content, bow, tag swing. P is on the opening's timeline (ms from the tap). */
   function pop(st: HTMLElement, c: { x: number; y: number }, P: number) {
     if (!card) return;
+    if (v8) {
+      layerOn(cardLayer, true);
+      cardLayer.inert = true;
+      popOpen({ an, stage: st, layer: cardLayer, card, rays, confetti, c, at: stageAt(c, STAGE_SCALE), scale: STAGE_SCALE, P });
+      for (const b of paperConfetti(confetti, c.x, c.y + 6, 44)) {
+        const a = an(b.el, b.keys, { duration: b.ms, delay: P + 40 + b.delay });
+        if (a) a.onfinish = () => b.el.remove();
+      }
+      return;
+    }
     const lid = st.querySelector('.stage-lid');
     const body = st.querySelector('.stage-body');
     an(
@@ -511,7 +548,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     }
     waitWiggle();
     const since = performance.now() - tRef;
-    statusLabel.textContent = T.loading;
+    statusLabel.textContent = dotless(T.loading);
     later(labelAfter, () => {
       if (myAttempt !== attempt) return;
       placeStatus();
@@ -524,7 +561,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       );
     });
     later(SLOW_LABEL - since, () => {
-      if (myAttempt === attempt) statusLabel.textContent = T.loadingSlow;
+      if (myAttempt === attempt) statusLabel.textContent = dotless(T.loadingSlow);
     });
     later(TIMEOUT - since, () => {
       if (myAttempt === attempt) fail('network');
@@ -547,8 +584,8 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
 
   function waitWiggle() {
     if (reduce() || !stage) return;
-    for (const el of stage.querySelectorAll('svg')) {
-      (el as SVGElement).style.transformOrigin = '36px 62px';
+    for (const el of stageParts(stage)) {
+      el.style.transformOrigin = pivot;
       el.animate(
         [
           { transform: 'rotate(0)' },
@@ -567,7 +604,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     clearTimers();
     for (const a of status.getAnimations()) a.cancel();
     status.hidden = true;
-    if (stage) for (const el of stage.querySelectorAll('svg')) for (const a of el.getAnimations()) if (a.id === 'wait') a.cancel();
+    if (stage) for (const el of stageParts(stage)) for (const a of el.getAnimations()) if (a.id === 'wait') a.cancel();
   }
 
   function go(myAttempt: number, p: Present, earliest: number) {
@@ -579,11 +616,12 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     const before = anims.length;
     addPop(P);
     for (const a of anims.slice(before)) a.currentTime = now;
-    later(P + (reduce() ? 200 : BUSY_AFTER_POP) - now, () => {
+    later(P + (reduce() ? 200 : v8 ? OPEN_MS : BUSY_AFTER_POP) - now, () => {
       if (myAttempt !== attempt) return;
       cardLayer.inert = false;
       busy(false);
       opened = true;
+      quietUntil = Math.max(quietUntil, performance.now() + 700);
       measureMessage();
       card?.querySelector<HTMLElement>('#reveal-title')?.focus({ preventScroll: true });
     });
@@ -610,7 +648,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   function stuckSpot(): string {
     const c = errLayer.querySelector<HTMLElement>('.error-card');
     const top = errLayer.offsetTop + (c?.offsetTop ?? 0);
-    return `translate(${root.clientWidth / 2 - GIFT_W / 2}px, ${top - GIFT_H * 1.6 + 52}px) scale(1.6)`;
+    return `translate(${root.clientWidth / 2 - GIFT_W / 2}px, ${v8 ? top + 14 - GIFT_H * 1.3 : top - GIFT_H * 1.6 + 52}px) scale(1.6)`;
   }
 
   function fail(kind: ErrKind) {
@@ -625,8 +663,9 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       ec.classList.add('no-gift');
       errLayer.classList.add('no-gift');
     } else {
+      if (v8) stage.style.zIndex = '9'; // it stands on the card's edge, in front of it
       for (const a of stage.getAnimations()) a.pause();
-      for (const el of stage.querySelectorAll('svg')) for (const a of el.getAnimations()) a.cancel();
+      for (const el of stageParts(stage)) for (const a of el.getAnimations()) a.cancel();
       stuck = [
         stage.animate([{ transform: getComputedStyle(stage).transform }, { transform: stuckSpot() }], { duration: 420, easing: EO, fill: 'forwards' }),
         stage.querySelector('.stage-lid')!.animate([{ transform: 'none' }, { transform: 'translate(4px,-7px) rotate(-9deg)' }], {
@@ -654,6 +693,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   }
 
   function retry() {
+    if (stage && v8) stage.style.zIndex = '';
     const ec = errLayer.querySelector<HTMLElement>('.error-card');
     busy(true);
     const myAttempt = ++attempt;
@@ -689,7 +729,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
         layerOn(cardLayer, true);
         cardLayer.inert = true;
         raysTop();
-        an(rays, [{ opacity: 0 }, { opacity: 0.45 }], { duration: 200, delay: P });
+        an(rays, [{ opacity: 0 }, { opacity: v8 ? 0 : 0.45 }], { duration: 200, delay: P });
         if (card) an(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: P });
       };
     }
@@ -747,7 +787,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     raysTop();
     const dur = reduce() ? 200 : 420;
     an(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
-    an(rays, [{ opacity: 0 }, { opacity: 0.45 }], { duration: 420 });
+    an(rays, [{ opacity: 0 }, { opacity: v8 ? 0 : 0.45 }], { duration: 420 });
     an(
       card,
       [
@@ -835,6 +875,19 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     }
   }
 
+  // V8: whoever goes on tapping while the present opens must not close it, or open the photo, by accident: such taps
+  // count for nothing until 700 ms after the opening, and until the burst has paused for 500 ms
+  let quietUntil = 0;
+  R.addEventListener(
+    'pointerdown',
+    () => {
+      const now = performance.now();
+      if (isBusy() || now < quietUntil) quietUntil = Math.max(quietUntil, now + 500);
+    },
+    { capture: true, signal },
+  );
+  const tooSoon = () => v8 && performance.now() < quietUntil;
+
   R.addEventListener(
     'click',
     (e) => {
@@ -842,7 +895,8 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       const target = e.target as HTMLElement;
       const a = target.closest<HTMLElement>('[data-act]');
       if (!a) {
-        if (target === viewer) return closePhoto();
+        if (target === viewer || (v8 && target === viewerImg)) return closePhoto();
+        if (tooSoon()) return;
         if (target.classList.contains('card-layer') && target.classList.contains('is-on')) closeReveal();
         return;
       }
@@ -852,7 +906,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
         case 'again':
           return armAgain();
         case 'photo':
-          return openPhoto();
+          return tooSoon() ? undefined : openPhoto();
         case 'photo-close':
           return closePhoto();
         case 'retry':
@@ -881,6 +935,11 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     },
     { signal },
   );
+
+  if (v8) {
+    const t = window.setTimeout(() => preloadOpening(!!opts.interlude), 1500); // after the room's own pictures
+    signal.addEventListener('abort', () => window.clearTimeout(t));
+  }
 
   return {
     open() {

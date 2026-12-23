@@ -158,7 +158,7 @@ The F12 start toast ("Every thing has its own spot.") is gone: the coach row say
 
 **Playing.** Nothing appears by itself except the nudge (section 4). The "not here" shake on a look-alike spot (F12 section 7) stays: it is feedback, not help.
 
-**First wrong drop of any thing** (normal, once per play): the **basket rings** (the 2.4.2 spot ring on the basket box, pulsing, 3 s) and the toast "**Things with no spot go in the basket.**" (kitchen: "…in the crate.", `basketWord`). It fires on the first wrong drop of **any** thing, decoy or not, so its timing says nothing about which things are decoys (review A17). It replaces the F12 toast "Things without a spot go in the basket".
+**First wrong drop of any thing** (normal, once per play): the **basket rings** (the 2.4.2 spot ring on the basket box, pulsing, 3 s) and the toast "**Things with no spot go in the basket.**" (kitchen: "…in the crate.", `basketWord` in `scene.json`). It fires on the first wrong drop of **any** thing, decoy or not, so its timing says nothing about which things are decoys (review A17). It replaces the F12 toast "Things without a spot go in the basket".
 
 **Locked present touched**: wobble (F3), the badge hops, the toast "**The big present unlocks when the rest is tidy.**" (2.5 s). It replaces "Save the big present for last". Unlock is unchanged (F3 / F12: toast "The big present goes {presentPlace}").
 
@@ -365,6 +365,17 @@ Readings where this document left a choice:
 10. **The jigsaw bubble** sits in the top slot with its tail on the chip (nothing in the room to avoid there); the jigsaw coach is centred on the board without a tail.
 11. **Bubble follow-up (cover at small sizes).** A room that fills a short screen leaves no place for the 110 px bubble: on the porch at 390 × 664 every centred (and every left- or right-shifted) position covers at least 33 % of a thing. So the placement search got a second size candidate, the compact bubble (2.5), rather than a per-scene tweak. The earlier sweep missed it because the game API's rate limit (60 calls in 10 minutes per client) sent its later frames to the demo level, which reads as cover 0; the sweep now checks every frame is the recipient's level and scene and gives each frame its own client address.
 12. **Rings are composited HTML (drag lag fix).** Every ring (item rings, the tip's gold ring with its sparkle, the spot and basket rings) is a small HTML box with its own SVG in `.g-ring-fx` inside the rings layer, not a child of one stage-sized SVG: pop, breathe, twinkle, pulse and leave are transform and opacity animations the compositor runs, so a waiting tip or the bubble's rings repaint nothing. While anything is held (`.is-holding` on the game root) every ring, sparkle and spot animation pauses (rings already leaving still fade). Measured with the tester's `f18lag.cjs` (CPU 4x): a drag with tip 1 or tip 2 went from 574 / 542 paints and 1 layout per frame to 0 paints and 0 layouts; idle with a tip from 176 paints to 0. The look is unchanged: the sparkle still rides its ring's pop and breaths.
+
+## 13b. V8: what the new UI changes (#74)
+
+Only with `data-ui="new"`; details in `ui.md`, texts in `src/guide/config.ts`.
+
+- 2.6: the coach shows one thing dragged onto its own place instead of a glow on each. Texts `coachDrag`, `coachDragEasy`, `coachStuck`.
+- 2.2: no sparkles; the light has the thing's shape and lies behind the furniture for things behind it.
+- 2.4: tip 1's circle has a warm fill and stays on screen; tip 2 shows the thing's shape, the basket a frame around all of it. The bulb stays lit during a tip.
+- 3.1, B1: the text fits the drop (`notItsSpot`, `hasOwnSpot`, `almost`; easy, once: `notItsOutline`).
+- 3.2: the coach of the bigger puzzles has a line for the photo (`jigCoachPeek`); tip 1's circle lies whole on the board; "Solve it for me" asks once more.
+- Slips and toasts of one sentence have no full stop.
 
 ## 14. Open questions for Florian
 

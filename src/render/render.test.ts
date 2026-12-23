@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { levelPlan, type ItemDef, type SceneLayout, type StartDef } from '../rules.ts';
 import { RENDERED_LIVE, SCENES } from '../sceneList.ts';
-import { flameOrigin, flameScale, imagesFor, looseImage, shadowImage, type ItemArt, type RenderManifest } from './manifest.ts';
+import { flameOrigin, flameScale, imagesFor, looseImage, renderedConfig, shadowImage, type ItemArt, type RenderManifest } from './manifest.ts';
 import { wantsNewUi, wantsRendered } from './look.ts';
 
 const live = (on: boolean) => ({ ...RENDERED_LIVE, 'living-room': on });
@@ -113,4 +113,21 @@ test('a level fetches exactly the images it shows', () => {
   );
   // easy: the candle is decor (no loose pose), no decoy, the book lies at another angle, ghosts
   assert.deepEqual(got('easy').sort(), [...base, 'candle', 'candle-shadow', 'book', 'book-shadow', 'book-ghost', 'gift', 'gift-loose', 'gift-shadow', 'gift-open', 'flame'].sort());
+});
+
+test('render.json replaces texts of scene.json, and leaves the flat ones for the fallback', () => {
+  const flat = {
+    id: 'office',
+    roomLabel: 'flat room',
+    defaultGreeting: 'flat greeting',
+    presentPlace: 'by the tree',
+    glow: { x: 1, y: 2 },
+    startThumbs: ['a'],
+    labels: { a: 'A', b: 'B' },
+  };
+  const before = structuredClone(flat);
+  assert.deepEqual(renderedConfig(flat, {}), { ...flat, basketWord: undefined }, 'nothing of its own');
+  const own = { roomLabel: 'r', defaultGreeting: 'g', presentPlace: 'p', basketWord: 'bin', glow: { x: 3, y: 4 }, startThumbs: ['c'], labels: { b: 'B2', c: 'C' } };
+  assert.deepEqual(renderedConfig(flat, own), { id: 'office', ...own, labels: { a: 'A', b: 'B2', c: 'C' } });
+  assert.deepEqual(flat, before);
 });
