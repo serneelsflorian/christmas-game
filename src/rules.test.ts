@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   accepts,
-  findSpot,
   frontOccluders,
   hitBox,
   isWrongDrop,
+  landing,
   itemIdsFor,
   levelPlan,
   pickAt,
@@ -26,6 +26,8 @@ import {
 } from './rules.ts';
 
 const layout = JSON.parse(readFileSync(new URL('../design/targets.json', import.meta.url), 'utf8')) as SceneLayout;
+/** Where a mouse drop lands (touch: src/drag.test.ts). */
+const findSpot = (...a: Parameters<typeof landing<SpotState>>) => landing(...a).spot;
 const byId = (id: string) => layout.items.find((i) => i.id === id)!;
 const centreOf = (b: { x: number; y: number; width: number; height: number }) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 
@@ -251,6 +253,6 @@ test('the living room front occluders and the start caption', () => {
   const occ = frontOccluders(layout);
   assert.ok(occ.length >= 10);
   assert.ok(occ.every((o) => o.width > 0 && o.height > 0));
-  assert.equal(timeCaption(layout.modes!.normal.timeTargetSec!), 'Takes about 3 minutes.');
-  assert.equal(timeCaption(layout.modes!.easy.timeTargetSec!), 'Takes about a minute.');
+  assert.equal(timeCaption(layout.modes!.normal.timeTargetSec!), 'Duurt ongeveer 3 minuten.');
+  assert.equal(timeCaption(layout.modes!.easy.timeTargetSec!), 'Duurt ongeveer 1 minuut.');
 });

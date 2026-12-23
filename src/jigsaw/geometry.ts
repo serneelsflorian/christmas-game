@@ -2,6 +2,7 @@
 // source, the crop, the piece count and grid for the board on this phone, the board and tray in CSS
 // px (docs/design/jigsaw.md sections 4 and 5), the cut (which side of every inner edge has the
 // tab), the piece outlines, the snap and the tray order.
+import { DRAG } from '../drag.ts';
 import type { Difficulty } from '../levelConfig.ts';
 import { JIGSAW_LAYOUT, JIGSAW_PIECES, JIGSAW_PLAY, JIGSAW_SHAPE } from './config.ts';
 
@@ -162,6 +163,18 @@ export function snapRadius(cellW: number, cellH: number): number {
 /** A dropped piece snaps when its body centre is within the snap radius of its own slot's centre. */
 export function snaps(piece: { x: number; y: number }, slot: { x: number; y: number }, radius: number): boolean {
   return Math.hypot(piece.x - slot.x, piece.y - slot.y) <= radius;
+}
+
+/**
+ * F24 (#99): a piece also snaps within DRAG.dropMin of its slot when no other slot of the board is nearer, so two
+ * slots never compete for it. `at`: the slot's row and column; `cellW`, `cellH`: a slot's size in CSS px.
+ */
+export function snapsIn(piece: { x: number; y: number }, slot: { x: number; y: number }, at: { r: number; c: number }, grid: Grid, cellW: number, cellH: number): boolean {
+  if (snaps(piece, slot, snapRadius(cellW, cellH))) return true;
+  const col = at.c + (piece.x - slot.x) / cellW;
+  const row = at.r + (piece.y - slot.y) / cellH;
+  const nearest = (v: number, n: number) => Math.min(n - 1, Math.max(0, Math.round(v)));
+  return snaps(piece, slot, DRAG.dropMin) && nearest(col, grid.cols) === at.c && nearest(row, grid.rows) === at.r;
 }
 
 /** Tray order (section 4): the edge pieces first, then the inner ones, each group shuffled. Index: row * cols + col. */

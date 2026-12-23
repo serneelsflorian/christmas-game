@@ -101,21 +101,21 @@ export const JIGSAW_PLAY = {
   imageMaxPx: 1000,
 } as const;
 
-/** Visible text (plain, set through textContent). EN; the NL strings are in docs/design/jigsaw.md section 9. */
+/** Visible text (plain, set through textContent). Dutch (F27). */
 export const JIGSAW_TEXT = {
-  cardTitle: 'One more thing…',
-  cardBody: 'Your present is locked with a puzzle. Put the photo back together to open it.',
-  cardButton: 'Solve the puzzle',
-  dialog: 'Puzzle',
-  help: 'Solve it for me',
+  cardTitle: 'Nog één ding…',
+  cardBody: 'Je cadeautje zit nog op slot. Leg de foto weer in elkaar om het te openen.',
+  cardButton: 'Los de puzzel op',
+  dialog: 'Puzzel',
+  help: 'Toon de oplossing',
   /** V8 (#74): asked once more in the new UI. */
-  helpArmed: 'Tap again to solve it',
-  hint: 'Drag the pieces into the frame.',
-  solved: 'Solved!',
-  solvedLive: 'Puzzle solved! Your present is opening.',
-  peek: 'Peek at the photo',
-  board: 'Puzzle board',
-  tray: 'Loose pieces',
-  progress: (placed: number, total: number) => `${placed} of ${total} pieces placed`,
-  piece: (i: number, total: number, edge: boolean) => `Piece ${i} of ${total}${edge ? ', edge' : ''}. Press Enter to place it.`,
+  helpArmed: 'Zeker? Tik nog eens',
+  hint: 'Sleep de stukjes in de lijst.',
+  solved: 'Opgelost!',
+  solvedLive: 'Puzzel opgelost! Je cadeautje gaat open.',
+  peek: 'Bekijk de foto',
+  board: 'Puzzelbord',
+  tray: 'Losse stukjes',
+  progress: (placed: number, total: number) => `${placed} van ${total} stukjes gelegd`,
+  piece: (i: number, total: number, edge: boolean) => `Stukje ${i} van ${total}${edge ? ', rand' : ''}. Druk op Enter om het te leggen.`,
 } as const;

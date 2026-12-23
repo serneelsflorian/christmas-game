@@ -217,7 +217,7 @@ The smallest bodies are now about 52 × 52 px (1:1 and 9:16 at 360 wide); before
 
 ### 6.2 Snap
 
-- **Snap radius:** `max(28, 0.6 × min(cellW, cellH))` CSS px, from the piece's body centre to its slot centre. That is 35 px for normal 3:4 at 360 wide (31 to 42 across the test sizes) and 47 to 73 px for easy. Only the piece's own slot counts, so a bigger radius can never put it in a neighbour's slot.
+- **Snap radius:** `max(28, 0.6 × min(cellW, cellH))` CSS px, from the piece's body centre to its slot centre. That is 35 px for normal 3:4 at 360 wide (31 to 42 across the test sizes) and 47 to 73 px for easy. Only the piece's own slot counts, so a bigger radius can never put it in a neighbour's slot. *(F24: it also snaps within 44 px of its slot when no other slot is nearer.)*
 - **Only the piece's own slot counts.** Pieces do not join each other off the board (no groups). The board is the frame and every slot is fixed, so groups would add rules and no fun at this size.
 
 ### 6.3 Correct drop
@@ -284,6 +284,8 @@ There is no "back to the room" button inside the jigsaw: the present can only be
 9. **Page hidden mid-drag** (`visibilitychange`, or `pointercancel`): the piece glides back to the tray.
 
 ## 9. Copy
+
+> F27 (#102): the game is in Dutch. The texts that count are in `src/jigsaw/config.ts` (`JIGSAW_TEXT`); the English below is the design as it was written.
 
 | Key | English | Dutch |
 |---|---|---|

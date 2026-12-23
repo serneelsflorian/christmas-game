@@ -619,12 +619,12 @@ test('jigsaw tray: a tip piece is scrolled fully into view, 28 px from the left 
 });
 
 test('copy: counts, the locked present named, buttons and tip texts (guide.md section 8)', () => {
-  assert.equal(GUIDE_TEXT.thingsLeft(1, false), '1 thing left to tidy');
-  assert.equal(GUIDE_TEXT.thingsLeft(8, false), '8 things left to tidy');
-  assert.equal(GUIDE_TEXT.thingsLeft(8, true), '8 things left, then the big present');
-  assert.equal(GUIDE_TEXT.thingsLeft(1, true), '1 thing left, then the big present');
-  assert.equal(GUIDE_TEXT.piecesLeft(1), '1 piece left');
-  assert.equal(GUIDE_TEXT.piecesLeft(12), '12 pieces left');
-  assert.equal(GUIDE_TEXT.basket('crate'), 'Things with no spot go in the crate.');
-  assert.equal(GUIDE_TEXT.tipOne.join('red bauble'), 'Take the red bauble into the light.');
+  assert.equal(GUIDE_TEXT.thingsLeft(1, false), 'Nog 1 ding op te ruimen');
+  assert.equal(GUIDE_TEXT.thingsLeft(8, false), 'Nog 8 dingen op te ruimen');
+  assert.equal(GUIDE_TEXT.thingsLeft(8, true), 'Nog 8 dingen, en dan het grote cadeau');
+  assert.equal(GUIDE_TEXT.thingsLeft(1, true), 'Nog 1 ding, en dan het grote cadeau');
+  assert.equal(GUIDE_TEXT.piecesLeft(1), 'Nog 1 stukje');
+  assert.equal(GUIDE_TEXT.piecesLeft(12), 'Nog 12 stukjes');
+  assert.equal(GUIDE_TEXT.basket('de krat'), 'Wat nergens hoort, mag in de krat.');
+  assert.equal(GUIDE_TEXT.tipOne.join('de rode kerstbal'), 'Sleep de rode kerstbal naar het licht.');
 });

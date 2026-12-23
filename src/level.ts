@@ -28,7 +28,7 @@ export const DEMO_LEVEL: LevelData = {
   difficulty: DEFAULT_DIFFICULTY,
   scene: DEFAULT_SCENE,
   present: {
-    message: 'This was the demo. Your own present is waiting behind the QR code on your christmas card.',
+    message: 'Dit was de demo. Je eigen cadeautje wacht achter de QR-code op je kaartje.',
     hasPhoto: false,
   },
 };

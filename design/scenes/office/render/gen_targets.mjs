@@ -63,21 +63,21 @@ const EASY = {                   // easy starts: the open floor, nothing hidden
   'hat-bands': [328, 752, -28], umbrella: [254, 641, 74], cactus: [146, 656, 24], 'gift-final': [139, 733, 12],
 };
 const LABELS = {
-  'binder-dots': 'Orange spotty binder', 'binder-slash': 'Blue striped binder', 'binder-checks': 'Grey checked binder',
-  'mug-flake': 'Blue snowflake mug', 'mug-fir': 'Orange fir mug', 'mug-waves': 'Grey wavy mug',
-  'hat-bands': 'Blue woolly hat with stripes', 'hat-hearts': 'Orange woolly hat with hearts', 'hat-diamonds': 'Cream woolly hat with diamonds',
-  cactus: 'Cactus', 'desk-lamp': 'Desk lamp', keyboard: 'Keyboard', mouse: 'Computer mouse', 'coffee-jug': 'Coffee jug', calendar: 'Wall calendar',
-  'wall-clock': 'Wall clock', headphones: 'Headphones', 'paper-ream': 'Pack of printer paper', umbrella: 'Umbrella',
-  'banana-peel': 'Banana peel', 'apple-core': 'Apple core', 'crushed-can': 'Crushed drinks can', 'paper-crumple': 'Crumpled sheet of paper', 'gift-final': 'Big present',
+  'binder-dots': 'de oranje map met stippen', 'binder-slash': 'de blauwe map met strepen', 'binder-checks': 'de grijze map met blokjes',
+  'mug-flake': 'de blauwe mok met een sneeuwvlok', 'mug-fir': 'de oranje mok met een dennenboom', 'mug-waves': 'de grijze mok met golfjes',
+  'hat-bands': 'de blauwe muts met strepen', 'hat-hearts': 'de oranje muts met hartjes', 'hat-diamonds': 'de witte muts met ruiten',
+  cactus: 'de cactus', 'desk-lamp': 'de bureaulamp', keyboard: 'het toetsenbord', mouse: 'de computermuis', 'coffee-jug': 'de koffiekan', calendar: 'de kalender',
+  'wall-clock': 'de klok', headphones: 'de koptelefoon', 'paper-ream': 'het pak printpapier', umbrella: 'de paraplu',
+  'banana-peel': 'de bananenschil', 'apple-core': 'het klokhuis', 'crushed-can': 'het geplette blikje', 'paper-crumple': 'de prop papier', 'gift-final': 'het grote cadeau',
 };
 const TEXTS = {
-  cardTitle: 'Hi {name}!',
-  cardEyebrow: 'A card for you',
-  defaultGreeting: "The working day is over and somehow everything ended up everywhere. Put it all back in its place. A present is waiting for you.",
-  presentPlace: 'on the round stand in the middle',
-  roomLabel: 'A small, warm office on a winter evening. Everything is in a muddle. Put it all back where it belongs.',
+  cardTitle: 'Dag {name}!',
+  cardEyebrow: 'Een kaartje voor jou',
+  defaultGreeting: 'De werkdag is voorbij en het kantoor is een rommeltje. Ruim jij alles op? Dan staat er een cadeautje voor je klaar.',
+  presentPlace: 'op het ronde plateau in het midden',
+  roomLabel: 'Een klein, warm kantoor op een winteravond. Alles ligt overhoop. Zet alles terug waar het hoort.',
   glow: { x: 232, y: 420 },
-  basketWord: 'bin',
+  basketWord: 'de prullenmand',
 };
 const THUMBS = ['wall-clock', 'umbrella', 'coffee-jug', 'mug-flake', 'cactus'];
 

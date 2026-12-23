@@ -9,8 +9,8 @@ import { audioSupported, createSynth, type Synth } from './synth.ts';
 
 export const MUSIC_KEY = 'cg-music';
 export const MUSIC_TEXT = {
-  label: 'Music',
-  nowPlaying: (title: string) => `♪ Now playing: ${title}`,
+  label: 'Muziek',
+  nowPlaying: (title: string) => `♪ Je hoort: ${title}`,
 } as const;
 export const NOW_PLAYING_MS = 2500;
 
@@ -41,7 +41,7 @@ export interface Music {
   readonly on: boolean;
   /** A new toggle button, kept in step with the others ('card': the start card's corner chip). */
   button(variant: 'hud' | 'card'): HTMLButtonElement;
-  /** Inside the "Start tidying" tap: starts music that is on (default or remembered), or brings back a blocked one (no toast). */
+  /** Inside the "Begin met opruimen" tap: starts music that is on (default or remembered), or brings back a blocked one (no toast). */
   startIfOn(): void;
   destroy(): void;
 }

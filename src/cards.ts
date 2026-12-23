@@ -2,23 +2,23 @@
 // Every recipient-provided text goes in through textContent, never innerHTML.
 import { art, svg } from './assets.ts';
 import type { DemoReason } from './level.ts';
-import { startCardTexts, type LevelData } from './levelConfig.ts';
+import { CHRISTMAS_WISH, startCardTexts, type LevelData } from './levelConfig.ts';
 import { artFor, type Scene } from './scenes.ts';
 import { timeCaption } from './rules.ts';
 import { cardFront, newUi } from './look/ui.ts';
 import { keepRacePictures, raceButton } from './race/ui.ts';
 
-const START = 'Start tidying';
-const WAITING = 'Getting the room ready…';
+const START = 'Begin met opruimen';
+const WAITING = 'Even geduld…';
 
 // F11: the default greeting and the item strip come from the scene (scene.json defaultGreeting, startThumbs).
 const THUMB_HEIGHT = 28;
 
 const DEMO_NOTES: Record<DemoReason, string | null> = {
   none: null,
-  invalid: 'This link does not open a personal card, so this is the demo. Check the link or scan the QR code again.',
-  unknown: 'This link does not open a personal card, so this is the demo. Check the link or scan the QR code again.',
-  unavailable: 'Your card could not be loaded just now, so this is the demo. Try again in a little while.',
+  invalid: 'Deze link opent geen persoonlijk kaartje, dus dit is de demo. Kijk de link na of scan de QR-code nog eens.',
+  unknown: 'Deze link opent geen persoonlijk kaartje, dus dit is de demo. Kijk de link na of scan de QR-code nog eens.',
+  unavailable: 'Je kaartje kan nu even niet geladen worden, dus dit is de demo. Probeer het straks nog eens.',
 };
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
@@ -82,7 +82,7 @@ function fitTitle(title: HTMLElement, box: HTMLElement, last: HTMLElement, own: 
 
 /**
  * Shows the start card over the room. `demo` is null for a recipient's own level.
- * onStart runs when "Start tidying" is tapped, after the card is gone.
+ * onStart runs when "Begin met opruimen" is tapped, after the card is gone.
  */
 /**
  * The caption says how long the card takes: the mode's time target (F12, difficulty.md section 1:
@@ -90,7 +90,7 @@ function fitTitle(title: HTMLElement, box: HTMLElement, last: HTMLElement, own: 
  * after the tidy-up (F14, style guide 14.3).
  */
 export function startCaption(timeTargetSec: number, jigsaw: boolean): string {
-  return jigsaw ? 'Takes about 5 minutes.' : timeCaption(timeTargetSec);
+  return jigsaw ? 'Duurt ongeveer 5 minuten.' : timeCaption(timeTargetSec);
 }
 
 export interface StartCardExtras {
@@ -143,7 +143,7 @@ export function showStartCard(
     title.textContent = t.title;
     if (fresh && lv.name && !own) {
       // the greeting stays in one piece, the name on the line below it
-      title.replaceChildren(node('span', 'title-line', 'Merry Christmas,'), ' ', node('span', 'title-line', `${lv.name}!`));
+      title.replaceChildren(node('span', 'title-line', `${CHRISTMAS_WISH},`), ' ', node('span', 'title-line', `${lv.name}!`));
     }
     body.textContent = t.body;
   };
@@ -178,7 +178,7 @@ export function showStartCard(
       btn.textContent = START;
       btn.classList.remove('is-waiting');
       btn.removeAttribute('aria-disabled');
-      live.textContent = 'The room is ready.';
+      live.textContent = 'De kamer is klaar.';
       if (played.scene !== scene) {
         write(played.scene);
         strip.replaceWith(thumbs(played.scene));

@@ -159,9 +159,9 @@ describe('scene folders (design/scenes/<id>/)', () => {
     for (const it of layout.items.filter((i) => i.modes?.includes('easy'))) {
       assert.ok(typeof it.easy?.snapRadius === 'number' && it.easy.snapRadius >= it.snapRadius, `${it.id} easy.snapRadius`);
     }
-    // the designer's two calls (PR 39): the present sits on the trunk lid, the label is "Nutcracker"
+    // the designer's two calls (PR 39): the present sits on the trunk lid, the label names the nutcracker
     assert.equal(layout.items.find((i) => i.id === 'gift-final')?.target.spot, 'trunk-lid');
-    assert.equal(cfg.labels.nutcracker, 'Nutcracker');
+    assert.equal(cfg.labels.nutcracker, 'de notenkraker');
     assert.equal(layout.items.filter((i) => i.decoy).length, 4);
     assert.match(readFileSync(path.join(dir, 'thumb.svg'), 'utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 96 390 580" width="128" height="190">/);
   });
@@ -185,7 +185,7 @@ describe('scene folders (design/scenes/<id>/)', () => {
     assert.equal(layout.items.find((i) => i.id === 'lantern')?.target.lit, 'lit-lantern');
     assert.match(readFileSync(path.join(dir, 'room-lit.svg'), 'utf8'), /<g id="lit-lantern">/);
     assert.deepEqual([cfg.glow.x, cfg.glow.y], [195, 190]);
-    assert.deepEqual([cfg.labels['welly-big'], cfg.labels['welly-mid'], cfg.labels['welly-small']], ['Green raindrop wellies', 'Blue zigzag wellies', 'Red checked wellies']);
+    assert.deepEqual([cfg.labels['welly-big'], cfg.labels['welly-mid'], cfg.labels['welly-small']], ['de groene laarzen met druppels', 'de blauwe laarzen met zigzag', 'de rode laarsjes met blokjes']);
     assert.equal(layout.items.filter((i) => i.decoy).length, 4);
     assert.match(readFileSync(path.join(dir, 'thumb.svg'), 'utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 100 390 580" width="128" height="190">/);
   });
@@ -209,9 +209,9 @@ describe('scene folders (design/scenes/<id>/)', () => {
     assert.match(readFileSync(path.join(dir, 'room-lit.svg'), 'utf8'), /<g id="lit-nightlight">/);
     assert.deepEqual([cfg.glow.x, cfg.glow.y], [195, 240]);
     for (const it of layout.items) if (!it.decoy) assert.ok(it.target.y >= 142, `${it.id}: target top below the toasts`);
-    assert.equal(cfg.roomLabel, "A cosy kids' bedroom on christmas eve. Put everything back where it belongs.");
-    assert.match(cfg.defaultGreeting, /at the foot of the bed\.$/);
-    assert.deepEqual([cfg.labels['orn-cone'], cfg.labels['orn-bird'], cfg.labels['orn-bell']], ['Snowy pinecone', 'Little red bird', 'Gold bell with a bow']);
+    assert.equal(cfg.roomLabel, 'Een gezellige kinderkamer op kerstavond. Zet alles terug waar het hoort.');
+    assert.match(cfg.defaultGreeting, /aan het voeteneinde van het bed\.$/);
+    assert.deepEqual([cfg.labels['orn-cone'], cfg.labels['orn-bird'], cfg.labels['orn-bell']], ['de besneeuwde dennenappel', 'het rode vogeltje', 'het gouden belletje']);
     assert.deepEqual(layout.items.filter((i) => i.decoy).map((i) => i.id).sort(), ['balloon', 'crayon', 'paper-ball', 'wrapper']);
     assert.match(readFileSync(path.join(dir, 'thumb.svg'), 'utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 96 390 579" width="128" height="190">/);
   });
@@ -236,12 +236,12 @@ describe('scene folders (design/scenes/<id>/)', () => {
     assert.deepEqual([cfg.glow.x, cfg.glow.y], [60, 400]);
     assert.deepEqual([layout.items.find((i) => i.id === 'santa-hat')?.easy?.snapRadius, layout.items.find((i) => i.id === 'keyboard')?.easy?.snapRadius], [36, 34]);
     for (const it of layout.items) if (!it.decoy) assert.ok(it.target.y >= 142, `${it.id}: target top below the toasts`);
-    assert.equal(cfg.roomLabel, 'A cosy little office on the last workday before christmas. Put everything back where it belongs.');
-    assert.equal(cfg.presentPlace, 'by the office tree');
+    assert.equal(cfg.roomLabel, 'Een gezellig kantoor op de laatste werkdag voor kerst. Zet alles terug waar het hoort.');
+    assert.equal(cfg.presentPlace, 'bij de kerstboom');
     // the flat office is only the fallback now: its start card says the same as the rendered one
     const render = JSON.parse(readFileSync(path.join(dir, 'render', 'render.json'), 'utf8'));
     for (const k of ['cardEyebrow', 'cardTitle', 'defaultGreeting']) assert.equal(cfg[k], render[k], k);
-    assert.deepEqual([cfg.labels['mug-flake'], cfg.labels['mug-fir'], cfg.labels['mug-waves']], ['Blue snowflake mug', 'Orange fir mug', 'Grey wavy mug']);
+    assert.deepEqual([cfg.labels['mug-flake'], cfg.labels['mug-fir'], cfg.labels['mug-waves']], ['de blauwe mok met een sneeuwvlok', 'de oranje mok met een dennenboom', 'de grijze mok met golfjes']);
     assert.deepEqual(layout.items.filter((i) => i.decoy).map((i) => i.id).sort(), ['cracker', 'crisp-packet', 'dry-pen', 'memo-ball']);
     assert.match(readFileSync(path.join(dir, 'thumb.svg'), 'utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 240 280 416" width="128" height="190">/);
   });

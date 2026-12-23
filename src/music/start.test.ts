@@ -1,4 +1,4 @@
-// F21: music is on by default, but nothing plays before the "Start tidying" tap (startIfOn), and a
+// F21: music is on by default, but nothing plays before the "Begin met opruimen" tap (startIfOn), and a
 // stored "off" stays silent. createMusic with a fake synth (its blocked, interrupted and state
 // settable), a fake window (Web Audio present) and an EventTarget as the document that makes
 // minimal fake buttons, so the card toggle can be tapped.

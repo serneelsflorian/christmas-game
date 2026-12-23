@@ -349,6 +349,36 @@ button {
   pointer-events: none;
 }
 
+/* F24 (#99): the landing marker, a soft light on the spot where the held thing would land. Only while something is held;
+   over the room, resting things and the tip's spotlight (z 2, later in the tree), under what is held (z 3, z 4). Its own
+   layer, so its fade paints nothing. The thin ink line keeps it visible in light rooms. Strength: src/drag.ts */
+.drop-mark {
+  position: absolute;
+  z-index: 2;
+  display: none;
+  border: 2.5px solid var(--c-cream);
+  border-radius: var(--r-md);
+  background: rgba(255, 241, 196, 0.18);
+  box-shadow:
+    0 0 0 1px rgba(59, 42, 47, 0.45),
+    0 0 12px 5px rgba(255, 241, 196, 0.75),
+    inset 0 0 10px var(--c-glow-core);
+  opacity: 0;
+  transition: opacity 120ms linear;
+  will-change: opacity;
+  pointer-events: none;
+}
+
+.is-holding .drop-mark {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drop-mark {
+    transition: none;
+  }
+}
+
 .sparkle svg {
   display: block;
   width: 100%;

@@ -15,7 +15,7 @@
 // toast; the bulb opens "{n} pieces left" with a tip (tray scrolls to the piece, its cell rings, the board
 // dims outside an area; then the slot) and "How to play". "Solve it for me" keeps winning its pill slot.
 import { JIGSAW_LAYOUT, JIGSAW_PLAY, JIGSAW_TEXT } from './config.ts';
-import { cutGrid, jigsawLayout, makeCut, makeRng, piecePath, snapRadius, snaps, tabReach, trayOrder, trayScaleFor, type CutGrid, type JigsawLayout, type Safe } from './geometry.ts';
+import { cutGrid, jigsawLayout, makeCut, makeRng, piecePath, snapRadius, snapsIn, tabReach, trayOrder, trayScaleFor, type CutGrid, type JigsawLayout, type Safe } from './geometry.ts';
 import { createHelpPill } from './help.ts';
 import type { Difficulty } from '../levelConfig.ts';
 import { GUIDE, GUIDE_TEXT, coachKey } from '../guide/config.ts';
@@ -512,7 +512,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     if (held !== p) return;
     letGo();
     if (p.placed) return;
-    if (p.pos && snaps(p.pos, heldSlot, snapR())) commit(p, p.pos, LIFT);
+    if (p.pos && snapsIn(p.pos, heldSlot, p, grid, cw * k, ch * k)) commit(p, p.pos, LIFT);
     else {
       guide?.wrongDrop(String(p.i)); // N2: the same piece dropped wrongly twice nudges; a tip stays
       returnToTray(p);

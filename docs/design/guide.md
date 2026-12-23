@@ -262,6 +262,8 @@ The slot rules are in 2.7, the placement rule in 2.8.
 
 ## 8. Copy (English; christmas lowercase; one exclamation per screen at most)
 
+> F27 (#102): the game is in Dutch. The texts that count are in `src/guide/config.ts` (`GUIDE_TEXT`); the English below is the design as it was written.
+
 Widths measured in Fredoka 15 px (500 unless noted), in Chromium. Coach rows: ≤ 258 px (one line at 360: panel 328 − 4 border − 28 padding − 28 tile − 10 gap). Toasts: ≤ 256 px for one line at 360 (style guide: max width screen − 48, padding 20), wider texts wrap to two lines (placed by 2.8).
 
 | Key | Text | Width |

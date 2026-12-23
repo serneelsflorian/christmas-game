@@ -41,7 +41,7 @@ export const GAME_HEADERS: Record<string, string> = {
 };
 
 export function notFound(res: ServerResponse): void {
-  const body = 'Not found.';
+  const body = 'Niet gevonden.';
   res.writeHead(404, {
     ...GAME_HEADERS,
     'Content-Type': 'text/plain; charset=utf-8',
@@ -89,7 +89,7 @@ export function createStaticHandler(distDirInput: string) {
   return async function serveStatic(req: IncomingMessage, res: ServerResponse, urlPath: string): Promise<void> {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { ...GAME_HEADERS, Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Method not allowed.');
+      res.end('Dat kan hier niet.');
       return;
     }
     const file = resolveStaticPath(distDir, urlPath);
