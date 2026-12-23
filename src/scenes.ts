@@ -37,6 +37,12 @@ import bedroomLayout from '../design/scenes/bedroom/targets.json';
 import bedroomRaw from '../design/scenes/bedroom/room.svg?raw';
 import bedroomLitRaw from '../design/scenes/bedroom/room-lit.svg?raw';
 import bedroomFrontRaw from '../design/scenes/bedroom/room-front.svg?raw';
+// Scene 6, the christmas office (F20): everything in its own folder.
+import officeConfig from '../design/scenes/office/scene.json';
+import officeLayout from '../design/scenes/office/targets.json';
+import officeRaw from '../design/scenes/office/room.svg?raw';
+import officeLitRaw from '../design/scenes/office/room-lit.svg?raw';
+import officeFrontRaw from '../design/scenes/office/room-front.svg?raw';
 
 export type { Box, ItemDef, SceneLayout } from './rules.ts';
 
@@ -106,6 +112,14 @@ const REGISTRY: Record<SceneId, Scene> = {
     room: bedroomRaw,
     roomLit: bedroomLitRaw,
     roomFront: bedroomFrontRaw,
+  },
+  'office': {
+    id: 'office',
+    config: officeConfig as SceneConfig,
+    layout: officeLayout as SceneLayout,
+    room: officeRaw,
+    roomLit: officeLitRaw,
+    roomFront: officeFrontRaw,
   },
 };
 

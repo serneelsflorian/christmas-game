@@ -2,7 +2,7 @@
 // Views (hash): default = gallery. One state at the device's real size:
 //   room:   #coach #start #rings #tip1 #tip-drag #tip2 #tip-decoy #tip2-decoy #nudge #lock #basket #hud
 //   jigsaw: #jig-coach #jig-bubble #jig-tip1 #jig-tip2
-// Params after "?": scene=living-room|attic|porch|kitchen|bedroom, mode=normal|easy, safe=<top>,<bottom>, tip=<item id>.
+// Params after "?": scene=living-room|attic|porch|kitchen|bedroom|office, mode=normal|easy, safe=<top>,<bottom>, tip=<item id>.
 // Frozen frames: every animation is shown at a representative moment (no timers), so screenshots are stable.
 /* global GUIDE_DATA, Jigsaw, makePhoto */
 (function () {
@@ -111,6 +111,7 @@
       porch: { tip: 'mitten-star', decoy: 'pinecone' },
       kitchen: { tip: S.order[10], decoy: S.order[S.order.length - 1] },
       bedroom: { tip: S.order[10], decoy: S.order[S.order.length - 1] },
+      office: { tip: S.order[10], decoy: S.order[S.order.length - 1] },
     }[S.id];
     let placed = [];
     let tip = null;
@@ -488,7 +489,7 @@
     const ics = [['icon-hint', I.hint, 'Help chip'], ['icon-hint-lit', I.hintLit, 'Nudge, "Give me a tip"'], ['icon-how', I.how, '"How to play"'], ['icon-glow', I.glow, 'Coach: glowing thing'], ['icon-edge', I.edge, 'Jigsaw coach: edge pieces']];
     document.body.innerHTML = `<div class="g">
       <h1>F18 how-to-play guide and tips</h1>
-      <p>Spec: <code>docs/design/guide.md</code>. Each frame is one state at phone size (390 × 844 with simulated safe areas 47 / 34). Open a link for the state at your own screen size. Params: <code>scene=living-room|attic|porch|kitchen|bedroom</code>, <code>mode=easy</code>, <code>safe=top,bottom</code>, <code>tip=&lt;item id&gt;</code>. Frames are frozen moments; motion is specified in the doc.</p>
+      <p>Spec: <code>docs/design/guide.md</code>. Each frame is one state at phone size (390 × 844 with simulated safe areas 47 / 34). Open a link for the state at your own screen size. Params: <code>scene=living-room|attic|porch|kitchen|bedroom|office</code>, <code>mode=easy</code>, <code>safe=top,bottom</code>, <code>tip=&lt;item id&gt;</code>. Frames are frozen moments; motion is specified in the doc.</p>
       <h2>Tidy-up</h2><div class="row">${room.map(([h, c]) => fr(h + (h.includes('?') ? '&' : '?') + s, 390, 844, c)).join('')}</div>
       <h2>Jigsaw</h2><div class="row">${jig.map(([h, c]) => fr(h + (h.includes('?') ? '&' : '?') + s, 390, 844, c)).join('')}</div>
       <h2>Small screens (no safe areas)</h2><div class="row">${sizes.map(([h, w, ht]) => fr(h, w, ht, `${h} · ${w} × ${ht}`)).join('')}</div>
