@@ -1,0 +1,189 @@
+{
+ "Anna:living-room": {
+  "errs": [],
+  "look": "rendered",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 373,
+   "windowMs": 373,
+   "presentVisibleMs": 331,
+   "framesVisible": "14/14",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  }
+ },
+ "Bert:living-room:replay": {
+  "errs": [],
+  "look": "rendered",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 407,
+   "windowMs": 407,
+   "presentVisibleMs": 358,
+   "framesVisible": "17/17",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  },
+  "second": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 392,
+   "windowMs": 392,
+   "presentVisibleMs": 337,
+   "framesVisible": "20/20",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  }
+ },
+ "Carl:living-room": {
+  "errs": [],
+  "look": "rendered",
+  "first": {
+   "jig": false,
+   "shown": true,
+   "cardRiseAfterHandover": null,
+   "windowMs": 900,
+   "presentVisibleMs": 865,
+   "framesVisible": "51/51",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  }
+ },
+ "Eva:living-room:reduce": {
+  "errs": [],
+  "look": "rendered",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 185,
+   "windowMs": 185,
+   "presentVisibleMs": 0,
+   "framesVisible": "0/3",
+   "framesInvisible": 0,
+   "where": [
+    -1,
+    -1,
+    -1
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 0
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  }
+ },
+ "Kemal:kitchen": {
+  "errs": [],
+  "look": "flat",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 347,
+   "windowMs": 347,
+   "presentVisibleMs": 307,
+   "framesVisible": "20/20",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  }
+ }
+}
