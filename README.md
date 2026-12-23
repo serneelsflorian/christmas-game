@@ -34,7 +34,7 @@ clue in the room, no ghost outlines, 4 things that belong nowhere go in the bask
 8 things of before with ghost outlines, the other things already in place. F18 (`docs/design/guide.md`): help comes
 when asked, from the bulb on the counter (what is left, a tip, how to play); the bulb glows after 30 s without
 progress (easy 20 s); the first play per device and mode starts with a short coach. To see the coach again on a
-device that has had it, open the card as `/play/?coach#<token>` (the token and printed QR codes are unchanged); per scene in the layout's per-item `modes`), the scene (F11: picked with a thumbnail, also when adding a
+device that has had it, open the card as `/play/?coach#<token>` (the token and printed QR codes are unchanged); `/play/?look=new#<token>` previews a scene's rendered version, see `design/scenes/README.md`; per scene in the layout's per-item `modes`), the scene (F11: picked with a thumbnail, also when adding a
 recipient; only the living room exists so far, and a recipient without a stored scene plays the living room;
 adding a scene: `design/scenes/README.md`), the present message (plain text, max 280 characters and 4 line breaks, which
 the admin enforces; line breaks are kept), who the present is from ("Signed by": the card ends with

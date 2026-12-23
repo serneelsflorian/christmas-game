@@ -8,7 +8,11 @@ import './style.css';
 import { getToken } from './token.ts';
 import { createGame, roomTagText, type Game } from './game.ts';
 import { loadLevel, type Loaded } from './level.ts';
-import { planFor, sceneFor } from './scenes.ts';
+import { planFor, renderedSceneFor, sceneFor, type Scene } from './scenes.ts';
+import { wantsNewUi, wantsRendered } from './render/look.ts';
+import { loadImages } from './render/loader.ts';
+import { imagesFor } from './render/manifest.ts';
+import { createPictures, type Pictures } from './render/pictures.ts';
 import { showStartCard } from './cards.ts';
 import { createPresent, type PresentSource } from './present.ts';
 import { createReveal, type Reveal } from './reveal.ts';
@@ -19,6 +23,8 @@ import { coachForced, createCoachMemory } from './guide/coach.ts';
 import { art, svg } from './assets.ts';
 
 const root = document.getElementById('app');
+// V8 (#74): the new UI, live or previewed with ?look=new. Without it the page has no data-ui and looks as before.
+if (wantsNewUi(window.location.search)) document.documentElement.dataset.ui = 'new';
 
 let game: Game | null = null;
 let current: AbortController | null = null;
@@ -58,6 +64,7 @@ function teardown() {
   present?.dispose(); // revokes the photo's blob: URL
   present = null;
   restartToIntro = null;
+  if (root) root.style.background = ''; // a rendered room that was still loading (V1)
 }
 
 async function start() {
@@ -84,49 +91,84 @@ async function start() {
   const level = loaded.level;
   const demo = loaded.kind === 'demo';
   // Start loading the present (photo fetched and decoded) now, with the level: never on the tap.
-  present = createPresent(level, loaded.kind === 'recipient' ? loaded.fetchPhoto : null, demo);
+  const source = createPresent(level, loaded.kind === 'recipient' ? loaded.fetchPhoto : null, demo);
+  present = source;
   // F14: the jigsaw photo too, only when the level has one (otherwise the flow is exactly as before).
   const fetchJigsaw = loaded.kind === 'recipient' ? loaded.fetchJigsaw : null;
   jigsawSource = fetchJigsaw ? createJigsawSource(fetchJigsaw) : null;
   // F11: the recipient's room (an unknown or missing scene id is the living room).
-  const scene = sceneFor(level.scene);
+  const flat = sceneFor(level.scene);
+  // V1 (#72): its rendered version, when that is live or previewed with ?look=new; null: the flat one, as ever.
+  const rendered = wantsRendered(flat.id, window.location.search) ? renderedSceneFor(flat.id) : null;
+  let scene = rendered ?? flat;
   // F12: the level's rules for the recipient's difficulty (items, matching, help, decor; difficulty.md).
-  const plan = planFor(scene, level.difficulty);
-  game = createGame(root, {
-    scene,
-    plan,
-    intro: true,
-    tagName: demo ? 'For you' : roomTagText(level.name),
-    hudEnd: music.button('hud'),
-    coach,
-    onReveal: () => reveal?.open(),
-    onRestart: () => {
-      reveal?.reset();
-      jigsaw?.reset();
-      restartToIntro?.();
-    },
-  });
-  const g = game;
-  // F14: with a jigsaw photo, F7's gate hands over to the jigsaw; solving it opens the present.
-  if (jigsawSource) jigsaw = createJigsawStep(jigsawSource, {
-      difficulty: level.difficulty,
-      token,
-      musicButton: () => music.button('hud'),
-      icons: {
-        peek: svg(art.iconPeek, 'width="24" height="24"'),
-        piece: svg(art.iconPiece, 'width="24" height="24"'),
-        check: svg(art.iconCheck, 'width="24" height="24"'),
-        sparkle: svg(art.sparkle, 'width="100%" height="100%"'),
-        lock: svg(art.badgeLock, 'width="20" height="20"'),
-        hint: svg(art.iconHint, 'width="24" height="24"'),
-        hintLit: svg(art.iconHintLit, 'width="24" height="24"'),
-        how: svg(art.iconHow, 'width="24" height="24"'),
-        edge: svg(art.iconEdge, 'width="24" height="24"'),
-      },
+  let plan = planFor(scene, level.difficulty);
+
+  /** Builds the room, and with it the reveal and the jigsaw step. */
+  const build = (pictures: Pictures | null) => {
+    game = createGame(root, {
+      scene,
+      plan,
+      pictures,
+      intro: true,
+      tagName: demo ? 'For you' : roomTagText(level.name),
+      hudEnd: music.button('hud'),
       coach,
+      onReveal: () => reveal?.open(),
+      onRestart: () => {
+        reveal?.reset();
+        jigsaw?.reset();
+        restartToIntro?.();
+      },
     });
-  const step = jigsaw;
-  reveal = createReveal(root, g, present, step ? { interlude: (ctx) => step.interlude(ctx) } : {});
+    const g = game;
+    // F14: with a jigsaw photo, F7's gate hands over to the jigsaw; solving it opens the present.
+    if (jigsawSource) jigsaw = createJigsawStep(jigsawSource, {
+        difficulty: level.difficulty,
+        token,
+        musicButton: () => music.button('hud'),
+        icons: {
+          peek: svg(art.iconPeek, 'width="24" height="24"'),
+          piece: svg(art.iconPiece, 'width="24" height="24"'),
+          check: svg(art.iconCheck, 'width="24" height="24"'),
+          sparkle: svg(art.sparkle, 'width="100%" height="100%"'),
+          lock: svg(art.badgeLock, 'width="20" height="20"'),
+          hint: svg(art.iconHint, 'width="24" height="24"'),
+          hintLit: svg(art.iconHintLit, 'width="24" height="24"'),
+          how: svg(art.iconHow, 'width="24" height="24"'),
+          edge: svg(art.iconEdge, 'width="24" height="24"'),
+        },
+        coach,
+      });
+    const step = jigsaw;
+    reveal = createReveal(root, g, source, step ? { interlude: (ctx) => step.interlude(ctx) } : {});
+  };
+
+  // A rendered room is built once its images are in; when they do not come, the flat room is built instead
+  // (layout and art together). The start card is up meanwhile, its button waits.
+  let ready: Promise<Scene> | null = null;
+  if (rendered?.render) {
+    const { render } = rendered;
+    root.style.background = render.manifest.edge;
+    const urls = imagesFor(render.manifest, plan).map((src) => render.url(src));
+    ready = new Promise((resolve) => {
+      void loadImages(urls, { signal: ac.signal }).then((images) => {
+        if (ac.signal.aborted) return; // a newer link took over
+        if (!images) {
+          scene = flat;
+          plan = planFor(flat, level.difficulty);
+          root.style.background = '';
+        }
+        build(images && createPictures(render, images));
+        document.documentElement.dataset.look = images ? 'rendered' : 'flat';
+        ready = null;
+        resolve(scene);
+      });
+    });
+  } else {
+    delete document.documentElement.dataset.look;
+    build(null);
+  }
   // The start card shows on the first visit and again after every restart (same level, same
   // preloaded present: no new API call).
   const intro = () => {
@@ -139,9 +181,9 @@ async function start() {
       () => {
         music.startIfOn(); // inside the tap: music that is on (the default, F21) starts now, never on load
         root.classList.remove('is-intro');
-        g.begin();
+        game?.begin();
       },
-      { jigsaw: fetchJigsaw !== null, musicButton: music.button('card') },
+      { jigsaw: fetchJigsaw !== null, musicButton: music.button('card'), ready },
     );
   };
   restartToIntro = intro;

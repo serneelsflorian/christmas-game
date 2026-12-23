@@ -20,6 +20,20 @@ export const SCENES = [
 
 export type SceneId = (typeof SCENES)[number]['id'];
 
+/**
+ * V1 (#72): which scenes show their rendered images (design/scenes/<id>/render/) to every recipient.
+ * false: the flat SVG scene, and only ?look=new in the page's URL shows the rendered one. Going live is this one
+ * flag (design/scenes/README.md, "Rendered scenes"); the build refuses true for a missing or placeholder render.
+ */
+export const RENDERED_LIVE: Readonly<Record<SceneId, boolean>> = {
+  'living-room': false,
+  'kitchen': false,
+  'attic': false,
+  'porch': false,
+  'bedroom': false,
+  'office': false,
+};
+
 /** The scene of every recipient that has none stored (all recipients from before F11). */
 export const DEFAULT_SCENE: SceneId = 'living-room';
 

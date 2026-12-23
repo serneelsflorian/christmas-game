@@ -40,6 +40,7 @@ import { circleBox, overlaps, windowRect } from './guide/dim.ts';
 import { dimLayer, narrowLayer, paintDim, patchLayer, releaseCanvases } from './guide/spotlight.ts';
 import { announce, buildBubble, buildCoach, checkGuideCover, counterGroup, panelText, placeBySlot, type SlotFrame } from './guide/dom.ts';
 import { readSafe } from './jigsaw/view.ts';
+import type { Pictures } from './render/pictures.ts';
 import { deviceStore } from './storage.ts';
 
 type ItemState = 'loose' | 'locked' | 'dragging' | 'moving' | 'placed';
@@ -94,6 +95,8 @@ interface Drag {
 export interface GameOptions {
   /** F11: the room to play in. Default: the living room. */
   scene?: Scene;
+  /** V1 (#72): the scene's rendered images, loaded and decoded (src/render/). Without them the SVG art is drawn. */
+  pictures?: Pictures | null;
   /** Called when the finished present (or its bubble) is tapped: F7 opens the reveal. */
   onReveal?: () => void;
   /** F5: text of the name tag on the big present (first name, see roomTagText). Default "For you". */
@@ -215,6 +218,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   /** Finale glow centre, in room units. */
   const GLOW = scene.config.glow;
   const itemArt = (path: string) => artFor(scene, path);
+  const pics = opts.pictures ?? null;
 
   const plan = opts.plan ?? planFor(scene, 'normal');
   const PLAYS = plan.items;
@@ -234,11 +238,11 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   // overlay sits between them as a viewport-sized layer (not a huge layer inside the scaled stage).
   const backStage = el('div', 'stage');
   const stage = el('div', 'stage');
-  const roomLayer = el('div', 'room', svg(scene.room, 'class="room-svg" preserveAspectRatio="xMidYMid meet"'));
+  const roomLayer = el('div', 'room', pics ? '' : svg(scene.room, 'class="room-svg" preserveAspectRatio="xMidYMid meet"'));
   roomLayer.setAttribute('role', 'img');
   roomLayer.setAttribute('aria-label', scene.config.roomLabel);
   const dim = el('div', 'dim');
-  const lit = el('div', 'lit', svg(scene.roomLit, 'class="room-svg"'));
+  const lit = el('div', 'lit', pics ? '' : svg(scene.roomLit, 'class="room-svg"'));
   const ghostLayer = el('div', 'ghosts');
   // F12: back items, the front furniture (dimmed by a black copy of itself on top, see style.css), easy decor and the
   // hint ring (both above the furniture, as in design/difficulty-preview.html, so the teddy on the armchair
@@ -248,8 +252,15 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const frontLayer = el(
     'div',
     'front',
-    scene.roomFront ? svg(scene.roomFront, 'class="room-svg"') + svg(scene.roomFront, 'class="room-svg front-shade"') : '',
+    scene.roomFront && !pics ? svg(scene.roomFront, 'class="room-svg"') + svg(scene.roomFront, 'class="room-svg front-shade"') : '',
   );
+  if (pics) {
+    // V1: lamps off, with lamps on fading in over it; no dusk layer and no shade
+    root.classList.add('is-rendered');
+    root.style.background = pics.edge;
+    roomLayer.append(...pics.room());
+    frontLayer.append(...pics.front());
+  }
   const decorLayer = el('div', 'decor');
   const ringLayer = el('div', 'rings');
   // F18: the item rings, the tip's gold ring and the spot / basket rings (guide.md 2.2), in room units. Each is a small
@@ -321,14 +332,15 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   guideLive.setAttribute('role', 'status');
   guideLive.setAttribute('aria-live', 'polite');
 
-  root.append(backStage, dim, stage, finaleGlow, hud, bubble, toast, guideLive, turnNote);
+  root.append(backStage, ...(pics ? [] : [dim]), stage, finaleGlow, hud, bubble, toast, guideLive, turnNote);
 
   // ---------- spots, decor and items ----------
   const spots: Spot[] = spotsFor(plan).map((s) => {
     const d = PLAYS.find((p) => !p.def.decoy && p.def.target.spot === s.id)?.def;
     let ghost: HTMLElement | null = null;
     if (plan.ghosts && d?.ghost) {
-      ghost = el('div', 'ghost', svg(itemArt(d.ghost), 'preserveAspectRatio="none"'));
+      ghost = el('div', 'ghost', pics ? '' : svg(itemArt(d.ghost), 'preserveAspectRatio="none"'));
+      if (pics) ghost.append(...pics.ghost(d));
       ghost.dataset.spot = s.id;
       Object.assign(ghost.style, {
         left: `${s.box.x}px`,
@@ -345,7 +357,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   // Easy: the items the mode leaves out are drawn placed, as fixed decor (not counted, no pointer events).
   for (const d of plan.decor) {
-    const e = el('div', 'decor-item', svg(itemArt(d.art), 'class="art-svg"'));
+    const e = el('div', 'decor-item', pics ? '' : svg(itemArt(d.art), 'class="art-svg"'));
+    if (pics) e.append(...pics.decor(d));
     e.dataset.id = d.id;
     e.setAttribute('aria-hidden', 'true');
     Object.assign(e.style, { left: `${d.target.x}px`, top: `${d.target.y}px`, width: `${d.target.width}px`, height: `${d.target.height}px` });
@@ -361,7 +374,12 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const box = el('div', 'art');
     box.style.width = `${d.width}px`;
     box.style.height = `${d.height}px`;
-    box.innerHTML = svg(itemArt(d.art), 'class="art-svg"');
+    if (pics) {
+      const p2 = pics.item(p);
+      e.append(p2.under);
+      e.classList.toggle('has-loose', p2.hasLoose);
+      box.append(...p2.art);
+    } else box.innerHTML = svg(itemArt(d.art), 'class="art-svg"');
     if (d.lockBadge) {
       const b = el('div', 'badge', svg(art.badgeLock));
       Object.assign(b.style, {
@@ -389,18 +407,22 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
 
   // ---------- F12: lit groups (target.lit), shown once their item is placed or is easy decor ----------
+  const litPics = new Map<string, HTMLElement>();
+  if (pics) {
+    for (const d of [...DEFS, ...plan.decor]) if (d.target.lit) litPics.set(d.target.lit, pics.lit(d.target.lit));
+    lit.append(...litPics.values());
+  }
+  function showLit(id: string, on: boolean) {
+    if (pics) litPics.get(id)?.classList.toggle('is-on', on);
+    else lit.querySelector<SVGElement>(`[id="${id}"]`)?.setAttribute('display', on ? 'inline' : 'none');
+  }
   function syncLit() {
-    for (const it of items) {
-      const id = it.def.target.lit;
-      if (id) lit.querySelector<SVGElement>(`[id="${id}"]`)?.setAttribute('display', it.state === 'placed' ? 'inline' : 'none');
-    }
-    for (const d of plan.decor) {
-      if (d.target.lit) lit.querySelector<SVGElement>(`[id="${d.target.lit}"]`)?.setAttribute('display', 'inline');
-    }
+    for (const it of items) if (it.def.target.lit) showLit(it.def.target.lit, it.state === 'placed');
+    for (const d of plan.decor) if (d.target.lit) showLit(d.target.lit, true);
   }
   // Groups of items that are neither in this level nor decor stay hidden.
   for (const d of ALL_DEFS) {
-    if (d.target.lit && !DEFS.includes(d) && !plan.decor.includes(d)) lit.querySelector<SVGElement>(`[id="${d.target.lit}"]`)?.setAttribute('display', 'none');
+    if (d.target.lit && !DEFS.includes(d) && !plan.decor.includes(d)) showLit(d.target.lit, false);
   }
 
   // ---------- layout: contain-fit the 390 x 844 stage ----------
@@ -547,8 +569,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   /** Room brightness and the progress track: at once on every placement (style guide 13.1, t = 0). */
   function updateProgress() {
     const n = placedCount();
-    // only on the three layers that read it (.dim, .lit, .front-shade): set on the root it restyled the whole page
-    for (const e of [dim, lit, frontLayer]) e.style.setProperty('--progress', String(n / TOTAL));
+    // only on the layers that read it (.dim, .lit, .front-shade; rendered: .pic-on): set on the root it restyled the whole page
+    for (const e of pics ? [roomLayer, frontLayer] : [dim, lit, frontLayer]) e.style.setProperty('--progress', String(n / TOTAL));
     // the fill slides in (a composited transform); a width transition laid out the header every frame
     (counterBar.firstElementChild as HTMLElement).style.transform = `translateX(${(n / TOTAL - 1) * 100}%)`;
     restartBtn.disabled = n === 0;
@@ -1747,13 +1769,22 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     placeBubble();
   }
 
+  /** The present's art, closed or open (rendered: both images are there, the class picks one). */
+  function drawPresent(path: string) {
+    if (pics) {
+      present?.el.classList.toggle('is-open', opened);
+      return;
+    }
+    const box = present?.el.querySelector('.art');
+    box?.querySelector('.art-svg')?.remove();
+    box?.insertAdjacentHTML('afterbegin', svg(itemArt(path), 'class="art-svg"'));
+  }
+
   /** The room after the reveal (reveal.md section 5): open present, tag swings, "See your present". */
   function showOpened() {
     if (present && !opened) {
       opened = true;
-      const box = present.el.querySelector('.art');
-      box?.querySelector('.art-svg')?.remove();
-      box?.insertAdjacentHTML('afterbegin', svg(itemArt(scene.config.openArt), 'class="art-svg"'));
+      drawPresent(scene.config.openArt);
       present.el.setAttribute('aria-label', 'See your present');
     }
     showBubble('See your present');
@@ -1764,9 +1795,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   function closePresentArt() {
     if (!present || !opened) return;
     opened = false;
-    const box = present.el.querySelector('.art');
-    box?.querySelector('.art-svg')?.remove();
-    box?.insertAdjacentHTML('afterbegin', svg(itemArt(present.def.art), 'class="art-svg"'));
+    drawPresent(present.def.art);
   }
 
   function reveal() {
@@ -1959,7 +1988,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     cancelAnimationFrame(relayoutRaf);
     for (const it of items) stopAnimations(it);
     root.innerHTML = '';
-    root.classList.remove('game', 'is-done');
+    root.classList.remove('game', 'is-done', 'is-rendered');
+    root.style.background = '';
   }
 
   function presentBox(): ScreenBox {

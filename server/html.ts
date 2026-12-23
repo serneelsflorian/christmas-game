@@ -13,6 +13,7 @@ import { DEFAULT_SCENE, isSceneId, SCENES, sceneName, type SceneId } from '../sr
 import { PHOTO_MAX_BYTES } from './photo.ts';
 import { CARD_HOST_IDS, type CardHostId, DEFAULT_CARD_HOST, isCardHostId } from './hosts.ts';
 import { cardHostOf, difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, photoExtOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
+import { sceneThumb } from './sceneThumb.ts';
 
 export function esc(value: unknown): string {
   return String(value)
@@ -67,7 +68,7 @@ export function difficultyLabel(d: Difficulty): string {
 }
 
 /**
- * F11: one radio button per scene, each with its thumbnail (served from /admin/scenes/<id>.svg,
+ * F11: one radio button per scene, each with its thumbnail (served from /admin/scenes/<id>.svg or .webp,
  * same origin, behind the login) and its name as the label. Works without JavaScript.
  * F13: thumbnails differ in height (the kitchen's is cropped, 128 x 190): 64 px wide, height from the SVG.
  * `selected` null checks no radio: the form then sends no scene and the stored one is kept.
@@ -75,7 +76,7 @@ export function difficultyLabel(d: Difficulty): string {
 export function scenePicker(selected: SceneId | null, note = ''): string {
   const options = SCENES.map(
     (sc) => `<label><input type="radio" name="scene" value="${esc(sc.id)}"${sc.id === selected ? ' checked' : ''}>
-      <img src="/admin/scenes/${esc(sc.id)}.svg" alt="" width="64"> <span>${esc(sc.name)}</span></label>`,
+      <img src="${esc(sceneThumb(sc.id).href)}" alt="" width="64"> <span>${esc(sc.name)}</span></label>`,
   ).join('\n    ');
   return `<fieldset>
     <legend>Scene</legend>

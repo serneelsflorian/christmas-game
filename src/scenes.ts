@@ -6,6 +6,7 @@
 // entry in REGISTRY below. The Record type makes the build fail when an id has no entry.
 import { sceneIdOf, type SceneId } from './sceneList.ts';
 import type { Difficulty } from './levelConfig.ts';
+import { renderedArt, type RenderedArt } from './render/registry.ts';
 import { isV2, levelPlan, type Dropped, type LevelPlan, type SceneLayout } from './rules.ts';
 // Scene 1, the living room: its original files, referenced in place (rendering unchanged).
 import livingRoomConfig from '../design/scenes/living-room/scene.json';
@@ -70,6 +71,8 @@ export interface Scene {
   roomLit: string;
   /** F12: the front furniture layer (the file the layout's layers.front names), or '' for a version 1 layout. */
   roomFront: string;
+  /** V1: the scene's rendered images; absent for the flat SVG version. */
+  render?: RenderedArt;
 }
 
 const REGISTRY: Record<SceneId, Scene> = {
@@ -132,6 +135,16 @@ for (const sc of Object.values(REGISTRY)) {
 /** The scene for an id from the level; an unknown or missing id is the living room. */
 export function sceneFor(id: unknown): Scene {
   return REGISTRY[sceneIdOf(id)];
+}
+
+/**
+ * V1 (#72): the rendered version of a scene (its images, and its own layout when render.json names one), or null
+ * when it has none. Texts, labels and the flat art stay the flat scene's.
+ */
+export function renderedSceneFor(id: unknown): Scene | null {
+  const flat = sceneFor(id);
+  const render = renderedArt(flat.id);
+  return render ? { ...flat, layout: render.layout ?? flat.layout, render } : null;
 }
 
 // Item and ghost art of every scene, keyed by path. The living room's lives in design/assets/,
