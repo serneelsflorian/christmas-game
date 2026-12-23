@@ -1,0 +1,139 @@
+{
+ "Bert:living-room:new": {
+  "errs": [],
+  "look": "rendered",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 372,
+   "windowMs": 372,
+   "presentVisibleMs": 313,
+   "framesVisible": "14/14",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  }
+ },
+ "Carl:living-room": {
+  "errs": [],
+  "look": "flat",
+  "first": {
+   "jig": false,
+   "shown": true,
+   "cardRiseAfterHandover": null,
+   "windowMs": 900,
+   "presentVisibleMs": 867,
+   "framesVisible": "53/53",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  }
+ },
+ "Bert:living-room:replay": {
+  "errs": [],
+  "look": "flat",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 423,
+   "windowMs": 423,
+   "presentVisibleMs": 340,
+   "framesVisible": "16/16",
+   "framesInvisible": 0,
+   "where": [
+    195,
+    354,
+    162
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 36
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  },
+  "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.bubble') to be visible\u001b[22m\n\u001b[2m    63 × locator resolved to hidden <button hidden=\"\" type=\"button\" class=\"bubble\">Tap to open</button>\u001b[22m\n"
+ },
+ "Anna:living-room:reduce": {
+  "errs": [],
+  "look": "flat",
+  "first": {
+   "jig": true,
+   "shown": true,
+   "cardRiseAfterHandover": 33,
+   "windowMs": 33,
+   "presentVisibleMs": 0,
+   "framesVisible": "0/1",
+   "framesInvisible": 0,
+   "where": [
+    -1,
+    -1,
+    -1
+   ],
+   "scrimLowest": 1,
+   "scrimAtCard": 1,
+   "confetti": 0
+  },
+  "reopen": [
+   true,
+   "See your present",
+   "card 1, dim 1, jigsaw again false"
+  ],
+  "again": {
+   "double tap 60": "stays, \"\n\n\nTap again to start over\"",
+   "afterWait": "\n\n\nPlay again",
+   "double tap 200": "stays, \"\n\n\nTap again to start over\"",
+   "double tap 350": "stays, \"\n\n\nTap again to start over\"",
+   "Enter twice": "stays",
+   "second tap after 0.8 s": "restarted, 0 placed"
+  }
+ }
+}
