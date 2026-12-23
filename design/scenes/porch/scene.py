@@ -553,7 +553,7 @@ def snowman():
         while yy > c.y - R and (rx / 100 - x) ** 2 + (yy - c.y) ** 2 + ((z_at(ry, yy) - c.z) / sz) ** 2 < R * R: yy -= .004
         return P(rx, ry, yy)
     coal = mat('#25262C', .6, .1, .3, 30)
-    for s in (-1, 1): ball(face(340 + 8.5 * s, 541.5), .028, coal)
+    for s in (-1, 1): ball(face(340 + 9.5 * s, 538.6), .027, coal)          # just between the hat and the carrot
     for i in range(5): a = i - 2; ball(face(340 + 4.8 * a, 561 - .9 * a * a), .0135, coal)
     rnd = random.Random(4)
     for i in range(11):
