@@ -15,7 +15,7 @@ import {
 import { DEFAULT_SCENE, isSceneId, SCENES, sceneName, thingsOf, type SceneId } from '../src/sceneList.ts';
 import { PHOTO_MAX_BYTES } from './photo.ts';
 import { CARD_HOST_IDS, type CardHostId, DEFAULT_CARD_HOST, isCardHostId } from './hosts.ts';
-import { defaultGreeting } from './sceneTexts.ts';
+import { standardTexts } from './sceneTexts.ts';
 import { cardEyebrowOf, cardHostOf, cardTitleOf, difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, photoExtOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
 import { sceneThumb } from './sceneThumb.ts';
 
@@ -313,10 +313,10 @@ export function renderEdit(v: EditView): string {
   const storedUnknown = r.scene !== undefined && !isSceneId(r.scene);
   const submitted = v.values?.scene;
   const scene: SceneId | null = submitted != null ? (isSceneId(submitted) ? submitted : null) : storedUnknown ? null : sceneOf(r);
-  const standard = defaultGreeting(scene ?? DEFAULT_SCENE);
+  const standard = standardTexts(scene ?? DEFAULT_SCENE);
   // F22: what an empty field shows on the card, and what the saved card says now
   const plain = startCardTexts({ name: r.name, greeting: '' }, standard);
-  const saved = startCardTexts({ name: r.name, greeting: '', cardTitle: cardTitleOf(r) }, '');
+  const saved = startCardTexts({ name: r.name, greeting: '', cardTitle: cardTitleOf(r) }, standardTexts(sceneOf(r)));
   // The note sits inside the scene picker fieldset; no radio is pre-checked (that would overwrite the stored id on save).
   const sceneNote = storedUnknown ? 'Scene not available in this version, saving keeps it.' : '';
   // F19: the same for the card host.
@@ -353,7 +353,7 @@ the token stays the same, and so does the QR code unless the card host changes.<
     <label class="block" for="greeting">Intro text</label>
     <textarea id="greeting" name="greeting" rows="3" maxlength="${GREETING_MAX_LENGTH}" placeholder="${esc(plain.body)}">${esc(greeting)}</textarea>
     <div class="hint">At most ${GREETING_MAX_LENGTH} characters, one paragraph. The standard text belongs to the
-    scene${standard ? ` ("${esc(standard)}")` : ''}.</div>
+    scene${standard.defaultGreeting ? ` ("${esc(standard.defaultGreeting)}")` : ''}.</div>
     <p><strong>Difficulty</strong><br>
     ${options}</p>
   </fieldset>

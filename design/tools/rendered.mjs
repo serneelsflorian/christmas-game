@@ -51,7 +51,7 @@ function covered(r, b) {
 }
 
 /** Texts of scene.json that render.json may replace, with their longest length. */
-export const TEXTS = { roomLabel: 200, defaultGreeting: 200, presentPlace: 40, basketWord: 16 };
+export const TEXTS = { roomLabel: 200, defaultGreeting: 200, cardTitle: 60, cardEyebrow: 40, presentPlace: 40, basketWord: 16 };
 
 const inside = (r, o, slack = 1) => r[0] >= o[0] - slack && r[1] >= o[1] - slack && r[0] + r[2] <= o[0] + o[2] + slack && r[1] + r[3] <= o[1] + o[3] + slack;
 

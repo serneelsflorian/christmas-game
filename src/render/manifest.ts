@@ -44,6 +44,9 @@ export interface SceneTexts {
   roomLabel: string;
   /** On the start card of a recipient without a greeting of their own. */
   defaultGreeting: string;
+  /** The start card's title and the small line above it, for a recipient without their own. {name} is the name. */
+  cardTitle?: string;
+  cardEyebrow?: string;
   /** Goes on after "The big present goes ". */
   presentPlace: string;
   /** What the decoys go in, after "in the ". Default: basket. */
@@ -88,6 +91,8 @@ export function renderedConfig<C extends SceneTexts>(flat: C, m: Partial<SceneTe
     ...flat,
     roomLabel: m.roomLabel ?? flat.roomLabel,
     defaultGreeting: m.defaultGreeting ?? flat.defaultGreeting,
+    cardTitle: m.cardTitle ?? flat.cardTitle,
+    cardEyebrow: m.cardEyebrow ?? flat.cardEyebrow,
     presentPlace: m.presentPlace ?? flat.presentPlace,
     basketWord: m.basketWord ?? flat.basketWord,
     glow: m.glow ?? flat.glow,

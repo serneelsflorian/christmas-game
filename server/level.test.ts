@@ -301,20 +301,36 @@ describe('start card title and small line (F22)', () => {
     assert.equal(fillName('{ name } {nam}', 'Bo'), '{ name } {nam}');
   });
   it('the card has the own texts, or exactly the standard ones', () => {
-    assert.deepEqual(startCardTexts({ name: 'Anna 🎄', greeting: ' ' }, 'Std'), {
+    const std = { defaultGreeting: 'Std' };
+    const own = { ownEyebrow: true, ownTitle: true };
+    const none = { ownEyebrow: false, ownTitle: false };
+    assert.deepEqual(startCardTexts({ name: 'Anna 🎄', greeting: ' ' }, std), {
       eyebrow: 'A christmas card for',
       title: 'Merry Christmas, Anna 🎄!',
       body: 'Std',
+      ...none,
     });
-    assert.deepEqual(startCardTexts({ name: '', greeting: '' }, 'Std'), { eyebrow: 'A christmas card', title: 'Merry Christmas!', body: 'Std' });
-    assert.deepEqual(startCardTexts({ name: 'Bo', greeting: 'Dear {name}', cardTitle: 'Go {name}', cardEyebrow: 'To {name}' }, 'Std'), {
+    assert.deepEqual(startCardTexts({ name: '', greeting: '' }, std), { eyebrow: 'A christmas card', title: 'Merry Christmas!', body: 'Std', ...none });
+    assert.deepEqual(startCardTexts({ name: 'Bo', greeting: 'Dear {name}', cardTitle: 'Go {name}', cardEyebrow: 'To {name}' }, std), {
       eyebrow: 'To Bo',
       title: 'Go Bo',
       body: 'Dear Bo',
+      ...own,
     });
   });
+  it("a scene's own title and small line come after the recipient's; with {name} not in the demo", () => {
+    const scene = { defaultGreeting: 'Std', cardTitle: 'Hi {name}!', cardEyebrow: 'A card for you' };
+    const pick = (lv: object, sc = scene) => {
+      const t = startCardTexts({ name: 'Bo', greeting: '', ...lv }, sc);
+      return [t.eyebrow, t.title, t.ownEyebrow, t.ownTitle];
+    };
+    assert.deepEqual(pick({}), ['A card for you', 'Hi Bo!', true, true]);
+    assert.deepEqual(pick({ cardTitle: 'Yo', cardEyebrow: ' ' }), ['A card for you', 'Yo', true, true]);
+    assert.deepEqual(pick({ name: '' }), ['A card for you', 'Merry Christmas!', true, false]);
+    assert.deepEqual(pick({ name: '' }, { ...scene, cardTitle: 'Hi there!' }), ['A card for you', 'Hi there!', true, true]);
+  });
   it('an emoji at the end of an own title stays with the last word, on the card only', () => {
-    const shown = (cardTitle: string, name = 'Bo') => startCardTexts({ name, greeting: '', cardTitle }, '').title;
+    const shown = (cardTitle: string, name = 'Bo') => startCardTexts({ name, greeting: '', cardTitle }, { defaultGreeting: '' }).title;
     assert.equal(shown('Well done Bo 🎄'), 'Well done Bo\u00A0🎄');
     assert.equal(shown('Well done 🎄 🎁'), 'Well done\u00A0🎄\u00A0🎁');
     assert.equal(shown('Hi ❤️'), 'Hi\u00A0❤️');
