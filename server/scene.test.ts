@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_SCENE, SCENES } from '../src/sceneList.ts';
+import { DEFAULT_SCENE, RENDERED_LIVE, SCENES } from '../src/sceneList.ts';
 import { itemIdsFor, type SceneLayout } from '../src/rules.ts';
 import { difficultyLabel } from './html.ts';
 import { levelOf, RecipientStore, sceneOf, validateScene, ValidationError, type Recipient } from './store.ts';
@@ -264,7 +264,9 @@ describe('scene folders (design/scenes/<id>/)', () => {
   it('ships the scene list and the thumbnails in the runner image', () => {
     const docker = readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
     assert.match(docker, /^COPY src\/tokenFormat\.ts src\/levelConfig\.ts src\/sceneList\.ts \.\/src\/$/m);
-    assert.match(docker, /^COPY design\/scenes \.\/design\/scenes$/m);
+    // V1: only the thumbnails, not the game's art or the images of rendered scenes (those are in dist/)
+    assert.match(docker, /^RUN find design\/scenes -type f ! -name thumb\.svg ! -path '\*\/render\/thumb\.webp' -delete$/m);
+    assert.match(docker, /^COPY --from=build \/app\/design\/scenes \.\/design\/scenes$/m);
   });
 });
 
@@ -516,6 +518,14 @@ describe('scenes on a running server', () => {
     assert.equal((await fetch(`${base}/admin/scenes/living-room.svg`)).status, 401);
     for (const p of ['/admin/scenes/moon-base.svg', '/admin/scenes/README.svg', '/admin/scenes/living-room.svg/', '/admin/scenes/living-room%2fscene.json', '/admin/scenes/..%2fliving-room.svg']) {
       assert.equal((await fetch(`${base}${p}`, { headers: { Cookie: cookie } })).status, 404, p);
+    }
+  });
+
+  it('has no .webp picture for a scene whose rendered version is not live (V1)', async () => {
+    for (const { id } of SCENES) {
+      if (RENDERED_LIVE[id]) continue;
+      assert.equal((await fetch(`${base}/admin/scenes/${id}.webp`, { headers: { Cookie: cookie } })).status, 404, id);
+      assert.equal((await fetch(`${base}/admin/scenes/${id}.webp`)).status, 401, id);
     }
   });
 
