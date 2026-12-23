@@ -9,7 +9,7 @@ import { getToken } from './token.ts';
 import { createGame, roomTagText, type Game } from './game.ts';
 import { loadLevel, type Loaded } from './level.ts';
 import { planFor, renderedSceneFor, sceneFor, type Scene } from './scenes.ts';
-import { wantsRendered } from './render/look.ts';
+import { wantsNewUi, wantsRendered } from './render/look.ts';
 import { loadImages } from './render/loader.ts';
 import { imagesFor } from './render/manifest.ts';
 import { createPictures, type Pictures } from './render/pictures.ts';
@@ -23,6 +23,8 @@ import { coachForced, createCoachMemory } from './guide/coach.ts';
 import { art, svg } from './assets.ts';
 
 const root = document.getElementById('app');
+// V8 (#74): the new UI, live or previewed with ?look=new. Without it the page has no data-ui and looks as before.
+if (wantsNewUi(window.location.search)) document.documentElement.dataset.ui = 'new';
 
 let game: Game | null = null;
 let current: AbortController | null = null;

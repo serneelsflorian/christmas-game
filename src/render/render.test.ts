@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { levelPlan, type ItemDef, type SceneLayout, type StartDef } from '../rules.ts';
 import { RENDERED_LIVE, SCENES } from '../sceneList.ts';
 import { imagesFor, looseImage, shadowImage, type ItemArt, type RenderManifest } from './manifest.ts';
-import { wantsRendered } from './look.ts';
+import { wantsNewUi, wantsRendered } from './look.ts';
 
 const live = (on: boolean) => ({ ...RENDERED_LIVE, 'living-room': on });
 
@@ -15,6 +15,14 @@ test('a scene shows its rendered version when it is live, or for ?look=new', () 
     assert.equal(wantsRendered('living-room', search, live(true)), true, search);
   }
   for (const search of ['?look=new', '?coach&look=new', '?look=new&coach=1']) assert.equal(wantsRendered('living-room', search, live(false)), true, search);
+});
+
+test('the new UI shows when it is live, or for ?look=new', () => {
+  for (const search of ['', '?coach', '?look=old']) {
+    assert.equal(wantsNewUi(search, false), false, search);
+    assert.equal(wantsNewUi(search, true), true, search);
+  }
+  for (const search of ['?look=new', '?coach&look=new']) assert.equal(wantsNewUi(search, false), true, search);
 });
 
 test('every scene has a live flag', () => {
