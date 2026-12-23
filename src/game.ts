@@ -1810,6 +1810,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   // ---------- restart (two taps) ----------
   let armTimer = 0;
+  let armedAt = 0;
   function disarmRestart() {
     window.clearTimeout(armTimer);
     restartBtn.classList.remove('is-armed');
@@ -1817,11 +1818,13 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
   restartBtn.addEventListener('click', () => {
     if (restartBtn.classList.contains('is-armed')) {
+      if (performance.now() - armedAt < ARM_GUARD) return; // a double tap is one tap: the question must be read first
       disarmRestart();
       hideToast();
       restart();
       return;
     }
+    armedAt = performance.now();
     restartBtn.classList.add('is-armed');
     restartBtn.setAttribute('aria-label', 'Tap again to start over');
     showToast('Tap again to start over', 3000, 'restart');
