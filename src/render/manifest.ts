@@ -1,0 +1,78 @@
+// V1 (#72): the manifest of a rendered scene (design/scenes/<id>/render/render.json) and which of its images a level
+// needs. Pure, no Vite or DOM, so node tests can run it. The format is described in design/scenes/README.md;
+// design/tools/rendered.mjs checks the files (npm test, check-layout and every build).
+import type { ItemDef, LevelPlan, PlayDef } from '../rules.ts';
+
+/** [x, y, width, height] in room units. */
+export type Rect = [number, number, number, number];
+
+export interface Img {
+  /** Path inside render/. */
+  src: string;
+  rect: Rect;
+}
+
+export interface Pair {
+  off: string;
+  on: string;
+  rect: Rect;
+}
+
+/** Rects are relative to the top-left of the item's box. */
+export interface ItemArt {
+  upright: Img;
+  shadow?: Img;
+  loose?: Img;
+  looseEasy?: Img;
+  ghost?: Img;
+  open?: Img;
+}
+
+export interface RenderManifest {
+  /** Test images from design/tools/gen-placeholder-render.mjs: never live. */
+  placeholder?: boolean;
+  room: Pair;
+  edge: string;
+  front: Pair;
+  lit: Record<string, Img>;
+  items: Record<string, ItemArt>;
+  thumb: string;
+  /** Own layout file in render/. It may have other items than the flat scene; their texts are in `labels`. */
+  layout?: string;
+  /** Over the ones of scene.json, in the rendered version only. */
+  labels?: Record<string, string>;
+  startThumbs?: string[];
+}
+
+/**
+ * The image of an item lying at its start, or null: then the upright image is shown at the start's rotation.
+ * The start's rotation is baked in, so the normal image only fits an easy start with the same rotation.
+ */
+export function looseImage(art: ItemArt, play: PlayDef): Img | null {
+  const { def, start } = play;
+  if (start !== def.start && art.looseEasy) return art.looseEasy;
+  return start.rotation === def.start.rotation ? (art.loose ?? null) : null;
+}
+
+/** The contact shadow of an item once placed (decoys in the basket have none). */
+export const shadowImage = (art: ItemArt, def: ItemDef): Img | null => (def.decoy ? null : (art.shadow ?? null));
+
+/** Every image a level shows, from its start card to the opened present; the room first. No doubles. */
+export function imagesFor(m: RenderManifest, plan: LevelPlan): string[] {
+  const out = new Set<string>([m.room.off, m.front.off, m.room.on, m.front.on]);
+  const add = (i: Img | null | undefined) => i && out.add(i.src);
+  for (const p of plan.items) {
+    const a = m.items[p.def.id];
+    add(looseImage(a, p));
+    add(a.upright);
+    add(shadowImage(a, p.def));
+    if (plan.ghosts && p.def.ghost) add(a.ghost);
+    if (p.def.last) add(a.open);
+  }
+  for (const d of plan.decor) {
+    add(m.items[d.id].upright);
+    add(shadowImage(m.items[d.id], d));
+  }
+  for (const d of [...plan.items.map((p) => p.def), ...plan.decor]) if (d.target.lit) add(m.lit[d.target.lit]);
+  return [...out];
+}

@@ -6,6 +6,9 @@ import type { LevelData } from './levelConfig.ts';
 import { artFor, type Scene } from './scenes.ts';
 import { timeCaption } from './rules.ts';
 
+const START = 'Start tidying';
+const WAITING = 'Getting the room ready…';
+
 // F11: the default greeting and the item strip come from the scene (scene.json defaultGreeting, startThumbs).
 const THUMB_HEIGHT = 28;
 
@@ -30,6 +33,18 @@ function thumbs(scene: Scene): HTMLElement {
     const d = scene.layout.items.find((i) => i.id === id);
     if (!d) continue;
     const w = (THUMB_HEIGHT * d.width) / d.height;
+    if (scene.render) {
+      // V1: the rendered item; its image sticks out of the item's box, the strip is spaced by the box as below
+      const { src, rect } = scene.render.manifest.items[id].upright;
+      const s = THUMB_HEIGHT / d.height;
+      const [x, y, iw, ih] = rect.map((v) => v * s);
+      const img = node('img', 'thumb-pic');
+      img.alt = '';
+      img.src = scene.render.url(src);
+      Object.assign(img.style, { width: `${iw}px`, height: `${ih}px`, margin: `${y}px ${w - x - iw}px ${THUMB_HEIGHT - y - ih}px ${x}px` });
+      strip.append(img);
+      continue;
+    }
     strip.insertAdjacentHTML('beforeend', svg(artFor(scene, d.art), `width="${w.toFixed(1)}" height="${THUMB_HEIGHT}"`));
   }
   return strip;
@@ -53,6 +68,16 @@ export interface StartCardExtras {
   jigsaw?: boolean;
   /** F15: the card's own music toggle (top-right corner), after the caption in the DOM. */
   musicButton?: HTMLElement;
+  /**
+   * V1: the room is still loading (a rendered scene's images). The button waits until this resolves with what will be
+   * played: this scene, or its flat version when the images did not come. It never rejects.
+   */
+  ready?: Promise<Played> | null;
+}
+
+export interface Played {
+  scene: Scene;
+  timeTargetSec: number;
 }
 
 export function showStartCard(
@@ -75,16 +100,46 @@ export function showStartCard(
   title.id = 'start-title';
   card.append(title);
   card.append(node('p', 'card-body', lv.greeting.trim() || scene.config.defaultGreeting));
-  card.append(thumbs(scene));
+  const strip = thumbs(scene);
+  card.append(strip);
   const note = demo ? DEMO_NOTES[demo] : null;
   if (note) card.append(node('p', 'card-note', note));
-  const btn = node('button', 'btn btn-primary', 'Start tidying');
+  const btn = node('button', 'btn btn-primary', START);
   btn.type = 'button';
   card.append(btn);
-  card.append(node('p', 'caption', startCaption(timeTargetSec, extras.jigsaw === true)));
+  const caption = node('p', 'caption', startCaption(timeTargetSec, extras.jigsaw === true));
+  let waiting = false;
+  const { ready } = extras;
+  if (ready) {
+    // aria-disabled, not disabled: the button keeps its place in the tab order (and the focus) while it waits
+    waiting = true;
+    btn.textContent = WAITING;
+    btn.classList.add('is-waiting');
+    btn.setAttribute('aria-disabled', 'true');
+    const live = node('p', 'sr-only');
+    live.setAttribute('role', 'status');
+    card.append(live);
+    // a status is read out when its text changes, not when it arrives with text in it
+    window.setTimeout(() => {
+      if (waiting) live.textContent = WAITING;
+    }, 100);
+    void ready.then((played) => {
+      waiting = false;
+      btn.textContent = START;
+      btn.classList.remove('is-waiting');
+      btn.removeAttribute('aria-disabled');
+      live.textContent = 'The room is ready.';
+      if (played.scene !== scene) {
+        strip.replaceWith(thumbs(played.scene));
+        caption.textContent = startCaption(played.timeTargetSec, extras.jigsaw === true);
+      }
+    });
+  }
+  card.append(caption);
   if (extras.musicButton) card.append(extras.musicButton);
   layer.append(card);
   btn.addEventListener('click', () => {
+    if (waiting) return;
     layer.remove();
     onStart();
   });
