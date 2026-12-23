@@ -2,8 +2,33 @@
 // the look is src/look/ui.css. Here: the few places where the new UI needs other markup.
 import presentUrl from '../../design/ui/present.webp?url';
 import handUrl from '../../design/ui/hand.webp?url';
+import plaqueUrl from '../../design/ui/plaque.webp?url';
+import knobRedUrl from '../../design/ui/knob-red.webp?url';
+import restartCreamUrl from '../../design/ui/g-restart-cream.webp?url';
+import starUrl from '../../design/ui/star.webp?url';
+import bulbLitUrl from '../../design/ui/bulb-lit.webp?url';
+import noteUrl from '../../design/ui/g-note.webp?url';
+import barGreenUrl from '../../design/ui/bar-green.webp?url';
+import barCreamUrl from '../../design/ui/bar-cream.webp?url';
+import lockUrl from '../../design/ui/lock.webp?url';
 
 export const newUi = (): boolean => document.documentElement.dataset.ui === 'new';
+
+const kept = new Map<string, HTMLImageElement>();
+/** Fetches pictures before they are needed and holds on to them; each once per page. */
+export function keepPictures(urls: readonly string[]): void {
+  for (const src of urls) {
+    if (kept.has(src)) continue;
+    const i = new Image();
+    kept.set(src, i);
+    i.onerror = () => kept.delete(src); // asked for again the next time
+    i.src = src;
+    i.decode().catch(() => {});
+  }
+}
+/** The header's and the guide's other states (armed, all tidy, bulb lit, tip buttons): nothing vanishes at the first tap. */
+export const keepControls = (): void =>
+  keepPictures([knobRedUrl, restartCreamUrl, plaqueUrl, starUrl, bulbLitUrl, noteUrl, barGreenUrl, barCreamUrl, handUrl, lockUrl]);
 
 function pic(cls: string, src: string): HTMLImageElement {
   const i = document.createElement('img');

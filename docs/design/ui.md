@@ -10,7 +10,7 @@ Shown for `?look=new`, or for everyone once `UI_LIVE` in `src/render/look.ts` is
 | `src/look/fonts.css` | The font files |
 | `src/look/ui.ts` | `newUi()`, the card's green half, the coach's hand, the light around things |
 | `src/look/opening.ts` | The opening of the present: its parts, the motion, the paper confetti, preloading |
-| `design/ui/*.webp` | Pictures at 1.5x to 4.6x, 180 KB together (budget 250); 75 KB of it only for the reveal and the jigsaw |
+| `design/ui/*.webp` | Pictures at 1.5x to 4.6x, 188 KB together (budget 250); 75 KB of it only for the reveal and the jigsaw |
 | `design/ui/render_ui.py` | Blender source of the objects (scene-art kit, seen 12 degrees from above) |
 | `design/ui/paper.py` | Source of the papers: height fields lit from the top left, like the rooms |
 
@@ -56,10 +56,10 @@ No four-pointed sparkles anywhere: a tidied thing throws a small five-pointed st
 
 Rules and timings are those of `guide.md`. What differs:
 
-- **Coach (2.6):** one example thing glows; a felt hand drags a copy of it all the way onto its place and lets go. The place shows light in the thing's shape, the clue beside it lights up, half a second of rest, again (3.6 s). The example is `GUIDE.coachThing` for the room (living room: a bauble), else the thing with the shortest way. Text: "Drag each thing to its spot. Small clues show where." and "Stuck? Tap the bulb." Easy: "Drag each thing onto its outline."
+- **Coach (2.6):** one example thing glows; a felt hand drags a copy of it all the way onto its place and lets go. The place shows light in the thing's shape, the clue beside it lights up, half a second of rest, again (3.6 s). The example is `GUIDE.coachThing` for the room (living room: a bauble), else the thing with the shortest way; with only basket things left, the light on each of them. Text: "Drag each thing to its spot. Small clues show where." and "Stuck? Tap the bulb." Easy: "Drag each thing onto its outline."
 - **What's left (2.2):** each thing swells to 1.1 twice, with light around its own outline: a pale rim, a warm glow, a brown shade outside it. The shade carries it on the cream rug and in greyscale. The light of a thing behind furniture lies behind it too, so it shows only around the part one can see. Over flat art the light is a soft ring.
 - **Tips (2.3, 2.4):** a brass ring on the thing. Tip 1: a brass line around an area with a warm fill (18 %), moved so the whole circle is on screen. Tip 2: light in the thing's own shape on its place; the basket gets a brass frame around all of it, no fill. The present's name tag lies under the dim. The bulb stays lit during a tip.
-- **Wrong drop (B1):** the first one says "Not its spot. Things without one go in the basket." and frames the basket. The first refused drop into the basket says "This one has its own spot. Look for a clue." Each once per play. During tip 1, for the tip's thing: "Almost. Tap the bulb for the exact spot."
+- **Wrong drop (B1):** the first one says "Not its spot. Things without one go in the basket." and frames the basket. The first refused drop into the basket says "This one has its own spot. Look for a clue." Easy: "Not its spot. Look for its outline." Each once per play. During tip 1, for the tip's thing: "Almost. Tap the bulb for the exact spot.", only in the light or just outside it.
 - **Start over:** a second tap within 600 ms is ignored; a press on anything else takes the question back, knob and toast together.
 
 The outline lights are painted once per thing while the start card shows (one every 40 ms), so no tap waits for them. Everything that moves uses transform and opacity.
@@ -72,16 +72,18 @@ The same present as in the room, in four pictures of one frame (`present-box`, `
 
 | ms | What |
 |---|---|
-| 0 to 860 | The lid flies up and tumbles away. Tissue springs up, light rises out of the box, 44 bits of paper confetti (curls, folded squares, foil dots and stars, turning over in 3D) |
-| 160 to 780 | The card slides up out of the box: it lies between the tissue and the box's front, a still clip hides what is below the floor |
-| 710 to 1110 | The box sinks away |
-| 780 to 1340 | The card comes to you, its tag swings |
+| 0 to 860 | The lid flies up and tumbles away. Warm tissue springs up. Light goes up and out of the box's mouth: a fan (`burst`) between the box's back and its front, never beside or below it. 44 bits of paper confetti (curls, folded squares, foil dots and stars, turning over in 3D); each is removed when it has fallen |
+| 160 to 800 | The card, narrower than the box, slides straight up out of the opening. It lies between the tissue and the box's front, a still clip hides what is below the floor |
+| 800 to 1200 | Only when all of it is out: the box goes behind the card and sinks away, the light with it |
+| 800 to 1340 | The card comes to you, its tag swings. No light stays behind it |
 | 1500 | Input is free (old UI: 1000) |
 
 - **Card:** cotton paper with the present's gold bow. The photo is a print with a white border in four green paper corners; its shape follows the photo from 9:16 to 16:9, never blue bars. Full screen: the print on a dark ground.
-- **Waiting:** the present rocks, a slip under it says so. **Errors:** the present, its lid askew, stands on the edge of a paper card.
-- Reduced motion: no stage, no confetti; the card fades in before the light.
-- The pictures are fetched 1.5 s after the room, never on the tap.
+- **Text:** up to 90 characters at 21.5 px; more than 4 lines are left-aligned. A long message first makes the photo smaller (96 px at least); if that is not enough, the whole card keeps its length, runs off the lower edge of the screen and scrolls, buttons and all (`is-tall`). The text never fades out or scrolls in a window of its own. "Back to the room" is a quiet cream button, 48 px.
+- **Waiting:** the present rocks, a slip under it says so with three moving dots. **Errors:** the present, its lid askew, stands 14 px over the edge of a paper card, in a tight contact shadow.
+- **Taps:** taps beside the card or on the photo do nothing until 700 ms after the opening, and until a burst of taps has paused for 500 ms. A tap on the full-screen photo closes it; it works in landscape too.
+- Reduced motion: no stage, no light, no confetti; the card fades in.
+- The pictures are fetched 1.5 s after the room, never on the tap. The header's and the guide's other states (`keepControls`) are fetched with the room; where a control changes its picture, the old one or plain enamel lies under the new.
 
 ## Jigsaw
 
@@ -89,8 +91,9 @@ The same present as in the room, in four pictures of one frame (`present-box`, `
 - **Slots:** grooves, a dark line with a lit lower edge. **Pieces:** the engine's shapes and image, plus a second path below them for the side of the paperboard (2.2 px) and a pale edge. Placed pieces lose the side and get a thin seam.
 - Nothing is painted while a piece is dragged (the old board repainted its outlines when a piece came near).
 - **Solved:** seams fade, a glint, lamp light spreads around the tray, the plate says "Solved!" with the star.
-- Coach and tips as in the room, in brass. The hint and "Solve it for me" are slips on the drawer's edge.
+- Coach and tips as in the room, in brass. Tip 1's circle always lies whole on the board, 72 % of its shorter side at most. The hint is a slip on the drawer's edge, "Solve it for me" a small cream wooden button there (44 px, clear of the pieces); it turns red and asks "Tap again to solve it", with the rules of "Start over". The bigger puzzles' coach also says "Tap the picture to see the photo."; while the photo shows, its knob has a lit brass ring.
+- **Drawer ends:** the pieces fade out under a second copy of the drawer's own picture, masked to its ends, so the felt has no seam.
 
 ## Small screens
 
-Loading note: a slip on the wall colour. Turn note: a slip with a small enamel phone that turns upright. Demo and card problems: the start card with a small note.
+Loading note: the present and a slip on striped wallpaper. Turn note: a slip with a cream phone in a brass rim, the room's present on its screen, that turns upright. Demo and card problems: the start card with a small note.

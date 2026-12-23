@@ -501,7 +501,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     const t = liftTarget(x, y);
     p.pos = t;
     setDragPos(p, t.x, t.y);
-    board.classList.toggle('is-near', Math.hypot(t.x - heldSlot.x, t.y - heldSlot.y) <= snapR() * 1.6);
+    if (!fresh) board.classList.toggle('is-near', Math.hypot(t.x - heldSlot.x, t.y - heldSlot.y) <= snapR() * 1.6);
   }
   function letGo() {
     held = null;
@@ -759,7 +759,38 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     }
     rest.forEach((p, n) => later(reduced ? 0 : n * C.helpStaggerMs, () => placeFromTray(p)));
   }
-  helpBtn.addEventListener('click', solveForMe, { signal });
+  // V8: it ends the game, so the new UI asks once more. As with "Start over": the second half of a double tap is no
+  // answer, and a press on anything else (or 3 s) takes the question back
+  let armedAt = 0;
+  let armTimer = 0;
+  function disarmHelp() {
+    window.clearTimeout(armTimer);
+    helpBtn.classList.remove('is-armed');
+    helpBtn.textContent = JIGSAW_TEXT.help;
+  }
+  helpBtn.addEventListener(
+    'click',
+    (ev) => {
+      if (!fresh) return solveForMe();
+      if (helpBtn.classList.contains('is-armed')) {
+        if (ev.timeStamp - armedAt < 600) return;
+        disarmHelp();
+        return solveForMe();
+      }
+      helpBtn.classList.add('is-armed');
+      helpBtn.textContent = JIGSAW_TEXT.helpArmed;
+      armedAt = ev.timeStamp;
+      armTimer = window.setTimeout(disarmHelp, 3000);
+    },
+    { signal },
+  );
+  root.addEventListener(
+    'pointerdown',
+    (ev) => {
+      if (helpBtn.classList.contains('is-armed') && ev.target !== helpBtn) disarmHelp();
+    },
+    { capture: true, signal },
+  );
 
   // ---------- solved (section 3.4) ----------
   function celebrate() {
@@ -930,6 +961,15 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     a.onfinish = gone;
     a.oncancel = gone;
   }
+  /** Tip 1's circle. New UI: all of it on the board, clear of the tray's rim (its line is drawn at 0.86 r). */
+  function tipOneArea(i: number, x: number, y: number): Circle {
+    const a = jigArea(i, x, y, cellSide);
+    if (!fresh) return a;
+    const pad = 5 / k;
+    const line = Math.min(a.r * 0.86, 0.36 * Math.min(BW, BH));
+    const inside = (v: number, size: number) => Math.min(size - line - pad, Math.max(line + pad, v));
+    return { cx: inside(a.cx, BW), cy: inside(a.cy, BH), r: line / 0.86 };
+  }
   function buildLight(hole: Circle, area: boolean) {
     const box = el('div', 'g-board-light');
     box.setAttribute('aria-hidden', 'true');
@@ -953,7 +993,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     const sc = slotCentreBoard(p);
     if (tip.level === 2 && prev?.level === 1 && prev.thing === tip.thing && tipLight && tipDim) {
       // the light narrows onto the slot (420 ms; reduced motion: a jump), the slot is drawn gold-dashed
-      const area = jigArea(p.i, sc.x, sc.y, cellSide);
+      const area = tipOneArea(p.i, sc.x, sc.y);
       const spot = { cx: sc.x, cy: sc.y, r: GUIDE.jigSpotCells * cellSide };
       tipHole = spot;
       tipSvg?.querySelector('.g-area-edge')?.remove();
@@ -969,7 +1009,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
       } else paintLight();
     } else {
       clearTip(false);
-      const hole = tip.level === 1 ? jigArea(p.i, sc.x, sc.y, cellSide) : { cx: sc.x, cy: sc.y, r: GUIDE.jigSpotCells * cellSide };
+      const hole = tip.level === 1 ? tipOneArea(p.i, sc.x, sc.y) : { cx: sc.x, cy: sc.y, r: GUIDE.jigSpotCells * cellSide };
       board.append(buildLight(hole, tip.level === 1));
     }
     if (tip.level === 2 && tipSvg && !tipSvg.querySelector('.g-slot-dash')) {
@@ -1037,10 +1077,12 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
       [
         { icon: ic(opts.icons.piece), text: GUIDE_TEXT.jigCoachDrag },
         easy ? { icon: ic(opts.icons.peek), text: GUIDE_TEXT.jigCoachEdgeEasy } : { icon: ic(opts.icons.edge), text: GUIDE_TEXT.jigCoachEdge },
+        ...(fresh && !easy ? [{ icon: ic(opts.icons.peek), text: GUIDE_TEXT.jigCoachPeek }] : []),
         { icon: ic(opts.icons.hint), text: fresh ? GUIDE_TEXT.coachStuck : GUIDE_TEXT.coachHelp, help: true },
       ],
       'jig-coach is-free',
     );
+    if (fresh && !easy) coachEl.querySelector('.coach-row:nth-child(3)')?.classList.add('is-peek');
     root.append(coachEl);
     placeCoach();
     showEdgeGlow();

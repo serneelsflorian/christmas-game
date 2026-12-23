@@ -240,7 +240,7 @@ export function createJigsawStep(source: JigsawSource, opts: JigsawStepOptions):
           // the present rests on the card: its bottom 8 px below the card top (it is 64 x 1.6 tall);
           // offsetTop is the card's resting place (its entrance translate is not counted)
           const cardTop = layer.offsetTop + card.offsetTop;
-          const target = { x: host.clientWidth / 2, y: cardTop + 8 - (64 * 1.6) / 2 };
+          const target = { x: host.clientWidth / 2, y: cardTop + (doc.documentElement.dataset.ui === 'new' ? 14 : 8) - (64 * 1.6) / 2 };
           stage.style.zIndex = '9'; // above the card: the present sits on its top edge
           an(stage, [{ transform: stageAt(centre, 2.25) }, { transform: stageAt(target, 1.6) }], { duration: 420, easing: EO, fill: 'forwards' });
         }

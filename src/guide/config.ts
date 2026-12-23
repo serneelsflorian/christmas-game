@@ -69,11 +69,14 @@ export const GUIDE_TEXT = {
   coachStuck: 'Stuck? Tap the bulb.',
   /** V8: after a wrong drop (first time): somewhere in the room, in the basket, and the tip's thing during tip 1. */
   notItsSpot: (word: string) => `Not its spot. Things without one go in the ${word}.`,
+  notItsOutline: 'Not its spot. Look for its outline.',
   hasOwnSpot: 'This one has its own spot. Look for a clue.',
   almost: 'Almost. Tap the bulb for the exact spot.',
   coachHelp: 'Tap the bulb for what\u2019s left, or a tip.',
   jigCoachDrag: 'Drag each piece up into the frame.',
   jigCoachEdge: 'Start with the flat-edged pieces.',
+  /** V8: the bigger puzzles, where no faint photo lies in the frame. */
+  jigCoachPeek: 'Tap the picture to see the photo.',
   jigCoachEdgeEasy: 'Match each piece to the faint photo.',
   thingsLeft: (n: number, locked: boolean) =>
     locked ? `${n} ${n === 1 ? 'thing' : 'things'} left, then the big present` : n === 1 ? '1 thing left to tidy' : `${n} things left to tidy`,

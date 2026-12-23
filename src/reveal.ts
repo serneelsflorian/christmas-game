@@ -8,7 +8,7 @@ import { PhotoError } from './photoError.ts';
 import { signature, type Present, type PresentSource } from './present.ts';
 import type { GateContext } from './jigsaw/step.ts';
 import { newUi } from './look/ui.ts';
-import { OPEN_MS, PIVOT, bowMarkup, paperConfetti, popOpen, preloadOpening, raysAt, stageMarkup } from './look/opening.ts';
+import { OPEN_MS, PIVOT, bowMarkup, paperConfetti, popOpen, preloadOpening, stageMarkup } from './look/opening.ts';
 
 const T = {
   title: 'Your present',
@@ -105,7 +105,9 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   const status = node('p', 'reveal-status');
   status.setAttribute('role', 'status');
   status.hidden = true;
-  const statusLabel = node('span', '', T.loading);
+  /** V8: the three moving dots say it, so no ellipsis in the text as well. */
+  const dotless = (s: string) => (v8 ? s.replace('…', '') : s);
+  const statusLabel = node('span', '', dotless(T.loading));
   status.append(statusLabel, node('i', ''), node('i', ''), node('i', ''));
   const cardLayer = node('div', 'card-layer reveal-layer');
   cardLayer.inert = true;
@@ -180,12 +182,13 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     if (p.message) {
       messageBox = node('div', 'message');
       const scroll = node('div', 'message-scroll', p.message);
-      scroll.addEventListener(
+      if (!v8) scroll.addEventListener(
         'scroll',
         () => messageBox?.classList.toggle('is-end', scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 2),
         { signal },
       );
       messageBox.append(scroll);
+      if (v8 && p.message.length <= 90) messageBox.classList.add('is-short');
       c.append(messageBox);
     }
     // "With love, " then the name in its own bidi-isolated span (signature() keeps the non-breaking space)
@@ -199,11 +202,26 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     c.append(actions);
     cardLayer.append(c);
     card = c;
+    if (v8) fitCard(); // before the card is seen
     return c;
+  }
+
+  /**
+   * V8: the message never scrolls in a window of its own. The photo gives way first (src/look/ui.css); if that is not
+   * enough the whole card keeps its length, runs off the lower edge of the screen and scrolls, buttons and all.
+   */
+  function fitCard() {
+    const text = messageBox?.firstElementChild as HTMLElement | undefined;
+    if (text) messageBox?.classList.toggle('is-long', text.offsetHeight > 4.5 * parseFloat(getComputedStyle(text).lineHeight));
+    const last = card?.lastElementChild as HTMLElement | null | undefined;
+    if (!card || !last) return;
+    cardLayer.classList.remove('is-tall');
+    cardLayer.classList.toggle('is-tall', last.offsetTop + last.offsetHeight > card.clientHeight + 1);
   }
 
   /** Fade and a tab stop only while the message really scrolls (reveal.md section 4.2). */
   function measureMessage() {
+    if (v8) return fitCard();
     if (!messageBox) return;
     const s = messageBox.firstElementChild as HTMLElement;
     messageBox.classList.remove('is-scrollable');
@@ -263,8 +281,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   const stageAt = (c: { x: number; y: number }, s: number) => `translate(${c.x - GIFT_W / 2}px, ${c.y - GIFT_H / 2}px) scale(${s})`;
 
   function raysTop() {
-    if (v8) rays.style.transform = 'scale(1.9)'; // at rest; the opening animates its own
-    if (card) rays.style.top = `${v8 ? raysAt(cardLayer, card) : cardLayer.offsetTop + card.offsetTop + 8}px`;
+    if (card) rays.style.top = `${cardLayer.offsetTop + card.offsetTop + 8}px`;
   }
 
   // ---------- opening (reveal.md section 3) ----------
@@ -328,7 +345,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
         layerOn(cardLayer, true);
         cardLayer.inert = true;
         raysTop();
-        an(rays, [{ opacity: 0 }, { opacity: v8 ? 1 : 0.45 }], { duration: 200, delay: P });
+        an(rays, [{ opacity: 0 }, { opacity: v8 ? 0 : 0.45 }], { duration: 200, delay: P });
         if (card) an(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: P });
       };
       later(200, () => atGate(myAttempt, null, stageCentre(), () => gate(myAttempt, t0, 0, 200)));
@@ -386,7 +403,10 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       layerOn(cardLayer, true);
       cardLayer.inert = true;
       popOpen({ an, stage: st, layer: cardLayer, card, rays, confetti, c, at: stageAt(c, STAGE_SCALE), scale: STAGE_SCALE, P });
-      for (const b of paperConfetti(confetti, c.x, c.y + 6, 44)) an(b.el, b.keys, { duration: b.ms, delay: P + 40 + b.delay });
+      for (const b of paperConfetti(confetti, c.x, c.y + 6, 44)) {
+        const a = an(b.el, b.keys, { duration: b.ms, delay: P + 40 + b.delay });
+        if (a) a.onfinish = () => b.el.remove();
+      }
       return;
     }
     const lid = st.querySelector('.stage-lid');
@@ -528,7 +548,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     }
     waitWiggle();
     const since = performance.now() - tRef;
-    statusLabel.textContent = T.loading;
+    statusLabel.textContent = dotless(T.loading);
     later(labelAfter, () => {
       if (myAttempt !== attempt) return;
       placeStatus();
@@ -541,7 +561,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       );
     });
     later(SLOW_LABEL - since, () => {
-      if (myAttempt === attempt) statusLabel.textContent = T.loadingSlow;
+      if (myAttempt === attempt) statusLabel.textContent = dotless(T.loadingSlow);
     });
     later(TIMEOUT - since, () => {
       if (myAttempt === attempt) fail('network');
@@ -601,6 +621,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       cardLayer.inert = false;
       busy(false);
       opened = true;
+      quietUntil = Math.max(quietUntil, performance.now() + 700);
       measureMessage();
       card?.querySelector<HTMLElement>('#reveal-title')?.focus({ preventScroll: true });
     });
@@ -627,7 +648,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   function stuckSpot(): string {
     const c = errLayer.querySelector<HTMLElement>('.error-card');
     const top = errLayer.offsetTop + (c?.offsetTop ?? 0);
-    return `translate(${root.clientWidth / 2 - GIFT_W / 2}px, ${v8 ? top + 8 - GIFT_H * 1.3 : top - GIFT_H * 1.6 + 52}px) scale(1.6)`;
+    return `translate(${root.clientWidth / 2 - GIFT_W / 2}px, ${v8 ? top + 14 - GIFT_H * 1.3 : top - GIFT_H * 1.6 + 52}px) scale(1.6)`;
   }
 
   function fail(kind: ErrKind) {
@@ -708,7 +729,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
         layerOn(cardLayer, true);
         cardLayer.inert = true;
         raysTop();
-        an(rays, [{ opacity: 0 }, { opacity: v8 ? 1 : 0.45 }], { duration: 200, delay: P });
+        an(rays, [{ opacity: 0 }, { opacity: v8 ? 0 : 0.45 }], { duration: 200, delay: P });
         if (card) an(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: P });
       };
     }
@@ -766,7 +787,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     raysTop();
     const dur = reduce() ? 200 : 420;
     an(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
-    an(rays, [{ opacity: 0 }, { opacity: v8 ? 1 : 0.45 }], { duration: 420 });
+    an(rays, [{ opacity: 0 }, { opacity: v8 ? 0 : 0.45 }], { duration: 420 });
     an(
       card,
       [
@@ -851,6 +872,19 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     }
   }
 
+  // V8: whoever goes on tapping while the present opens must not close it, or open the photo, by accident: such taps
+  // count for nothing until 700 ms after the opening, and until the burst has paused for 500 ms
+  let quietUntil = 0;
+  R.addEventListener(
+    'pointerdown',
+    () => {
+      const now = performance.now();
+      if (isBusy() || now < quietUntil) quietUntil = Math.max(quietUntil, now + 500);
+    },
+    { capture: true, signal },
+  );
+  const tooSoon = () => v8 && performance.now() < quietUntil;
+
   R.addEventListener(
     'click',
     (e) => {
@@ -858,7 +892,8 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       const target = e.target as HTMLElement;
       const a = target.closest<HTMLElement>('[data-act]');
       if (!a) {
-        if (target === viewer) return closePhoto();
+        if (target === viewer || (v8 && target === viewerImg)) return closePhoto();
+        if (tooSoon()) return;
         if (target.classList.contains('card-layer') && target.classList.contains('is-on')) closeReveal();
         return;
       }
@@ -868,7 +903,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
         case 'again':
           return armAgain();
         case 'photo':
-          return openPhoto();
+          return tooSoon() ? undefined : openPhoto();
         case 'photo-close':
           return closePhoto();
         case 'retry':

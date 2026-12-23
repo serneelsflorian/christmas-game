@@ -1,9 +1,9 @@
 """Papers of the UI (V8, #74): cotton paper with deckled edges, the embossed green card front with its foil border.
-Computed as height fields lit from the top left, like the rooms: python paper.py. Sizes in CSS px. Output: design/ui/*.webp"""
-import os
+Computed as height fields lit from the top left, like the rooms: python paper.py [name ...]. Sizes in CSS px. Output: design/ui/*.webp"""
+import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-HERE = os.path.dirname(os.path.abspath(__file__)); rng = np.random.default_rng(74)
+HERE = os.path.dirname(os.path.abspath(__file__)); ONLY = sys.argv[1:]; rng = np.random.default_rng(74)
 
 
 def noise(h, w, cell, octaves=4, gain=.55):
@@ -39,6 +39,7 @@ def deckle(h, w, inset, rough, scale):
 
 
 def save(name, rgb, a, q=80):
+    if ONLY and name not in ONLY: return
     im = np.dstack([np.clip(rgb, 0, 255), np.clip(a, 0, 1) * 255]).astype('uint8'); p = os.path.join(HERE, name + '.webp')
     Image.fromarray(im, 'RGBA').save(p, 'WEBP', quality=q, method=6, alpha_quality=80); print(name, im.shape, os.path.getsize(p))
 
@@ -118,16 +119,20 @@ def front(name, w, h, px, q):
     save(name, rgb, np.clip(d / (.7 * px) + .5, 0, 1), q)
 
 
-def burst(name, size, q):
-    """The light out of the open box: uneven soft shafts and a bright heart, warm white on clear."""
-    y, x = np.mgrid[0:size, 0:size]; c = (size - 1) / 2; dx, dy = (x - c) / c, (y - c) / c; d = np.hypot(dx, dy); a = np.arctan2(dy, dx)
-    rays = np.zeros_like(d)
-    for i in range(13):
-        a0 = i * 2 * np.pi / 13 + rng.normal(0, .12); w = .1 + rng.random() * .13; k = .35 + rng.random() * .65; L = .7 + rng.random() * .3
-        t = (a - a0 + np.pi) % (2 * np.pi) - np.pi; rays = np.maximum(rays, k * np.exp(-(t / w) ** 2) * np.clip(1 - d / L, 0, 1) ** 1.1)
-    core = np.exp(-(d / .3) ** 2) * .9; halo = np.clip(1 - d, 0, 1) ** 1.8 * .5
-    al = np.clip(core + halo + rays * .5, 0, 1); al *= np.clip((1 - d) / .12, 0, 1)
-    t = np.clip(core + .25 * rays, 0, 1)[..., None]; rgb = hexa('#FFCB6E') * (1 - t) + hexa('#FFF8E2') * t
+def burst(name, w, h, px, q):
+    """The light out of the open box: a fan of soft shafts that starts inside the box (its mouth is 130 wide, at the
+    bottom of the picture) and goes up and out, with a small amber heart at the mouth. Nothing beside or below."""
+    W, H = round(w * px), round(h * px); y, x = np.mgrid[0:H, 0:W] / px; x = x - w / 2; up = h - y          # up: above the mouth
+    deep = 95; u = x / (62 * (1 + up / deep))                                                             # the fan's own width: 0 middle, 1 edge
+    side = np.clip((1 - np.abs(u)) / .5, 0, 1); side = side * side * (3 - 2 * side)
+    rays = np.zeros_like(u)
+    for i in range(9):
+        c = -.82 + i * .205 + rng.normal(0, .03); s = .045 + rng.random() * .06; L = h * (.72 + rng.random() * .28) * (1 - .25 * abs(c))
+        rays = np.maximum(rays, (.45 + rng.random() * .55) * np.exp(-((u - c) / s) ** 2) * np.clip(1 - up / L, 0, 1) ** .95)
+    haze = np.clip(1 - up / (h * .8), 0, 1) ** 1.5 * .42
+    core = np.exp(-(np.hypot(x / 50, up / 34)) ** 2) * .75
+    al = np.clip((haze + rays * .95) * side + core * np.clip((1 - np.abs(u)) / .25, 0, 1), 0, .95)
+    t = np.clip(core * 1.1 + .15 * rays, 0, 1)[..., None]; rgb = hexa('#FFC870') * (1 - t) + hexa('#FFE9B4') * t
     save(name, rgb, al, q)
 
 
@@ -144,5 +149,5 @@ def corners(name, w, px, q):
 sheet('sheet', 200, 260, 2, '#FAF0DC', 72, grain=1.9, cut=12)
 sheet('slip', 140, 64, 3, '#FAF0DC', 86, rough=.7, grain=.7, cut=12, relief=2)
 front('card-front', 334, 150, 2.5, 72)
-burst('burst', 420, 50)
+burst('burst', 380, 300, 1.3, 55)
 corners('corners', 60, 3, 80)

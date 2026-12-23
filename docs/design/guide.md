@@ -373,7 +373,8 @@ Only with `data-ui="new"`; details in `ui.md`, texts in `src/guide/config.ts`.
 - 2.6: the coach shows one thing dragged onto its own place instead of a glow on each. Texts `coachDrag`, `coachDragEasy`, `coachStuck`.
 - 2.2: no sparkles; the light has the thing's shape and lies behind the furniture for things behind it.
 - 2.4: tip 1's circle has a warm fill and stays on screen; tip 2 shows the thing's shape, the basket a frame around all of it. The bulb stays lit during a tip.
-- 3.1, B1: the text fits the drop (`notItsSpot`, `hasOwnSpot`, `almost`).
+- 3.1, B1: the text fits the drop (`notItsSpot`, `hasOwnSpot`, `almost`; easy, once: `notItsOutline`).
+- 3.2: the coach of the bigger puzzles has a line for the photo (`jigCoachPeek`); tip 1's circle lies whole on the board; "Solve it for me" asks once more.
 - Slips and toasts of one sentence have no full stop.
 
 ## 14. Open questions for Florian

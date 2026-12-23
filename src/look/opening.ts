@@ -13,6 +13,10 @@ import cornersUrl from '../../design/ui/corners.webp?url';
 import tableUrl from '../../design/ui/table.webp?url';
 import trayUrl from '../../design/ui/tray.webp?url';
 import feltUrl from '../../design/ui/tray-felt.webp?url';
+import pieceUrl from '../../design/ui/piece.webp?url';
+import peekUrl from '../../design/ui/g-peek.webp?url';
+import closeUrl from '../../design/ui/g-close.webp?url';
+import { keepPictures } from './ui.ts';
 
 const EO = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const EIO = 'cubic-bezier(0.65, 0, 0.35, 1)';
@@ -27,16 +31,10 @@ const img = (cls: string, src: string) => `<img class="${cls}" src="${src}" alt=
 export const stageMarkup = (): string => img('stage-body', bodyUrl) + img('stage-tissue', tissueUrl) + img('stage-lid', lidUrl);
 export const bowMarkup = (): string => img('card-bow', bowUrl);
 
-let kept: HTMLImageElement[] = [];
 /** Fetched and decoded while the room is tidied, so nothing of the present is missing at the tap. */
 export function preloadOpening(jigsaw: boolean): void {
-  if (kept.length) return;
-  kept = [bodyUrl, lidUrl, tissueUrl, frontUrl, bowUrl, burstUrl, confettiUrl, cornersUrl, ...(jigsaw ? [tableUrl, trayUrl, feltUrl] : [])].map((src) => {
-    const i = new Image();
-    i.src = src;
-    i.decode().catch(() => {}); // not there yet: the element itself loads it again
-    return i;
-  });
+  keepPictures([bodyUrl, lidUrl, tissueUrl, frontUrl, bowUrl, burstUrl, confettiUrl, cornersUrl, closeUrl]);
+  if (jigsaw) keepPictures([tableUrl, trayUrl, feltUrl, pieceUrl, peekUrl]);
 }
 
 export interface OpenContext {
@@ -75,61 +73,58 @@ export function popOpen({ an, stage, layer, card, rays, confetti, c, at, scale, 
   );
   an(stage.querySelector('.stage-tissue'), [{ opacity: 0, transform: 'scaleY(.35)' }, { opacity: 1, transform: 'scaleY(1.12)', offset: 0.55 }, { opacity: 1, transform: 'none' }], { duration: 380, delay: P + 40, easing: EO });
 
-  // the light rises out of the box, then stays behind the card
-  const rest = raysAt(layer, card);
-  rays.style.top = `${rest}px`;
-  const rd = rim - rest;
+  // the light starts inside the box (behind its front, before the back wall and the tissue) and goes up and out only;
+  // it sinks with the box and is gone once the card has landed
+  const RISE = 640;
+  const COME = 540;
+  const from = P + 160;
+  const out = from + RISE; // the card is clear of the box
+  rays.style.top = `${rim + 10}px`;
   an(
     rays,
     [
-      { opacity: 0, transform: `translateY(${rd}px) scale(.25)`, easing: EO },
-      { opacity: 1, transform: `translateY(${rd}px) scale(1.2)`, offset: 0.3 },
-      { opacity: 0.95, transform: `translateY(${rd}px) scale(1.1)`, offset: 0.58, easing: EIO },
-      { opacity: 1, transform: 'translateY(0) scale(1.9)' },
+      { opacity: 0, transform: 'scale(.8, .2)', easing: EO },
+      { opacity: 1, transform: 'none', offset: 0.24 },
+      { opacity: 0.8, transform: 'scale(1.02, 1.05)', offset: 0.62, easing: 'ease-in' },
+      { opacity: 0, transform: 'translateY(90px) scale(1, .9)' },
     ],
-    { duration: 1450, delay: P },
+    { duration: RISE + COME + 160, delay: P },
   );
 
-  // the card: up out of the box while small, then towards you
-  const s0 = 124 / card.offsetWidth;
+  // the card: straight up out of the opening while it is narrower than the box, its lower end behind the front wall;
+  // only when all of it is out does it grow and come to you
+  const s0 = Math.min(116 / card.offsetWidth, (rim - 34) / card.offsetHeight); // a long card stays on screen
   const h = card.offsetHeight * s0;
   const mid = layer.offsetTop + card.offsetTop + card.offsetHeight / 2;
   const y = (centre: number) => `0 ${centre - mid}px`;
-  const RISE = 620;
-  const COME = 560;
   const D = RISE + COME;
-  const from = P + 160;
   const clip = `inset(0 0 ${Math.max(0, layer.offsetHeight - floor)}px 0)`;
-  an(layer, [{ clipPath: clip }, { clipPath: clip }], { duration: from + RISE, fill: 'backwards' });
+  an(layer, [{ clipPath: clip }, { clipPath: clip }], { duration: out, fill: 'backwards' });
   an(card, [{ opacity: 0 }, { opacity: 1, offset: 0.01 }, { opacity: 1 }], { duration: D, delay: from });
   an(
     card,
     [
-      { translate: y(rim + h / 2 + 8), scale: `${s0}`, rotate: '-2deg', easing: 'cubic-bezier(0.3, 0.8, 0.35, 1)' },
-      { translate: y(rim - h / 2 + 14), scale: `${s0}`, rotate: '2.5deg', offset: RISE / D, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' },
+      { translate: y(rim + h / 2 + 8), scale: `${s0}`, rotate: '-0.6deg', easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)' },
+      { translate: y(rim - h / 2 - 5), scale: `${s0}`, rotate: '0.8deg', offset: RISE / D, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' },
       { translate: '0 0', scale: '1.025', rotate: '0deg', offset: 0.9, easing: EIO },
       { translate: '0 0', scale: '1', rotate: '0deg' },
     ],
     { duration: D, delay: from },
   );
-  // the box has done its work and sinks away under the card
-  const away = from + RISE - 70;
-  for (const e of [stage, front]) an(e, [{ translate: '0 0', opacity: 1 }, { translate: '0 130px', opacity: 1, offset: 0.62 }, { translate: '0 300px', opacity: 0 }], { duration: 400, delay: away, easing: 'cubic-bezier(0.45, 0, 0.9, 0.6)', fill: 'forwards' });
-  an(front, [{ zIndex: 9 }, { zIndex: 9, offset: 0.98 }, { zIndex: 7 }], { duration: 230, delay: away, fill: 'forwards' });
+  // the box has done its work: from here on it lies behind the card (still before the light) and sinks away
+  an(front, [{ zIndex: 9 }, { zIndex: 8 }], { duration: 1, delay: out - 1 });
+  for (const e of [stage, front]) an(e, [{ translate: '0 0', opacity: 1 }, { translate: '0 60px', opacity: 1, offset: 0.45 }, { translate: '0 210px', opacity: 0 }], { duration: 400, delay: out, easing: 'ease-in', fill: 'forwards' });
   // the paper confetti flies before everything, and falls behind the card once that comes
-  an(confetti, [{ zIndex: 10 }, { zIndex: 10, offset: 0.98 }, { zIndex: 7 }], { duration: from + RISE + 180 });
+  an(confetti, [{ zIndex: 10 }, { zIndex: 10, offset: 0.98 }, { zIndex: 7 }], { duration: out + 180 });
   an(card.querySelector('.reveal-actions'), [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: from + D - 80 });
 
   const tag = card.querySelector('.reveal-tag .name-tag');
   an(
     tag,
     [9, -6, 3.5, -1.5, 0].map((deg, i) => ({ transform: `rotate(${deg}deg)`, easing: EIO, offset: [0, 0.3, 0.56, 0.8, 1][i] })),
-    { duration: 1300, delay: from + RISE + 120 },
+    { duration: 1300, delay: out + 120 },
   );
 }
-
-/** Where the light rests: behind the upper part of the card. */
-export const raysAt = (layer: HTMLElement, card: HTMLElement): number => layer.offsetTop + card.offsetTop + card.offsetHeight * 0.32;
 
 /** Bits of cut paper (one picture, eight kinds): thrown out of the box, then they flutter down, turning over. */
 export function paperConfetti(host: HTMLElement, cx: number, cy: number, n: number): { el: HTMLElement; keys: Keyframe[]; delay: number; ms: number }[] {

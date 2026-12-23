@@ -41,7 +41,7 @@ import { dimLayer, narrowLayer, paintDim, patchLayer, releaseCanvases } from './
 import { announce, buildBubble, buildCoach, checkGuideCover, counterGroup, panelText, placeBySlot, shrinkToText, slip, type SlotFrame } from './guide/dom.ts';
 import { readSafe } from './jigsaw/view.ts';
 import type { Pictures } from './render/pictures.ts';
-import { dragDemo, newUi, shapeGlow } from './look/ui.ts';
+import { dragDemo, keepControls, newUi, shapeGlow } from './look/ui.ts';
 import { deviceStore } from './storage.ts';
 
 type ItemState = 'loose' | 'locked' | 'dragging' | 'moving' | 'placed';
@@ -290,6 +290,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   tag.append(tagShape);
   tagLayer.append(tag);
   backStage.append(roomLayer);
+  if (newUi()) keepControls();
   stage.append(lit, ghostLayer, backLayer, frontLayer, ...(pics ? [frontGhosts] : []), decorLayer, ringLayer, itemLayer, ...(newUi() ? [tagLayer, spotLayer] : [spotLayer, tagLayer]), fxLayer);
   // F5 finale: one warm glow pulse over the tree when the present lands (above the room, under the HUD).
   const finaleGlow = el('div', 'finale-glow');
@@ -980,7 +981,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const named = (GUIDE.coachThing[scene.id] ?? []).map(byId).find((i) => i && free.includes(i));
     const open = free.filter((i) => !i.inBack && way(i).d > 90).sort((a, b) => way(a).d - way(b).d);
     const it = named ?? open[0] ?? free[0] ?? null;
-    if (!it) return;
+    if (!it) return showRings(); // only basket things, or the present, are left
     const c = ringOf(it);
     const place = placeOf(it);
     const { dx, dy } = way(it);
@@ -1725,10 +1726,12 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   /** V8 (#74): what the room has already said about a wrong drop in this play. */
   const said = new Set<string>();
   /** V8: words that fit the drop: into the basket, near a tip's place, or (once) anywhere else. */
-  function sayWrongDrop(it: Item, inBasket: boolean) {
+  function sayWrongDrop(it: Item, inBasket: boolean, x: number, y: number) {
     const tip = guide.tip;
     if (tip?.thing === it.def.id) {
-      if (tip.level === 1) setTipText([GUIDE_TEXT.almost]);
+      // "Almost" only in the light, or a finger's width outside it; further away the light says enough
+      const a = areaOf(it.def.id, placeOf(it));
+      if (tip.level === 1 && Math.hypot(x - a.cx, y - a.cy) <= a.r * 0.86 + 36) setTipText([GUIDE_TEXT.almost]);
       return;
     }
     const text = inBasket && !it.def.decoy ? GUIDE_TEXT.hasOwnSpot : plan.basket ? GUIDE_TEXT.notItsSpot(basketWord) : null;
@@ -1764,8 +1767,11 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       if (near) shakeSpot(near.box);
       // N2 and B1 (guide.md 3.1): the first wrong drop of any thing (normal) rings the basket with its text
       const first = guide.wrongDrop(it.def.id).first;
-      if (newUi() && MODE === 'normal') sayWrongDrop(it, near?.box === plan.basket || (!!plan.basket && inBox(wholeBasket(plan.basket), px, py)));
-      else if (first && MODE === 'normal' && plan.basket) {
+      if (newUi() && MODE === 'normal') sayWrongDrop(it, near?.box === plan.basket || (!!plan.basket && inBox(wholeBasket(plan.basket), px, py)), px, py);
+      else if (newUi() && MODE === 'easy' && !guide.tip && !said.has('outline')) {
+        said.add('outline');
+        showToast(GUIDE_TEXT.notItsOutline, GUIDE.basketTextMs, 'basket');
+      } else if (first && MODE === 'normal' && plan.basket) {
         hideBasketRing();
         basketRing = spotRingG(plan.basket);
         ringFx.append(basketRing);

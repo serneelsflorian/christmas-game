@@ -199,11 +199,11 @@ def piece():
     extr([(x - .02, z, 1) for x, z in pts], .07, m, bev=.016)
 
 
-def _present():
+def _present(z=-.31):
     """The big present of the rooms (living-room/items.py gift_final), closed."""
     import items as I
     def f():
-        with group((0, 0, -.31)): I.gift_final()
+        with group((0, 0, z)): I.gift_final()
     return f
 
 
@@ -218,7 +218,7 @@ def _opened(kind):
         with group((x, y, z), (lean, turn, 0)):
             patch(lambda u, v: ((u - .5) * wide * (1 - v * .3), .022 * math.sin(u * 9 + p) * (.5 + v * .8) + .03 * v * v, v * hh * (1 - .3 * abs(2 * u - 1) ** 2.2 + .05 * math.sin(u * 13 + p))), 18, 8, tis, .006)
     def f():
-        m = mat(RED, .45, .1, .08, 30); r = mat(GLD, .35, .05, .05); tis = mat('#FFF4DF', .85, .03, .06, 16, sss=.12); rnd = random.Random(7)
+        m = mat(RED, .45, .1, .08, 30); r = mat(GLD, .35, .05, .05); tis = mat('#FFD79A', .85, .03, .06, 16, sss=.12); rnd = random.Random(7)
         with group((0, 0, -.31)):
             if kind == 'lid':
                 box((0, 0, h * .85), (w, d, h * .3), m, w * .045); box((0, 0, h * .85), (w * .17, d + .018, h * .3 + .012), r, .01); box((0, 0, h * .85), (w + .018, d * .17, h * .3 + .012), r, .01); big_bow((0, 0, h), r, w * .5)
@@ -227,13 +227,13 @@ def _opened(kind):
                 box((0, (D - t) / 2, H / 2), (W, t, H), m, .02)
                 box((0, 0, H * .5), (W - t * 2, D - t * 2, .02), mat('#FFB24A', .6, 0, 0, emit=2.6, sss=0), 0)
                 for i in range(9): x = (i - 4) * .057; tongue(x, .1 + rnd.uniform(-.02, .02), H * .5, .2 + rnd.uniform(-.02, .02), -.12, x * .3, tis, i * 1.7, .17)
-                light('POINT', (0, -.02, H - .31 - .06), 1.3, '#FFC060', .08)
-                box((0, -d / 2 - .006, h * .85), (w, .03, h * .3), m, .01).visible_camera = False       # the lid's shade on the front
+                light('POINT', (0, -.02, H - .31 - .12), 1.7, '#FFA63C', .08)
+                box((0, -d / 2 - .016, h * .85), (w, .03, h * .3), m, .01).visible_camera = False       # the lid's shade on the front
             if kind in ('box', 'front'):
                 box((0, -(D - t) / 2, H / 2), (W, t, H), m, .017); box((0, -D / 2, H / 2), (w * .17, .018, H + .006), r, .008)
             if kind == 'tissue':
                 for i, x in enumerate((-.22, -.13, -.04, .05, .14, .22)): tongue(x, .09 + .02 * (i % 2), H * .55, .33 + (.05 if i % 2 else -.03) - abs(x) * .2, -.1, x * .9, tis, i * 2.1, .23)
-                light('POINT', (0, -.05, H - .31), .8, '#FFC060', .1)
+                light('POINT', (0, -.05, H - .31 - .08), 1.7, '#FFA63C', .1)
             if kind == 'front':
                 for i, x in enumerate((-.2, -.1, .01, .11, .2)): tongue(x, -.135 + .012 * (i % 2), H * .6, .205 + (.03 if i % 2 else 0), .42, x * .9, tis, i * 1.3 + 2, .25)
     return f
@@ -262,10 +262,13 @@ def confetti():
 
 
 def phone():
-    b = enamel(CREAM); k = mat('#123F2E', .12, .02, 0, sss=0); g = mat('#F3CF7D', .4, 0, 0, emit=.5, sss=0)
-    box((0, 0, 0), (.46, .07, .86), b, .035); box((0, -.034, 0), (.395, .012, .745), k, .005); ball((0, -.036, -.402), .015, brass(), (1, .4, 1))
-    for z, w, h in ((-.16, .25, .19), (-.05, .2, .18), (.05, .145, .15)): extr([(-w / 2, z, 1), (w / 2, z, 1), (0, z + h, 1)], .02, mat('#3E9A6B', .4, .02, 0, sss=0), (0, -.045, 0), bev=.006)
-    box((0, -.045, -.185), (.035, .02, .05), mat('#9A5A2E', .5), .004); ball((0, -.05, .2), .026, g, (1, .5, 1))
+    """A cream phone in a brass rim; on its screen the room's own present under the striped wall."""
+    box((0, .01, 0), (.5, .06, .9), brass(), .05); box((0, -.012, 0), (.475, .06, .875), enamel(CREAM), .045)
+    box((0, -.036, .1), (.405, .02, .575), mat('#EBD2A4', .9, .02, 0, sss=0), .004)
+    for i in range(4): box(((i - 1.5) * .1, -.044, .1), (.035, .006, .574), mat('#DDBD87', .9, .02, 0, sss=0), .001)
+    box((0, -.036, -.285), (.405, .024, .2), _wood('#B9743C', .8), .004); box((0, -.05, -.182), (.405, .016, .02), mat('#FFF3D9', .6), .004)
+    with group((0, -.1, -.31), (0, 0, 0), .44): _present(0)()
+    box((0, -.044, .41), (.09, .008, .012), mat('#8A6A45', .6, 0, 0, sss=0), .004)
 
 
 def _wood(h, grain=1.0, st=(1, 9, 9)): return mat(h, .42, .2 * grain, .09, 5, stretch=st, sss=0)
