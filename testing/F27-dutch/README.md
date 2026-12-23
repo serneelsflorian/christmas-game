@@ -11,7 +11,7 @@
 | All 6 rooms, normal and easy, at 320x568 (20-letter name) and 390x844: start card, explanation, wrong drops, tips, tidied | 24 of 24 rounds, no errors, nothing cut off |
 | On to the puzzle, solve button, present, play again | 12 of 12 at 390x844. At 320x568 in the kitchen and office; there the other rooms stopped at the solve button because of a mistake in my script |
 | A tip for every thing | 360 of 360 name the right thing in Dutch, with the right "de" or "het" |
-| Names against the pictures, 140 things | all fit |
+| Names against the pictures, 138 things | all fit |
 | Left-over English in everything shown or given to a screen reader, 716 texts | none. Only the song titles Deck the Halls and Jingle Bells, and texts typed for the test recipients |
 | Loading, demo, wrong link, no connection, present that does not open, broken present, empty present | Dutch, fits at both sizes |
 | Phone sideways | "Draai je telefoon rechtop". On a 568x320 screen the last line of the start card falls off the bottom, and the card scrolls. The same as before |
