@@ -19,7 +19,7 @@ const OCCLUDERS = [
 ];
 const ZONES = [
   [2, 606, 388, 810],            // 0 the floor
-  [74, 262, 165, 334],           // 1 window sill, right of the poinsettia
+  [74, 262, 165, 334],           // 1 window sill, right of the cactus
   [294, 398, 390, 474],          // 2 top of the copier
   [170, 432, 216, 496],          // 3 worktop, left of the coffee machine
   [62, 540, 152, 612],           // 4 seat of the office chair
@@ -31,53 +31,55 @@ const SLOTS = [[314, 645], [348, 647], [328, 639], [338, 655]].map(([x, y]) => (
 const K = 'back';
 const items = [
   // under or behind something (array order = stacking order, later on top)
-  { id: 'binder-checks', g: 'binder', w: 26, h: 54, t: ['gap-checks', 355, 172], snap: 24, s: [64, 752, -62, K] },
+  { id: 'binder-checks', g: 'binder', w: 26, h: 54, t: ['gap-checks', 355, 176], snap: 24, s: [64, 752, -62, K] },
   { id: 'hat-diamonds', g: 'hat', w: 40, h: 44, t: ['peg-diamonds', 346, 264], snap: 22, s: [13, 697, -26, K] },
   { id: 'calendar', g: 'calendar', w: 44, h: 56, t: ['calendar-nail', 187, 238], snap: 30, s: [105, 614, 24, K] },
-  { id: 'mug-waves', g: 'mug', w: 34, h: 32, t: ['hook-waves', 257, 346], snap: 20, s: [287, 695, -42, K] },
+  { id: 'mug-waves', g: 'mug', w: 34, h: 32, t: ['hook-waves', 257, 346], snap: 20, s: [272, 697, -42, K] },
   { id: 'mug-fir', g: 'mug', w: 34, h: 32, t: ['hook-fir', 217, 346], snap: 20, s: [51, 614, -52, K] },
-  { id: 'mug-flake', g: 'mug', w: 34, h: 32, t: ['hook-flake', 177, 346], snap: 20, s: [0, 0, 40], under: ['poinsettia', 32, 26] },
+  { id: 'mug-flake', g: 'mug', w: 34, h: 32, t: ['hook-flake', 177, 346], snap: 20, s: [0, 0, 40], under: ['cactus', 37, 30] },
   { id: 'paper-crumple', g: 'decoy', w: 32, h: 30, basket: true, snap: 40, s: [0, 0, 20], under: ['gift-final', -25, 38] },
   { id: 'banana-peel', g: 'decoy', w: 38, h: 30, basket: true, snap: 40, s: [120, 297, 21] },
   { id: 'apple-core', g: 'decoy', w: 24, h: 34, basket: true, snap: 40, s: [80, 293, -24] },
   // off the floor
-  { id: 'mouse', g: 'mouse', w: 24, h: 22, t: ['mouse-pad', 124, 497], snap: 24, s: [359, 440, -34] },
+  { id: 'mouse', g: 'mouse', w: 30, h: 28, t: ['mouse-pad', 123, 491], snap: 26, s: [347, 446, -24] },
   { id: 'crushed-can', g: 'decoy', w: 26, h: 34, basket: true, snap: 40, s: [180, 452, 22] },
-  { id: 'headphones', g: 'headphones', w: 38, h: 42, t: ['headphone-stand', 127, 436], snap: 26, s: [303, 418, -26] },
-  { id: 'hat-hearts', g: 'hat', w: 40, h: 44, t: ['peg-hearts', 300, 264], snap: 22, s: [80, 556, -24] },
+  { id: 'headphones', g: 'headphones', w: 38, h: 42, t: ['headphone-stand', 127, 436], snap: 26, s: [299, 429, -24] },
+  { id: 'hat-hearts', g: 'hat', w: 40, h: 44, t: ['peg-hearts', 300, 264], snap: 22, s: [226, 756, -24] },
   // on the floor
-  { id: 'umbrella', g: 'umbrella', w: 24, h: 70, t: ['umbrella-stand', 10, 552, K], snap: 30, s: [311, 592, 76], free: 1 },
+  { id: 'umbrella', g: 'umbrella', w: 24, h: 70, t: ['umbrella-stand', 10, 568, K], snap: 30, s: [317, 592, 76], free: 1 },
   { id: 'keyboard', g: 'keyboard', w: 62, h: 24, t: ['desk-mat', 54, 494], snap: 32, s: [246, 731, 26], free: 1 },
-  { id: 'binder-dots', g: 'binder', w: 26, h: 54, t: ['gap-dots', 259, 172], snap: 24, s: [21, 645, 66], free: 1 },
-  { id: 'binder-slash', g: 'binder', w: 26, h: 54, t: ['gap-slash', 307, 172], snap: 24, s: [291, 762, 107], free: 1 },
-  { id: 'hat-bands', g: 'hat', w: 40, h: 44, t: ['peg-bands', 254, 264], snap: 22, s: [226, 756, 34], free: 1 },
+  { id: 'binder-dots', g: 'binder', w: 26, h: 54, t: ['gap-dots', 259, 176], snap: 24, s: [21, 645, 66], free: 1 },
+  { id: 'binder-slash', g: 'binder', w: 26, h: 54, t: ['gap-slash', 307, 176], snap: 24, s: [291, 762, 107], free: 1 },
+  { id: 'hat-bands', g: 'hat', w: 40, h: 44, t: ['peg-bands', 254, 264], snap: 22, s: [80, 556, 34], free: 1 },
   { id: 'wall-clock', g: 'clock', w: 46, h: 46, t: ['clock-nail', 186, 162], snap: 30, s: [84, 712, -28], free: 1 },
   { id: 'coffee-jug', g: 'jug', w: 38, h: 40, t: ['hot-plate', 220, 442], snap: 28, s: [340, 753, -48], free: 1 },
   { id: 'desk-lamp', g: 'lamp', w: 42, h: 58, t: ['lamp-ring', 3, 436], snap: 28, s: [231, 659, 68], free: 1, lit: 'lit-lamp' },
   { id: 'paper-ream', g: 'ream', w: 48, h: 34, t: ['paper-drawer', 316, 543], snap: 30, s: [55, 678, -24], free: 1 },
-  { id: 'poinsettia', g: 'poinsettia', w: 44, h: 46, t: ['sill-saucer', 22, 284], snap: 28, s: [148, 663, 26], free: 1 },
+  { id: 'cactus', g: 'cactus', w: 44, h: 46, t: ['sill-saucer', 22, 284], snap: 28, s: [148, 663, 26], free: 1 },
   { id: 'gift-final', g: 'present', w: 72, h: 64, t: ['plinth', 196, 574], snap: 52, s: [141, 735, 10], free: 1 },
 ];
 const EASY = {                   // easy starts: the open floor, nothing hidden
   'wall-clock': [28, 669, 28], 'coffee-jug': [86, 702, 36], 'mug-flake': [246, 767, -32], 'binder-dots': [269, 692, 66],
-  'hat-bands': [328, 752, -28], umbrella: [254, 641, 74], poinsettia: [146, 656, 24], 'gift-final': [139, 733, 12],
+  'hat-bands': [328, 752, -28], umbrella: [254, 641, 74], cactus: [146, 656, 24], 'gift-final': [139, 733, 12],
 };
 const LABELS = {
   'binder-dots': 'Orange spotty binder', 'binder-slash': 'Blue striped binder', 'binder-checks': 'Grey checked binder',
   'mug-flake': 'Blue snowflake mug', 'mug-fir': 'Orange fir mug', 'mug-waves': 'Grey wavy mug',
   'hat-bands': 'Blue woolly hat with stripes', 'hat-hearts': 'Orange woolly hat with hearts', 'hat-diamonds': 'Cream woolly hat with diamonds',
-  poinsettia: 'Poinsettia', 'desk-lamp': 'Desk lamp', keyboard: 'Keyboard', mouse: 'Computer mouse', 'coffee-jug': 'Coffee jug', calendar: 'Advent calendar',
+  cactus: 'Cactus', 'desk-lamp': 'Desk lamp', keyboard: 'Keyboard', mouse: 'Computer mouse', 'coffee-jug': 'Coffee jug', calendar: 'Wall calendar',
   'wall-clock': 'Wall clock', headphones: 'Headphones', 'paper-ream': 'Pack of printer paper', umbrella: 'Umbrella',
   'banana-peel': 'Banana peel', 'apple-core': 'Apple core', 'crushed-can': 'Crushed drinks can', 'paper-crumple': 'Crumpled sheet of paper', 'gift-final': 'Big present',
 };
 const TEXTS = {
-  defaultGreeting: "The holidays start tonight, but the office is still a mess. Put everything back in its place and your present is yours to open.",
+  cardTitle: 'Hi {name}!',
+  cardEyebrow: 'A card for you',
+  defaultGreeting: "It's the last day at the office and somehow everything ended up everywhere. Put it all back in its place. A present is waiting for you.",
   presentPlace: 'on the round stand in the middle',
-  roomLabel: 'A small, warm office on the last evening before christmas. Put everything back where it belongs.',
+  roomLabel: 'A small, warm office on a winter evening. Everything is in a muddle. Put it all back where it belongs.',
   glow: { x: 232, y: 420 },
   basketWord: 'bin',
 };
-const THUMBS = ['wall-clock', 'umbrella', 'coffee-jug', 'mug-flake', 'hat-bands'];
+const THUMBS = ['wall-clock', 'umbrella', 'coffee-jug', 'mug-flake', 'cactus'];
 
 // ---------- cues: [id, spot, rect]; pattern tags and cards follow their spot
 const byId = Object.fromEntries(items.map((i) => [i.id, i]));
@@ -87,7 +89,7 @@ const CUES = [
   ...['flake', 'fir', 'waves'].map((k) => tagOf(`mug-${k}`, 22, 22, 0, -26)),                  // on the rail, above the hook
   ...['bands', 'hearts', 'diamonds'].map((k) => tagOf(`hat-${k}`, 24, 22, 0, -27)),            // on the shelf's front board, above the peg
   ['saucer', 'sill-saucer', [26, 318, 36, 13]], ['clock-patch', 'clock-nail', [186, 162, 46, 46]], ['calendar-patch', 'calendar-nail', [187, 238, 44, 56]],
-  ['lamp-ring', 'lamp-ring', [3, 480, 32, 15]], ['desk-mat', 'desk-mat', [50, 494, 70, 26]], ['mouse-pad', 'mouse-pad', [122, 500, 29, 20]],
+  ['lamp-ring', 'lamp-ring', [3, 480, 32, 15]], ['desk-mat', 'desk-mat', [50, 494, 70, 26]], ['mouse-pad', 'mouse-pad', [122, 499, 34, 22]],
   ['headphone-stand', 'headphone-stand', [132, 440, 28, 48]], ['hot-plate', 'hot-plate', [218, 469, 36, 16]], ['paper-drawer', 'paper-drawer', [306, 546, 68, 32]],
   ['umbrella-stand', 'umbrella-stand', [6, 594, 32, 54]], ['plinth', 'plinth', [180, 606, 104, 50]],
 ];
@@ -170,7 +172,7 @@ const order = [
 const easySnap = (i) => { const [x, y] = mid(boxOf(i)); const d = Math.min(...Object.keys(EASY).filter((o) => o !== i.id).map((o) => { const [a, b] = mid(boxOf(byId[o])); return Math.hypot(a - x, b - y); })); return Math.max(i.snap, Math.min(52, Math.max(32, Math.min(i.w, i.h)), Math.floor(d / 2))); };
 const json = {
   version: 2,
-  _doc: 'Rendered christmas office. Schema v2 (docs/design/difficulty.md section 9). Generated by gen_targets.mjs in this folder: edit the tables there. Room units 390 x 844; boxes are top-left + size, rotation in degrees around the centre; items[] order is the stacking order.',
+  _doc: 'Rendered office. Schema v2 (docs/design/difficulty.md section 9). Generated by gen_targets.mjs in this folder: edit the tables there. Room units 390 x 844; boxes are top-left + size, rotation in degrees around the centre; items[] order is the stacking order.',
   viewBox: [0, 0, 390, 844],
   safePlayRect: { x: 0, y: 112, width: 390, height: 698 },
   layers: { room: 'room.svg', lit: 'room-lit.svg', front: 'room-front.svg', _doc: 'Of the flat office; the rendered one uses the pictures in render.json.' },

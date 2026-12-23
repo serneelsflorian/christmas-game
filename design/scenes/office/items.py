@@ -6,9 +6,9 @@ import motifs as mo
 from motifs import BLUE, CREAM, GREY, ORANGE, PAIRS
 import bpy
 from mathutils import Vector
-from lib import GLD, RED, ball, box, cyl, extr, fin, group, hexc, lathe, mat, tor, tube, wool, woodv
+from lib import GLD, PARENT, RED, ball, box, cyl, extr, fin, group, hexc, lathe, mat, tor, tube, wool, woodv
 sys.path.append(os.path.join(HERE, '../living-room'))
-from patterns import gift_model, patch, star_emblem
+from patterns import gift_model, patch
 PI = math.pi
 METAL = lambda: mat('#D5D8DC', .3, 0, 0, metal=.7)
 DARK = lambda: mat('#2B2E35', .4, .03, 0)
@@ -25,20 +25,48 @@ def curve(pts, t):
 def gift_final(): gift_model(.72, .46, .40, RED, GLD)
 
 
+def plate(w, h, th, m, hole, r, c=(0, 0, 0), wide=1.0):
+    """Upright plate, facing -y, centred on x, with a round hole at height `hole`."""
+    cu = bpy.data.curves.new('plate', 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'; cu.extrude = th / 2 - .003; cu.bevel_depth = .003
+    for pts in ([(-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h)], [(wide * r * math.cos(-2 * PI * i / 36), hole + r * math.sin(-2 * PI * i / 36)) for i in range(36)]):
+        p = cu.splines.new('POLY'); p.points.add(len(pts) - 1); p.use_cyclic_u = True
+        for q, (x, z) in zip(p.points, pts): q.co = (x, z, 0, 1)
+    o = bpy.data.objects.new('plate', cu); bpy.context.collection.objects.link(o); cu.materials.append(m); o.location = c; o.rotation_euler = (PI / 2, 0, 0)
+    if PARENT[0]: o.parent = PARENT[0]
+    return o
+
+
 def binder(kind):
-    """Lever-arch file: thick spine with a label and a finger ring, stiff covers, a thick block of paper and the metal arch in view at the top."""
-    c = mat(PAIRS[kind][0], .5, .06, .08, 40); w, h, d, t = .27, .455, .29, .024; m = METAL()
+    """Lever-arch file standing: two stiff covers that stick out past the white paper on three sides, a spine with a label and a
+    metal-ringed finger hole one looks through, the metal arch over the paper."""
+    c = mat('#A3ABB7' if kind == 'checks' else PAIRS[kind][0], .5, .05, .06, 40); w, h, d, t = .235, .47, .30, .020; m = METAL(); y = -d / 2; hz, hr = h * .15, .042
     for s in (-1, 1):
-        box((s * (w - t) / 2, 0, h / 2), (t, d, h), c, .008)
-        for y in (-1, 1): box((s * (w - t) / 2, y * (d / 2 - .018), .010), (t + .008, .044, .028), m, .006)
-    box((0, -d / 2 + t / 2, h / 2), (w, t, h), c, .008)
-    box((0, .022, h / 2 - .004), (w - 2 * t - .006, d - .075, h - .016), mat('#FFFDF6', .9, .03, .1, 60), .004)
-    for i in range(-3, 4): box((i * .029, .022, h - .011), (.004, d - .08, .004), mat('#C9C2B2', .9, 0, 0), 0)
-    for i, q in ((-2, '#FFC93A'), (0, '#4FB286'), (2, '#F2857C')): box((i * .038, .02 + .05 * i / 2, h + .012), (.010, .085, .05), mat(q, .7, .02, 0), .003)      # index tabs
-    tor((0, -.075, h - .03), .066, .012, mat('#9BA1AA', .3, 0, 0, metal=.6), (PI / 2, 0, 0))
-    y = -d / 2
-    with group((0, y - .006, h * .635)): mo.label(kind, w * .84, h * .62)
-    cyl((0, y, h * .155), .040, .016, mat('#17181C', .8, 0, 0), (PI / 2, 0, 0), 0); tor((0, y - .006, h * .155), .043, .013, m, (PI / 2, 0, 0))
+        with group((s * (w - t) / 2, y, 0)):
+            box((0, d / 2, h / 2), (t, d, h), c, .006)
+            for q in (.02, d - .02): box((0, q, .010), (t + .006, .04, .024), m, .005)
+    plate(w, h, t, c, hz, hr, (0, y + t / 2, 0))
+    pw = w - 2 * t - .008; box((0, .012, h / 2 - .008), (pw, d - .095, h - .050), mat('#FFFFFF', .85, .01, .05), .004); top = h - .033
+    for i in range(-2, 3): box((i * .030, .012, top), (.0035, d - .10, .003), mat('#B9BCC4', .9, 0, 0), 0)
+    tor((0, -.055, top - .012), .040, .009, mat('#8D949F', .3, 0, 0, metal=.6), (PI / 2, 0, 0))
+    with group((0, y - .006, h * .625)): mo.label(kind, w * .92, h * .62)
+    tor((0, y - .002, hz), hr + .004, .010, m, (PI / 2, 0, 0), (1, 1, .7))
+
+
+def binder_flat(kind, side=-1, H=.46, W=.355, T=.12, k=1.2):
+    """The same file lying on its back cover, the big front cover up. As if seen from above: the spine slopes outwards (k) and shows as a narrow
+    strip on one side (side: -1 left, 1 right), the white paper sticks out from between the covers on the others. Faces -y, back at +y."""
+    grey = kind == 'checks'; c = mat('#B4BBC6' if grey else PAIRS[kind][0], .5, .05, .06, 40); sc = mat('#59616D', .5, .05, .06, 40) if grey else c; m = METAL(); t = .016
+    def slab(q, th, inset, out, mt, bev):          # a layer at depth q; inset: at the spine and the short sides, out: how far past the front cover on the long open side
+        a = side * (W / 2 + k * (q + T / 2) - inset); b = -side * (W / 2 + out); box(((a + b) / 2, q, H / 2), (abs(a - b), th, H - (.004 if inset else 0)), mt, bev)
+    slab(-T / 2, t, 0, 0, c, .006); slab(T / 2, t, 0, .022, c, .006); n = 7; dq = (T - t) / n
+    for i in range(n): q = -T / 2 + t / 2 + dq * (i + .5); slab(q, dq * .74, .012, .006 + .012 * i / n, PAPER(), .001); slab(q, dq, .02, .000 + .012 * i / n, mat('#A9AFBA', .9, 0, 0), 0)
+    L = T * math.hypot(1, k) + .012; a = side * math.atan2(1, k); hz, hr = H * .15, .038
+    with group((side * (W / 2 + k * T / 2), 0, 0), (0, 0, a)):
+        plate(L, H, t, sc, hz, hr, (0, 0, 0), 1.35); tor((0, -t / 2 - .002, hz), hr + .003, .009, m, (PI / 2, 0, 0), (1.35, 1, .7))
+        with group((0, -t / 2 - .006, H * .62)): mo.label(kind, L * .84, H * .60)
+    y = -T / 2 - t / 2
+    with group((-side * .012, y - .006, H * .53)): mo.label(kind, W * .78, H * .74)
+    for z in (0, 1): extr([(0, 0, 1), (.052, 0, 1), (0, .052, 1)] if z == 0 else [(0, 0, 1), (0, -.052, 1), (.052, 0, 1)], .006, m, (-W / 2 - .001, y - .002, z * H), bev=.001) if side == 1 else extr([(0, 0, 1), (0, .052, 1), (-.052, 0, 1)] if z == 0 else [(0, 0, 1), (-.052, 0, 1), (0, -.052, 1)], .006, m, (W / 2 + .001, y - .002, z * H), bev=.001)
 
 
 def mug(kind):
@@ -87,19 +115,30 @@ def leaf(L, W, m, fold=.25, droop=.12, th=.008):
     patch(p, 14, 6, m, th)
 
 
-def poinsettia():
-    """One big red star flower, green leaves round it, in a cream pot."""
-    lathe((0, 0, 0), [(0, 0), (.105, 0), (.135, .15), (.155, .152), (.158, .205), (.14, .207), (.13, .18), (0, .18)], mat('#F3EDE2', .45, .04, .03)); cyl((0, 0, .175), .13, .02, mat('#5A3A26', .9, .2, .3), bev=0)
-    red, red2, green, rib = mat('#D9221B', .55, .12, .1, 20), mat('#F03A2A', .55, .1, .1, 20), mat('#2C7A45', .55, .15, .1, 20), mat('#8E130F', .6, 0, 0)
-    with group((0, -.03, .385), (-.5, 0, 0)):
-        def star(n, L, W, m, y, t, r=None, droop=.12):
+def cactus():
+    """Chubby ribbed cactus with two arms, cream spines on its ribs, one pink flower, in a glazed pot."""
+    pot = mat('#6FA9E8', .15, .05, 0); g = mat('#3F9A4C', .55, .10, .05, 20); sp = mat('#FFF6DC', .5, 0, 0)
+    lathe((0, 0, 0), [(0, 0), (.095, 0), (.105, .008), (.128, .125), (.142, .13), (.145, .165), (.132, .17), (.122, .15), (0, .15)], pot); cyl((0, 0, .146), .124, .012, mat('#5A3A26', .9, .2, .3), bev=0)
+    def limb(pts, R, n, seed):          # a ribbed sausage along a path in the x/z plane, with a round top; spines on the ribs
+        P_ = [(x, 0, z) for x, z in pts]; L = sum((Vector(b) - Vector(a)).length for a, b in zip(P_, P_[1:])); ph = .5
+        def at(u, a, e=0.0):
+            c = curve(P_, u); d = (curve(P_, min(1, u + .02)) - curve(P_, max(0, u - .02))).normalized(); q = max(0, 1 - (1 - u) * L / R); r = R * math.sqrt(max(0, 1 - q * q)) * (.90 + .13 * abs(math.cos((a + ph) * n / 2)) ** .7) + e; s = Vector((d.z, 0, -d.x)); return c + s * (r * math.sin(a)) + Vector((0, -1, 0)) * (r * math.cos(a))
+        patch(lambda u, v: at(1 - (1 - v) ** 1.6, 2 * PI * u), n * 8, 36, g, .004)
+        k = max(2, round(L / .062))
+        for i in range(n):
+            a = 2 * PI * i / n - ph
+            if math.cos(a) < -.3: continue
+            for j in range(k):
+                u = (j + .5 + .5 * (i % 2)) / (k + .4); p = at(u, a, .002)
+                if u > .97: continue
+                out = (p - curve(P_, u)).normalized()
+                for w in (-1, 0, 1): t = out + Vector((w * .8, 0, .55 * (1 - abs(w) * 1.6))); tube([p, p + t.normalized() * .026], .0042, sp)
+    limb([(0, .13), (0, .25), (0, .38), (0, .515)], .092, 10, 1); limb([(-.06, .25), (-.125, .245), (-.165, .28), (-.172, .335), (-.172, .395)], .05, 8, 2); limb([(.06, .30), (.12, .295), (.16, .325), (.168, .38), (.168, .455)], .048, 8, 3)
+    with group((.01, -.03, .51), (.75, .1, 0)):                       # flower: two rings of petals, open to the viewer
+        for n, L, t, tilt, m in ((7, .062, 0, .35, mat('#F0609E', .5, .05, 0)), (6, .042, .4, .75, mat('#FF9CC4', .5, .05, 0))):
             for i in range(n):
-                with group((0, y, 0), (0, -(2 * PI * i / n + t), 0)):
-                    leaf(L, W, m, .25, droop)
-                    if r: tube([(L * .15, -.007, 0), (L * .5, droop * L * .25 - .007, 0), (L * .85, droop * L * .72 - .007, 0)], .004, r)
-        star(6, .30, .075, green, .045, .0, mat('#8CC07A', .6, 0, 0)); star(6, .255, .072, red, .0, PI / 6, rib); star(5, .165, .052, red2, -.035, .3, rib, .0)
-        for i in range(6): a = i * 1.05; ball((.03 * math.cos(a), -.065, .03 * math.sin(a)), .019, mat('#FFD23C', .4, 0, 0))
-        ball((0, -.07, 0), .019, mat('#FFD23C', .4, 0, 0))
+                a = 2 * PI * i / n + t; d = Vector((math.cos(a) * math.cos(tilt), math.sin(a) * math.cos(tilt), math.sin(tilt))); ball(d * L * .6 + Vector((0, 0, .012)), L * .55, m, (1, .55, .25), (0, -tilt, a))
+        ball((0, 0, .035), .016, mat('#FFD23C', .4, 0, 0))
 
 
 def desk_lamp():
@@ -108,7 +147,7 @@ def desk_lamp():
     a, b, c = (-.05, 0, .06), (-.19, 0, .33), (.03, 0, .575)
     for y in (-.02, .02): tube([(p[0], y, p[2]) for p in (a, b)], .015, k); tube([(p[0], y, p[2]) for p in (b, c)], .015, k)
     for p in (b, c): cyl(p, .036, .085, DARK(), (PI / 2, 0, 0), .008)
-    with group(c, (-.6, 2.5, 0)):
+    with group(c, (.55, 2.5, 0)):
         lathe((0, 0, 0), [(0, -.05), (.045, -.05), (.055, -.03), (.06, .03), (.165, .20), (.17, .205)], o); lathe((0, 0, 0), [(.17, .205), (.16, .20), (.05, .04), (0, .03)], mat('#FFF3D4', .5, 0, 0)); ball((0, 0, .15), .068, mat('#FFD873', .4, 0, 0, emit=.5))
 
 
@@ -126,17 +165,18 @@ def keyboard():
 
 
 def mouse():
-    """White mouse, two pale blue buttons with dark gaps round them, orange wheel, short curly cable."""
+    """Wireless mouse: white, two buttons with a wide dark split, a dark scroll wheel, a darker band round its side."""
     with group((0, 0, 0), (.45, 0, 0)):
-        k = mat('#3A3F49', .5, 0, 0); L, W, H = .165, .115, .115
-        def top(a, e, s=1.0): return (W * s * math.cos(e) * math.sin(a) * (1 + .1 * math.cos(a)), L * s * math.cos(e) * -math.cos(a), H * s * math.sin(e) + .01)
-        patch(lambda u, v: top(2 * PI * u, PI / 2 * v), 48, 14, WHITE(), .006); cyl((0, 0, .008), .1, .016, k, bev=0)
-        P_ = lambda x, y, e=.004: (x, y, .012 + H * math.sqrt(max(0, 1 - (x / W) ** 2 - (y / L) ** 2)) + e)
-        for q in (-1, 1):                   # the two buttons: dark shells on the front half, a white gap between them
-            patch(lambda u, v, q=q: (lambda y: P_(q * (.009 + (W * 1.05 * math.sqrt(max(0, 1 - (y / L) ** 2)) - .009) * u * .97), y))(.02 + (.155 - .02) * v), 14, 14, mat('#C3D0E2', .4, 0, 0), .010)
-        tube([P_(0, y, .004) for y in (.02, .06, .09, .12, .145, .158)], .0085, k); tube([P_(x, .012, .004) for x in (-.110, -.09, -.05, 0, .05, .09, .110)], .0085, k)
-        with group((0, .085, .102), (-.35, 0, 0)): cyl((0, 0, 0), .034, .036, mat(ORANGE, .4, 0, 0), (0, PI / 2, 0), .01); box((0, 0, -.012), (.056, .085, .03), k, .012)
-        tube([(0, .155, .03), (0, .215, .03), (.04, .26, .02), (.10, .25, .02), (.135, .20, .02)], .015, k)
+        k = mat('#23262D', .5, 0, 0); band = mat('#5E6878', .45, 0, 0); L, W, H = .175, .115, .10
+        rim = lambda a: ((W * (1 + .07 * math.sin(a) ** 2)) * math.sin(a), -L * math.cos(a))
+        def shell(a, e, s=1.0, z=.0): x, y = rim(a); q = math.cos(e) ** .8; return x * q * s, y * q * s, H * s * math.sin(e) + .04 + z
+        patch(lambda u, v: (lambda p: (p[0] * (1.0 - .06 * abs(v * 2 - 1)), p[1] * (1.0 - .06 * abs(v * 2 - 1)), .002 + .044 * v))(rim(2 * PI * u)), 56, 6, band, .008)
+        patch(lambda u, v: shell(2 * PI * u, PI / 2 * v * .999), 56, 16, band, .004)                                   # darker core: the band round the side and the gaps
+        surf = lambda x, y, e=.0: (x, y, .040 + e + H * max(0, 1 - ((x / (W * 1.07)) ** 2 + (y / L) ** 2)) ** .5)
+        half = lambda y: W * 1.07 * math.sqrt(max(0, 1 - (y / L) ** 2)); w = mat('#FFFFFF', .35, .01, 0)
+        patch(lambda u, v: (lambda y: surf(half(y) * (u * 2 - 1) * .90, y, .006))(-L * .95 + (L * .95 + .018) * v), 28, 22, w, .010)       # palm rest
+        for q in (-1, 1): patch(lambda u, v, q=q: (lambda y: surf(q * (.011 + (half(y) * .90 - .011) * u), y, .006))(.036 + (L * .93 - .036) * v), 16, 16, w, .010)
+        with group(surf(0, .098, .008), (-.45, 0, 0)): cyl((0, 0, 0), .040, .036, k, (0, PI / 2, 0), .008); [box((0, .040 * math.sin(a), .040 * math.cos(a)), (.030, .007, .006), mat('#7C8696', .5, 0, 0), 0, (-a, 0, 0)) for a in (-.8, -.4, 0, .4, .8)]
 
 
 def glass():
@@ -150,35 +190,44 @@ def glass():
 
 
 def coffee_jug():
-    """Glass jug of a filter machine: round belly more than half full of dark coffee, clear glass above it, black collar, lid and handle, a spout."""
-    pr = [(.13, 0), (.165, .03), (.183, .09), (.178, .15), (.15, .215), (.122, .26), (.122, .30)]; k = DARK(); at = lambda z, e=0: (lambda j: pr[j][0] + (pr[j + 1][0] - pr[j][0]) * (z - pr[j][1]) / (pr[j + 1][1] - pr[j][1]) + e)(max(i for i in range(len(pr) - 1) if pr[i][1] <= z))
-    zs = [i * .3 / 30 for i in range(30)]; top = .14; pale = mat('#DDEDF3', .12, 0, 0)
-    lathe((0, 0, 0), [(0, 0)] + [(at(z), z) for z in zs if z <= .021], pale); lathe((0, 0, 0), [(at(z), z) for z in zs if .019 <= z <= top], mat('#54290F', .12, .05, 0))
-    cyl((0, 0, top - .006), at(top) - .004, .012, mat('#8A5430', .25, .05, 0), bev=0)
-    patch(lambda u, v: (lambda z, a: (at(z, -.004) * math.sin(a), at(z, -.004) * math.cos(a), z))(.135 + .125 * v, PI * (u - .5) * 1.1), 32, 10, mat('#D3E8F2', .3, 0, 0), .004)      # the far side, seen through the glass
-    lathe((0, 0, 0), [(at(z), z) for z in zs if .135 <= z <= .27], glass())
-    for a, w, z0, z1 in ((-.72, .2, .05, .235), (-.36, .07, .07, .19)): patch(lambda u, v: (lambda z, b: (at(z, .003) * math.sin(b), -at(z, .003) * math.cos(b), z))(z0 + (z1 - z0) * v, a + (u - .5) * w * math.sin(PI * (v * .9 + .05))), 6, 14, mat('#FFFFFF', .2, 0, 0, emit=.5), .003)
-    cyl((0, 0, .275), .134, .042, k, bev=.01); cyl((0, 0, .318), .138, .045, k, bev=.016); ball((0, 0, .352), .04, k, (1, 1, .7))
-    extr([(-.10, .30, 1), (-.19, .335, 1), (-.10, .345, 1)], .10, k, bev=.012)
-    tube([(.12, 0, .30), (.22, 0, .315), (.275, 0, .27), (.27, 0, .17), (.225, 0, .09), (.17, 0, .075)], .028, k)
+    """Glass jug of a filter machine: big round belly of clear glass, half full of brown coffee, a bright rim, small black lid and handle, a spout."""
+    pr = [(.135, 0), (.178, .035), (.198, .10), (.190, .175), (.158, .245), (.128, .295), (.132, .325)]; k = DARK(); at = lambda z, e=0: curve([(r, q, 0) for r, q in pr], tz(z)).x + e
+    def tz(z):                          # parameter of the profile at height z
+        lo, hi = 0, 1
+        for _ in range(18): mid = (lo + hi) / 2; lo, hi = (mid, hi) if curve([(r, q, 0) for r, q in pr], mid).y < z else (lo, mid)
+        return lo
+    zs = [i * .32 / 32 for i in range(33)]; top = .13; pale = mat('#F2FAFD', .1, 0, 0, emit=.15); ring = lambda a, b, m: lathe((0, 0, 0), [(at(z), z) for z in zs if a <= z <= b], m)
+    cyl((0, 0, .002), at(0) - .012, .004, mat('#5E2F13', .2, 0, 0), bev=0); tor((0, 0, .004), at(0) - .004, .009, pale); ring(0, .0201, mat('#7A3F1A', .12, .05, 0)); ring(.0199, top + .0001, mat('#7A3F1A', .12, .05, 0))
+    cyl((0, 0, top - .006), at(top) - .004, .012, mat('#B47A45', .25, .05, 0), bev=0)
+    patch(lambda u, v: (lambda z, a: (at(z, -.004) * math.sin(a), at(z, -.004) * math.cos(a), z))(top - .005 + .195 * v, PI * (u - .5) * 1.1), 32, 14, mat('#C6E2EE', .3, 0, 0, emit=.05), .004)      # the far side, seen through the glass
+    ring(top - .0001, .3201, glass()); tor((0, 0, .325), .131, .010, pale)
+    for a in (-PI / 2 - .12, PI / 2 + .12): tube([(at(z, .001) * math.sin(a), -at(z, .001) * math.cos(a), z) for z in (.14, .17, .20, .23, .26, .29)], .007, pale)        # the bright outline of thick glass
+    for a, w, z0, z1 in ((-.62, .13, .04, .24),): patch(lambda u, v: (lambda z, b: (at(z, .003) * math.sin(b), -at(z, .003) * math.cos(b), z))(z0 + (z1 - z0) * v, a + (u - .5) * w * math.sin(PI * (v * .9 + .05))), 6, 14, mat('#FFFFFF', .2, 0, 0, emit=.5), .003)
+    cyl((0, 0, .335), .112, .028, k, bev=.012); ball((0, 0, .358), .032, k, (1, 1, .7)); extr([(-.10, .30, 1), (-.165, .335, 1), (-.10, .332, 1)], .075, pale, bev=.010)
+    tor((0, 0, .285), at(.285) + .002, .011, k); tube([(.13, 0, .287), (.22, 0, .305), (.285, 0, .265), (.285, 0, .17), (.245, 0, .105), (.195, 0, .09)], .025, k)
 
 
 def calendar():
-    """Advent calendar: a flat wooden house with snow on its roof and rows of little doors; some stand open with a treat behind."""
-    g = mat('#2F7D5B', .55, .08, .05); out = [(-.225, 0, 1), (.225, 0, 1), (.225, .40, 1), (0, .575, 1), (-.225, .40, 1)]; extr(out, .06, g, bev=.008); snow = mat('#FFFFFF', .8, .02, .1)
-    box((.13, .01, .53), (.07, .05, .12), mat('#B5532F', .6), .008); box((.13, .008, .595), (.09, .065, .03), snow, .012)
-    for s in (-1, 1): extr([(0, .56, 1), (s * .262, .358, 1), (s * .27, .405, 1), (0, .622, 1)], .1, snow, (0, -.01, 0), bev=.018)
-    cols = [mat(c, .5, .03, 0) for c in (CREAM, '#F58A3C', '#6FA9E8', '#F2C14E')]; dk = mat('#17402F', .8, 0, 0); in_ = mat('#4A2014', .8, 0, 0); y = -.032
-    for r in range(4):
-        for i in range(3):
-            x, z = (i - 1) * .138, .057 + r * .098; m = cols[(i + r * 2 + r // 2) % 4]; op = (r, i) in ((0, 0), (2, 1), (1, 2)); box((x, y, z), (.118, .006, .084), dk, 0)
-            if op:
-                box((x, y - .002, z), (.102, .01, .07), in_, 0)
-                with group((x - .05, y - .004, z), (0, 0, -1.15)): box((.05, 0, 0), (.1, .012, .072), m, .003)
-                if r == 2: star_emblem(.031, mat('#FFD24A', .4, 0, 0), (x + .012, y - .012, z), .01)
-                else: ball((x + .015, y - .01, z), .024, mat('#FFD24A' if r else '#F6E9D0', .4, 0, 0), (1, .5, 1))
-            else: box((x, y - .008, z), (.104, .02, .072), m, .008)
-    with group((0, y - .006, .468)): star_emblem(.045, mat('#FFD24A', .4, 0, 0), (0, 0, 0), .016)
+    """Wall calendar: spiral binding and a hanger at the top, a snowy landscape above, a month grid below with one day ringed in orange."""
+    w, h, top = .44, .60, .585; paper_ = mat('#FFFDF6', .7, .01, .02); rnd = random.Random(2)
+    for i in range(3): box((.004 * (1 - i), .012 - i * .010, h / 2 - .006 * i + .006), (w, .008, h - .012), mat(('#C9CDD6', '#E6E4DD', '#FFFDF6')[i], .7, .01, 0), .003)
+    y = -.014; W, H, zb = w * .90, .245, .31                               # the picture
+    shape = lambda pts, m, d: extr([(x * W / 2, zb + z * H, 1) for x, z in pts], .004, m, (0, y - d, 0), bev=.001); wave = lambda f, d, m: shape([(-1, 0), (1, 0)] + [(1 - i / 10, f(1 - i / 10)) for i in range(21)], m, d)
+    box((0, y, zb + H / 2), (W, .004, H), mat('#5E9FE0', .6, .02, 0), 0); ball((.10, y - .003, zb + H * .76), .032, mat('#FFE9A0', .5, 0, 0, emit=.2), (1, .12, 1))
+    shape([(-.95, .2), (-.42, .86), (.02, .3)], mat('#A9C8EA', .7, 0, 0), .004); shape([(-.59, .65), (-.42, .86), (-.27, .67), (-.36, .60), (-.45, .67)], mat('#FFFFFF', .7, 0, 0), .007)
+    wave(lambda x: .40 + .10 * math.sin(x * 2.6 + .6), .009, mat('#DDEBFA', .7, 0, 0)); wave(lambda x: .22 + .08 * math.sin(x * 3 + 3), .013, mat('#FFFFFF', .7, 0, 0))
+    for x, z, k in ((-.62, .22, 1.0), (-.34, .17, .72), (.62, .27, .85)):
+        for j, (b, q) in enumerate(((0, .052), (.030, .042), (.058, .030))): extr([(-q * k, b * k, 1), (q * k, b * k, 1), (0, (b + .048) * k, 1)], .004, mat('#23694A', .6, .03, 0), (x * W / 2, y - .017 - .001 * j, zb + z * H), bev=.001)
+    cw, ch = W / 7, .050; cell, we = mat('#AEB9CA', .6, 0, 0), mat('#7FA6DE', .6, 0, 0)                    # the month: five rows of day boxes under a blue bar
+    box((0, y, .278), (W, .004, .024), mat('#3E78F2', .5, 0, 0), 0)
+    for r in range(5):
+        for i in range(7):
+            if (r == 0 and i < 2) or (r == 4 and i > 4): continue
+            box(((i - 3) * cw, y, .236 - r * ch), (cw * .70, .004, ch * .66), we if i > 4 else cell, .001)
+    tor(((3 - 3) * cw + cw, y - .008, .236 - 3 * ch), .038, .0085, mat(ORANGE, .5, 0, 0), (PI / 2, 0, 0))
+    k = mat('#3A3F49', .35, 0, 0)
+    for i in range(11): x = (i - 5) * w * .088; cyl((x, y - .001, h - .034), .009, .006, k, (PI / 2, 0, 0), 0); tor((x, -.002, h - .012), .026, .0065, k, (0, PI / 2, 0))
+    tube([(-.075, 0, h + .012), (-.045, 0, h + .022), (0, 0, h + .062), (.045, 0, h + .022), (.075, 0, h + .012)], .007, k)
 
 
 def wall_clock():
@@ -201,18 +250,14 @@ def headphones():
 
 
 def paper_ream():
-    """A pack of printer paper: a thick white stack of sheets, its blue wrapper torn off halfway with a jagged edge, the flap peeled back."""
-    rnd = random.Random(3); w = PAPER(); e = mat('#A9AFBA', .9, 0, 0); W, D, H = .56, .43, .165
-    box((0, 0, H / 2), (W - .012, D - .012, H - .01), e, 0)
-    for i in range(9): box((rnd.uniform(-.003, .003), rnd.uniform(-.003, .003), .009 + i * .0184), (W, D, .0152), w, .002)
-    with group((.015, -.015, H + .006), (0, 0, -.08)): box((0, 0, 0), (W * .96, D * .96, .008), w, .002)
-    b = mat('#3E78F2', .5, .05, .05, 20); lt = mat('#D5E2FF', .7, .02, 0); x0 = -W / 2 - .008; n = 9; h = H + .018; y = D / 2 + .008; r2 = random.Random(9); edge = [(.03 if i % 2 else -.03) + r2.uniform(-.012, .012) for i in range(n + 1)]
-    ex = lambda q: (lambda i, f: edge[i] + (edge[i + 1] - edge[i]) * f)(min(int(q * n), n - 1), q * n - min(int(q * n), n - 1)) - .02
-    side = lambda v: ex(0) + (.05 * abs((v * 2) % 1 - .5) - .025) - .04 * v
-    patch(lambda u, v: (x0 + (ex(v) - x0) * u, -y + 2 * y * v, h), 6, 54, b, .008); patch(lambda u, v: (x0 + (ex(v) + .018 - x0) * u, -y + 2 * y * v, h - .006), 6, 54, lt, .006)      # with the white fibres of the tear
-    for s in (-1, 1): patch(lambda u, v, s=s: (x0 + (side(v) - x0) * u, s * y, h * (1 - v)), 6, 24, b, .008)
-    patch(lambda u, v: (x0, -y + 2 * y * u, h * v), 2, 2, b, .008)
-    box((-.17, 0, h + .006), (.13, .24, .006), WHITE(), .002); box((-.17, 0, h + .010), (.13, .05, .004), mat(ORANGE, .5), 0); box((-.17, -y - .004, h * .5), (.13, .006, .09), WHITE(), .002)
+    """A flat, wide pile of A4 sheets, a little fanned so that corners stick out, held by a narrow blue paper band round its middle."""
+    rnd = random.Random(3); w = PAPER(); e = mat('#8F97A6', .9, 0, 0); W, D, H = .58, .42, .135; n = 9; b = mat('#3E78F2', .55, .04, .04, 20)
+    box((0, 0, H / 2), (W - .012, D - .012, H - .006), e, 0)
+    fan = {1: -5, 3: 4, 4: -3, 5: 8, 6: -4, 7: -9}
+    for i in range(n): box((rnd.uniform(-.004, .004), rnd.uniform(-.003, .003), .006 + i * H / n), (W, D, H / n * .62), w, .0015, (0, 0, math.radians(fan.get(i, rnd.uniform(-.6, .6)))))
+    box((0, 0, H + .001), (W, D, .005), w, .001, (0, 0, math.radians(1.2)))
+    y, t = D / 2 + .012, .007
+    box((0, 0, H + .008), (.062, 2 * y, t), b, .002); [box((0, q * y, H / 2 + .004), (.062, t, H + .012), b, .002) for q in (-1, 1)]
 
 
 def umbrella():
@@ -275,44 +320,63 @@ def crushed_can():
 
 
 def ruled():
-    """White paper with blue writing lines along the UV's v and a red margin."""
+    """White paper: thin, faint blue writing lines where the UV's v is whole, one red margin line at u = 0."""
     m = bpy.data.materials.get('ruled')
     if m: return m
     m = bpy.data.materials.new('ruled'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; b = next(x for x in n if x.type == 'BSDF_PRINCIPLED'); b.inputs['Roughness'].default_value = .85
-    uv = n.new('ShaderNodeUVMap'); x = n.new('ShaderNodeSeparateXYZ'); l.new(uv.outputs[0], x.inputs[0]); q = n.new('ShaderNodeMath'); q.operation = 'FRACT'; l.new(x.outputs[1], q.inputs[0])
-    r = n.new('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'; r.color_ramp.elements[0].color = hexc('#2F6BEB'); r.color_ramp.elements[1].position = .25; r.color_ramp.elements[1].color = hexc('#FFFFFF'); l.new(q.outputs[0], r.inputs[0]); l.new(r.outputs[0], b.inputs['Base Color']); return m
+    def mth(op, a, v=None, z=None):
+        q = n.new('ShaderNodeMath'); q.operation = op; l.new(a, q.inputs[0])
+        for k, x in ((1, v), (2, z)):
+            if x is not None: q.inputs[k].default_value = x
+        return q.outputs[0]
+    uv = n.new('ShaderNodeUVMap'); x = n.new('ShaderNodeSeparateXYZ'); l.new(uv.outputs[0], x.inputs[0]); line = mth('LESS_THAN', mth('FRACT', x.outputs[1]), .13); red = mth('LESS_THAN', mth('ABSOLUTE', x.outputs[0]), .085)
+    def mix(f, a, c):
+        q = n.new('ShaderNodeMix'); q.data_type = 'RGBA'; l.new(f, q.inputs['Factor']);
+        A, B = [i for i in q.inputs if i.type == 'RGBA']; B.default_value = hexc(c)
+        if isinstance(a, str): A.default_value = hexc(a)
+        else: l.new(a, A)
+        return [o for o in q.outputs if o.type == 'RGBA'][0]
+    l.new(mix(red, mix(line, '#FFFFFF', '#86A9EE'), '#EE5A50'), b.inputs['Base Color']); return m
 
 
 def paper_crumple():
-    """A sheet of ruled paper crumpled into a ball: sharp facets, the blue lines break at every crease, one corner sticks out."""
+    """A sheet of ruled paper crumpled into a ball: big sharp facets with hard creases; one torn corner of it sticks out flat, its lines still straight."""
     import bmesh
-    rnd = random.Random(8); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1); L = bm.loops.layers.uv.new('UVMap'); R = .165; uv = {}
-    jit = lambda k: rnd.uniform(-k, k)
-    seeds = [(Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized(), rnd.uniform(.74, 1.18)) for _ in range(26)]
-    for v in bm.verts:
-        d = v.co.normalized(); uv[v] = (d.x * 3, d.z * 2.5 + d.x * .7 + jit(.12)); s = sorted(((d - p).length, k) for p, k in seeds)[:2]; k = s[0][1] - .10 * (1 - min(1, (s[1][0] - s[0][0]) / .22)); v.co = (d * k + Vector((jit(.045), jit(.045), jit(.045)))) * R + Vector((0, 0, R))
+    rnd = random.Random(3); R = .165; jit = lambda k: rnd.uniform(-k, k); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1); L = bm.loops.layers.uv.new('UVMap'); cells = []
+    for i in range(24):                 # every cell is one flat facet: its plane is tilted, so that neighbours meet in steps and creases
+        b, a = math.acos(1 - 2 * (i + .5) / 24), i * 2.39996 + jit(.5); p = Vector((math.sin(b) * math.cos(a), math.sin(b) * math.sin(a), math.cos(b))); cells.append((p, (p + Vector((jit(.42), jit(.42), jit(.42)))).normalized(), rnd.uniform(.80, 1.02), jit(.38), jit(.5)))
+    near = lambda d: min(cells, key=lambda c: (d - c[0]).length)
+    uv = {}
     for f in bm.faces:
-        for lo in f.loops: lo[L].uv = uv[lo.vert]
+        c = near(f.calc_center_median().normalized())
+        for lo in f.loops: d = lo.vert.co.normalized(); uv[lo] = ((d.x + .35) * 2.6 + d.z * c[3], (d.z * math.cos(c[3]) - d.x * math.sin(c[3])) * 3.0 + c[4])
+    for f in bm.faces:
+        for lo in f.loops: lo[L].uv = uv[lo]
+    for v in bm.verts: d = v.co.normalized(); c = near(d); v.co = d * max(.66, min(1.2, c[2] * c[0].dot(c[1]) / max(.3, d.dot(c[1])))) * R + Vector((0, 0, R))
     me = bpy.data.meshes.new('crumple'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('crumple', me); bpy.context.collection.objects.link(o); fin(o, ruled(), False)
-    for c, rot, s in (((.09, -.09, .235), (.2, .15, -.35), .15),):        # a corner of the sheet, folded once
-        pts = [(-.6, 0, -.3), (.1, -.12, -.55), (.75, .0, .55), (-.35, -.05, .6), (.1, -.16, .1)]; me = bpy.data.meshes.new('corner'); me.from_pydata([Vector(p) * s for p in pts], [], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)]); u = me.uv_layers.new(name='UVMap')
-        for p in me.polygons:
-            for li, vi in zip(p.loop_indices, p.vertices): u.data[li].uv = (pts[vi][0], pts[vi][2] * 2.6 + pts[vi][0] * .6)
-        o = bpy.data.objects.new('corner', me); bpy.context.collection.objects.link(o); o.location = c; o.rotation_euler = rot; fin(o, ruled(), False)
+    tear = [(-.10, -.10), (.075, -.09), (.062, -.06), (.082, -.03), (.064, .0), (.084, .03), (.07, .06), (.08, .085), (-.06, .095)]      # the flat corner: straight edge above, torn at the right
+    me = bpy.data.meshes.new('corner'); me.from_pydata([(x, 0, z) for x, z in tear], [], [tuple(range(len(tear)))]); u = me.uv_layers.new(name='UVMap')
+    for lo in me.loops: x, z = tear[lo.vertex_index]; u.data[lo.index].uv = ((x + 9) * 16, (z + .1) * 21)
+    o = bpy.data.objects.new('corner', me); bpy.context.collection.objects.link(o); o.location = (.085, -.135, .235); o.rotation_euler = (-.4, -.45, .25); k = o.modifiers.new('s', 'SOLIDIFY'); k.thickness = .006; fin(o, ruled(), False)
 
 
 MODELS = {**{f'binder-{k}': (lambda k=k: binder(k)) for k in ('dots', 'slash', 'checks')}, **{f'mug-{k}': (lambda k=k: mug(k)) for k in ('flake', 'fir', 'waves')},
           **{f'hat-{k}': (lambda k=k: hat(k)) for k in ('bands', 'hearts', 'diamonds')},
-          'poinsettia': poinsettia, 'desk-lamp': desk_lamp, 'keyboard': keyboard, 'mouse': mouse, 'coffee-jug': coffee_jug, 'calendar': calendar, 'wall-clock': wall_clock,
+          'cactus': cactus, 'desk-lamp': desk_lamp, 'keyboard': keyboard, 'mouse': mouse, 'coffee-jug': coffee_jug, 'calendar': calendar, 'wall-clock': wall_clock,
           'headphones': headphones, 'paper-ream': paper_ream, 'umbrella': umbrella, 'banana-peel': banana_peel, 'apple-core': apple_core, 'crushed-can': crushed_can, 'paper-crumple': paper_crumple, 'gift-final': gift_final}
-def turned(fn, a):
-    """The same model turned a degrees round its own upright axis, for the loose pose."""
-    def f():
-        with group((0, 0, 0), (0, 0, math.radians(a))): fn()
-    return f
+def at_scale(fn, like):
+    """A separate model for the loose pose, baked at the scale of `like` in its box: it may stick out of the box."""
+    def f(): fn()
+    f.like = like; return f
 
 
-LOOSE_MODELS = {f'binder-{k}': turned(MODELS[f'binder-{k}'], a) for k, a in (('dots', -11), ('slash', -8), ('checks', 11))}      # spine and cover in view, at the scale of the upright one
+LOOSE_MODELS = {f'binder-{k}': at_scale(lambda k=k, s=s: binder_flat(k, s), MODELS[f'binder-{k}']) for k, s in (('dots', -1), ('slash', -1), ('checks', 1))}      # on their back, the cover up; side: the spine away from the viewer
 # how a thing lies: pitch tips its top towards the camera (30 = as in the upright view), 'stand' = on its own base
-POSE = {'gift-final': dict(pose='stand'), **{f'mug-{k}': dict(pitch=30) for k in ('flake', 'fir', 'waves')}, **{f'binder-{k}': dict(pitch=43) for k in ('dots', 'slash', 'checks')}, **{f'hat-{k}': dict(pitch=26) for k in ('bands', 'hearts', 'diamonds')},
-        'keyboard': dict(pitch=62), 'mouse': dict(pitch=62), 'paper-ream': dict(pitch=48), 'poinsettia': dict(pitch=20), 'banana-peel': dict(pitch=34), 'crushed-can': dict(pitch=46), 'coffee-jug': dict(pitch=14), 'apple-core': dict(pitch=8), 'desk-lamp': dict(pitch=22)}
+POSE = {'gift-final': dict(pose='stand'), **{f'mug-{k}': dict(pitch=30) for k in ('flake', 'fir', 'waves')}, **{f'binder-{k}': dict(pitch=0) for k in ('dots', 'slash', 'checks')}, **{f'hat-{k}': dict(pitch=26) for k in ('bands', 'hearts', 'diamonds')},
+        'keyboard': dict(pitch=62), 'mouse': dict(pitch=62), 'paper-ream': dict(pitch=86), 'cactus': dict(pitch=26), 'banana-peel': dict(pitch=34), 'crushed-can': dict(pitch=46), 'coffee-jug': dict(pitch=32), 'apple-core': dict(pitch=8), 'desk-lamp': dict(pitch=22)}
+SHADOW = ('desk-lamp', 'keyboard', 'mouse', 'coffee-jug', 'cactus', 'paper-ream', 'gift-final')      # stand on a table top, a sill or the floor
+# hang or stand close to a wall behind them: shadow to the right, down, blur, strength (and how far it may reach past the box)
+SOFT = {**{f'hat-{k}': (2.8, 4, 3, .6) for k in ('bands', 'hearts', 'diamonds')}, **{f'mug-{k}': (2.4, 3.2, 2.4, .6) for k in ('flake', 'fir', 'waves')},
+        **{f'binder-{k}': (3.4, .8, 1.8, .7, 6) for k in ('dots', 'slash', 'checks')}, 'wall-clock': (2.6, 3.8, 2.8, .6), 'calendar': (2.6, 3.4, 2.6, .6)}
+FACING = {'wall-clock'}      # upright, these face the camera squarely instead of the room, so that a round thing is round
+INSET, TURN, LOW = {}, {}, set()      # same hooks as in the living room's items.py

@@ -1,11 +1,11 @@
-"""The christmas office: BLOCKOUT of the complete set, in two light states and two layers, from one model.
+"""The office on a winter evening: the complete set, in two light states and two layers, from one model.
 
-python scene.py state=on|off pass=room|front px=2 samples=24 out=<dir> [crop=x,y,w,h] [threads=2]     renders <dir>/<pass>-<state>.png
+python scene.py state=on|off pass=room|front px=2.5 samples=128 out=<dir> [crop=x,y,w,h] [threads=3]     renders <dir>/<pass>-<state>.png
+python scene.py publish=<dir> [q=82]     PNGs of <dir> -> render/*.webp, lit/lit-lamp, the thumb and the room's keys of render/render.json
 
-One function per piece of furniture, for the room artist to refine; proportions, places and colours are meant to stay.
-Spots and cues follow render/targets.json (box('mug-fir') = its target box), so a corrected layout moves its hooks, tags,
+One function per piece of furniture. Spots and cues follow render/targets.json (box('mug-fir') = its target box), so a corrected layout moves its hooks, tags,
 rings and gaps along. Furniture sizes stand here; its front layer rects are the OCCLUDERS of render/gen_targets.mjs.
-A number in a comment such as "ry 318" is a room coordinate. Camera, bleed, light rig, garland and helpers are the living
+A number in a comment such as "ry 318" is a room coordinate. Camera, bleed, light rig and helpers are the living
 room's (../living-room/scene.py, imported as lr). Kit: .claude/skills/scene-art/kit. Patterns: motifs.py, shared with the items.
 """
 import importlib.util, json, math, os, random, sys, time
@@ -33,11 +33,12 @@ CUE = {c['id']: c['rect'] for c in LAYOUT['cues']}
 
 # strength of every light per state (names as in the living room, so that its helpers work)
 STATES = {
-    'on': dict(sun=2.25, sun_col='#FFF0DA', fill=85, fill_col='#FFD6AC', amb=.42, amb_col='#EED8CC', moon=.5, sky=.8, sill='#FFFDF8', window=10, bulbs=2.4, lamp=1.0, star=1.5, screen=1.15, expo=.12),
-    'off': dict(sun=.80, sun_col='#D0DAF0', fill=112, fill_col='#FFBE84', amb=.52, amb_col='#BCC1D6', moon=1.7, sky=.55, sill='#C8C9CC', window=30, bulbs=0, lamp=0, star=0, screen=.55, expo=.12),
+    'on': dict(sun=2.25, sun_col='#FFF0DA', fill=80, fill_col='#FFD09C', amb=.38, amb_col='#EFD4C2', moon=.5, sky=.8, sill='#FFFDF8', window=10, bulbs=2.4, lamp=1.0, lantern=.95, screen=1.1, expo=.06),
+    'off': dict(sun=.62, sun_col='#CBD7F2', fill=88, fill_col='#FFB878', amb=.46, amb_col='#B4BDD6', moon=1.7, sky=.55, sill='#C8C9CC', window=30, bulbs=0, lamp=0, lantern=0, screen=.5, expo=.05),
 }
 S = STATES['on']
-OAK, OAK_D, WHITE, STEEL, BLUE, ORANGE = '#C99B66', '#A87A4A', '#F6F3EC', '#8E949B', '#2C62D6', '#FF6A35'
+OAK, OAK_D, WHITE, STEEL, BLUE, ORANGE = '#BE8A54', '#96683C', '#F8F3E8', '#8E949B', '#2C62D6', '#F26A12'
+SAGE, CREAM = '#A9B7A4', '#F3E8D2'
 white = lambda: mat(WHITE, .45, .03, .02)
 steel = lambda: mat(STEEL, .35, .03, 0, metal=.5)
 dark = lambda: mat('#34383F', .45, .04, .02)
@@ -56,67 +57,120 @@ def bar(x0, x1, y0, y1, z0, z1, m, bev=.02):
     return box(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), m, bev)
 
 
+def rounded(w, h, r, n=6):
+    """Outline of a rounded rectangle for extr()."""
+    out = []
+    for X, Y, a0 in ((1, 1, 0), (-1, 1, PI / 2), (-1, -1, PI), (1, -1, 1.5 * PI)):
+        for k in range(n): a = a0 + PI / 2 * k / (n - 1); out.append((X * (w / 2 - r) + r * math.cos(a), Y * (h / 2 - r) + r * math.sin(a), 1))
+    return out
+
+
+def pad(w, h, th, r, m, c=(0, 0, 0), rot=(0, 0, 0), soft=.46):
+    """Upholstered pad with round corners and round edges, facing -y; rot (-90 degrees, 0, 0) lays it flat."""
+    b = th * soft; return extr(rounded(w - 2 * b, h - 2 * b, max(.01, r - b)), th, m, c, rot, b)
+
+
+def piping(w, h, r, m, c, rot=(0, 0, 0), t=.011):
+    with group(c, rot): tube([(x, 0, z) for x, z, _ in rounded(w, h, r)], t, m, True)
+
+
+FLAT = (-PI / 2, 0, 0)
+
+
 # ---------- architecture
 WIN = (.18, 1.52, z_at(312, 0), z_at(118, 0))              # x0, x1, z0, z1 of the window opening
 X0, X1 = -1.7, 5.6
 
 
 def architecture():
-    lr.slab_with_holes(-12, 16, -.4, 18, [WIN], 0, .22, mat('#EFE6D8', .92, .03, .10, 45), 'wall')
+    """Warm plaster wall, below it sage boards under an oak rail (ry 392..401); light oak floor."""
+    lr.slab_with_holes(-12, 16, -.4, 18, [WIN], 0, .22, mat('#E9DABF', .93, .05, .16, 26), 'wall')
     trim = white()
     bar(X0, X1, -.02, .016, z_at(68, 0), z_at(68, 0) + 2, mat('#E6DBC9', .9, .04, .08, 30), 0)
     for z, d, h in ((68, .16, .10), (75, .11, .07)): bar(X0, X1, -d, 0, z_at(z, -d) - h / 2, z_at(z, -d) + h / 2, trim, .025)
-    bar(X0, X1, -.06, 0, 0, .24, trim, .02)
-    # light oak planks, wide and calm
-    rnd = random.Random(3); planks = ['#CDAA80', '#C8A47A', '#D3B189', '#C39F75', '#CBA67B']
-    mesh('subfloor', [(X0, 0, -.06), (X1, 0, -.06), (X1, -7.6, -.06), (X0, -7.6, -.06)], [(0, 3, 2, 1)], mat('#96734C', .9, 0, 0))
+    zr = z_at(398, -.05); board = mat(SAGE, .62, .05, .08, 8, stretch=(6, 6, 1)); n = 42; w = (X1 - X0) / n
+    bar(X0, X1, -.012, 0, .1, zr, mat('#7F8D7B', .9, 0, 0), 0)
+    for i in range(n): bar(X0 + i * w + .004, X0 + (i + 1) * w - .004, -.035, 0, .2, zr, board, .010)
+    bar(X0, X1, -.075, 0, zr - .012, zr + .05, wood(OAK), .014); bar(X0, X1, -.05, 0, zr - .045, zr - .012, wood(OAK_D), .008)
+    bar(X0, X1, -.065, 0, 0, .25, trim, .02); bar(X0, X1, -.085, 0, 0, .05, trim, .015)
+    rnd = random.Random(3); planks = ['#C49C70', '#BC9468', '#CAA47A', '#B78F64', '#C19A6F']
+    mesh('subfloor', [(X0, 0, -.06), (X1, 0, -.06), (X1, -7.6, -.06), (X0, -7.6, -.06)], [(0, 3, 2, 1)], mat('#8A6844', .9, 0, 0))
     for r in range(15):
         x = X0 - rnd.random() * 1.5
-        while x < X1: L = 2.2 + rnd.random() * 1.3; box((x + L / 2, -.25 - r * .52, -.05), (L - .004, .511, .1), mat(rnd.choice(planks), .7, .10, .08, 4, stretch=(.8, 7, 7)), .010); x += L
+        while x < X1: L = 2.2 + rnd.random() * 1.3; box((x + L / 2, -.25 - r * .52, -.05 + rnd.uniform(-.003, .003)), (L - .004, .511, .1), mat(rnd.choice(planks), .68, .13, .10, 4, stretch=(.8, 7, 7)), .012); x += L
 
 
 def skyline():
-    """Evening town with lit windows, snow on the roofs, snowfall: emission only, behind the glass."""
-    x0, x1, z0, z1 = WIN; cx = (x0 + x1) / 2; on = S['sky']
-    n = Nodes('sky'); z = n.add('SeparateXYZ', n.add('TexCoord').outputs['Object']).outputs[2]
-    col = n.ramp(n.math('DIVIDE', n.math('SUBTRACT', z, z0), z1 - z0), ((0, '#E9B79A'), (.28, '#A9A3CE'), (.55, '#5B7FBE'), (1, '#33477F')))
-    mesh('sky', [(cx - 2, 2.2, 1), (cx + 2, 2.2, 1), (cx + 2, 2.2, 6), (cx - 2, 2.2, 6)], [(0, 1, 2, 3)], n.done(n.add('Emission', col, on).outputs[0]))
-    em = lambda h, k=1: mat(h, .9, 0, 0, emit=k * on); rnd = random.Random(12)
-    for y, tone, lo, hi, w0, w1 in ((1.8, '#8E93B8', 215, 168, .20, .30), (1.2, '#4E5880', 262, 200, .24, .36)):
-        x = x0 - .5
+    """Evening town: three hazy rows of houses with different roofs, snow on them, warm windows of uneven brightness.
+    Emission only, behind the glass; soft tones, so that it stays behind the room."""
+    x0, x1, z0, z1 = WIN; cx = (x0 + x1) / 2; on = S['sky']; rnd = random.Random(31)
+    def grad(name, stops, za, zb, k=1.0):
+        n = Nodes(name); z = n.add('SeparateXYZ', n.add('NewGeometry').outputs['Position']).outputs[2]; q = n.math('DIVIDE', n.math('SUBTRACT', z, za), zb - za)
+        noise = n.add('TexNoise', None, None, 5.0, 3.0).outputs[0]; c = n.mix(n.math('MULTIPLY', noise, .22), n.ramp(q, stops), hexc('#D9CFE0'))
+        return n.done(n.add('Emission', c, k * on).outputs[0])
+    mesh('sky', [(cx - 2, 2.6, 1), (cx + 2, 2.6, 1), (cx + 2, 2.6, 6), (cx - 2, 2.6, 6)], [(0, 1, 2, 3)], grad('sky', ((0, '#F0C3A0'), (.25, '#D3AEBB'), (.5, '#8C93BF'), (1, '#3E5488')), z_at(290, 2.6), z_at(110, 2.6)))
+    em = lambda h, k=1.0: mat(h, .9, 0, 0, emit=k * on); snow, shade = em('#E9EEF9', .95), em('#B9C5E0', .9)
+    glows = [em('#FFD79A', 1.35), em('#FFC477', 1.2), em('#FFE7BE', 1.25), em('#F2A860', 1.0)]
+    rows = ((2.2, ((0, '#B3A0B8'), (1, '#6F75A4')), 236, 186, .17, .26, 0), (1.6, ((0, '#8F90B2'), (1, '#666F9C')), 262, 212, .24, .32, .34), (1.0, ((0, '#646C92'), (1, '#444E78')), 300, 252, .30, .42, .52))
+    for y, stops, lo, hi, wa, wb, lit in rows:
+        m = grad('row', stops, z_at(lo + 60, y), z_at(hi - 10, y), .95); x = x0 - .45; dark_ = em(stops[0][1], .82); cap = snow if lit else em('#C6C6DC', .95)
         while x < x1 + .4:
-            w = rnd.uniform(w0, w1); top = z_at(rnd.uniform(hi, lo), y); bar(x, x + w - .015, y, y + .2, 1.2, top, em(tone, .9), 0); bar(x - .01, x + w - .005, y - .02, y + .2, top, top + .035, em('#EDF3FF', 1), .012)
-            if y < 1.5:
-                nx = max(2, int(w / .10)); q = top - .10
-                while q > 1.9:
+            w = rnd.uniform(wa, wb); t = z_at(rnd.uniform(hi, lo), y); a, b = x, x + w - .012; kind = rnd.choice(('flat', 'gable', 'gable', 'step', 'mansard')); c = (a + b) / 2
+            bar(a, b, y, y + .05, 1.0, t, m, 0)
+            if kind == 'gable':
+                h = w * rnd.uniform(.42, .62); extr([(a, t - .01, 1), (b, t - .01, 1), (c, t + h, 1)], .04, m, (0, y + .025, 0), bev=.002)
+                for s_ in (-1, 1): tube([(c + s_ * w * .55, y - .02, t - .012), (c, y - .02, t + h + .018)], .021 if lit else .014, cap if s_ < 0 else shade)
+            elif kind == 'step':
+                bar(c - w * .26, c + w * .26, y, y + .05, t, t + .13, m, 0)
+                for q, e, zz in ((c - w * .27, c + w * .27, t + .13), (a - .008, c - w * .26, t), (c + w * .26, b + .008, t)): bar(q, e, y - .02, y + .04, zz, zz + .03, cap, .013)
+            elif kind == 'mansard':
+                extr([(a, t, 1), (b, t, 1), (b - w * .18, t + .13, 1), (a + w * .18, t + .13, 1)], .04, dark_, (0, y + .025, 0), bev=.002); bar(a + w * .16, b - w * .16, y - .02, y + .04, t + .125, t + .158, cap, .014)
+            else:
+                bar(a - .008, b + .008, y - .02, y + .04, t, t + .032, cap, .014)
+                if y < 2: q = rnd.uniform(a + .07, b - .07); bar(q - .03, q + .03, y, y + .04, t, t + .11, m, .004); bar(q - .036, q + .036, y - .02, y + .03, t + .11, t + .13, snow, .009)
+            if lit:
+                nx = max(2, round(w / .105)); q = t - .085; ww, wh = .019, .030
+                while q > z_at(330, y):
                     for i in range(nx):
-                        if rnd.random() < .55: a = x + (i + .5) * (w - .015) / nx; bar(a - .024, a + .024, y - .012, y, q - .03, q + .03, em('#FFD28A', 1.5), 0)
-                    q -= .125
+                        X = a + (i + .5) * (b - a) / nx
+                        bar(X - ww, X + ww, y - .010, y, q - wh, q + wh, rnd.choice(glows) if rnd.random() < lit else dark_, .004)
+                    q -= .118
             x += w
-    ball((cx, .9, z_at(338, .9)), 1.0, em('#F1F5FF', .95), (1.4, .1, .32))
-    for i in range(44): ball((rnd.uniform(x0, x1), .4, z_at(rnd.uniform(122, 300), .4)), rnd.uniform(.008, .016), em('#FFFFFF', 1.1))
+    ball((cx - .3, .7, z_at(345, .7)), 1.0, snow, (1.2, .1, .34)); ball((cx + .7, .6, z_at(350, .6)), 1.0, shade, (1.1, .1, .34))
+    for i in range(46): ball((rnd.uniform(x0, x1), .35, z_at(rnd.uniform(122, 300), .35)), rnd.choice((.007, .010, .015)), em('#FFFFFF', 1.0))
 
 
 def window():
-    """Big window with a deep white sill (front edge ry 340) and a paper star lantern hanging in it."""
+    """Big window with a deep white sill (front edge ry 340) and a plain round paper lamp hanging in it."""
     x0, x1, z0, z1 = WIN; cx = (x0 + x1) / 2; w = white(); skyline()
     for x in (x0, x1): bar(x - .05, x + .05, -.05, .06, z0 - .02, z1 + .05, w)
     bar(x0 - .05, x1 + .05, -.06, .06, z1 - .02, z1 + .07, w)
     bar(cx - .02, cx + .02, .04, .10, z0, z1, w, .01); zb = z0 + (z1 - z0) * .62; bar(x0, x1, .04, .10, zb - .018, zb + .018, w, .01)
-    zs = sill_z(); bar(x0 - .10, x1 + .11, -.50, .05, zs - .08, zs, mat(S['sill'], .5, .03, .03), .025)
-    x, _ = mid(SPOT['poinsettia']); y = plane(foot(SPOT['poinsettia']) - 4, zs)          # saucer: the poinsettia's spot
-    lathe((x / 100, y, zs), [(0, .008), (.10, .008), (.165, .035), (.172, .04), (.165, .045), (.10, .022), (0, .02)], mat(ORANGE, .35, .04, 0))
-    # paper star lantern in the right half of the window, on a thread
-    c = P(128, 184, -.12); tube([P(128, 116, -.12), c], .006, w)
-    paper = mat('#FFD79A', .8, .04, .05, emit=S['star']) if S['star'] else mat('#FBE9C8', .8, .05, .05)
-    v, f = [(0, -.09, 0), (0, .09, 0)], []
-    for i in range(14): a = PI / 2 + i * PI / 7; r = .235 if i % 2 == 0 else .10; v.append((r * math.cos(a), 0, r * math.sin(a)))
-    for i in range(14): j = (i + 1) % 14; f += [(0, 2 + i, 2 + j), (1, 2 + j, 2 + i)]
-    with group(c, FACING): mesh('star', v, f, paper, False)
-    if S['star']: halo(c, .75, '#FFB45A', .5, .15); light('POINT', c + V((0, -.25, 0)), 5, '#FFC27A', .15)
+    for x in (x0 + .02, x1 - .02): bar(x - .025, x + .025, .03, .11, z0, z1, w, .01)
+    linen = mat('#E9DDC6', .95, .06, .35, 60); zt = z1 - .055                               # rolled linen blind
+    cyl((cx, -.02, zt), .062, x1 - x0 - .02, linen, (0, PI / 2, 0), .012); bar(x0 + .03, x1 - .03, .0, .02, zt - .13, zt, linen, .004); bar(x0 + .03, x1 - .03, -.012, .028, zt - .15, zt - .12, wood(OAK), .010)
+    zs = sill_z(); bar(x0 - .10, x1 + .11, -.50, .05, zs - .08, zs, mat(S['sill'], .5, .03, .03), .028); bar(x0 - .02, x1 + .02, -.16, 0, zs - .17, zs - .08, w, .02)
+    x, _ = mid(SPOT['cactus']); y = plane(foot(SPOT['cactus']) - 4, zs)          # saucer: the cactus's spot
+    contact(x / 100, y, .23, .17, zs + .002, .4); lathe((x / 100, y, zs), [(0, .008), (.10, .008), (.165, .035), (.172, .04), (.165, .045), (.10, .022), (0, .02)], mat(ORANGE, .35, .04, 0))
+    c = P(128, 180, -.14); R = .165; tube([P(128, 116, -.14), c], .006, w)                    # round paper lamp on a cord, ribbed
+    n = Nodes('paper'); f = n.add('LayerWeight', .35).outputs['Facing']; warm = n.mix(f, hexc('#FFE6B8'), hexc('#F2A95A'))
+    paper = n.done(n.add('AddShader', n.principled(hexc('#F6E8CC'), .85), n.add('Emission', warm, S['lantern']).outputs[0]).outputs[0]) if S['lantern'] else mat('#F1E4CA', .85, .05, .06)
+    N = 48; prof = [(R * math.sin(PI * i / N) * (1 + .018 * abs(math.sin(PI * i / N * 9))) + .012, -R * .94 * math.cos(PI * i / N)) for i in range(N + 1)]; lathe(c, prof, paper)
+    for z in (-1, 1): cyl(c + V((0, 0, z * R * .93)), .05, .014, wood(OAK_D), bev=.003)
+    if S['lantern']: halo(c, .62, '#FFB45A', .42, .2); light('POINT', c + V((0, -.32, 0)), 5, '#FFC27A', .15)
 
 
-sill_z = lambda: z_at(330, -.27)       # poinsettia stands at ry 330
+sill_z = lambda: z_at(330, -.27)       # cactus stands at ry 330
+
+
+def string_lights():
+    """Warm bulbs on a dark cord along the top of the wall, with a small plain sprig of green where it is pinned up."""
+    rnd = random.Random(11); y = -.14; line = [P(q * 5, 84 + 21 * abs(math.sin((q * .05 - .15) * PI / 1.10)) ** 1.15, y) for q in range(-34, 116)]
+    tube(line, .009, mat('#3E4038', .6, 0, 0))
+    for p in lr.along(line, .205): lr.bulb(p + V((0, -.02, -.062)), r=.040)
+    for k in range(-1, 6):
+        p = P(15 + 110 * k, 84, y); ball(p + V((0, -.02, .012)), .020, brass())
+        for i in range(9): a = rnd.uniform(-.5, .5) + (PI if i % 2 else 0); lr.put_sprig(rnd, p + V((0, .02, 0)), (math.cos(a), -.35, .5 * math.sin(a) - .28), rnd.uniform(.13, .19), 'fine', 1.1)
 
 
 # ---------- desk, chair, umbrella stand (left)
@@ -126,25 +180,25 @@ DESK_Z, DESK_D = 1.08, 1.14            # top at ry 466 (wall) to 523 (front edge
 def desk():
     """Oak desk, runs off the left edge; monitor and the bare spots of lamp, keyboard, mouse and headphones."""
     x0, x1 = -.62, 1.70; z, d = DESK_Z, DESK_D
-    bar(x0, x1, -d, -.02, z - .07, z, wood(OAK), .02)
+    bar(x0, x1, -d, -.05, z - .07, z, wood(OAK), .026); bar(x0 + .04, x1 - .04, -d + .05, -.1, z - .17, z - .07, wood(OAK_D), .012)
+    for a, b in ((.24, .92),): bar(a, b, -d + .035, -d + .06, z - .16, z - .08, wood(OAK), .010); ball(((a + b) / 2, -d + .02, z - .12), .02, brass())
     for x in (x0 + .12, x1 - .12):
-        for y in (-d + .12, -.14): bar(x - .035, x + .035, y - .035, y + .035, 0, z - .07, white(), .012)
+        for y in (-d + .12, -.14): bar(x - .04, x + .04, y - .04, y + .04, 0, z - .07, white(), .014); contact(x, y, .11, .09, k=.5)
         bar(x - .035, x + .035, -d + .12, -.14, .10, .16, white(), .012)
-    bar(x0 + .1, x1 - .1, -.16, -.12, z - .42, z - .07, white(), .01)                     # modesty panel
     monitor(.86, -.30, z)
     r = CUE['desk-mat']; ya, yb = plane(r[1] + r[3] - 1, z), plane(r[1] + 2, z)            # desk mat: the keyboard's spot
     bar(r[0] / 100, (r[0] + r[2]) / 100, ya, yb, z, z + .014, wool('#6B7280'), .006)
     r = CUE['mouse-pad']; cyl(((r[0] + r[2] / 2) / 100, plane(r[1] + r[3] / 2, z), z + .008), r[2] / 200, .016, wool(ORANGE), bev=.004)
     r = CUE['lamp-ring']; c = V(((r[0] + r[2] / 2) / 100, plane(r[1] + r[3] / 2, z), z))     # ring and cable: the lamp's spot
-    cyl(c + V((0, 0, .005)), .15, .01, mat('#E8CDA4', .6, 0, 0), bev=0); tor(c + V((0, 0, .01)), .15, .012, mat(ORANGE, .5)); tube([c + V((-.02, .08, .02)), c + V((-.16, .24, .02)), c + V((-.12, .5, .02))], .012, dark())
+    cyl(c + V((0, 0, .005)), .15, .01, mat('#EBD3AC', .6, 0, 0), bev=0); tor(c + V((0, 0, .01)), .15, .012, mat(ORANGE, .5)); tube([c + V((-.02, .08, .02)), c + V((-.16, .24, .02)), c + V((-.12, .5, .02))], .012, dark())
     b = SPOT['headphones']; x = mid(b)[0] / 100; y = plane(foot(b) + 10, z); top = z_at(b['y'] + 7, y)     # bare stand, foot ry 488
-    cyl((x, y, z + .015), .115, .03, wood(OAK_D), bev=.01); cyl((x, y, (z + top) / 2), .018, top - z, wood(OAK_D), bev=0); tube([(x - .10, y, top - .035), (x - .05, y, top - .006), (x, y, top), (x + .05, y, top - .006), (x + .10, y, top - .035)], .026, wood(OAK_D))
+    k = wood('#7A4F2C'); contact(x, y, .17, .15, z + .002, .45); cyl((x, y, z + .018), .115, .036, k, bev=.014); cyl((x, y, (z + top) / 2), .020, top - z, k, bev=0); tube([(x - .10, y, top - .035), (x - .05, y, top - .006), (x, y, top), (x + .05, y, top - .006), (x + .10, y, top - .035)], .028, k)
 
 
 def monitor(x, y, z):
     """Slim monitor; the picture is a snowy evening without any motif of a thing."""
     k = dark(); w, h = .80, .50; cz = z + .47
-    box((x, y, z + .012), (.30, .22, .024), steel(), .01); bar(x - .03, x + .03, y + .02, y + .05, z, cz, steel(), .01)
+    contact(x, y, .24, .18, z + .002, .45); extr(rounded(.32, .22, .05), .022, steel(), (x, y, z + .012), FLAT, .008); bar(x - .03, x + .03, y + .02, y + .05, z, cz, steel(), .01)
     box((x, y, cz), (w, .035, h), k, .014); n = Nodes('screen'); q = n.add('SeparateXYZ', n.add('TexCoord').outputs['Generated']); X, Z = q.outputs[0], q.outputs[2]
     hill = n.math('ADD', .30, n.math('MULTIPLY', n.math('SINE', n.math('MULTIPLY', X, 7.0)), .09)); snow = n.math('LESS_THAN', Z, hill)
     hill2 = n.math('ADD', .50, n.math('MULTIPLY', n.math('SINE', n.math('ADD', n.math('MULTIPLY', X, 5.0), 2.2)), .10)); far = n.math('LESS_THAN', Z, hill2)
@@ -154,15 +208,16 @@ def monitor(x, y, z):
 
 
 def chair():
-    """Office chair, turned a little; the seat is free. Back ry 527..577, seat ry 584..620, star foot down to ry 668."""
-    o, k = mat(ORANGE, .85, .08, .35, 55, sheen=.4), dark(); x, y = 1.07, -1.98
+    """Office chair, turned a little; the seat is free. Back ry 522..570, seat ry 580..618, star foot down to ry 668."""
+    felt, seam, k = mat(ORANGE, .95, .11, .75, 60, sheen=.12), mat('#C9540C', .95, .1, .4, 60), mat('#30343B', .42, .04, .02); x, y = 1.07, -1.98
     with group((x, y, 0), (0, 0, -.14)):
         for i in range(5):
-            a = PI / 2 + .35 + i * 2 * PI / 5; e = V((.36 * math.cos(a), .27 * math.sin(a), .085)); tube([(0, 0, .15), e], .03, k); ball(e + V((0, 0, -.03)), .05, k, (.8, 1, 1))
-        cyl((0, 0, .38), .035, .50, steel()); box((0, 0, .60), (.34, .30, .05), k, .02)
-        box((0, 0, .70), (.82, .58, .15), o, .06)
-        tube([(0, .24, .62), (0, .37, .72), (0, .37, 1.0)], .03, k); box((0, .32, 1.13), (.72, .10, .50), o, .045, (-.10, 0, 0))
-        for s in (-1, 1): tube([(s * .30, .10, .62), (s * .44, .10, .66), (s * .45, .08, .92)], .022, k); box((s * .45, .0, .93), (.07, .32, .04), k, .018)
+            a = PI / 2 + .35 + i * 2 * PI / 5; e = V((.36 * math.cos(a), .27 * math.sin(a), .10)); tube([(0, 0, .165), e * .6 + V((0, 0, .06)), e], .030, k); cyl(e + V((0, 0, -.045)), .048, .05, mat('#1F2227', .5, 0, 0), (PI / 2, 0, a), .012)
+        cyl((0, 0, .17), .06, .10, k, bev=.02); cyl((0, 0, .38), .032, .50, steel()); cyl((0, 0, .32), .045, .22, k, bev=.01); box((0, 0, .60), (.34, .30, .06), k, .025)
+        pad(.84, .62, .17, .17, felt, (0, .0, .70), FLAT); piping(.80, .58, .15, seam, (0, 0, .705), FLAT, .010)
+        tube([(0, .24, .62), (0, .38, .70), (0, .39, 1.0)], .034, k)
+        pad(.74, .52, .15, .15, felt, (0, .31, 1.12), (-.10, 0, 0)); piping(.70, .48, .13, seam, (0, .245, 1.125), (-.10, 0, 0), .009)
+        for s in (-1, 1): tube([(s * .30, .10, .60), (s * .45, .10, .64), (s * .46, .06, .92)], .022, k); pad(.085, .34, .05, .04, k, (s * .46, .0, .94), FLAT)
 
 
 def umbrella_stand(front):
@@ -188,45 +243,39 @@ def nail_and_patch():
     pale, edge = mat('#FBF5EA', .9, 0, 0), mat('#CDBB9F', .9, 0, 0)
     c = P(*mid(SPOT['wall-clock']), 0); R = SPOT['wall-clock']['width'] / 200
     for y, r, m in ((-.003, R - .012, edge), (-.007, R - .028, pale)): mesh('patch', [(c.x + r * math.cos(PI * i / 24), y, c.z + r / CA * math.sin(PI * i / 24)) for i in range(48)], [tuple(range(48))], m, False)
-    b = SPOT['calendar']; x, X, t, m = b['x'] / 100 + .015, (b['x'] + b['width']) / 100 - .015, b['y'], foot(b)
-    for y, k, d in ((-.003, edge, 0), (-.007, pale, .018)):                                 # the calendar's own outline: a little house
-        z = lambda ry: z_at(ry, 0); h = z(t + 20) - d * .4
-        mesh('patch', [(x + d, y, z(m - 1) + d), (X - d, y, z(m - 1) + d), (X - d, y, h), ((x + X) / 2, y, z(t + 2) - d * 1.4), (x + d, y, h)], [(0, 1, 2, 3, 4)], k, False)
-    for n in (P(mid(SPOT['wall-clock'])[0], SPOT['wall-clock']['y'] + 12, -.03), P(mid(b)[0], b['y'] + 14, -.03)): cyl(n, .014, .06, brass(), (PI / 2, 0, 0), 0); ball(n + V((0, -.03, 0)), .026, brass(), (1, .5, 1))
+    b = SPOT['calendar']; x, X = b['x'] / 100 + .015, (b['x'] + b['width']) / 100 - .015
+    for y, k, d in ((-.003, edge, 0), (-.007, pale, .018)): z0, z1 = z_at(foot(b) - 1, 0) + d, z_at(b['y'] + 1, 0) - d; mesh('patch', [(x + d, y, z0), (X - d, y, z0), (X - d, y, z1), (x + d, y, z1)], [(0, 1, 2, 3)], k, False)
+    for n in (P(mid(SPOT['wall-clock'])[0], SPOT['wall-clock']['y'] + 12, -.03), P(mid(b)[0], b['y'] + 10, -.03)): cyl(n, .014, .06, brass(), (PI / 2, 0, 0), 0); ball(n + V((0, -.03, 0)), .026, brass(), (1, .5, 1))
 
 
 COUNTER = (1.74, 2.88, .62, 1.17)      # x0, x1, depth, height: top ry 459 (wall) to 490, foot ry 591
 
 
 def coffee_counter():
-    """Oak cabinet with two blue doors and a small wreath."""
+    """Oak cabinet with two blue doors, cream worktop with a rounded edge."""
     x0, x1, d, z = COUNTER
-    bar(x0, x1, -d + .02, -.01, .09, z - .06, wood(OAK), .015); bar(x0 - .03, x1 + .03, -d - .03, 0, z - .06, z, white(), .018); bar(x0 + .04, x1 - .04, -d + .08, -.05, 0, .10, dark(), 0)
-    cx = (x0 + x1) / 2; b = mat(BLUE, .55, .06, .04)
+    bar(x0, x1, -d + .02, -.04, .09, z - .06, wood(OAK), .018); bar(x0 - .03, x1 + .03, -d - .04, -.04, z - .06, z, mat('#F6EFE1', .35, .04, .03, 20), .026); bar(x0 + .04, x1 - .04, -d + .08, -.05, 0, .10, mat('#4A3A2C', .8, 0, 0), 0)
+    contact((x0 + x1) / 2, -d / 2 - .02, .74, .44, k=.55); cx = (x0 + x1) / 2; b = mat(BLUE, .5, .07, .05, 18)
     for s in (-1, 1):
-        a, c = sorted((cx + s * .012, cx + s * ((x1 - x0) / 2 - .03))); bar(a, c, -d - .015, -d + .03, .12, z - .09, b, .015); bar(a + .06, c - .06, -d - .022, -d, .18, z - .15, mat('#3A70E0', .55, .05, .04), .01)
-        h = cx + s * .055; bar(h - .012, h + .012, -d - .05, -d - .02, .62, .86, brass(), .008)
-    wreath(P(204, 536, -d - .06))
-
-
-def wreath(c, R=.135):
-    rnd = random.Random(4)
-    for ring, k in ((0, 30), (1, 30), (2, 26)):
-        for i in range(k):
-            a = 2 * PI * i / k + ring * .1; o = V((math.cos(a), 0, math.sin(a))); t = V((-math.sin(a), 0, math.cos(a)))
-            lr.put_sprig(rnd, c + o * R + V((0, -.02 - ring * .025, 0)), t + o * rnd.uniform(-.55, .6) + V((0, -.25 * ring - .1, 0)), .13, 'wreath', 1.3)
-    for i in range(5): a = PI / 2 + .63 + 2 * PI * i / 5; ball(c + V((R * math.cos(a), -.17, R * math.sin(a) + .05)), .024, gold())
+        a, c = sorted((cx + s * .008, cx + s * ((x1 - x0) / 2 - .035))); zt, zb = z - .09, .125; m = (a + c) / 2
+        bar(a, c, -d - .005, -d + .03, zb, zt, b, .010)                                         # framed door: panel, rails and stiles
+        for q in (a + .035, c - .035): bar(q - .035, q + .035, -d - .028, -d, zb, zt, b, .012)
+        for q in (zb + .035, zt - .035): bar(a + .06, c - .06, -d - .028, -d, q - .035, q + .035, b, .012)
+        h = cx + s * .043; tube([(h, -d - .02, .84), (h, -d - .06, .83), (h, -d - .06, .66), (h, -d - .02, .65)], .011, brass())
 
 
 def coffee_machine():
-    """Filter machine with a glowing plate, sized for the jug. Column with the water tank on the right."""
-    b = SPOT['coffee-jug']; x = mid(b)[0] / 100; z = COUNTER[3]; y = plane(foot(b) - 5, z + .04); k, s = dark(), mat('#E4E6E8', .35, .03, 0)
-    x0, x1 = x - .23, x + .43; yb = -.04
-    bar(x0, x1, y - .20, yb, z, z + .045, k, .015); cyl((x, y, z + .05), .165, .02, mat(ORANGE, .4, 0, 0, emit=.25), bev=.005); cyl((x, y, z + .056), .145, .02, mat('#2A2C31', .3), bev=.004)
-    bar(x0, x0 + .43, yb - .07, yb, z, z + .75, s, .015); bar(x0 + .43, x1, y - .06, yb, z + .02, z + .88, s, .03)
-    n = mat('#8FB6F0', .15, .02, 0); bar(x0 + .48, x1 - .05, y - .068, y - .05, z + .28, z + .72, n, .01)
-    bar(x0, x1, y - .16, yb, z + .62, z + .90, k, .03); lathe((x, y, z + .53), [(0, 0), (.05, 0), (.13, .10), (0, .10)], k)
-    ball((x1 - .11, y - .16, z + .76), .022, mat('#FFB03A', .4, 0, 0, emit=2.0 if S['lamp'] else .6))
+    """Filter machine in cream enamel with a brushed steel back and a dark drip area; column with the water tank on the right."""
+    b = SPOT['coffee-jug']; x = mid(b)[0] / 100; z = COUNTER[3]; y = plane(foot(b) - 5, z + .05); en, st, k = mat(CREAM, .25, .04, .02), mat('#B9BCBE', .32, .06, .06, 6, metal=.65, stretch=(1, 1, 30)), mat('#33363B', .45, .04, 0)
+    x0, x1 = x - .23, x + .43; yb = -.08; xs = x0 + .44
+    contact((x0 + x1) / 2, y + .1, .44, .34, z + .002, .5)
+    bar(x0, x1, y - .20, yb, z, z + .05, en, .022); bar(x0 + .035, xs - .02, y - .17, yb - .05, z + .03, z + .056, k, .012)
+    cyl((x, y, z + .06), .165, .014, mat('#E8662E', .4, 0, 0, emit=.35 if S['lamp'] else .12), bev=.004); cyl((x, y, z + .064), .142, .016, mat('#2A2C31', .28), bev=.004)
+    bar(x0 + .02, xs, yb - .05, yb, z + .04, z + .64, st, .008); bar(xs - .02, x1, y - .08, yb, z + .02, z + .80, en, .045)
+    glass = mat('#A9C9DE', .12, .02, 0); bar(xs + .04, x1 - .055, y - .088, y - .06, z + .24, z + .62, glass, .012); bar(xs + .045, x1 - .06, y - .093, y - .07, z + .245, z + .45, mat('#6E9FC4', .15, 0, 0), .010)
+    bar(x0, x1, y - .16, yb, z + .62, z + .80, en, .05); bar(x0 + .025, x1 - .025, y - .164, y - .14, z + .637, z + .652, st, .004)
+    lathe((x, y, z + .545), [(0, 0), (.045, 0), (.11, .08), (0, .08)], k)
+    for i, c in enumerate(('#FFB03A', '#B9BCBE')): cyl((x1 - .20 + i * .09, y - .162, z + .725), .022, .02, mat(c, .35, 0, 0, emit=(2.0 if S['lamp'] else .7) if i == 0 else 0), (PI / 2, 0, 0), .004)
 
 
 def mug_rail():
@@ -250,90 +299,163 @@ SHELF_X, SHELF_D = (2.50, 3.86), .36
 
 def binder_shelf():
     """Open oak box on the wall for the binders; its front board carries the tags and pegs of the woolly hats."""
-    x0, x1 = SHELF_X; d = SHELF_D; zb = z_at(foot(SPOT['binder-dots']), -.22); zt = zb + .74; oak = wood(OAK)
+    x0, x1 = SHELF_X; d = SHELF_D; zb = z_at(foot(SPOT['binder-dots']), -.22); zt = zb + .78; oak = wood(OAK)
     bar(x0, x1, -.04, 0, zb, zt, woodv('#8F6A44'), 0)
-    bar(x0 - .03, x1 + .03, -d, 0, zt, zt + .06, oak, .018); bar(x0 - .03, x1 + .03, -d, 0, zb - .06, zb, oak, .018)
+    bar(x0 - .05, x1 + .03, -d - .02, 0, zt, zt + .06, oak, .022); bar(x0 - .03, x1 + .03, -d, 0, zb - .06, zb, oak, .018)
     for x in (x0, x1): bar(x - .03, x + .03, -d + .01, 0, zb, zt, woodv(OAK), .015)
     for k in ('dots', 'slash', 'checks'): cue_tag(k, CUE[f'tag-binder-{k}'], -.10)
     gaps = [(SPOT[f'binder-{k}']['x'] / 100, SPOT[f'binder-{k}']['x'] / 100 + .26) for k in ('dots', 'slash', 'checks')]
     for (a, b), col, h in zip([(gaps[0][1], gaps[1][0]), (gaps[1][1], gaps[2][0])], ('#D9C3A0', '#F2EEE6'), (.52, .50)):       # plain box files between the gaps
-        bar(a + .012, b - .012, -.32, -.05, zb, zb + h, mat(col, .75, .06, .1), .014); cyl(((a + b) / 2, -.325, zb + .12), .034, .012, steel(), (PI / 2, 0, 0), 0)
+        bar(a + .012, b - .012, -.32, -.05, zb, zb + h, mat(col, .75, .06, .1), .014); cyl(((a + b) / 2, -.325, zb + .12), .036, .012, brass(), (PI / 2, 0, 0), .003); cyl(((a + b) / 2, -.329, zb + .12), .022, .012, mat('#6B5A44', .8), (PI / 2, 0, 0), 0)
+        bar((a + b) / 2 - .06, (a + b) / 2 + .06, -.328, -.31, zb + .27, zb + .42, mat('#FFFBF2', .7, .03, .04), .004)
     tags = [CUE[f'tag-hat-{k}'] for k in ('bands', 'hearts', 'diamonds')]; ry = tags[0][1] + 11; y = -d + .02
     bar(x0 - .03, x1 + .03, y - .04, y, z_at(ry + 14, y), z_at(ry - 13, y), wood(OAK), .018)
     for k, r in zip(('bands', 'hearts', 'diamonds'), tags):
         cue_tag(k, r, y - .07); p = V((r[0] / 100 + .12, y - .04, z_at(ry + 18, y - .04))); cyl(p + V((0, -.05, 0)), .022, .12, wood(OAK_D), (PI / 2, 0, 0), .006); ball(p + V((0, -.12, 0)), .036, wood(OAK_D), (1, .6, 1))
 
 
-COPIER = (2.96, 3.86, .88, 1.52)       # x0, x1, depth, height: top ry 428 (wall) to 472, foot ry 604
+def dartboard():
+    """Dartboard with three darts in it, on the empty wall above the copier: rx 310..360, ry 326..378. Decoration, complete as it is."""
+    c = P(335, 352, -.02); R = .25; k = 1 / CA; black, cream, green, red = (mat(h, .85, .06, .12, 40) for h in ('#34363A', '#EBDDBF', '#5F8570', '#B9573C'))
+    with group(c) as g:
+        cyl((0, .0, 0), R, .07, mat('#26282C', .6, .03, 0), (PI / 2, 0, 0), .014)
+        def ring(r0, r1, cols, y):
+            for i in range(20):
+                a0 = 2 * PI * (i - .5) / 20; q = [(r * math.sin(a), y, r * math.cos(a)) for r, seq in ((r0, range(5)), (r1, range(4, -1, -1))) for a in [a0 + 2 * PI / 20 * j / 4 for j in seq]]
+                mesh('wedge', q, [tuple(range(len(q)))], cols[i % 2], False)
+        for r0, r1, cols in ((.032, .108, (black, cream)), (.108, .126, (red, green)), (.126, .188, (black, cream)), (.188, .206, (red, green))): ring(r0, r1, cols, -.0365)
+        wire = mat('#B9BEC4', .35, 0, 0, metal=.6)
+        for r in (.032, .108, .126, .188, .206): tor((0, -.037, 0), r, .0022, wire, (PI / 2, 0, 0))
+        tor((0, -.03, 0), R - .012, .012, mat('#1F2125', .5, .02, 0), (PI / 2, 0, 0))
+        cyl((0, -.036, 0), .031, .008, green, (PI / 2, 0, 0), 0); cyl((0, -.039, 0), .015, .008, red, (PI / 2, 0, 0), 0)
+    g.scale = (1, 1, k)
+    for x, z, t, col in ((.012, .012, .10, BLUE), (-.085, .105, -.12, ORANGE), (.115, -.045, .16, BLUE)):     # darts: tip, brass barrel, flight
+        p = c + V((x, -.04, z * k)); d = V((t, -1, .12)).normalized(); tube([p, p + d * .06], .006, wire); tube([p + d * .05, p + d * .15], .016, brass()); tube([p + d * .14, p + d * .22], .007, dark())
+        e = d.to_track_quat('Z', 'Y').to_euler()
+        for a in (.4, .4 + PI / 2):
+            with group(p + d * .25, e): box((0, 0, 0), (.115, .006, .10), mat(col, .5, .03, 0), .0015, (0, 0, a))
+
+
+COPIER = (2.97, 3.85, .86, 1.50)       # x0, x1, depth, height: top ry 430 (wall) to 473, foot ry 603
+
+
+def printed_sheet(c, rot, chart):
+    """A printed page: grey lines and a small orange and blue chart, nothing to read. Its foot points at the viewer."""
+    ink, o, b = mat('#A9B0BA', .9, 0, 0), mat(ORANGE, .8, 0, 0), mat(BLUE, .8, 0, 0)
+    with group(c, rot):
+        box((0, 0, 0), (.34, .46, .006), mat('#FFFFFF', .85, 0, 0, emit=.10), .002)
+        put = lambda x, y, w, h, m: box((x, y, .0045), (w, h, .003), m, 0)
+        for i, w in enumerate((.24, .20, .24)): put(-.13 + w / 2, .16 - .045 * i, w, .016, ink)
+        for i, h in enumerate((.08, .13, .10, .17) if chart else (.15, .09, .13, .06)): put(-.105 + .07 * i, -.18 + h / 2, .045, h, (o, b)[i % 2])
 
 
 def copier():
-    """2020s multifunction copier, back against the wall: white body, low output slot with a clean sheet, tilted touch screen,
-    slim paper drawers, the second one open and empty (the paper's spot)."""
-    x0, x1, d, h = COPIER; cx = (x0 + x1) / 2; w = mat('#F4F7FA', .32, .02, 0); g = mat('#CBD2DA', .4, .02, 0); k = dark(); r = CUE['paper-drawer']
-    zd = z_at(r[1] + r[3] - 1, -d - .46); zs = zd + .20                                    # upper edge of the open drawer's front (ry 577); of the closed one above it
-    bar(x0 + .03, x1 - .03, -d + .06, -.04, 0, .06, k, 0)
-    bar(x0, x1, -d, -.02, .06, zd - .22, w, .02); bar(x0, x1, -d + .06, -.02, zd - .24, zd + .02, g, .0); bar(x0, x1, -d, -.02, zd + .01, h - .46, w, .02)
-    bar(x0, x1, -.30, -.02, h - .5, h - .1, w, .02)
-    for a, b in ((x0, x0 + .07), (x1 - .30, x1)): bar(a, b, -d, -.02, h - .5, h - .24, w, .02)            # sides of the output slot; the right one carries the screen
-    bar(x0 + .05, x1 - .2, -d + .14, -.2, h - .47, h - .26, mat('#59616C', .6, .02, 0), 0)
-    bar(x0 + .07, x1 - .30, -d - .03, -.3, h - .465, h - .445, g, .008); box((x0 + .33, -d + .10, h - .432), (.42, .34, .012), mat('#FFFFFF', .8, .02, 0), .003, (.06, 0, .04))
-    bar(x0, x1, -d, -.02, h - .26, h - .09, w, .03)                                         # scanner
-    bar(x0 + .02, x1 - .02, -d - .003, -d + .03, h - .262, h - .235, mat(BLUE, .4, 0, 0), .006)
-    bar(x0 + .01, x1 - .01, -d + .02, -.03, h - .085, h, g, .03); bar(x0 + .05, x1 - .05, -.34, -.05, h - .02, h + .05, w, .03)       # lid, document feeder at the back
-    bar(cx - .14, cx + .14, -d - .010, -d + .01, zd + .14, zd + .165, g, .006); bar(x0 + .02, x1 - .02, -d - .003, -d, zd + .205, zd + .215, g, 0)
-    for i in range(2): z = .08 + i * .13; bar(x0 + .03, x1 - .03, -d - .012, -d + .03, z, z + .118, w, .012)
+    """Modern office copier in three clear parts. On top a flat scanner lid with a document feeder: housing at the left, tilted tray with
+    white sheets at the right. Under it a light, C-shaped output space, open to the front and the left, with printed sheets sticking out.
+    Below it the body with shallow paper drawers; the bottom one is open and empty (the paper's spot). Touch screen and green button front right."""
+    x0, x1, d, h = COPIER; cx = (x0 + x1) / 2; f = -d; r = CUE['paper-drawer']
+    w = mat('#DFEBFB', .38, .02, 0); g = mat('#C3CDDA', .45, .02, 0); k = mat('#3C424C', .45, .02, 0); seam = mat('#59616D', .6, 0, 0); paper = mat('#FFFFFF', .85, 0, 0, emit=.06)
+    zd = z_at(r[1] + r[3] - 1, -d - .46)                                                   # upper edge of the open drawer's front (ry 577)
+    zl, zh = .985, 1.295                                                                   # output space: floor (front edge ry 518) and ceiling (ry 491)
+    contact(cx, f / 2 - .06, .60, .56, k=.6)
+    for x in (x0 + .10, x1 - .10): cyl((x, f + .10, .03), .035, .05, k, (0, PI / 2, 0), .01)
+    # body: shell, two shallow closed drawers, the opening of the third one
+    zb = zd + .165; bar(x0 + .02, x1 - .02, f + .03, -.05, .05, zl - .03, seam, 0)
+    for a, b in ((x0, x0 + .035), (x1 - .035, x1)): bar(a, b, f, -.05, .055, zl - .02, w, .010)
+    bar(x0 + .042, x1 - .042, f - .006, f + .04, .06, zd - .245, w, .008)
+    dh = (zl - .035 - zb) / 2
+    for i in range(2): z = zb + i * dh; bar(x0 + .042, x1 - .042, f - .010, f + .04, z + .005, z + dh - .005, w, .010); bar(cx - .13, cx + .13, f - .014, f, z + dh - .042, z + dh - .022, k, .004)
+    # output space: light floor, back and column at the right; nothing at the left
+    lit = mat('#E6EEF9', .6, .01, 0, emit=.10)
+    bar(x0, x1, f - .012, -.05, zl - .035, zl, w, .014); bar(x0 + .03, x1, -.20, -.05, zl, zh, lit, 0); bar(x1 - .15, x1, f, -.05, zl - .01, zh + .02, w, .014)
+    extr(rounded(.60, .52, .05), .022, g, (x0 + .36, f + .30, zl + .055), (-PI / 2 + .10, 0, 0), .008)
+    printed_sheet((x0 + .44, f + .13, zl + .090), (.12, 0, -.10), False); printed_sheet((x0 + .26, f + .06, zl + .105), (.15, 0, .07), True)
+    # scanner: head with the dark band, thin seam, flat lid
+    bar(x0, x1, f - .012, -.05, zh, h - .058, w, .018); bar(x0 + .03, x1 - .03, f - .018, f, zh + .040, zh + .108, k, .006)
+    bar(x0 + .012, x1 - .012, f + .004, -.06, h - .060, h - .044, seam, 0); bar(x0, x1, f - .016, -.05, h - .046, h, w, .016)
+    # document feeder: housing left, tilted tray right, two sheets going in
+    bar(x0 + .02, x0 + .33, -.47, -.07, h, h + .15, w, .035); bar(x0 + .05, x0 + .30, -.474, -.46, h + .035, h + .047, seam, 0)
+    bar(x0 + .30, x1 - .03, -.47, -.07, h, h + .035, w, .012); bar(x0 + .325, x0 + .334, -.42, -.12, h + .05, h + .11, k, 0)
+    with group(V((x0 + .33, -.27, h + .060)), (0, -.36, 0)):
+        bar(.0, .53, -.19, .19, -.012, .010, g, .008)
+        for y in (-.175, .175): bar(.06, .40, y - .010, y + .010, .008, .040, w, .005)
+        box((.29, -.004, .018), (.56, .30, .006), paper, .002); box((.33, .006, .028), (.56, .30, .006), paper, .002, (0, 0, .05))
     # the open drawer: grey floor, blue guides, slim front
-    a, b = r[0] / 100, (r[0] + r[2]) / 100; y0 = -d - .46; zf = zd - .05
-    bar(a, b, y0, -d + .1, zd - .20, zf, mat('#AEB5BE', .6, .02, 0), 0)
-    for x in (a, b): bar(x - .015, x + .015, y0, -d + .1, zd - .20, zd, g, .006)
-    bar(a - .06, b + .06, y0 - .04, y0, zd - .24, zd + .012, w, .014); bar(cx - .14, cx + .14, y0 - .048, y0 - .03, zd - .10, zd - .075, g, .006)
-    for x in (a + .055, b - .055): bar(x - .012, x + .012, y0 + .08, -d, zf, zf + .035, mat(BLUE, .5), .005)
-    # touch screen on the front edge, tilted to the user
-    with group((x1 - .24, -d - .07, h - .20), (-.62, 0, 0)):
-        box((0, 0, 0), (.38, .035, .25), k, .016); n = Nodes('panel'); q = n.add('SeparateXYZ', n.add('TexCoord').outputs['Generated'])
-        o = box((0, -.02, 0), (.33, .004, .20), n.done(n.add('Emission', n.ramp(q.outputs[2], ((0, '#2E6BFF'), (1, '#8FC4FF'))), .9 if S['lamp'] else .7).outputs[0]), 0)
-        for i in range(3): box((-.10 + .10 * i, -.024, .015), (.062, .004, .062), mat(('#FFFFFF', '#FFB07A', '#FFFFFF')[i], .5, 0, 0, emit=.8), .006)
+    a, b = r[0] / 100, (r[0] + r[2]) / 100; y0 = f - .46; zf = zd - .05; side = mat('#C4CAD0', .5, .02, 0)
+    bar(a, b, y0, f + .1, zd - .20, zf, mat('#A3AAB3', .6, .02, 0), 0)
+    for x in (a, b): bar(x - .012, x + .012, y0, f + .1, zd - .20, zd - .004, side, .004)
+    bar(x0 + .042, x1 - .042, y0 - .04, y0, zd - .235, zd + .006, w, .010); bar(cx - .13, cx + .13, y0 - .046, y0 - .03, zd - .055, zd - .035, k, .004)
+    for x in (a + .055, b - .055): bar(x - .012, x + .012, y0 + .08, f, zf, zf + .035, mat(BLUE, .5), .005)
+    contact(cx, y0 + .2, .44, .30, k=.35)
+    # green start button on the band, touch screen on a short arm
+    p = V((x1 - .405, f - .018, zh + .074)); cyl(p, .046, .016, w, (PI / 2, 0, 0), .005); cyl(p + V((0, -.012, 0)), .034, .018, mat('#1FA65A', .35, 0, 0, emit=.35), (PI / 2, 0, 0), .006)
+    c = V((x1 - .165, f - .13, h - .035)); tube([(c.x, f + .02, zh + .07), (c.x, f - .06, zh + .07), c + V((0, .03, -.02))], .026, g)
+    with group(c, (-.62, 0, 0)):
+        extr(rounded(.33, .235, .028), .026, k, (0, 0, 0), bev=.007); n = Nodes('panel'); q = n.add('SeparateXYZ', n.add('TexCoord').outputs['Generated'])
+        box((0, -.0145, 0), (.297, .004, .202), n.done(n.add('Emission', n.ramp(q.outputs[2], ((0, '#3D7BFF'), (1, '#A6D2FF'))), 1.0 if S['lamp'] else .75).outputs[0]), 0)
+        for i in range(3): extr(rounded(.060, .060, .014), .006, mat(('#FFFFFF', '#FFB27C', '#FFFFFF')[i], .5, 0, 0, emit=.85), (-.09 + .09 * i, -.018, .022), bev=.001)
+        extr(rounded(.21, .022, .010), .006, mat('#FFFFFF', .5, 0, 0, emit=.6), (0, -.018, -.055), bev=.001)
+    halo(c + V((0, -.05, 0)), .34, '#7FB2FF', .16 if S['lamp'] else .12, .05)
 
 
 # ---------- floor: rug, the present's stand, bin, drawer unit
 def rug():
-    """Big, quiet wool rug: the calm ground of the middle of the room."""
-    c = F(196, 742); knit = lambda h: mat(h, .95, .10, .8, 34, sheen=.4); A, B = 1.72, 1.16
-    for k, h, z in ((1, '#8FA3BE', .012), (.93, '#F0E7D6', .016), (.875, '#8FA3BE', .020), (.85, '#EDE3D0', .024)):
-        cyl((c.x, c.y, z / 2), 1, z, knit(h), bev=0).scale = (A - (1 - k) * 1.6, B - (1 - k) * 1.6, 1)
+    """Big, quiet braided wool rug, as in the living room: cream with a blue-grey edge."""
+    c = F(196, 742); A, B, n = 1.72, 1.16, 20; step = A / n; knit = lambda h: mat(h, .95, .12, .9, 34, sheen=.35)
+    ring = {0: '#7D93B0', 1: '#7D93B0', 2: '#EFE4CC', 3: '#A9B7C6', 4: '#EFE4CC'}
+    cyl((c.x, c.y, .008), 1, .016, knit('#DDD0B6'), bev=0).scale = (A - step, B - step, 1)
+    for i in range(n): t = A - step * (i + .5); lr.braid(c.x, c.y, t, max(.02, t - (A - B) * (t / A)), step * .56, knit(ring.get(i, '#EADDC4' if i % 2 else '#E4D6BA')), .02)
 
 
 def plinth():
     """Low round oak stand with a felt top: the big present's place."""
-    r = CUE['plinth']; x = (r[0] + r[2] / 2) / 100; z = .10; y = plane(r[1] + 24, z); cyl((x, y, z / 2), r[2] / 200, z, wood(OAK_D), bev=.022); cyl((x, y, z + .004), r[2] / 200 - .06, .012, wool('#F3EBDC'), bev=.004)
-    tor((x, y, z + .008), r[2] / 200 - .085, .010, brass())
+    r = CUE['plinth']; x = (r[0] + r[2] / 2) / 100; z = .10; R = r[2] / 200; y = plane(r[1] + 24, z); contact(x, y - .02, R + .16, R + .15, k=.55)
+    lathe((x, y, 0), [(0, 0), (R - .05, 0), (R - .02, .015), (R, .04), (R, .075), (R - .02, .097), (R - .045, z), (0, z)], wood(OAK_D)); cyl((x, y, z + .004), R - .075, .014, wool('#F1E7D2'), bev=.005)
+    tor((x, y, z + .006), R - .07, .009, brass())
+
+
+def perforated(col, r0, R, H, turns, rows, hole):
+    """Metal sheet with real holes: transparent where a hole is. The mesh carries u (0..1 round) and v (0..1 up) as attributes."""
+    n = Nodes('perforated'); u = n.add('Attribute', attribute_name='u').outputs['Fac']; v = n.math('MULTIPLY', n.add('Attribute', attribute_name='v').outputs['Fac'], rows)
+    odd = n.math('MULTIPLY', n.math('MODULO', n.math('FLOOR', v), 2.0), .5); a = n.math('SUBTRACT', n.math('FRACT', n.math('ADD', n.math('MULTIPLY', u, turns), odd)), .5); b = n.math('SUBTRACT', n.math('FRACT', v), .5)
+    cw, ch = 2 * PI * (r0 + R) / 2 / turns, H / rows; d = n.math('SQRT', n.math('ADD', n.math('POWER', n.math('MULTIPLY', a, cw), 2.0), n.math('POWER', n.math('MULTIPLY', b, ch), 2.0)))
+    inside = n.math('MULTIPLY', n.math('LESS_THAN', d, hole), n.math('MULTIPLY', n.math('GREATER_THAN', v, 1.0), n.math('LESS_THAN', v, rows - 1.0)))
+    return n.done(n.add('MixShader', inside, n.principled(hexc(col), .38, Metallic=.35), n.add('BsdfTransparent').outputs[0]).outputs[0])
 
 
 def waste_bin(front):
-    """Round metal bin with holes: rim ry 652..682 at rx 312..384, foot ry 742. front: the half towards the viewer."""
-    b = LAYOUT['basket']; x = (b['x'] + b['width'] / 2) / 100; R, r1, H = .355, .30, .70; y = plane(b['y'] + 16, H); a0, a1 = (PI, 2 * PI) if front else (0, PI); m, i_ = mat('#7C8694', .45, .04, 0, metal=.3), mat('#4A515B', .6, .04, 0); N, v = 40, []
-    for q, z in ((r1, 0), (R, H), (R - .02, H), (r1 - .02, .02)): v += [(x + q * math.cos(a0 + (a1 - a0) * i / N), y + q * .86 * math.sin(a0 + (a1 - a0) * i / N), z) for i in range(N + 1)]
-    mesh('bin', v, [(j * (N + 1) + i, j * (N + 1) + i + 1, (j + 1) * (N + 1) + i + 1, (j + 1) * (N + 1) + i) for j in range(3) for i in range(N)], m if front else i_)
-    ring = lambda q, z: [(x + q * math.cos(a0 + (a1 - a0) * i / N), y + q * .86 * math.sin(a0 + (a1 - a0) * i / N), z) for i in range(N + 1)]
-    tube(ring(R - .006, H), .024, mat('#D9DEE4', .35, .02, 0, metal=.3)); tube(ring(r1, .02), .018, m)
-    if front:
-        for j in range(4):
-            for i in range(13): a = PI + PI * (i + .5 + .5 * (j % 2)) / 13.5; z = .16 + j * .12; q = r1 + (R - r1) * z / H + .002; ball((x + q * math.cos(a), y + q * .86 * math.sin(a), z), .020, mat('#3A4049', .7, 0, 0), (1, .25, 1.2), (0, 0, a - 1.5 * PI))
-    else: cyl((x, y, .02), r1 - .02, .03, i_, bev=0).scale = (1, .86, 1)
+    """Round perforated metal bin: rim ry 652..682 at rx 312..384, foot ry 742. front: the half towards the viewer."""
+    b = LAYOUT['basket']; x = (b['x'] + b['width'] / 2) / 100; R, r1, H, K = .350, .285, .70, .86; Z = .034; y = plane(b['y'] + 16, H + Z); a0, a1 = (PI, 2 * PI) if front else (0, PI); N, M = 48, 8
+    rad = lambda t: r1 + (R - r1) * t; p = lambda a, t, o=0: V((x + (rad(t) + o) * math.cos(a), y + (rad(t) + o) * K * math.sin(a), Z + H * t)); ang = lambda i: a0 + (a1 - a0) * i / N
+    v = [p(ang(i), j / M) for j in range(M + 1) for i in range(N + 1)]; f = [(j * (N + 1) + i, j * (N + 1) + i + 1, (j + 1) * (N + 1) + i + 1, (j + 1) * (N + 1) + i) for j in range(M) for i in range(N)]
+    o = mesh('bin', v, f, perforated('#8C96A3', r1, R, H, 34, 11, .0185) if front else mat('#3A4048', .7, .05, 0))
+    for name, val in (('u', [ang(i) / (2 * PI) for j in range(M + 1) for i in range(N + 1)]), ('v', [j / M for j in range(M + 1) for i in range(N + 1)])): o.data.attributes.new(name, 'FLOAT', 'POINT').data.foreach_set('value', val)
+    q = o.modifiers.new('s', 'SOLIDIFY'); q.thickness = .012; q.offset = 0
+    ring = lambda t, o_: [p(ang(i), t, o_) for i in range(N + 1)]; lip = mat('#DDE2E7', .3, .02, 0, metal=.3)
+    tube(ring(1, 0), .028, lip); tube(ring(.93, .004), .010, lip); tube(ring(.035, .004), .022, mat('#6F7A88', .4, .02, 0, metal=.3))
+    if not front: cyl((x, y, Z + .02), r1 - .01, .03, mat('#2F343B', .8, 0, 0), bev=0).scale = (1, K, 1)
 
 
 PED = (-.42, .72, -6.02, -5.10, 1.12)  # x0, x1, front, back, height: cushion ry 720..768, front below
 
 
 def drawer_unit():
-    """Rolling drawer unit with a seat cushion, front left: white, three drawers, orange felt on top."""
-    x0, x1, y0, y1, h = PED; w = white(); k = dark(); cx = (x0 + x1) / 2
-    for x in (x0 + .12, x1 - .12):
-        for y in (y0 + .12, y1 - .12): cyl((x, y, .05), .05, .06, k, (0, PI / 2, 0), .01)
-    bar(x0, x1, y0, y1, .10, h - .10, mat('#D9D5CC', .5, .03, .02), .03)
-    for a, b in ((.13, .52), (.54, .75), (.77, .98)): bar(x0 + .03, x1 - .03, y0 - .035, y0 + .02, a, b, mat('#FBF9F4', .45, .02, 0), .014); bar(cx - .17, cx + .17, y0 - .065, y0 - .035, b - .085, b - .055, wood(OAK), .01)
-    bar(x0 + .01, x1 - .01, y0 + .01, y1 - .01, h - .10, h, wool('#6F9382'), .045)
+    """Rolling drawer unit, front left: rounded cream body, three oak-handled drawers, a cushion and a folded wool blanket on it."""
+    x0, x1, y0, y1, h = PED; w = mat('#F3ECDD', .5, .04, .03); k = dark(); cx, W, D = (x0 + x1) / 2, x1 - x0, y1 - y0; cy = (y0 + y1) / 2; zc = h - .13
+    for x in (x0 + .16, x1 - .16):
+        for y in (y0 + .16, y1 - .16): cyl((x, y, .05), .055, .05, k, (0, PI / 2, 0), .014); cyl((x, y, .10), .02, .08, steel(), bev=0)
+    extr(rounded(W - .04, D - .04, .10), zc - .12, w, (cx, cy, (zc + .12) / 2), FLAT, .02)
+    extr(rounded(W + .02, D + .02, .12), .05, wood(OAK), (cx, cy, zc - .015), FLAT, .018)
+    for a, b in ((.15, .44), (.455, .655), (.67, .87)):
+        extr(rounded(W - .26, b - a - .02, .035), .05, w, (cx, y0 + .005, (a + b) / 2), bev=.014); tube([(cx - .15, y0 - .02, b - .075), (cx - .13, y0 - .065, b - .075), (cx + .13, y0 - .065, b - .075), (cx + .15, y0 - .02, b - .075)], .018, wood(OAK_D))
+    felt, edge = wool('#8DA694'), wool('#6F8A78'); pad(W - .02, D - .04, .13, .13, felt, (cx, cy, h - .055), FLAT, .44); piping(W - .03, D - .05, .13, edge, (cx, cy, h - .055), FLAT, .011)
+    # blanket: folded in four, fringe to the right
+    rnd = random.Random(2); bx, by, bw, bd = .27, y0 + .36, .58, .50; cream, line, blue = wool('#F2E7CE'), wool('#D9883F'), wool('#7D93B0')
+    for i in range(4): pad(bw - .01 * i, bd - .012 * i, .036, .06, cream, (bx + rnd.uniform(-.006, .006), by, h + .025 + i * .030), (-PI / 2, 0, .03), .46)
+    zt = h + .025 + 3 * .030 + .016
+    with group((bx, by, zt), (0, 0, .03)):
+        for q, t, m in ((-.17, .028, blue), (-.12, .012, line), (.17, .028, blue), (.12, .012, line)): box((q, 0, 0), (t, bd - .06, .010), m, .003)
+    for i in range(13): yy = by - bd / 2 + .04 + i * (bd - .08) / 12; tube([(bx + bw / 2 - .02, yy, h + .10), (bx + bw / 2 + .025, yy, h + .085), (bx + bw / 2 + .035, yy + rnd.uniform(-.008, .008), h + .02)], .011, cream)
 
 
 # ---------- light
@@ -341,7 +463,7 @@ def lights():
     old = set(bpy.data.objects)
     light('SUN', (-3, -9, 9), S['sun'], S['sun_col'], .2, (2, 0, 0)); light('AREA', (5.5, -7, 6), S['fill'], S['fill_col'], 5, (2, -1, 1)); lib.ambient(S['amb_col'], S['amb'])
     light('SUN', (-.5, 3.4, 8.6), S['moon'], '#A9C8FF', .05, (2.4, -3.4, 0)); light('AREA', (.91, -.7, 4.5), S['window'], '#A8CBFF', 1.0, (1.3, -4, 0))
-    if S['lamp']: light('POINT', (4.25, -.7, 2.9), 26, '#FFC27A', .25)
+    if S['lamp']: light('POINT', (4.25, -.7, 2.9), 14, '#FFC27A', .25)
     for o in set(bpy.data.objects) - old: o.visible_camera = False
 
 
@@ -351,16 +473,15 @@ def outer_edges():
 
 
 def build():
-    architecture(); window(); lr.garland_top(); nail_and_patch(); desk(); coffee_counter(); coffee_machine(); mug_rail(); binder_shelf(); copier(); rug(); plinth(); outer_edges()
-    contact(1.07, -1.98, .42, .34, k=.45); b = LAYOUT['basket']; contact((b['x'] + b['width'] / 2) / 100, F(0, 731).y, .40, .34, k=.5); contact((PED[0] + PED[1]) / 2, (PED[2] + PED[3]) / 2, .75, .62, k=.5); contact(.22, F(0, 638).y, .20, .18, k=.45)
-    contact(2.32, plane(630, 0), .60, .60, k=.35)
+    architecture(); window(); string_lights(); nail_and_patch(); desk(); coffee_counter(); coffee_machine(); mug_rail(); binder_shelf(); dartboard(); copier(); rug(); plinth(); outer_edges()
+    contact(1.07, -1.98, .46, .36, k=.55); b = LAYOUT['basket']; contact((b['x'] + b['width'] / 2) / 100, F(0, 733).y, .42, .36, .036, k=.55); contact((PED[0] + PED[1]) / 2, (PED[2] + PED[3]) / 2, .75, .62, k=.5); contact(.22, F(0, 638).y, .22, .20, k=.5)
     waste_bin(False); umbrella_stand(False)
     with front_layer(): waste_bin(True); umbrella_stand(True); chair(); drawer_unit()
     lights()
 
 
 # ---------- output
-def render(state, layer, px, samples, out, crop=None, threads=2):
+def render(state, layer, px, samples, out, crop=None, threads=3):
     global S; S = lr.S = STATES[state]; t = time.time()
     s = lib.reset(); s.view_settings.exposure = S['expo']; s.cycles.max_bounces = 6; s.cycles.transparent_max_bounces = 24
     s.render.threads_mode = 'FIXED'; s.render.threads = threads
@@ -371,6 +492,41 @@ def render(state, layer, px, samples, out, crop=None, threads=2):
     os.makedirs(out, exist_ok=True); bake.render(os.path.join(out, f'{layer}-{state}.png'), samples); print('rendered', layer, state, round(time.time() - t, 1), flush=True)
 
 
+def lit_lamp(R):
+    """The desk lamp's light, absolute room units: a warm pool on the desk, a soft cone and a glow at the shade."""
+    import numpy as np
+    from PIL import Image
+    b = SPOT['desk-lamp']; k = 2; x0, y0, w, h = -40, b['y'] - 42, 170, 150; X, Y = np.meshgrid(x0 + (np.arange(w * k) + .5) / k, y0 + (np.arange(h * k) + .5) / k)
+    hx, hy = b['x'] + b['width'] * LAMP_HEAD[0], b['y'] + b['height'] * LAMP_HEAD[1]; blob = lambda cx, cy, rx, ry, p: np.clip(1 - np.hypot((X - cx) / rx, (Y - cy) / ry), 0, 1) ** p
+    a = .62 * blob(hx, hy, 40, 38, 1.7) + .50 * blob(hx + 6, foot(b) + 6, 66, 21, 1.1); a[Y > 523] *= .25
+    c = np.dstack([np.full_like(a, v) for v in (255, 200, 112)] + [np.clip(a, 0, .8) * 255]).round().astype('uint8'); im = Image.fromarray(c, 'RGBA'); bb = im.getchannel('A').point(lambda v: 255 if v > 2 else 0).getbbox()
+    os.makedirs(os.path.join(R, 'lit'), exist_ok=True); im.crop(bb).save(os.path.join(R, 'lit/lit-lamp.webp'), 'WEBP', quality=84, method=6, alpha_quality=90)
+    return {'src': 'lit/lit-lamp.webp', 'rect': [round(v, 2) for v in (x0 + bb[0] / k, y0 + bb[1] / k, (bb[2] - bb[0]) / k, (bb[3] - bb[1]) / k)]}
+
+
+LAMP_HEAD = (.80, .22)                 # the lamp's shade in its box
+
+
+def publish(src, q=82, R=None):
+    from PIL import Image
+    R = R or os.path.join(HERE, 'render'); os.makedirs(R, exist_ok=True); path = os.path.join(R, 'render.json')
+    im = {s: Image.open(os.path.join(src, f'room-{s}.png')).convert('RGB') for s in STATES}; px = im['on'].width / RECT[2]
+    for s in STATES: lr.fade(im[s], px).save(os.path.join(R, f'room-{s}.webp'), 'WEBP', quality=q, method=6)
+    fr = {s: Image.open(os.path.join(src, f'front-{s}.png')).convert('RGBA') for s in STATES}; fx = fr['on'].width / FRONT[2]
+    bb = fr['on'].getchannel('A').point(lambda a: 255 if a > 2 else 0).getbbox()
+    for s in STATES: fr[s].crop(bb).save(os.path.join(R, f'front-{s}.webp'), 'WEBP', quality=q, method=6, alpha_quality=92)
+    data = json.load(open(path)) if os.path.exists(path) else {}
+    data.update(room={'off': 'room-off.webp', 'on': 'room-on.webp', 'rect': RECT}, edge=EDGE,
+                front={'off': 'front-off.webp', 'on': 'front-on.webp', 'rect': [round(FRONT[0] + bb[0] / fx, 3), round(FRONT[1] + bb[1] / fx, 3), round((bb[2] - bb[0]) / fx, 3), round((bb[3] - bb[1]) / fx, 3)]}, lit={'lit-lamp': lit_lamp(R)}, thumb='thumb.webp')
+    if not os.path.exists(os.path.join(R, 'thumb.webp')): lr.thumb(im['on'], px, R)
+    bake.write_manifest(path, data); print({f: os.path.getsize(os.path.join(R, f)) for f in sorted(os.listdir(R)) if f.endswith('.webp')}, data['front'])
+
+
 if __name__ == '__main__':
     a = dict(x.split('=', 1) for x in sys.argv[1:])
-    render(a.get('state', 'on'), a.get('pass', 'room'), float(a.get('px', 1)), int(a.get('samples', 24)), a.get('out', '/tmp/office'), [float(v) for v in a['crop'].split(',')] if 'crop' in a else None, int(a.get('threads', 2)))
+    if 'publish' in a: publish(a['publish'], int(a.get('q', 82)), a.get('to'))
+    elif 'thumb' in a:                                                                    # thumb=<a composed 390 x 844 picture of the tidy room>
+        from PIL import Image
+        im = Image.open(a['thumb']).convert('RGB'); lr.thumb(im, im.width / 390, os.path.join(HERE, 'render'), (0, 0))
+    else:
+        render(a.get('state', 'on'), a.get('pass', 'room'), float(a.get('px', 1)), int(a.get('samples', 24)), a.get('out', '/tmp/office'), [float(v) for v in a['crop'].split(',')] if 'crop' in a else None, int(a.get('threads', 3)))
