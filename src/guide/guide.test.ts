@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs';
 import { GUIDE, GUIDE_TEXT, coachKey } from './config.ts';
 import { createGuide, type GuideOptions, type Scheduler, type Tip } from './guide.ts';
 import { coachForced, createCoachMemory, createCoachTracker } from './coach.ts';
-import { circleRect, hashId, jigArea, placeInSlot, placeInSlots, ringRadius, rotatedBox, spotHole, tipArea, trayScrollFor, worstCover, type Rect } from './geometry.ts';
+import { circleRect, hashId, jigArea, exampleBoxes,
+  pickExample,
+  placeInSlot, placeInSlots, ringRadius, rotatedBox, spotHole, tipArea, trayScrollFor, worstCover, type Rect } from './geometry.ts';
 import { getToken } from '../token.ts';
 import { isValidToken } from '../tokenFormat.ts';
 import type { KeyValueStore } from '../storage.ts';
@@ -527,6 +529,38 @@ test('placement: the top slot when it passes; else the first y below in 4 px ste
   const every = Array.from({ length: Math.floor((base.maxBottom - base.height - base.top0) / 4) + 1 }, (_, k) => base.top0 + 4 * k);
   const covers = every.map((y) => worstCover({ left: 35, right: 355, top: y, bottom: y + base.height }, column));
   assert.equal(bad.cover, Math.min(...covers), 'the smallest worst cover of all candidates');
+});
+
+test('V8 coach: the slip hides nothing of its example; the example is the first one for which that works', () => {
+  const slot = { top0: 70, maxBottom: 652, width: 318, height: 102, centreX: 195, boxes: [] as Rect[] };
+  const place = (boxes: Rect[]) => (clear: readonly Rect[]) => {
+    const r = placeInSlot({ ...slot, boxes, clear });
+    return { ...r, rect: { left: 36, right: 354, top: r.y, bottom: r.y + 102 } };
+  };
+  const c = (cx: number, cy: number) => ({ cx, cy, r: 20 });
+  const hand = { width: 50, height: 70 };
+  const high = exampleBoxes(c(100, 240), c(100, 150), hand);
+  const low = exampleBoxes(c(100, 560), c(200, 400), hand);
+  // alone the slip would touch the ring by less than 20 %; as something to keep clear it steps below it
+  const touch = [{ left: 80, top: 165, right: 120, bottom: 205 }];
+  assert.equal(placeInSlot({ ...slot, boxes: touch }).y, 70);
+  const r = placeInSlot({ ...slot, boxes: [], clear: touch });
+  assert.ok(r.ok && r.y >= 205);
+  // room below the short way: the first example stays
+  assert.equal(pickExample([high, low], place([])).index, 0);
+  // the lower half is full of things: the slip has to lie at the top, so the low example is shown
+  const full: Rect[] = Array.from({ length: 12 }, (_, k) => ({ left: 60, top: 200 + k * 40, right: 90, bottom: 230 + k * 40 }));
+  const p = pickExample([high, low], place(full));
+  assert.equal(p.index, 1);
+  assert.equal(p.clear, low.trip);
+  // the slip fits only at 270 to 372: both ways pass behind it, the one with less of it hidden wins
+  const gap: Rect[] = [{ left: 60, top: 80, right: 90, bottom: 110 }, { left: 60, top: 150, right: 90, bottom: 270 }, ...full.slice(5)];
+  const short = exampleBoxes(c(150, 400), c(150, 240), hand);
+  const long = exampleBoxes(c(150, 620), c(150, 140), hand);
+  const q = pickExample([short, long], place(gap));
+  assert.equal(q.index, 1);
+  assert.equal(q.clear, long.ends);
+  assert.equal(place(gap)(q.clear).ok, true);
 });
 
 test('placement: a notch moves the top slot (safe-top 47: header zone 107) and the bottom safe area bounds it', () => {
