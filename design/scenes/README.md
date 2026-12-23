@@ -117,7 +117,7 @@ A rect is `[x, y, width, height]` in room units and has the shape of its image.
 | `open` | Alpha. The big present | | After the reveal |
 | `thumb` | 256 x 380 px, a crop of the tidy room; always `thumb.webp` | | The admin's scene picker |
 | `layout` | Optional: an own layout file in `render/`, for a scene whose positions or items change | | Replaces the scene's `targets.json` in the rendered version only |
-| `labels`, `startThumbs`, `defaultGreeting`, `presentPlace`, `roomLabel`, `basketWord`, `glow` | Optional: the texts, start card items and finale glow centre of this version (see below) | | Go over the ones of `scene.json`, in the rendered version only |
+| `labels`, `startThumbs`, `defaultGreeting`, `cardTitle`, `cardEyebrow`, `presentPlace`, `roomLabel`, `basketWord`, `glow` | Optional: the texts, start card items and finale glow centre of this version (see below) | | Go over the ones of `scene.json`, in the rendered version only |
 
 Without `loose` (or a needed `looseEasy`) the game shows the upright image at the start's rotation; check-layout
 warns about it. A held thing gets a soft shadow from the game. The locked present is dulled a little by the game (not its floor shadow) and
@@ -133,6 +133,8 @@ give `render.json` its own where they no longer fit:
 | Key | Where it shows | Rule |
 | --- | --- | --- |
 | `defaultGreeting` | Start card of a recipient without a greeting of their own; the hint in the admin once the scene is live | One paragraph, at most 200 characters |
+| `cardTitle` | Title of the start card, for a recipient without their own. `{name}` becomes the name; a text with `{name}` is skipped in the demo. Left out: "Merry Christmas, {name}!" | At most 60 characters |
+| `cardEyebrow` | The small line above the title, the same way | At most 40 characters |
 | `presentPlace` | "The big present goes ..." | At most 40 characters, no full stop |
 | `roomLabel` | Read out by a screen reader | At most 200 characters |
 | `basketWord` | "Things with no spot go in the ...". Left out here and in `scene.json`: basket. The key and spot of the decoys in the layout stay `basket` | At most 16 characters |

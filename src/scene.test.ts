@@ -34,3 +34,14 @@ test('a level answer without a scene (older server) or with an unknown one plays
   assert.equal(parseLevel({ ...base, scene: 7 })?.scene, 'living-room');
   assert.deepEqual(parseLevel({ ...base, scene: 'living-room' }), { name: 'Anna', greeting: '', difficulty: 'easy', scene: 'living-room' });
 });
+
+test('the start card title and small line of a level answer are optional, trimmed and cut to their limits (F22)', () => {
+  const base = { found: true, name: 'Anna', greeting: '', difficulty: 'easy', scene: 'living-room' };
+  for (const odd of [undefined, null, '', '  ', 7, {}]) {
+    const lv = parseLevel({ ...base, cardTitle: odd, cardEyebrow: odd });
+    assert.equal(lv !== null && ('cardTitle' in lv || 'cardEyebrow' in lv), false, String(odd));
+  }
+  const lv = parseLevel({ ...base, cardTitle: ' Hi {name} ', cardEyebrow: '🎄'.repeat(50) });
+  assert.equal(lv?.cardTitle, 'Hi {name}');
+  assert.equal(lv?.cardEyebrow, '🎄'.repeat(40));
+});

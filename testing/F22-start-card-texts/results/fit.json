@@ -1,0 +1,2095 @@
+[
+ {
+  "s": "320x480",
+  "n": "Emoji",
+  "l": "new",
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "4",
+  "cut": [
+   ".card-title 45/132 scrolls",
+   ".card-body 50/589 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "Emoji",
+  "l": "old",
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "5",
+  "cut": [
+   ".eyebrow 36/90 CUT",
+   ".card-title 70/126 scrolls",
+   ".card-body 48/480 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "LongName",
+  "l": "new",
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "2",
+  "cut": [
+   ".card-body 55/139 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "LongName",
+  "l": "old",
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "2",
+  "cut": [
+   ".card-body 67/120 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "NameTimes",
+  "l": "new",
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "4",
+  "cut": [
+   ".card-title 45/220 scrolls",
+   ".card-body 50/1414 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "NameTimes",
+  "l": "old",
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "5",
+  "cut": [
+   ".eyebrow 36/162 CUT",
+   ".card-title 70/210 scrolls",
+   ".card-body 48/1344 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "Wide",
+  "l": "new",
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "4",
+  "cut": [
+   ".card-title 65/132 scrolls",
+   ".card-body 50/414 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "Wide",
+  "l": "old",
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "5",
+  "cut": [
+   ".eyebrow 36/72 CUT",
+   ".card-title 70/105 scrolls",
+   ".card-body 48/384 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "Words",
+  "l": "new",
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".card-body 71/189 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "Words",
+  "l": "old",
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "2",
+  "cut": [
+   ".card-body 49/192 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "Zoe",
+  "l": "new",
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".card-body 99/139 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "Zoe",
+  "l": "old",
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".card-body 76/120 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x568",
+  "n": "Emoji",
+  "l": "new",
+  "btn": [
+   451,
+   507
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "568/568",
+  "fit": "3",
+  "cut": [
+   ".card-body 51/589 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x568",
+  "n": "Emoji",
+  "l": "old",
+  "btn": [
+   444,
+   496
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "568/568",
+  "fit": "4",
+  "cut": [
+   ".card-title 104/126 scrolls",
+   ".card-body 48/480 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x568",
+  "n": "LongName",
+  "l": "new",
+  "btn": [
+   451,
+   507
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "568/568",
+  "fit": "",
+  "cut": [
+   ".card-body 131/139 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x568",
+  "n": "LongName",
+  "l": "old",
+  "btn": [
+   444,
+   496
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "568/568",
+  "fit": "",
+  "cut": [
+   ".card-body 104/120 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x568",
+  "n": "NameTimes",
+  "l": "new",
+  "btn": [
+   451,
+   507
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "568/568",
+  "fit": "4",
+  "cut": [
+   ".card-title 133/220 scrolls",
+   ".card-body 50/1414 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x568",
+  "n": "NameTimes",
+  "l": "old",
+  "btn": [
+   444,
+   496
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "568/568",
+  "fit": "5",
+  "cut": [
+   ".eyebrow 36/162 CUT",
+   ".card-title 158/210 scrolls",
+   ".card-body 48/1344 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x568",
+  "n": "Wide",
+  "l": "new",
+  "btn": [
+   451,
+   507
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "568/568",
+  "fit": "3",
+  "cut": [
+   ".card-body 71/414 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x568",
+  "n": "Wide",
+  "l": "old",
+  "btn": [
+   444,
+   496
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "568/568",
+  "fit": "3",
+  "cut": [
+   ".card-body 65/384 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x568",
+  "n": "Words",
+  "l": "new",
+  "btn": [
+   451,
+   507
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "568/568",
+  "fit": "",
+  "cut": [
+   ".card-body 159/189 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x568",
+  "n": "Words",
+  "l": "old",
+  "btn": [
+   444,
+   496
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "568/568",
+  "fit": "1",
+  "cut": [
+   ".card-body 128/192 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x568",
+  "n": "Zoe",
+  "l": "new",
+  "btn": [
+   427,
+   483
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "568/568",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x568",
+  "n": "Zoe",
+  "l": "old",
+  "btn": [
+   422,
+   474
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "568/568",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x664",
+  "n": "Emoji",
+  "l": "new",
+  "btn": [
+   547,
+   603
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "664/664",
+  "fit": "3",
+  "cut": [
+   ".card-body 189/439 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x664",
+  "n": "Emoji",
+  "l": "old",
+  "btn": [
+   540,
+   592
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "664/664",
+  "fit": "3",
+  "cut": [
+   ".card-body 179/384 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x664",
+  "n": "LongName",
+  "l": "new",
+  "btn": [
+   499,
+   555
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "664/664",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x664",
+  "n": "LongName",
+  "l": "old",
+  "btn": [
+   473,
+   525
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "664/664",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x664",
+  "n": "NameTimes",
+  "l": "new",
+  "btn": [
+   547,
+   603
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "664/664",
+  "fit": "3",
+  "cut": [
+   ".card-body 123/964 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x664",
+  "n": "NameTimes",
+  "l": "old",
+  "btn": [
+   540,
+   592
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "664/664",
+  "fit": "3",
+  "cut": [
+   ".card-body 83/912 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x664",
+  "n": "Wide",
+  "l": "new",
+  "btn": [
+   547,
+   603
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "664/664",
+  "fit": "3",
+  "cut": [
+   ".card-body 209/339 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x664",
+  "n": "Wide",
+  "l": "old",
+  "btn": [
+   540,
+   592
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "664/664",
+  "fit": "3",
+  "cut": [
+   ".card-body 200/288 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x664",
+  "n": "Words",
+  "l": "new",
+  "btn": [
+   508,
+   564
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "664/664",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x664",
+  "n": "Words",
+  "l": "old",
+  "btn": [
+   506,
+   558
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "664/664",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x664",
+  "n": "Zoe",
+  "l": "new",
+  "btn": [
+   467,
+   523
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "664/664",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x664",
+  "n": "Zoe",
+  "l": "old",
+  "btn": [
+   443,
+   495
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "664/664",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "Emoji",
+  "l": "new",
+  "btn": [
+   727,
+   783
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "3",
+  "cut": [
+   ".card-body 333/439 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "Emoji",
+  "l": "old",
+  "btn": [
+   720,
+   772
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "3",
+  "cut": [
+   ".card-body 359/384 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "LongName",
+  "l": "new",
+  "btn": [
+   607,
+   663
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "LongName",
+  "l": "old",
+  "btn": [
+   563,
+   615
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "NameTimes",
+  "l": "new",
+  "btn": [
+   727,
+   783
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "3",
+  "cut": [
+   ".card-body 267/964 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "NameTimes",
+  "l": "old",
+  "btn": [
+   720,
+   772
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "3",
+  "cut": [
+   ".card-body 263/912 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "Wide",
+  "l": "new",
+  "btn": [
+   720,
+   776
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "3",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "Wide",
+  "l": "old",
+  "btn": [
+   674,
+   726
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "3",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "Words",
+  "l": "new",
+  "btn": [
+   616,
+   672
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "Words",
+  "l": "old",
+  "btn": [
+   596,
+   648
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "Zoe",
+  "l": "new",
+  "btn": [
+   575,
+   631
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "Zoe",
+  "l": "old",
+  "btn": [
+   533,
+   585
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "568x270",
+  "n": "Emoji",
+  "l": "new",
+  "btn": [
+   656,
+   712
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "270/769",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    157,
+    213
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "270/769",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "568x270",
+  "n": "Emoji",
+  "l": "old",
+  "btn": [
+   449,
+   501
+  ],
+  "vis": 0,
+  "h": 52,
+  "tappable": false,
+  "layer": "270/557",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    162,
+    214
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "270/557",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "568x270",
+  "n": "LongName",
+  "l": "new",
+  "btn": [
+   309,
+   365
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "270/422",
+  "fit": "",
+  "cut": [],
+  "after": {
+   "btn": [
+    157,
+    213
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "270/422",
+   "fit": "",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "568x270",
+  "n": "LongName",
+  "l": "old",
+  "btn": [
+   260,
+   312
+  ],
+  "vis": 10,
+  "h": 52,
+  "tappable": true,
+  "layer": "270/368",
+  "fit": "",
+  "cut": [],
+  "after": {
+   "btn": [
+    162,
+    214
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "270/368",
+   "fit": "",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "568x270",
+  "n": "NameTimes",
+  "l": "new",
+  "btn": [
+   1247,
+   1303
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "270/1360",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    330,
+    386
+   ],
+   "vis": 0,
+   "h": 56,
+   "tappable": false,
+   "layer": "270/1360",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": false,
+  "starts": false
+ },
+ {
+  "s": "568x270",
+  "n": "NameTimes",
+  "l": "old",
+  "btn": [
+   752,
+   804
+  ],
+  "vis": 0,
+  "h": 52,
+  "tappable": false,
+  "layer": "270/860",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    162,
+    214
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "270/860",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "568x270",
+  "n": "Wide",
+  "l": "new",
+  "btn": [
+   511,
+   567
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "270/624",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    157,
+    213
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "270/624",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "568x270",
+  "n": "Wide",
+  "l": "old",
+  "btn": [
+   401,
+   453
+  ],
+  "vis": 0,
+  "h": 52,
+  "tappable": false,
+  "layer": "270/509",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    162,
+    214
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "270/509",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "568x270",
+  "n": "Words",
+  "l": "new",
+  "btn": [
+   327,
+   383
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "270/440",
+  "fit": "",
+  "cut": [],
+  "after": {
+   "btn": [
+    157,
+    213
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "270/440",
+   "fit": "",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "568x270",
+  "n": "Words",
+  "l": "old",
+  "btn": [
+   284,
+   336
+  ],
+  "vis": 0,
+  "h": 52,
+  "tappable": false,
+  "layer": "270/392",
+  "fit": "",
+  "cut": [],
+  "after": {
+   "btn": [
+    162,
+    214
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "270/392",
+   "fit": "",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "568x270",
+  "n": "Zoe",
+  "l": "new",
+  "btn": [
+   245,
+   301
+  ],
+  "vis": 25,
+  "h": 56,
+  "tappable": true,
+  "layer": "270/358",
+  "fit": "",
+  "cut": [],
+  "after": {
+   "btn": [
+    157,
+    213
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "270/358",
+   "fit": "",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "568x270",
+  "n": "Zoe",
+  "l": "old",
+  "btn": [
+   230,
+   282
+  ],
+  "vis": 40,
+  "h": 52,
+  "tappable": true,
+  "layer": "270/338",
+  "fit": "",
+  "cut": [],
+  "after": {
+   "btn": [
+    162,
+    214
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "270/338",
+   "fit": "",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "667x320",
+  "n": "Emoji",
+  "l": "new",
+  "btn": [
+   559,
+   615
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "320/672",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    207,
+    263
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "320/672",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "667x320",
+  "n": "Emoji",
+  "l": "old",
+  "btn": [
+   431,
+   483
+  ],
+  "vis": 0,
+  "h": 52,
+  "tappable": false,
+  "layer": "320/539",
+  "fit": "2",
+  "cut": [],
+  "after": {
+   "btn": [
+    212,
+    264
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "320/539",
+   "fit": "2",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "667x320",
+  "n": "LongName",
+  "l": "new",
+  "btn": [
+   252,
+   308
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "320/365",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "667x320",
+  "n": "LongName",
+  "l": "old",
+  "btn": [
+   236,
+   288
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "320/344",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "667x320",
+  "n": "NameTimes",
+  "l": "new",
+  "btn": [
+   975,
+   1031
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "320/1088",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    207,
+    263
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "320/1088",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "667x320",
+  "n": "NameTimes",
+  "l": "old",
+  "btn": [
+   704,
+   756
+  ],
+  "vis": 0,
+  "h": 52,
+  "tappable": false,
+  "layer": "320/812",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    212,
+    264
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "320/812",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "667x320",
+  "n": "Wide",
+  "l": "new",
+  "btn": [
+   439,
+   495
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "320/552",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    207,
+    263
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "320/552",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "667x320",
+  "n": "Wide",
+  "l": "old",
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 0,
+  "h": 52,
+  "tappable": false,
+  "layer": "320/464",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    212,
+    264
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "320/464",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "667x320",
+  "n": "Words",
+  "l": "new",
+  "btn": [
+   302,
+   358
+  ],
+  "vis": 18,
+  "h": 56,
+  "tappable": true,
+  "layer": "320/415",
+  "fit": "",
+  "cut": [],
+  "after": {
+   "btn": [
+    207,
+    263
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "320/415",
+   "fit": "",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "667x320",
+  "n": "Words",
+  "l": "old",
+  "btn": [
+   260,
+   312
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "320/368",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "667x320",
+  "n": "Zoe",
+  "l": "new",
+  "btn": [
+   198,
+   254
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "320/320",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "667x320",
+  "n": "Zoe",
+  "l": "old",
+  "btn": [
+   209,
+   261
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "320/320",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "Emoji",
+  "l": "new",
+  "btn": [
+   559,
+   615
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "340/672",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    227,
+    283
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "340/672",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "Emoji",
+  "l": "old",
+  "btn": [
+   431,
+   483
+  ],
+  "vis": 0,
+  "h": 52,
+  "tappable": false,
+  "layer": "340/539",
+  "fit": "2",
+  "cut": [],
+  "after": {
+   "btn": [
+    232,
+    284
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "340/539",
+   "fit": "2",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "LongName",
+  "l": "new",
+  "btn": [
+   252,
+   308
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "340/365",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "LongName",
+  "l": "old",
+  "btn": [
+   236,
+   288
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "340/344",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "NameTimes",
+  "l": "new",
+  "btn": [
+   975,
+   1031
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "340/1088",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    227,
+    283
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "340/1088",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "NameTimes",
+  "l": "old",
+  "btn": [
+   704,
+   756
+  ],
+  "vis": 0,
+  "h": 52,
+  "tappable": false,
+  "layer": "340/812",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    232,
+    284
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "340/812",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "Wide",
+  "l": "new",
+  "btn": [
+   439,
+   495
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "340/552",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    227,
+    283
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "340/552",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "Wide",
+  "l": "old",
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 0,
+  "h": 52,
+  "tappable": false,
+  "layer": "340/464",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    232,
+    284
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "340/464",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "Words",
+  "l": "new",
+  "btn": [
+   302,
+   358
+  ],
+  "vis": 38,
+  "h": 56,
+  "tappable": true,
+  "layer": "340/415",
+  "fit": "",
+  "cut": [],
+  "after": {
+   "btn": [
+    227,
+    283
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "340/415",
+   "fit": "",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "Words",
+  "l": "old",
+  "btn": [
+   260,
+   312
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "340/368",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "Zoe",
+  "l": "new",
+  "btn": [
+   208,
+   264
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "Zoe",
+  "l": "old",
+  "btn": [
+   219,
+   271
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x390",
+  "n": "Emoji",
+  "l": "new",
+  "btn": [
+   559,
+   615
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "390/672",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    277,
+    333
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "390/672",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x390",
+  "n": "Emoji",
+  "l": "old",
+  "btn": [
+   431,
+   483
+  ],
+  "vis": 0,
+  "h": 52,
+  "tappable": false,
+  "layer": "390/539",
+  "fit": "2",
+  "cut": [],
+  "after": {
+   "btn": [
+    282,
+    334
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "390/539",
+   "fit": "2",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x390",
+  "n": "LongName",
+  "l": "new",
+  "btn": [
+   265,
+   321
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "390/390",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x390",
+  "n": "LongName",
+  "l": "old",
+  "btn": [
+   259,
+   311
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "390/390",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x390",
+  "n": "NameTimes",
+  "l": "new",
+  "btn": [
+   975,
+   1031
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "390/1088",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    277,
+    333
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "390/1088",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x390",
+  "n": "NameTimes",
+  "l": "old",
+  "btn": [
+   704,
+   756
+  ],
+  "vis": 0,
+  "h": 52,
+  "tappable": false,
+  "layer": "390/812",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    282,
+    334
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "390/812",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x390",
+  "n": "Wide",
+  "l": "new",
+  "btn": [
+   439,
+   495
+  ],
+  "vis": 0,
+  "h": 56,
+  "tappable": false,
+  "layer": "390/552",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    277,
+    333
+   ],
+   "vis": 56,
+   "h": 56,
+   "tappable": true,
+   "layer": "390/552",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x390",
+  "n": "Wide",
+  "l": "old",
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 34,
+  "h": 52,
+  "tappable": true,
+  "layer": "390/464",
+  "fit": "3",
+  "cut": [],
+  "after": {
+   "btn": [
+    282,
+    334
+   ],
+   "vis": 52,
+   "h": 52,
+   "tappable": true,
+   "layer": "390/464",
+   "fit": "3",
+   "cut": []
+  },
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x390",
+  "n": "Words",
+  "l": "new",
+  "btn": [
+   302,
+   358
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "390/415",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x390",
+  "n": "Words",
+  "l": "old",
+  "btn": [
+   271,
+   323
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "390/390",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x390",
+  "n": "Zoe",
+  "l": "new",
+  "btn": [
+   233,
+   289
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "390/390",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x390",
+  "n": "Zoe",
+  "l": "old",
+  "btn": [
+   244,
+   296
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "390/390",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ }
+]

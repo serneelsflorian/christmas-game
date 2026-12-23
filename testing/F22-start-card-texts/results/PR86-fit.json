@@ -1,0 +1,912 @@
+[
+ {
+  "s": "320x480",
+  "n": "Both",
+  "l": "new",
+  "ebText": "Een kaart voor Anna",
+  "title": "Zalig kerstfeest!",
+  "clear": 112,
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".card-body 127/139 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "Both",
+  "l": "old",
+  "ebText": "Een kaart voor Anna",
+  "title": "Zalig kerstfeest!",
+  "clear": 17,
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".card-body 106/120 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "LineOnlyFlat",
+  "l": "new",
+  "ebText": "Een kaartje van ons",
+  "title": "Merry Christmas, Kemal!",
+  "clear": 112,
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".card-body 99/139 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "LineOnlyFlat",
+  "l": "old",
+  "ebText": "Een kaartje van ons",
+  "title": "Merry Christmas, Kemal!",
+  "clear": 17,
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".card-body 76/120 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "LineOnly",
+  "l": "new",
+  "ebText": "Een kaartje van ons",
+  "title": "Merry Christmas, Bert!",
+  "clear": 112,
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".card-body 99/139 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "LineOnly",
+  "l": "old",
+  "ebText": "Een kaartje van ons",
+  "title": "Merry Christmas, Bert!",
+  "clear": 17,
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".card-body 76/120 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "TitleLong",
+  "l": "new",
+  "ebText": null,
+  "title": "Een heel erg vrolijk kerstfeest voor jou en iedereen thuis!!",
+  "clear": 89,
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways",
+   ".card-body 94/139 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "TitleLong",
+  "l": "old",
+  "ebText": null,
+  "title": "Een heel erg vrolijk kerstfeest voor jou en iedereen thuis!!",
+  "clear": 4,
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "1",
+  "cut": [
+   ".eyebrow sideways",
+   ".card-body 72/120 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "TitleOnlyFlat",
+  "l": "new",
+  "ebText": null,
+  "title": "Zalig kerstfeest, Koen!",
+  "clear": 89,
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways",
+   ".card-body 122/139 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "TitleOnlyFlat",
+  "l": "old",
+  "ebText": null,
+  "title": "Zalig kerstfeest, Koen!",
+  "clear": 3,
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways",
+   ".card-body 90/120 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "TitleOnly",
+  "l": "new",
+  "ebText": null,
+  "title": "Zalig kerstfeest, Carl!",
+  "clear": 89,
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways",
+   ".card-body 122/139 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "TitleOnly",
+  "l": "old",
+  "ebText": null,
+  "title": "Zalig kerstfeest, Carl!",
+  "clear": 3,
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways",
+   ".card-body 90/120 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "TitleWide",
+  "l": "new",
+  "ebText": null,
+  "title": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+  "clear": 89,
+  "btn": [
+   363,
+   419
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "4",
+  "cut": [
+   ".eyebrow sideways",
+   ".card-title 128/132 scrolls",
+   ".card-body 50/139 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "320x480",
+  "n": "TitleWide",
+  "l": "old",
+  "ebText": null,
+  "title": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+  "clear": 4,
+  "btn": [
+   356,
+   408
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "480/480",
+  "fit": "4",
+  "cut": [
+   ".eyebrow sideways",
+   ".card-title 102/105 scrolls",
+   ".card-body 48/120 scrolls"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "Both",
+  "l": "new",
+  "ebText": "Een kaart voor Anna",
+  "title": "Zalig kerstfeest!",
+  "clear": 148,
+  "btn": [
+   559,
+   615
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "Both",
+  "l": "old",
+  "ebText": "Een kaart voor Anna",
+  "title": "Zalig kerstfeest!",
+  "clear": 30,
+  "btn": [
+   533,
+   585
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "LineOnlyFlat",
+  "l": "new",
+  "ebText": "Een kaartje van ons",
+  "title": "Merry Christmas, Kemal!",
+  "clear": 148,
+  "btn": [
+   575,
+   631
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "LineOnlyFlat",
+  "l": "old",
+  "ebText": "Een kaartje van ons",
+  "title": "Merry Christmas, Kemal!",
+  "clear": 17,
+  "btn": [
+   533,
+   585
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "LineOnly",
+  "l": "new",
+  "ebText": "Een kaartje van ons",
+  "title": "Merry Christmas, Bert!",
+  "clear": 148,
+  "btn": [
+   575,
+   631
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "LineOnly",
+  "l": "old",
+  "ebText": "Een kaartje van ons",
+  "title": "Merry Christmas, Bert!",
+  "clear": 17,
+  "btn": [
+   533,
+   585
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "TitleLong",
+  "l": "new",
+  "ebText": null,
+  "title": "Een heel erg vrolijk kerstfeest voor jou en iedereen thuis!!",
+  "clear": 125,
+  "btn": [
+   579,
+   635
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "TitleLong",
+  "l": "old",
+  "ebText": null,
+  "title": "Een heel erg vrolijk kerstfeest voor jou en iedereen thuis!!",
+  "clear": 13,
+  "btn": [
+   556,
+   608
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "TitleOnlyFlat",
+  "l": "new",
+  "ebText": null,
+  "title": "Zalig kerstfeest, Koen!",
+  "clear": 125,
+  "btn": [
+   563,
+   619
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "TitleOnlyFlat",
+  "l": "old",
+  "ebText": null,
+  "title": "Zalig kerstfeest, Koen!",
+  "clear": 3,
+  "btn": [
+   526,
+   578
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "TitleOnly",
+  "l": "new",
+  "ebText": null,
+  "title": "Zalig kerstfeest, Carl!",
+  "clear": 125,
+  "btn": [
+   563,
+   619
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "TitleOnly",
+  "l": "old",
+  "ebText": null,
+  "title": "Zalig kerstfeest, Carl!",
+  "clear": 3,
+  "btn": [
+   526,
+   578
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "TitleWide",
+  "l": "new",
+  "ebText": null,
+  "title": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+  "clear": 125,
+  "btn": [
+   586,
+   642
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "3",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "390x844",
+  "n": "TitleWide",
+  "l": "old",
+  "ebText": null,
+  "title": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+  "clear": 4,
+  "btn": [
+   553,
+   605
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "844/844",
+  "fit": "3",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "Both",
+  "l": "new",
+  "ebText": "Een kaart voor Anna",
+  "title": "Zalig kerstfeest!",
+  "clear": 246,
+  "btn": [
+   208,
+   264
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "Both",
+  "l": "old",
+  "ebText": "Een kaart voor Anna",
+  "title": "Zalig kerstfeest!",
+  "clear": 149,
+  "btn": [
+   219,
+   271
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "LineOnlyFlat",
+  "l": "new",
+  "ebText": "Een kaartje van ons",
+  "title": "Merry Christmas, Kemal!",
+  "clear": 236,
+  "btn": [
+   224,
+   280
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "LineOnlyFlat",
+  "l": "old",
+  "ebText": "Een kaartje van ons",
+  "title": "Merry Christmas, Kemal!",
+  "clear": 101,
+  "btn": [
+   219,
+   271
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "LineOnly",
+  "l": "new",
+  "ebText": "Een kaartje van ons",
+  "title": "Merry Christmas, Bert!",
+  "clear": 197,
+  "btn": [
+   208,
+   264
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "LineOnly",
+  "l": "old",
+  "ebText": "Een kaartje van ons",
+  "title": "Merry Christmas, Bert!",
+  "clear": 111,
+  "btn": [
+   219,
+   271
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "TitleLong",
+  "l": "new",
+  "ebText": null,
+  "title": "Een heel erg vrolijk kerstfeest voor jou en iedereen thuis!!",
+  "clear": 226,
+  "btn": [
+   229,
+   285
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "340/342",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "TitleLong",
+  "l": "old",
+  "ebText": null,
+  "title": "Een heel erg vrolijk kerstfeest voor jou en iedereen thuis!!",
+  "clear": 3,
+  "btn": [
+   227,
+   279
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "TitleOnlyFlat",
+  "l": "new",
+  "ebText": null,
+  "title": "Zalig kerstfeest, Koen!",
+  "clear": 202,
+  "btn": [
+   196,
+   252
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "TitleOnlyFlat",
+  "l": "old",
+  "ebText": null,
+  "title": "Zalig kerstfeest, Koen!",
+  "clear": 114,
+  "btn": [
+   212,
+   264
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "TitleOnly",
+  "l": "new",
+  "ebText": null,
+  "title": "Zalig kerstfeest, Carl!",
+  "clear": 209,
+  "btn": [
+   196,
+   252
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "TitleOnly",
+  "l": "old",
+  "ebText": null,
+  "title": "Zalig kerstfeest, Carl!",
+  "clear": 118,
+  "btn": [
+   212,
+   264
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "TitleWide",
+  "l": "new",
+  "ebText": null,
+  "title": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+  "clear": 192,
+  "btn": [
+   224,
+   280
+  ],
+  "vis": 56,
+  "h": 56,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "3",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ },
+ {
+  "s": "844x340",
+  "n": "TitleWide",
+  "l": "old",
+  "ebText": null,
+  "title": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+  "clear": 4,
+  "btn": [
+   218,
+   270
+  ],
+  "vis": 52,
+  "h": 52,
+  "tappable": true,
+  "layer": "340/340",
+  "fit": "3",
+  "cut": [
+   ".eyebrow sideways"
+  ],
+  "ok": true,
+  "starts": true
+ }
+]
