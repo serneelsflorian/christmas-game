@@ -2,7 +2,7 @@
 // Every recipient-provided text goes in through textContent, never innerHTML.
 import { art, svg } from './assets.ts';
 import type { DemoReason } from './level.ts';
-import type { LevelData } from './levelConfig.ts';
+import { customTitle, startCardTexts, type LevelData } from './levelConfig.ts';
 import { artFor, type Scene } from './scenes.ts';
 import { timeCaption } from './rules.ts';
 
@@ -51,6 +51,34 @@ function thumbs(scene: Scene): HTMLElement {
 }
 
 /**
+ * F22: makes the title smaller, step by step (data-fit, style.css), until everything down to `last` fits in `box`.
+ * An `own` title also stays within 3 lines and keeps its words whole where a step can do that. A standard title only
+ * shrinks when the button would leave the card otherwise. The last steps scroll the title and cut the small line.
+ */
+const FIT_STEPS = 5;
+function fitTitle(title: HTMLElement, box: HTMLElement, last: HTMLElement, own: boolean): void {
+  // distances between edges, so the card's slide-in does not matter
+  const fits = () => {
+    const { paddingBottom, borderBottomWidth } = getComputedStyle(box);
+    const end = box.getBoundingClientRect().bottom - parseFloat(paddingBottom) - parseFloat(borderBottomWidth);
+    return last.getBoundingClientRect().bottom <= end + 1;
+  };
+  const tidy = () => {
+    if (title.offsetHeight > 3.5 * parseFloat(getComputedStyle(title).lineHeight)) return false;
+    title.style.overflowWrap = 'normal';
+    const whole = title.scrollWidth <= title.clientWidth;
+    title.style.overflowWrap = '';
+    return whole;
+  };
+  delete title.dataset.fit;
+  for (let step = 1; step <= FIT_STEPS; step++) {
+    if (fits() && (!own || step > 3 || tidy())) return;
+    title.dataset.fit = String(step);
+  }
+  if (!own && !fits()) delete title.dataset.fit; // the title is not what is in the way
+}
+
+/**
  * Shows the start card over the room. `demo` is null for a recipient's own level.
  * onStart runs when "Start tidying" is tapped, after the card is gone.
  */
@@ -94,13 +122,13 @@ export function showStartCard(
   card.setAttribute('aria-modal', 'true');
   card.setAttribute('aria-labelledby', 'start-title');
   card.insertAdjacentHTML('beforeend', svg(art.cardBow, 'class="card-bow" width="120" height="64"'));
-  const personal = demo === null && lv.name !== '';
-  card.append(node('p', 'eyebrow', personal ? 'A christmas card for' : 'A christmas card'));
-  const title = node('h1', 'card-title', personal ? `Merry Christmas, ${lv.name}!` : 'Merry Christmas!');
+  const texts = (sc: Scene) => startCardTexts(lv, sc.config.defaultGreeting);
+  const { eyebrow, title: titleText, body: bodyText } = texts(scene);
+  card.append(node('p', 'eyebrow', eyebrow));
+  const title = node('h1', 'card-title', titleText);
   title.id = 'start-title';
   card.append(title);
-  const greeting = (sc: Scene) => lv.greeting.trim() || sc.config.defaultGreeting;
-  const body = node('p', 'card-body', greeting(scene));
+  const body = node('p', 'card-body', bodyText);
   card.append(body);
   const strip = thumbs(scene);
   card.append(strip);
@@ -110,6 +138,7 @@ export function showStartCard(
   btn.type = 'button';
   card.append(btn);
   const caption = node('p', 'caption', startCaption(timeTargetSec, extras.jigsaw === true));
+  const fit = () => fitTitle(title, card, caption, customTitle(lv) !== '');
   let waiting = false;
   const { ready } = extras;
   if (ready) {
@@ -132,9 +161,10 @@ export function showStartCard(
       btn.removeAttribute('aria-disabled');
       live.textContent = 'The room is ready.';
       if (played.scene !== scene) {
-        body.textContent = greeting(played.scene);
+        body.textContent = texts(played.scene).body;
         strip.replaceWith(thumbs(played.scene));
         caption.textContent = startCaption(played.timeTargetSec, extras.jigsaw === true);
+        fit();
       }
     });
   }
@@ -147,6 +177,14 @@ export function showStartCard(
     onStart();
   });
   document.body.append(layer);
+  fit();
+  // the font and a turned phone change the sizes
+  const refit = () => {
+    if (layer.isConnected) fit();
+    else window.removeEventListener('resize', refit);
+  };
+  window.addEventListener('resize', refit);
+  void document.fonts?.ready.then(refit);
   // Move focus into the dialog without lighting up the button's focus ring on a phone.
   card.tabIndex = -1;
   card.focus({ preventScroll: true });

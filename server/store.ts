@@ -6,6 +6,8 @@ import { mkdir, open, readdir, readFile, rename, unlink, writeFile } from 'node:
 import path from 'node:path';
 import QRCode from 'qrcode';
 import {
+  CARD_EYEBROW_MAX_LENGTH,
+  CARD_TITLE_MAX_LENGTH,
   DEFAULT_DIFFICULTY,
   FROM_MAX_LENGTH,
   GREETING_MAX_LENGTH,
@@ -28,7 +30,11 @@ export interface Recipient {
   token: string;
   createdAt: string;
   // F6 (all optional; a missing or malformed value counts as "not set"):
-  greeting?: unknown; // string: start card text
+  greeting?: unknown; // string: start card text ("Intro text" in the admin)
+  // F22: the start card's own title and the small line above it. Missing (every recipient from before F22) or empty
+  // means the standard text; written only when set. An older build keeps the keys as unknown fields.
+  cardTitle?: unknown;
+  cardEyebrow?: unknown;
   difficulty?: unknown; // 'normal' | 'easy'
   message?: unknown; // string: the present message
   from?: unknown; // string: signature name on the reveal card (F7); empty or missing means "Florian"
@@ -87,9 +93,9 @@ const BIDI_OR_CONTROL_EXCEPT_NEWLINE = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F
 /** Start card text: one paragraph, at most GREETING_MAX_LENGTH characters. Empty means the default copy. */
 export function validateGreeting(input: string): string {
   const text = input.normalize('NFC').replace(/\s+/gu, ' ').trim();
-  if (/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(text)) throw new ValidationError('The greeting contains control characters.');
+  if (/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(text)) throw new ValidationError('The intro text contains control characters.');
   if ([...text].length > GREETING_MAX_LENGTH) {
-    throw new ValidationError(`The greeting is longer than ${GREETING_MAX_LENGTH} characters.`);
+    throw new ValidationError(`The intro text is longer than ${GREETING_MAX_LENGTH} characters.`);
   }
   return text;
 }
@@ -118,18 +124,22 @@ export function validateMessage(input: string): string {
   return text;
 }
 
-/** Signature name on the reveal card: one line, at most FROM_MAX_LENGTH characters. Empty means the default ("Florian"). */
-export function validateFrom(input: string): string {
+/** One line of text, at most `max` characters; `what` names it in the errors. */
+function validateLine(input: string, what: string, max: number): string {
   const text = input.normalize('NFC').replace(/\s+/gu, ' ').trim();
   // Format characters (bidi marks, zero-width spaces, ...) are refused too, except the zero-width joiner and non-joiner (emoji, Persian and Indic names) and emoji tag characters (subdivision flags).
   if (/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(text) || /(?![\u200C\u200D\u{E0020}-\u{E007F}])\p{Cf}/u.test(text)) {
-    throw new ValidationError('The "from" name contains control characters.');
+    throw new ValidationError(`${what} contains control characters.`);
   }
-  if ([...text].length > FROM_MAX_LENGTH) {
-    throw new ValidationError(`The "from" name is longer than ${FROM_MAX_LENGTH} characters.`);
-  }
+  if ([...text].length > max) throw new ValidationError(`${what} is longer than ${max} characters.`);
   return text;
 }
+
+/** Signature name on the reveal card: one line, at most FROM_MAX_LENGTH characters. Empty means the default ("Florian"). */
+export const validateFrom = (input: string): string => validateLine(input, 'The "from" name', FROM_MAX_LENGTH);
+/** F22: the start card's title and the small line above it. Empty means the standard text. */
+export const validateCardTitle = (input: string): string => validateLine(input, 'The title', CARD_TITLE_MAX_LENGTH);
+export const validateCardEyebrow = (input: string): string => validateLine(input, 'The small line above the title', CARD_EYEBROW_MAX_LENGTH);
 
 /** A scene id from the admin form; only ids in src/sceneList.ts are accepted. */
 export function validateScene(input: string): SceneId {
@@ -150,6 +160,8 @@ export function validateDifficulty(input: string): Difficulty {
 
 // Readers for the optional fields: whatever is in the file, they return a safe value.
 export const greetingOf = (r: Recipient): string => (typeof r.greeting === 'string' ? r.greeting : '');
+export const cardTitleOf = (r: Recipient): string => (typeof r.cardTitle === 'string' ? r.cardTitle : '');
+export const cardEyebrowOf = (r: Recipient): string => (typeof r.cardEyebrow === 'string' ? r.cardEyebrow : '');
 export const messageOf = (r: Recipient): string => (typeof r.message === 'string' ? r.message : '');
 export const fromOf = (r: Recipient): string => (typeof r.from === 'string' ? r.from : '');
 export const difficultyOf = (r: Recipient): Difficulty => (isDifficulty(r.difficulty) ? r.difficulty : DEFAULT_DIFFICULTY);
@@ -173,6 +185,11 @@ export function levelOf(r: Recipient): LevelData {
   if (message || hasPhoto) level.present = { ...(message ? { message } : {}), hasPhoto };
   const from = fromOf(r);
   if (from) level.from = from;
+  // F22: the same
+  const cardTitle = cardTitleOf(r);
+  if (cardTitle) level.cardTitle = cardTitle;
+  const cardEyebrow = cardEyebrowOf(r);
+  if (cardEyebrow) level.cardEyebrow = cardEyebrow;
   // F14: additive and only when set, so the answer for everybody else is exactly as before.
   if (jigsawExtOf(r)) level.jigsaw = { hasPhoto: true };
   return level;
@@ -344,12 +361,22 @@ export class RecipientStore {
 
   /**
    * Saves the start card text, difficulty, present message and signature name (already validated by the caller or not),
-   * and the scene and (F19) card host when given (null or undefined: the stored value, or its absence, stays as it is).
+   * and the scene, (F19) card host and (F22) start card title and small line when given (null or undefined: the stored
+   * value, or its absence, stays as it is; an empty title or small line is taken out).
    * A new card host rewrites the QR files, the sheet and cards.html (save -> writeOutputs); the token stays.
    */
   updateLevel(
     id: string,
-    input: { greeting: string; difficulty: string; message: string; from: string; scene?: string | null; cardHost?: string | null },
+    input: {
+      greeting: string;
+      difficulty: string;
+      message: string;
+      from: string;
+      scene?: string | null;
+      cardHost?: string | null;
+      cardTitle?: string | null;
+      cardEyebrow?: string | null;
+    },
   ): Promise<Recipient> {
     return this.serial(async () => {
       const current = this.get(id);
@@ -361,6 +388,14 @@ export class RecipientStore {
         message: validateMessage(input.message),
         from: validateFrom(input.from),
       };
+      if (input.cardTitle != null) {
+        next.cardTitle = validateCardTitle(input.cardTitle);
+        if (!next.cardTitle) delete next.cardTitle;
+      }
+      if (input.cardEyebrow != null) {
+        next.cardEyebrow = validateCardEyebrow(input.cardEyebrow);
+        if (!next.cardEyebrow) delete next.cardEyebrow;
+      }
       if (input.scene != null) next.scene = validateScene(input.scene);
       if (input.cardHost != null) next.cardHost = validateCardHost(input.cardHost);
       await this.save({ ...this.data, recipients: this.data.recipients.map((r) => (r.id === id ? next : r)) });

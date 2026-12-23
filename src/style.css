@@ -1053,6 +1053,40 @@ button {
   overflow-wrap: anywhere;
 }
 
+/* F22: a long title gets smaller in steps (src/cards.ts fitTitle); from step 4 it scrolls, at 5 the small line is cut */
+.start-card .card-title[data-fit='1'] {
+  font-size: 22px;
+  line-height: 26px;
+}
+.start-card .card-title[data-fit='2'] {
+  font-size: 19px;
+  line-height: 23px;
+}
+.start-card .card-title:is([data-fit='3'], [data-fit='4'], [data-fit='5']) {
+  font-size: 17px;
+  line-height: 21px;
+}
+.start-card .card-title:is([data-fit='4'], [data-fit='5']) {
+  flex: 0 1 auto;
+  min-height: 42px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.start-card .card-title:is([data-fit='4'], [data-fit='5']) ~ .card-body {
+  flex-shrink: 1000; /* the greeting gives way first */
+}
+.start-card .eyebrow:has(+ .card-title[data-fit='5']) {
+  max-height: calc(2 * var(--lh-caption));
+  overflow: hidden;
+}
+
+/* a long small line keeps clear of the music button */
+.start-card .eyebrow {
+  padding: 0 var(--s-6);
+  overflow-wrap: anywhere;
+}
+
 /* the greeting may be long: it scrolls inside the card before the button leaves the screen */
 .start-card .card-body {
   flex: 0 1 auto;
