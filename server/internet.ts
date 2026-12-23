@@ -4,7 +4,7 @@ import { isIP } from 'node:net';
 // (scaffoldes.app.yaml; server/hosts.ts lists them):
 //   url             christmas-card-admin.scaffoldes.be  your own devices only, the whole app (admin)
 //   public_host     christmas-card.scaffoldes.be        the internet, only the game under /play
-//   public_aliases  steven-card.scaffoldes.be, nestchristmas.scaffoldes.be (the same lock)
+//   public_aliases  steven-card.scaffoldes.be (the same lock)
 // The platform's tunnel and proxy let only the public paths through on a public name.
 // This guard is the third lock, inside the app: a request that arrived on any public
 // name may only reach a public path, whatever the layers in front did. Everything else,
@@ -52,22 +52,6 @@ export function isInternetRequest(headers: Headers, names: readonly string[]): b
 /** True when the request came in on a public name for a path outside the public paths. */
 export function isOffListInternetRequest(pathname: string, headers: Headers, publicNames: readonly string[]): boolean {
   return isInternetRequest(headers, publicNames) && !isInternetPath(pathname);
-}
-
-/**
- * F19: a request on a redirect-only public name (nestchristmas.scaffoldes.be, the printed test card)
- * for a public path: the Location of its 301, the same path and query on `targetOrigin` (the default
- * card host). Null for every other request. The target is fixed configuration, never taken from the
- * request, so this is no open redirect; `pathname` and `search` come from new URL(), which has removed
- * dot segments and encoded or dropped control characters. The browser keeps the #fragment (the token)
- * across the redirect on its own: it is never sent to the server.
- */
-export function redirectLocation(pathname: string, search: string, headers: Headers, redirectHosts: readonly string[], targetOrigin: string): string | null {
-  if (!isInternetPath(pathname) || !isInternetRequest(headers, redirectHosts)) return null;
-  const target = new URL(targetOrigin);
-  target.pathname = pathname;
-  target.search = search.replace(/[\r\n]/g, '');
-  return target.href;
 }
 
 /** IPv4 as is; IPv6 by its /64 (one household or phone usually owns a whole /64). */

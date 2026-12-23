@@ -5,14 +5,7 @@
 #   christmas-card-admin.scaffoldes.be  (your own devices)  -> app:3000, the whole app (/admin)
 #   christmas-card.scaffoldes.be        (the internet)      -> app:3000, /play only (default card host)
 #   steven-card.scaffoldes.be           (the internet)      -> app:3000, /play only (second card host)
-#   nestchristmas.scaffoldes.be         (the internet)      -> app:3000, /play only (old name, printed test card)
 # One app and one data folder behind all of them: the same recipients, tokens and admin.
-#
-# Cut-over in two steps (README, "Moving to christmas-card"): first REDIRECT_HOSTS stays empty, so
-# nestchristmas keeps serving the game as a plain public alias (locked to /play like the others).
-# Once christmas-card is verified live, a one-line follow-up sets
-#   REDIRECT_HOSTS: nestchristmas.scaffoldes.be
-# and /play there answers 301 to christmas-card, path and query kept.
 #
 # The one secret (admin_password) is a file in /srv/fast/christmas-game/secrets, made by
 # platform/prepare.sh. Recipients, tokens and QR codes live in /srv/fast/christmas-game/state.
@@ -40,11 +33,10 @@ services:
       # server/exposure.test.ts keeps them in step with scaffoldes.app.yaml.
       APP_BASE_URL: https://christmas-card-admin.scaffoldes.be     # url
       PUBLIC_HOST: christmas-card.scaffoldes.be                    # public_host
-      PUBLIC_ALIASES: steven-card.scaffoldes.be,nestchristmas.scaffoldes.be   # public_aliases, same lock
+      PUBLIC_ALIASES: steven-card.scaffoldes.be                    # public_aliases, same lock
       PUBLIC_BASE_URL: https://christmas-card.scaffoldes.be/play/  # what christmas-card QR codes open
       CARD_HOSTS: steven-card=steven-card.scaffoldes.be            # the other card hosts, same path
-      REDIRECT_HOSTS: ""                                           # step 2 of the cut-over: nestchristmas.scaffoldes.be
-      ALLOWED_HOSTS: christmas-card-admin.scaffoldes.be,christmas-card.scaffoldes.be,steven-card.scaffoldes.be,nestchristmas.scaffoldes.be
+      ALLOWED_HOSTS: christmas-card-admin.scaffoldes.be,christmas-card.scaffoldes.be,steven-card.scaffoldes.be
       TRUST_PROXY: "1"
       HOST: 0.0.0.0
       PORT: "3000"

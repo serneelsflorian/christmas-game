@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { checkCard, fontFile } from './cards.ts';
 import { renderConfirmRemove, renderEdit, renderIndex, renderLogin, renderMessage } from './html.ts';
 import { HostConfigError, resolveHosts, type HostConfig } from './hosts.ts';
-import { GAME_PATH, isOffListInternetRequest, rateKey, redirectLocation } from './internet.ts';
+import { GAME_PATH, isOffListInternetRequest, rateKey } from './internet.ts';
 import { MultipartError, multipartBoundary, parseMultipart } from './multipart.ts';
 import { cleanPhoto, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
 import { createStaticHandler, notFound, slashRedirectLocation } from './static.ts';
@@ -121,7 +121,7 @@ function hostOf(raw: string | undefined, name: string): string | null {
 }
 // The private name (whole app) and the public names (only /play), see server/hosts.ts. When
 // PUBLIC_HOST is set and differs from the private name, requests on every public name are limited
-// to the public paths (server/internet.ts); REDIRECT_HOSTS answer /play with a 301.
+// to the public paths (server/internet.ts).
 const APP_HOST = hostOf(env.APP_BASE_URL, 'APP_BASE_URL');
 let HOSTS: HostConfig;
 try {
@@ -809,13 +809,6 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     return;
   }
 
-  // F19: an old public name (the printed test card) sends /play on to the default card host, path and query kept.
-  const moved = redirectLocation(pathname, url.search, req.headers, HOSTS.redirectHosts, HOSTS.redirectOrigin);
-  if (moved !== null) {
-    res.writeHead(301, { 'Cache-Control': 'no-cache', Location: moved }).end();
-    return;
-  }
-
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return handleAdmin(req, res, url);
   if (pathname === '/') {
     res.writeHead(302, { 'Cache-Control': 'no-store', Location: '/admin' }).end();
@@ -879,7 +872,6 @@ server.listen(PORT, HOST, () => {
   console.log(`QR codes point to: ${[...new Set(Object.values(HOSTS.cardSites))].map((site) => `${site}#<token>`).join(' or ')}`);
   console.log(`Allowed hosts: ${[...ALLOWED_HOSTS].join(', ')}${TRUST_PROXY ? ' (behind proxy: TRUST_PROXY=1)' : ''}`);
   if (PUBLIC_NAMES.length > 0) console.log(`Public names ${PUBLIC_NAMES.join(', ')}: only ${GAME_PATH} is served there.`);
-  if (HOSTS.redirectHosts.length > 0) console.log(`Redirect names ${HOSTS.redirectHosts.join(', ')}: ${GAME_PATH} moves to ${HOSTS.redirectOrigin}.`);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
