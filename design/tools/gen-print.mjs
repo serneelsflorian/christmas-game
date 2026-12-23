@@ -1,5 +1,6 @@
 // F23: writes design/print/<scene>.jpg, the front picture of the printed card (89 x 98 mm, server/printCard.ts).
-//   node --experimental-strip-types design/tools/gen-print.mjs <scene> <picture.png>   a delivered picture: centre-cropped to 89 : 98, JPEG
+//   node --experimental-strip-types design/tools/gen-print.mjs <scene> <picture.png>   a delivered picture: cropped to 89 : 98, JPEG. A picture of
+//                                                           the whole room is cropped at CROP_TOP, any other in the centre
 //   node --experimental-strip-types design/tools/gen-print.mjs <scene>                 no delivered picture yet: made from the scene's own art,
 //                                                           tidy and with the lights on (rendered art when it is live)
 //   node --experimental-strip-types design/tools/gen-print.mjs --back <gift.png>   gift.png, the present on the back, without its metadata
@@ -23,6 +24,7 @@ const pxFor = (dpi) => SIZE_MM.map((mm) => Math.ceil((mm / 25.4) * dpi));
 // The part of the 390 x 844 room on the card: the full width, from this y down. The present is always in it.
 const CROP_TOP = { 'living-room': 257.5, kitchen: 245, attic: 238, porch: 215, bedroom: 245, office: 234 };
 const CROP_W = 390;
+const ROOM_H = 844;
 // The game draws the light of a placed lamp below everything. A candle flame looks right only above its candle.
 const LIT_ABOVE = new Set(['living-room']);
 
@@ -148,9 +150,12 @@ if (scene === '--guide') {
     if (size[0] < minW || size[1] < minH) {
       console.warn(`gen-print: WARNING ${delivered} is ${w} x ${h} px: ${Math.round((cropW / SIZE_MM[0]) * 25.4)} dpi on the card, it needs at least ${minW} x ${minH} px (${DPI.min} dpi)`);
     }
+    // the whole 390 x 844 room, at any size: the same part of it as the card always shows
+    const wholeRoom = Math.abs((h / w) * CROP_W - ROOM_H) < 1;
     const lost = 1 - (cropW * (cropW / ASPECT)) / (w * h);
-    if (lost > 0.02) console.warn(`gen-print: WARNING ${Math.round(lost * 100)} % of ${delivered} is cropped away (it is not 89 : 98)`);
-    html = `<img src="${dataUrl(png, 'image/png')}">`;
+    if (!wholeRoom && lost > 0.02) console.warn(`gen-print: WARNING ${Math.round(lost * 100)} % of ${delivered} is cropped away (it is not 89 : 98)`);
+    const at = wholeRoom ? (CROP_TOP[scene] / (ROOM_H - CROP_W / ASPECT)) * 100 : 50;
+    html = `<img style="object-position:50% ${at}%" src="${dataUrl(png, 'image/png')}">`;
   } else {
     // rendered art has 2.5 to 3 px per room unit: 3 is all there is
     if (RENDERED_LIVE[scene]) size = [CROP_W * 3, Math.round((CROP_W * 3) / ASPECT)];
