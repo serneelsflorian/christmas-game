@@ -25,7 +25,7 @@ _s = importlib.util.spec_from_file_location('kitchen_motifs', os.path.join(HERE,
 wrap, paint = _m.wrap, _m.paint
 PI = math.pi
 
-RED, GREEN, BLUE, GOLD, CREAM, BERRY = '#C9302C', '#2A7D55', '#3F7FBF', '#F6B93B', '#FFF6E6', '#8A1B22'
+RED, GREEN, BLUE, GOLD, CREAM, BERRY = '#A02C2A', '#2A7D55', '#3F7FBF', '#F6B93B', '#FFF6E6', '#8A1B22'
 PAIRS = {'dots': (RED, CREAM), 'bands': (GREEN, CREAM), 'stars': (BLUE, CREAM)}      # kind: (ground, motif)
 FIT = {'bunny': .544, 'reindeer': .534, 'penguin': .558, 'gown': .782, 'slippers': .854}
 BOOKS, PLUSH, ORNAMENTS = ('dots', 'bands', 'stars'), ('bunny', 'reindeer', 'penguin'), ('cone', 'bell', 'bird')
