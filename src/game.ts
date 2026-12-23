@@ -163,6 +163,8 @@ export function roomTagText(name: string): string {
 }
 
 const TAP_MIN = 44; // CSS px, minimum hit box
+/** The second tap on "Start over" and "Play again" counts from this long after the first (ms). */
+export const ARM_GUARD = 600;
 const FINGER_LIFT = 24; // CSS px, item centre floats above the finger
 /** Room tag eyelet on the present, in item units (under the left bow loop), and its inset from the tag's right end (CSS px). */
 const TAG_AT = { x: 12, y: 18 };

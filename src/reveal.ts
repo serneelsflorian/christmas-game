@@ -3,7 +3,7 @@
 // "Try again", close, reopen, "Play again", the photo viewer and the focus handling.
 // Recipient text only ever goes in through textContent.
 import { art, svg, svgParts } from './assets.ts';
-import type { Game } from './game.ts';
+import { ARM_GUARD, type Game } from './game.ts';
 import { PhotoError } from './photoError.ts';
 import { signature, type Present, type PresentSource } from './present.ts';
 import type { GateContext } from './jigsaw/step.ts';
@@ -32,8 +32,6 @@ const SPR = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
 const EIN = 'cubic-bezier(0.55, 0, 1, 0.45)';
 const COLORS = ['#C63F38', '#E9B44C', '#4C9A75', '#7FB0CF', '#FFF8EE', '#E26A5E', '#F6D78A'];
 const STAGE_SCALE = 2.25;
-/** The second tap on "Play again" counts from this long after the first (ms). */
-const ARM_GUARD = 600;
 const GIFT_W = 72;
 const GIFT_H = 64;
 /** From the tap: the gate (pop at the earliest), and how long after P input stays blocked. */
