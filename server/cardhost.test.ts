@@ -13,8 +13,8 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
-import { checkCard } from './cards.ts';
 import { cardHostIdOf, HostConfigError, resolveHosts, type HostEnv } from './hosts.ts';
+import { cardQr } from './printCard.ts';
 import { cardHostOf, qrBaseName, RecipientStore, type Recipient } from './store.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -146,12 +146,12 @@ describe('card host in the store (server/store.ts)', () => {
     assert.equal(store.urlFor(store.get('0a1b2c3d')!), `https://christmas-card.example/play/#${TOKEN}`);
   });
 
-  it('switches the card host: same token, new link, QR files, sheet and cards rewritten', async () => {
+  it('switches the card host: same token, new link, QR files, sheet and printed card rewritten', async () => {
     const store = new RecipientStore(dir, 'https://christmas-card.example/play/', SITES);
     await store.init();
     const qrSvg = path.join(dir, 'qr', `${qrBaseName(store.get('0a1b2c3d')!)}.svg`);
     const before = readFileSync(qrSvg, 'utf8');
-    const cardsBefore = readFileSync(path.join(dir, 'cards.html'), 'utf8');
+    assert.equal(store.printItem(store.get('0a1b2c3d')!).url, `https://christmas-card.example/play/#${TOKEN}`);
     const next = await store.updateLevel('0a1b2c3d', { greeting: '', difficulty: 'normal', message: '', from: '', cardHost: 'steven-card' });
     assert.equal(next.token, TOKEN);
     assert.equal(next.cardHost, 'steven-card');
@@ -166,7 +166,7 @@ describe('card host in the store (server/store.ts)', () => {
     assert.equal(after, await QRCode.toString(url, { errorCorrectionLevel: 'Q', margin: 4, type: 'svg' }));
     assert.match(readFileSync(path.join(dir, 'qr-sheet.html'), 'utf8'), /steven-card\.example\/play\/#q8Kx/);
     assert.doesNotMatch(readFileSync(path.join(dir, 'qr-sheet.html'), 'utf8'), /christmas-card\.example\/play\/#/);
-    assert.notEqual(readFileSync(path.join(dir, 'cards.html'), 'utf8'), cardsBefore, 'the saved cards carry the new QR code');
+    assert.equal(store.printItem(next).url, url, 'the printed card has the same link as the QR code');
 
     // A later save without a card host (an older form) keeps it; an unknown one is refused and changes nothing.
     await store.updateLevel('0a1b2c3d', { greeting: 'Hi', difficulty: 'normal', message: '', from: '' });
@@ -186,9 +186,9 @@ describe('card host in the store (server/store.ts)', () => {
     assert.equal(store.list().length, 3);
   });
 
-  it('keeps the production links of both card hosts version 5 QR codes without card problems', () => {
+  it('keeps the production links of both card hosts small QR codes on the printed card', () => {
     for (const site of [PROD_BASE, 'https://steven-card.scaffoldes.be/play/']) {
-      assert.deepEqual(checkCard({ name: 'Charlotte Vandenberg', url: `${site}#${TOKEN}` }).problems, [], site);
+      assert.ok(cardQr(`${site}#${TOKEN}`).version <= 5, site);
     }
   });
 });

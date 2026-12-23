@@ -140,9 +140,9 @@ def _knit(f, L, m, w=.0, nv=10):
 
 
 def scarf():
-    """Striped scarf as the snowman wears it: round the neck, knotted, two fringed ends hanging down."""
-    m = (wool(TEAL), wool(SAND)); R, S = .315, .165; ring = lambda u, v: (R * math.sin(2 * PI * u), -S * math.cos(2 * PI * u), .325 + (v - .5) * .115 - .03 * math.cos(2 * PI * u) + .006 * math.cos(v * 9))
-    _knit(ring, 1.6, m)
+    """Striped scarf as the snowman wears it: only its front, hugging the neck (the back is behind the head), knotted, two fringed ends hanging down."""
+    m = (wool(TEAL), wool(SAND)); R, S = .315, .165; ring = lambda u, v: (lambda a: (R * math.sin(a), -S * math.cos(a), .335 + (v - .5) * .135 * (1 - .25 * abs(u * 2 - 1) ** 3) * math.sqrt(max(.03, 1 - abs(u * 2 - 1) ** 10)) - .055 * math.cos(a) + .006 * math.cos(v * 9)))((u - .5) * PI * 1.04)
+    _knit(ring, .80, m)
     for x0, x1, z1, y in ((-.075, -.13, .04, -.205), (-.030, .045, .01, -.22)):
         _knit(lambda u, v: (x0 + (x1 - x0) * u + (v - .5) * .115, y - .012 * math.sin(PI * v) + .02 * u, .30 + (z1 - .30) * u), .26, m, nv=6)
         for i in range(5): x = x1 + (i - 2) * .026; tube([(x, y + .02, z1 + .01), (x + .004 * (i - 2), y + .015, z1 - .055)], .0095, m[1])
@@ -199,8 +199,7 @@ def shovel():
     """Snow shovel: D grip at the top, wooden shaft, a wide bowed blade with ribs and a bright metal edge."""
     w = woodv('#C98647'); b = mat('#2B78C2', .35, .04, 0); k = mat('#E9A42B', .4, .03, 0); e = mat('#DDE3EA', .3, 0, 0, metal=.5); s = .155
     cyl((0, .0, .78), .024, .92, w, bev=.004)
-    extr([(-.024, 1.215, 1), (.024, 1.215, 1), (.10, 1.31), (.10, 1.365), (.075, 1.395, 1), (-.075, 1.395, 1), (-.10, 1.365), (-.10, 1.31)], .05, k, bev=.016)
-    extr([(-.045, 1.292), (0, 1.262), (.045, 1.292), (.052, 1.342, 1), (-.052, 1.342, 1)], .054, mat('#8A5A12', .7, 0, 0), bev=.002)
+    tube([(0, 0, 1.225), (-.05, 0, 1.25), (-.088, 0, 1.30), (-.092, 0, 1.355), (-.070, 0, 1.375), (0, 0, 1.377), (.070, 0, 1.375), (.092, 0, 1.355), (.088, 0, 1.30), (.05, 0, 1.25), (0, 0, 1.225)], .023, k); cyl((0, 0, 1.215), .034, .06, k, bev=.010)      # an open D: the hook shows through it
     def blade(u, v): x = (u * 2 - 1); z = .40 * v; return x * s * (1 - .05 * v), -.075 * (1 - v) ** 1.5 - .05 * (abs(x) ** 2.4) + .03, z + (.035 * (1 - x * x) if v > .98 else 0)
     patch(blade, 20, 16, b, .022)
     for x in (.24, .5, .76): tube([Vector(blade(x, v)) + Vector((0, -.014, 0)) for v in (.12, .35, .6, .88)], .0095, mat('#6FB0E8', .35, 0, 0))
@@ -253,7 +252,7 @@ def cushion():
 # ---------- rubbish for the basket
 def paper_bag():
     """Brown paper carrier bag, a bit crumpled: folded sides, a zigzag-cut top, two twisted handles, open."""
-    k, k2, d = mat('#CF9656', .8, .06, .10, 12), mat('#B57C40', .8, .06, .10, 12), mat('#6B431F', .9, 0, 0); W, D, H = .45, .22, .42; rnd = random.Random(5); ph = [rnd.uniform(0, 6) for _ in range(6)]
+    k, k2, d = mat('#F0DDB8', .8, .05, .10, 12), mat('#DFC697', .8, .05, .10, 12), mat('#6B431F', .9, 0, 0); W, D, H = .45, .22, .42; rnd = random.Random(5); ph = [rnd.uniform(0, 6) for _ in range(6)]
     cr = lambda x, z: .012 * math.sin(x * 17 + z * 11 + ph[0]) + .009 * math.sin(x * -23 + z * 19 + ph[1])
     top = lambda u, n: .016 * abs(((u * n) % 1) * 2 - 1)
     def face(s): return lambda u, v: ((u - .5) * W * (1 + .03 * v), s * (D / 2 + .012 * v) + cr((u - .5) * W, H * v) * (.3 + v), (H + top(u, 9)) * v if v < .999 else H + top(u, 9))
@@ -261,6 +260,8 @@ def paper_bag():
     for s in (-1, 1): patch(lambda u, v: (s * (W / 2 * (1 + .03 * v) - .05 * v * (1 - abs(u * 2 - 1))), (u - .5) * (D + .02 * v), (H + top(u, 5)) * v), 20, 14, k2, .006)
     box((0, 0, .012), (W, D, .02), k2, .004); box((0, 0, .12), (W * .9, D * .8, .01), d, 0)
     patch(lambda u, v: ((u - .5) * W * .99, -D / 2 - .006 + cr((u - .5) * W, .06) * .4, .055 + .010 * v), 24, 1, k2, .008)      # the fold of the bottom
+    a = [(.092 * math.cos(q), .092 * math.sin(q)) for q in [math.radians(58 + 244 * i / 18) for i in range(19)]]; b = [(.040 + .074 * math.cos(q), .074 * math.sin(q)) for q in [math.radians(270 - 180 * i / 14) for i in range(15)]]
+    extr(a + b, .034, mat('#6B4A86', .8, 0, 0), (0, -D / 2 - .012, .205), bev=.002)      # one printed mark: a crescent moon, no group of the porch has it
     for s in (-1, 1): y = s * (D / 2 - .004); tube([(-.085, y, H - .05), (-.085, y, H + .06), (-.05, y, H + .125), (.05, y, H + .125), (.085, y, H + .06), (.085, y, H - .05)], .0125, mat('#8E5A2B', .8, .1, .3, 40)); box((0, y - .006, H - .055), (.23, .008, .05), k2, .002)
 
 
@@ -321,9 +322,9 @@ LOOSE_MODELS = {**{f'welly-{i}': at_scale(lambda k=k: welly_loose(k), MODELS[f'w
 POSE = {'gift-final': dict(pose='stand'), **{f'welly-{k}': dict(pitch=26) for k in ('big', 'mid', 'small')}, 'orn-flake': dict(pitch=26), 'orn-stripes': dict(pitch=18), 'orn-dots': dict(pitch=18),
         'top-hat': dict(pitch=24), 'bird-feeder': dict(pitch=32), 'lantern': dict(pitch=24), 'paper-bag': dict(pitch=30), 'cocoa-cup': dict(pitch=28), 'coal-buttons': dict(pitch=0), 'pinecone': dict(pitch=10), 'sled': dict(pitch=10), 'shovel': dict(pitch=10)}
 TURN = {'bird-feeder': (35, None), 'lantern': (44, None), 'welly-big': (40, -36), 'welly-mid': (36, None), 'welly-small': (-38, None), 'orn-dots': (-48, None), 'orn-stripes': (62, None)}      # start and easy start: another angle than targets.json, where that one looks unnatural
-SHADOW = ('welly-big', 'welly-mid', 'welly-small', 'lantern', 'sled', 'gift-final')      # stand on a surface
+SHADOW = ('welly-big', 'welly-mid', 'welly-small', 'gift-final')      # stand on a surface; the lantern has its own (scene_items.cap_shadow)
 # hang or sit close in front of something: shadow to the right, down, blur, strength
-SOFT = {**{f'mitten-{k}': (2.4, 3.2, 2.4, .5) for k in mo.MITTENS}, **{f'orn-{k}': (2.0, 3.0, 2.4, .55) for k in mo.BAUBLES}, 'wreath': (2.4, 3.4, 2.6, .6), 'shovel': (3.0, 3.2, 2.4, .5), 'cushion': (2.4, 1.6, 2.2, .55),
+SOFT = {**{f'mitten-{k}': (2.4, 3.2, 2.4, .5) for k in mo.MITTENS}, **{f'orn-{k}': (2.0, 3.0, 2.4, .55) for k in mo.BAUBLES}, 'wreath': (2.4, 3.4, 2.6, .6), 'sled': (4.0, 3.4, 3.0, .50), 'shovel': (3.0, 3.2, 2.4, .5), 'cushion': (2.4, 1.6, 2.2, .55),
         'top-hat': (1.4, 2.6, 2.2, .45), 'carrot': (1.6, 3.4, 2.2, .5), 'scarf': (1.4, 2.8, 2.2, .45), 'coal-buttons': (1.4, 1.8, 1.4, .5)}
 SNOWY = ('sled', 'top-hat', 'carrot', 'scarf', 'coal-buttons')      # their place is in the snow or on the snowman: blue shadow
 INSET, LOW, FACING = {}, set(), set()

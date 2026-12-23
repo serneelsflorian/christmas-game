@@ -1,0 +1,4 @@
+BAD  of office easy 390x844 {"slip":[36,70,354,162],"start":0,"spot":0,"cue":0,"off":true,"slipOff":false,"trip":0,"hand":0,"errs":[]}
+BAD  of office easy 390x844+47/34 {"slip":[36,117,354,209],"start":0,"spot":0,"cue":0,"off":true,"slipOff":false,"trip":0,"hand":0,"errs":[]}
+BAD  of office easy 430x932 {"slip":[56,70,374,162],"start":0,"spot":0,"cue":0,"off":true,"slipOff":false,"trip":0,"hand":0,"errs":[]}
+of sizes 16 measured, 16 with start and spot fully in view

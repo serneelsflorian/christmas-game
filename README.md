@@ -91,17 +91,23 @@ short note) when the link has no token, a malformed or unknown one, or when the 
 5 seconds; on GitHub Pages (`*.github.io`, no server) it goes straight to the demo. Opening another link in the
 same tab (only the `#fragment` changes) loads that level.
 
-**Print cards** (`/admin/cards`) shows the approved christmas card (`docs/design/card.md`) for every recipient,
-4 per A4 sheet with cut marks, ready to print from Chrome (plain A4, scale 100 %, margins none, background
-graphics on; the page sets its own A4 size). The server fills in each name and a version 5, ECC M QR code
-(35.5 mm) and applies the card's name rule: a name wider than the card shrinks (24 pt down to 14 pt, then
-squeezed), measured with the card font itself. Names over 20 characters, names squeezed at 14 pt and characters
-the card font lacks are flagged in red in the admin list and in a "Do not print yet" box on the print page
-(screen only). The font is Fredoka from `@fontsource/fredoka`, served under `/admin/fonts/`; nothing is loaded
-from elsewhere and the page has no script. "Download cards (HTML)" gives the same page with the fonts embedded,
-so it prints offline; the same file is kept as `cards.html` in the data folder.
-The art and layout come from `server/cardTemplate.generated.ts`, written by `node design/tools/gen-card.mjs`
-from the same source as the designer's `design/card/sheet.html`; never edit the generated file by hand.
+**Printed cards** (F23, `docs/design/card.md`): "Download card (PDF)" per recipient (`/admin/recipients/<id>/card.pdf`) and
+"Download all cards (PDF)" (`/admin/cards.pdf`, one page each). A page is one A4, printed on one side at 100 % and folded
+twice to an A6 card: the picture of the recipient's scene and a title on the front, a message and the QR code inside.
+"How to print and fold" (`/admin/folding`) shows the six steps. The PDF is made for each request with `pdf-lib` and is never
+stored: it holds private links, so it is `no-store`, behind the login, and does not exist on the public names.
+
+- Texts, per recipient under "Printed card": `printTitle` (max 60), `printMessage` (max 500, 10 line breaks, an empty line starts
+  a paragraph), `printClosing` (max 80) and `printInstruction` (max 80, next to the QR code). They are separate from the game's
+  texts. Empty = the Dutch default (`server/printTexts.ts`, the message per scene); `{name}` works in all of them. "Signed by"
+  stands below the closing.
+- A long text gets smaller letters, down to 11 pt (titles 14 pt). What still does not fit is cut off with "…", and the admin
+  warns about it, as it does for characters the fonts do not have (Fraunces and Alegreya Sans, latin and latin-ext).
+- Emoji are drawn as vectors from [`@twemoji/svg`](https://github.com/jdecked/twemoji). Twemoji graphics are by Twitter, Inc and
+  other contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Pictures: `design/print/<scene>.jpg` (89 x 98 mm, at least 1052 x 1158 px). A delivered PNG becomes one with
+  `node --experimental-strip-types design/tools/gen-print.mjs <scene> <picture.png>`; without a PNG the tool draws the tidy scene.
+  A new scene needs a picture here and a message in `server/printTexts.ts`.
 
 ### Run locally
 
@@ -114,8 +120,8 @@ Requires Node.js 22.12+.
 `npm run build` uses the GitHub Pages base path `/christmas-game/`; the server also serves that prefix, so a
 normal build works locally. `VITE_BASE=/play/ npm run build` builds exactly what production serves.
 `npm test` checks the platform manifest against the app's internet guard, plus the guard and static path rules,
-the print cards (name rule, QR settings, escaping, and against a running server: login, CSP, and a 404 on the
-public name), and the level and present feature (`server/level.test.ts`: photo checks and metadata stripping,
+the printed cards (`server/printCard.test.ts`: texts, fitting, page size, QR code, hostile input, and against a running
+server: login, `no-store`, and a 404 on the public names), and the level and present feature (`server/level.test.ts`: photo checks and metadata stripping,
 the game API with known, unknown and malformed tokens, rate limit, body limit, the public name, and the admin
 edit and upload flow with CSRF), and the card hosts (`server/cardhost.test.ts`: the host configuration, the
 per-recipient card host and the game on every public name).
@@ -132,7 +138,7 @@ per-recipient card host and the game on every public name).
 | `APP_BASE_URL` | unset | The private name of the whole app, e.g. `https://christmas-card-admin.scaffoldes.be`. |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Bind address. |
 | `PORT` | `5174` (`3000` in Docker) | Port. |
-| `DATA_DIR` | `./private` (`/data` in Docker) | Folder for `recipients.json`, `qr/`, `qr-sheet.html` and `cards.html`. Never served as static files. |
+| `DATA_DIR` | `./private` (`/data` in Docker) | Folder for `recipients.json`, `qr/` and `qr-sheet.html`. Never served as static files. |
 | `ALLOWED_HOSTS` | `localhost:PORT,127.0.0.1:PORT` | Comma list of `Host` values the server answers to (others get 421). The hosts of `APP_BASE_URL`, every card link, `PUBLIC_HOST` and `PUBLIC_ALIASES` are always added. Admin forms are never accepted from a public name. |
 | `TRUST_PROXY` | off | Set to `1` behind a reverse proxy: honours `X-Forwarded-Proto` / `CF-Visitor` (HTTPS, Secure cookie, HSTS) and the last `X-Forwarded-For` entry, else `CF-Connecting-IP` (per-IP login limits). Only when the server is reachable only through the proxy. |
 | `COOKIE_SECURE` | auto | `1` always sets the Secure flag on the admin cookie, `0` never. Auto: Secure when the request came over HTTPS via a trusted proxy. |
@@ -140,8 +146,8 @@ per-recipient card host and the game on every public name).
 
 ### Data folder
 
-- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, cardTitle?, cardEyebrow?, difficulty?, message?, from?, photo?, scene?, jigsaw?, cardHost? }] }`.
-  Written atomically. `greeting`, `cardTitle`, `cardEyebrow`, `message` and `from` are strings, `difficulty` is `"normal"` or `"easy"`, `photo` is
+- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, cardTitle?, cardEyebrow?, difficulty?, message?, from?, photo?, scene?, jigsaw?, cardHost?, printTitle?, printMessage?, printClosing?, printInstruction? }] }`.
+  Written atomically. `greeting`, `cardTitle`, `cardEyebrow`, `message`, `from` and the four `print…` texts (F23) are strings, `difficulty` is `"normal"` or `"easy"`, `photo` is
   `{ ext, size, updatedAt }` (the file is `photos/<id>.<ext>`), `jigsaw` the same for `jigsaw/<id>.<ext>`, `cardHost` is `"christmas-card"` or `"steven-card"` (F19; missing means christmas-card). A missing or malformed optional field counts as
   not set. Unknown extra fields are kept, so later features can add some.
 - `photos/<id>.jpg|png|webp`: present photos, metadata removed (see above). Removing a recipient keeps the
@@ -149,12 +155,11 @@ per-recipient card host and the game on every public name).
 - `jigsaw/<id>.jpg|png|webp`: jigsaw photos (F14), the same rules.
 - `qr/<name>-<id>.svg` and `.png`: one QR code per recipient (error correction Q), pointing to the recipient's link (their card host's game URL `#<token>`).
 - `qr-sheet.html`: the printable overview sheet.
-- `cards.html`: the print cards (all recipients, fonts embedded): the same file as "Download cards (HTML)". It
-  holds every private link: keep it off shared drives.
+- `cards.html`: only left over from versions before F23, no longer written or read. It holds private links: delete it by hand.
 - `removed.json`: every removed recipient with its token and `removedAt`. To undo a mistaken removal, stop the
   app and move the record (without `removedAt`) back into `recipients.json`.
 
-The QR files, the sheet and the cards are rebuilt on every change and at start-up. Stop the app before editing
+The QR files and the sheet are rebuilt on every change and at start-up. Stop the app before editing
 `recipients.json` by hand: a running app keeps its own copy in memory and overwrites the file on the next change.
 
 **Tokens never change once created.** Each token is 128 random bits, made once when the recipient is added.
