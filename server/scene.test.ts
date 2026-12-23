@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_SCENE, RENDERED_LIVE, SCENES, thingsOf, type SceneId } from '../src/sceneList.ts';
+import { CARD_SCENES, type CardSceneId, DEFAULT_SCENE, RENDERED_LIVE, SCENES, thingsOf } from '../src/sceneList.ts';
 import { itemIdsFor, type SceneLayout } from '../src/rules.ts';
 import { difficultyLabel } from './html.ts';
 import { sceneThumb } from './sceneThumb.ts';
@@ -112,7 +112,7 @@ describe('scene folders (design/scenes/<id>/)', () => {
     }
     // With one item count across all scenes the label shows it (F12: normal 24 things, about 3 minutes).
     // A live rendered scene with another count (V1, RENDERED_THINGS) drops the number from the label.
-    const same = (d: 'normal' | 'easy') => new Set(SCENES.map((sc) => thingsOf(sc.id)[d])).size === 1;
+    const same = (d: 'normal' | 'easy') => new Set(CARD_SCENES.map((sc) => thingsOf(sc.id)[d])).size === 1;
     assert.equal(difficultyLabel('normal'), same('normal') ? 'Normal (24 things, about 3 min)' : 'Normal (about 3 min)');
     assert.equal(difficultyLabel('easy'), same('easy') ? 'Easy (8 things)' : 'Easy (fewer things)');
   });
@@ -318,7 +318,7 @@ describe('scene field of a recipient (server/store.ts)', () => {
       assert.equal(readFileSync(file(), 'utf8'), OLD_FILE, 'the file is not touched');
       const anna = store.get('0a1b2c3d')!;
       assert.equal(anna.scene, undefined);
-      assert.deepEqual(levelOf(anna), { name: 'Anna', greeting: '', difficulty: 'easy', scene: 'living-room' });
+      assert.deepEqual(levelOf(anna), { name: 'Anna', greeting: '', difficulty: 'easy', scene: 'living-room', race: true });
     });
 
     it('writes the scene key only when one is set, and keeps version 1', async () => {
@@ -465,7 +465,7 @@ describe('scenes on a running server', () => {
   const recipientsFile = () => JSON.parse(readFileSync(path.join(dataDir, 'recipients.json'), 'utf8'));
 
   it('sends the scene in the level answer; unknown tokens still get exactly {"found":false}', async () => {
-    assert.deepEqual(JSON.parse(await level(TOKEN)), { found: true, name: 'Anna', greeting: '', difficulty: 'normal', scene: 'living-room' });
+    assert.deepEqual(JSON.parse(await level(TOKEN)), { found: true, name: 'Anna', greeting: '', difficulty: 'normal', scene: 'living-room', race: true });
     assert.equal(JSON.parse(await level(OTHER)).scene, 'living-room', 'a stored id this build does not know');
     for (const t of ['AAAAAAAAAAAAAAAAAAAAAA', 'short', '']) assert.equal(await level(t), '{"found":false}');
   });
@@ -475,7 +475,7 @@ describe('scenes on a running server', () => {
       const html = await (await fetch(`${base}${p}`, { headers: { Cookie: cookie } })).text();
       assert.match(html, /<legend>Scene<\/legend>/, p);
       // the picture follows the version that is live (V1: thumb.svg, or render/thumb.webp)
-      const names: Record<SceneId, string> = {
+      const names: Record<CardSceneId, string> = {
         'living-room': 'Living room',
         'kitchen': 'Christmas kitchen',
         'attic': 'Christmas attic',
@@ -483,7 +483,7 @@ describe('scenes on a running server', () => {
         'bedroom': 'Kids&#39; bedroom', // its apostrophe escaped in the label
         'office': 'Christmas office',
       };
-      for (const { id } of SCENES) {
+      for (const { id } of CARD_SCENES) {
         const option = `<label><input type="radio" name="scene" value="${id}"${id === 'living-room' ? ' checked' : ''}> <img src="${sceneThumb(id).href}" alt="" width="64"> <span>${names[id]}</span></label>`;
         assert.ok(html.replace(/\s+/g, ' ').includes(option), `${p}: ${id}`);
       }
@@ -495,7 +495,7 @@ describe('scenes on a running server', () => {
   });
 
   it('serves the thumbnails behind the login, only for listed scenes', async () => {
-    for (const { id } of SCENES) {
+    for (const { id } of CARD_SCENES) {
       const { href, file, type } = sceneThumb(id);
       const res = await fetch(`${base}${href}`, { headers: { Cookie: cookie } });
       assert.equal(res.status, 200, id);
@@ -564,7 +564,7 @@ describe('scenes on a running server', () => {
     // F13: set to the kitchen, the level API answers scene "kitchen"; back to the living room after
     assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, difficulty: 'easy', scene: 'kitchen' })).status, 303);
     assert.equal(recipientsFile().recipients[0].scene, 'kitchen');
-    assert.deepEqual(JSON.parse(await level(TOKEN)), { found: true, name: 'Anna', greeting: '', difficulty: 'easy', scene: 'kitchen' });
+    assert.deepEqual(JSON.parse(await level(TOKEN)), { found: true, name: 'Anna', greeting: '', difficulty: 'easy', scene: 'kitchen', race: true });
     const edit = await (await fetch(`${base}/admin/recipients/${ID}`, { headers: { Cookie: cookie } })).text();
     assert.match(edit, /name="scene" value="kitchen" checked/);
     // F13: and the attic

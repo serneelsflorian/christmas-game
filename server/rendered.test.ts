@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { checkRender, renderedScenes, SCENES as DIR, TEXTS, webpInfo } from '../design/tools/rendered.mjs';
-import { RENDERED_LIVE, SCENES, thingsOf, type SceneId } from '../src/sceneList.ts';
+import { CARD_SCENES, RENDERED_LIVE, SCENES, thingsOf, type SceneId } from '../src/sceneList.ts';
 import { CARD_EYEBROW_MAX_LENGTH, CARD_TITLE_MAX_LENGTH, GREETING_MAX_LENGTH } from '../src/levelConfig.ts';
 import { scenePicker } from './html.ts';
 import { standardTexts } from './sceneTexts.ts';
@@ -37,7 +37,7 @@ describe('the admin picture of a scene', () => {
     const live = (on: boolean) => Object.fromEntries(SCENES.map((s) => [s.id, on])) as Record<SceneId, boolean>;
     assert.deepEqual(sceneThumb('office', live(false)), { href: '/admin/scenes/office.svg', file: path.join('office', 'thumb.svg'), type: 'image/svg+xml; charset=utf-8' });
     assert.deepEqual(sceneThumb('office', live(true)), { href: '/admin/scenes/office.webp', file: path.join('office', 'render', 'thumb.webp'), type: 'image/webp' });
-    for (const { id } of SCENES) assert.ok(scenePicker(null).includes(`<img src="${sceneThumb(id).href}"`), id);
+    for (const { id } of CARD_SCENES) assert.ok(scenePicker(null).includes(`<img src="${sceneThumb(id).href}"`), id);
   });
 });
 

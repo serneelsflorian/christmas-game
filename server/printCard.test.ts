@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import QRCode from 'qrcode';
-import { SCENES } from '../src/sceneList.ts';
+import { CARD_SCENES } from '../src/sceneList.ts';
 import { cardQr, printPdf, printWarnings, type PrintItem } from './printCard.ts';
 import { emojiDrawing, emojiFiles, pathOps } from './printEmoji.ts';
 import { PRINT_FIELDS, PRINT_LIMITS, PRINT_MESSAGE_MAX_LINE_BREAKS, printTexts } from './printTexts.ts';
@@ -96,7 +96,7 @@ async function readPdf(bytes: Uint8Array): Promise<Page[]> {
 
 describe('texts of the printed card (server/printTexts.ts)', () => {
   it('has a Dutch default for every text of every scene, with the name on its own line and no em-dash', () => {
-    for (const { id } of SCENES) {
+    for (const { id } of CARD_SCENES) {
       const t = printTexts({ name: 'Anna', from: '', scene: id });
       for (const [k, v] of Object.entries(t)) {
         assert.ok(v.trim(), `${id} ${k}`);
@@ -180,7 +180,7 @@ describe('printed card in the store', () => {
 
 describe('the PDF (server/printCard.ts)', () => {
   it('has a picture for every scene, big enough for its place, without metadata', () => {
-    for (const { id } of SCENES) {
+    for (const { id } of CARD_SCENES) {
       const jpg = readFileSync(path.join(ROOT, 'design', 'print', `${id}.jpg`));
       assert.equal(jpg.readUInt16BE(0), 0xffd8, id);
       let at = 2;

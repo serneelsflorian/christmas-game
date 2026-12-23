@@ -51,6 +51,8 @@ export interface LevelData {
    * no jigsaw step. An older game build ignores the key.
    */
   jigsaw?: { hasPhoto: true };
+  /** F26: whether this card takes part in the christmas race. Absent (an older server) means no. An older game build ignores the key. */
+  race?: boolean;
 }
 
 /** F22: puts the recipient's name where the text says {name}. One pass: a name that holds "{name}" or "$&" stays as it is. */

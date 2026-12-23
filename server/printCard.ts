@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import type { Font } from '@pdf-lib/fontkit';
 import type { PDFFont, PDFRef } from 'pdf-lib';
 import QRCode from 'qrcode';
-import type { SceneId } from '../src/sceneList.ts';
+import type { CardSceneId } from '../src/sceneList.ts';
 import { EMOJI_BOX, emojiDrawing, emojiFiles, looksLikeEmoji, rgb, wantsPicture } from './printEmoji.ts';
 import type { PrintTexts } from './printTexts.ts';
 
@@ -422,7 +422,7 @@ export function cardQr(url: string): { version: number; modules: number; runs: [
 
 export interface PrintItem {
   texts: PrintTexts;
-  scene: SceneId;
+  scene: CardSceneId;
   /** The recipient's link: what the QR code holds. */
   url: string;
 }
@@ -469,8 +469,8 @@ async function build(items: readonly PrintItem[]): Promise<Buffer> {
     if (!font) fontRefs.set(l.id, (font = await doc.embedFont(l.data, { subset: true })));
     return font;
   };
-  const art = new Map<SceneId, PDFRef>();
-  const artOf = async (scene: SceneId): Promise<PDFRef> => {
+  const art = new Map<CardSceneId, PDFRef>();
+  const artOf = async (scene: CardSceneId): Promise<PDFRef> => {
     let ref = art.get(scene);
     if (!ref) art.set(scene, (ref = (await doc.embedJpg(await readFile(`${PRINT_DIR}${scene}.jpg`))).ref));
     return ref;

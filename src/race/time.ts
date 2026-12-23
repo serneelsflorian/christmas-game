@@ -36,7 +36,7 @@ export function spokenTime(ms: number): string {
 export const faster = (a: number, b: number): boolean => tenths(a) < tenths(b);
 
 /** Fastest first. Times count as equal when they look equal: in tenths of a second. */
-export function ranked(rows: readonly BoardRow[]): RankedRow[] {
+export function ranked<R extends BoardRow>(rows: readonly R[]): (R & RankedRow)[] {
   const by = [...rows].sort((a, b) => tenths(a.ms) - tenths(b.ms) || a.name.localeCompare(b.name));
   return by.map((r) => {
     const same = by.filter((o) => tenths(o.ms) === tenths(r.ms));

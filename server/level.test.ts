@@ -462,11 +462,11 @@ describe('game API and admin edit flow on a running server', () => {
     assert.equal(r.headers['cache-control'], 'no-store');
     assert.equal(r.headers['access-control-allow-origin'], undefined);
     assert.match(String(r.headers['content-type']), /^application\/json/);
-    assert.deepEqual(json(r), { found: true, name: 'Anna <3', greeting: '', difficulty: 'normal', scene: 'living-room' });
+    assert.deepEqual(json(r), { found: true, name: 'Anna <3', greeting: '', difficulty: 'normal', scene: 'living-room', race: true });
   });
 
   it('treats malformed stored fields as not set', async () => {
-    assert.deepEqual(json(await api('level', { token: OTHER })), { found: true, name: 'Bram', greeting: '', difficulty: 'normal', scene: 'living-room' });
+    assert.deepEqual(json(await api('level', { token: OTHER })), { found: true, name: 'Bram', greeting: '', difficulty: 'normal', scene: 'living-room', race: true });
   });
 
   it('gives unknown, malformed and missing tokens the very same answer', async () => {
@@ -595,6 +595,7 @@ describe('game API and admin edit flow on a running server', () => {
       greeting: 'Hello <you>',
       difficulty: 'easy',
       scene: 'living-room',
+      race: true,
       present: { message: 'Line 1\nLine 2 & <3', hasPhoto: false },
     });
     const list = await (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text();
