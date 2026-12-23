@@ -3,7 +3,7 @@
 // elements themselves go into the page, so an image is never fetched or decoded again.
 import type { ItemDef, PlayDef } from '../rules.ts';
 import type { Images } from './loader.ts';
-import { looseImage, shadowImage, type Img, type Pair, type Rect } from './manifest.ts';
+import { flameOrigin, flameScale, looseImage, shadowImage, type Img, type Pair, type Rect } from './manifest.ts';
 import type { RenderedArt } from './registry.ts';
 
 export interface Pictures {
@@ -11,6 +11,8 @@ export interface Pictures {
   edge: string;
   room(): HTMLElement[];
   front(): HTMLElement[];
+  /** The flames, above the room; `at` sets their size for a progress of 0 to 1. */
+  flames(): { els: HTMLElement[]; at(progress: number): void };
   /** The light of a target.lit id, off until it gets .is-on. */
   lit(id: string): HTMLElement;
   /** `under`: shadows (not part of the item's own sway); `art`: the poses, bottom to top. */
@@ -21,7 +23,7 @@ export interface Pictures {
 
 const PX = 3; // canvas px per room unit (ghosts, the lock veil)
 const LOCK_VEIL = 'rgba(112, 98, 106, 0.34)';
-const GHOST = { pad: 3, line: 2, dash: 4 };
+const GHOST = { pad: 4, line: 2, edge: 1, dash: 5 };
 
 function place<E extends HTMLElement>(e: E, [x, y, w, h]: Rect, cls: string): E {
   e.className = `pic ${cls}`;
@@ -64,21 +66,28 @@ function solidSilhouette(img: HTMLImageElement, w: number, h: number, colour: st
   return c;
 }
 
-/** A ghost from the alpha of an image: a light fill and an outline just outside it (dashed at rest). */
-function ghostCanvas(img: HTMLImageElement, w: number, h: number, look: { fill: string; line: string; dashed: boolean }): HTMLCanvasElement {
-  const { pad, line, dash } = GHOST;
+/**
+ * A ghost from the alpha of an image: a fill, a rim just outside it (dashed at rest) and a thin dark edge around the
+ * rim. Light rim and dark edge together show on the tree, on wood and on a light wall alike.
+ */
+function ghostCanvas(img: HTMLImageElement, w: number, h: number, look: { fill: string; rim: string; edge: string; dashed: boolean }): HTMLCanvasElement {
+  const { pad, line, edge, dash } = GHOST;
   const W = w + 2 * pad;
   const H = h + 2 * pad;
   const [c, g] = canvasOf(W, H);
   if (!g) return c;
-  const shape = silhouette(img, w, h, '#000');
-  // the outline: the silhouette drawn around itself, then cut out of the middle
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * 2 * Math.PI;
-    g.drawImage(shape, pad + line * Math.cos(a), pad + line * Math.sin(a), w, h);
-  }
+  /** The silhouette in one colour, drawn around itself: `r` units bigger on all sides. */
+  const grown = (r: number, colour: string) => {
+    const shape = silhouette(img, w, h, colour);
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * 2 * Math.PI;
+      g.drawImage(shape, pad + r * Math.cos(a), pad + r * Math.sin(a), w, h);
+    }
+  };
+  grown(line + edge, look.edge);
+  grown(line, look.rim);
   g.globalCompositeOperation = 'destination-out';
-  g.drawImage(shape, pad, pad, w, h);
+  g.drawImage(silhouette(img, w, h, '#000'), pad, pad, w, h);
   if (look.dashed) {
     const n = Math.max(6, Math.round((w + h) / (2 * dash)));
     const step = Math.PI / n;
@@ -89,9 +98,6 @@ function ghostCanvas(img: HTMLImageElement, w: number, h: number, look: { fill: 
     }
     g.fill();
   }
-  g.globalCompositeOperation = 'source-in';
-  g.fillStyle = look.line;
-  g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'source-over';
   g.drawImage(silhouette(img, w, h, look.fill), pad, pad, w, h);
   return c;
@@ -119,6 +125,16 @@ export function createPictures(art: RenderedArt, images: Images): Pictures {
     edge: m.edge,
     room: () => pair(m.room),
     front: () => pair(m.front),
+    flames() {
+      const list = m.flames ?? [];
+      const els = list.map((f) => {
+        const e = pic(f, 'pic-flame');
+        const [x, y] = flameOrigin(f);
+        e.style.transformOrigin = `${x}px ${y}px`;
+        return e;
+      });
+      return { els, at: (progress) => els.forEach((e, i) => (e.style.transform = `scale(${flameScale(list[i], progress)})`)) };
+    },
     lit: (id) => pic(m.lit[id], 'pic-lit'),
     item(play) {
       const { def, start } = play;
@@ -163,8 +179,8 @@ export function createPictures(art: RenderedArt, images: Images): Pictures {
       const at: Rect = [x - p, y - p, w + 2 * p, h + 2 * p];
       const img = decoded(src);
       return [
-        place(ghostCanvas(img, w, h, { fill: 'rgba(255, 248, 238, 0.45)', line: 'rgba(59, 42, 47, 0.75)', dashed: true }), at, 'ghost-rest'),
-        place(ghostCanvas(img, w, h, { fill: 'rgba(246, 215, 138, 0.7)', line: '#C28A2A', dashed: false }), at, 'ghost-on'),
+        place(ghostCanvas(img, w, h, { fill: 'rgba(255, 248, 238, 0.55)', rim: '#FFF8EE', edge: '#3B2A2F', dashed: true }), at, 'ghost-rest'),
+        place(ghostCanvas(img, w, h, { fill: 'rgba(246, 205, 96, 0.8)', rim: '#F2B632', edge: '#7A4E0E', dashed: false }), at, 'ghost-on'),
       ];
     },
   };
