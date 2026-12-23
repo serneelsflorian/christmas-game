@@ -2,6 +2,8 @@
 // for schema version 2, docs/design/difficulty.md sections 4 to 8.
 //   node design/tools/check-layout.mjs              (every scene in design/scenes/; exits 1 on any failure)
 //   node design/tools/check-layout.mjs living-room  (one scene; its layout is the file its scene.json names)
+//   node design/tools/check-layout.mjs office --layout=render/targets.json   (only that layout file of the scene, with the
+//        labels of a render.json next to it; for a rendered layout whose pictures are not there yet)
 // No dependencies. Room width comes from the layout's viewBox; art and layer paths are relative to the scene's
 // artRoot (scene.json). Version 1 layouts keep the F11 rules: one start band (scene.json startBand, x EDGE..width-EDGE),
 // START_GAP_V1 between starts and to targets, targets apart and inside safePlayRect.
@@ -281,8 +283,16 @@ function checkRendered(id) {
   return (!ownLayout || check(id, r.layoutFile, r.labels)) && r.errors.length === 0;
 }
 
-const ids = process.argv[2]
-  ? [process.argv[2]]
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const onlyLayout = process.argv.find((a) => a.startsWith('--layout='))?.slice('--layout='.length);
+if (onlyLayout) {
+  if (!args[0]) { console.error('check-layout: --layout needs a scene'); process.exit(1); }
+  const file = path.join(SCENES, args[0], onlyLayout), manifest = path.join(path.dirname(file), 'render.json');
+  const labels = existsSync(manifest) ? (JSON.parse(readFileSync(manifest, 'utf8')).labels ?? {}) : {};
+  process.exit(check(args[0], file, labels) ? 0 : 1);
+}
+const ids = args[0]
+  ? [args[0]]
   : readdirSync(SCENES, { withFileTypes: true })
       .filter((d) => d.isDirectory() && existsSync(path.join(SCENES, d.name, 'scene.json')))
       .map((d) => d.name);
