@@ -157,7 +157,7 @@ Style-guide lines this supersedes (each now carries an F12 note in `style-guide.
 - section 11 aria "n of 12 tidied" and section 12 "aria-label updates to "n of 12 tidied"" → "n of total tidied" with the mode's total;
 - section 11 "ghosts show the shape" (colour never the only cue) → in normal the pattern cues of difficulty.md section 4 carry this.
 
-## 10. Per-scene authoring checklist (scenes 2 to 5)
+## 10. Per-scene authoring checklist (scenes 2 to 6)
 
 1. Draw the room in `gen-room.mjs` style (flat, outline 2, room never uses an item's look except for a deliberate cue next to its spot).
 2. 22 to 26 normal items incl. the present; at least 3 look-alike groups; 3 to 5 decoys and a basket (or the scene's equivalent: box, crate) with as many slots; 8 to 10 easy items with ghosts.
