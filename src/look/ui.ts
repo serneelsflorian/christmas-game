@@ -26,49 +26,69 @@ export function cardFront(): HTMLElement {
 }
 
 export interface DemoPath {
-  /** Room units: where the thing lies, how far the hand drags it, and the size of its box. */
+  /** Room units: where the thing lies, the way to its place, and the size of its box. */
   x: number;
   y: number;
   dx: number;
   dy: number;
   width: number;
   height: number;
+  /** The clue beside the place (centre and half size), and the light in the thing's shape at the place. */
+  cue: { x: number; y: number; r: number } | null;
+  spot: HTMLElement | null;
 }
 
-/** The coach's example: a felt hand drags a copy of one thing from where it lies towards its place. */
+function div(cls: string, style: Partial<CSSStyleDeclaration> = {}): HTMLElement {
+  const d = document.createElement('div');
+  d.className = cls;
+  Object.assign(d.style, style);
+  return d;
+}
+
+/**
+ * The coach's example: a felt hand drags a copy of one thing from where it lies onto its place and lets go; the place
+ * and the clue beside it light up. Reduced motion (src/look/ui.css): the hand rests on the thing, a dashed line leads
+ * to the lit place.
+ */
 export function dragDemo(art: Element | null, p: DemoPath): HTMLElement {
-  const demo = document.createElement('div');
-  demo.className = 'g-demo';
+  const demo = div('g-demo', { left: `${p.x}px`, top: `${p.y}px` });
   demo.setAttribute('aria-hidden', 'true');
-  Object.assign(demo.style, { left: `${p.x}px`, top: `${p.y}px` });
   demo.style.setProperty('--dx', `${p.dx}px`);
   demo.style.setProperty('--dy', `${p.dy}px`);
-  const move = document.createElement('div');
-  move.className = 'g-demo-move';
+  const d = Math.hypot(p.dx, p.dy);
+  const path = div('g-demo-path', { width: `${Math.max(0, d - p.height)}px`, transform: `rotate(${Math.atan2(p.dy, p.dx)}rad) translateX(${p.height * 0.55}px)` });
+  demo.append(path);
+  if (p.cue) demo.append(div('g-demo-cue', { left: `${p.cue.x - p.x}px`, top: `${p.cue.y - p.y}px`, width: `${2 * p.cue.r}px`, height: `${2 * p.cue.r}px`, margin: `${-p.cue.r}px 0 0 ${-p.cue.r}px` }));
+  const spot = div('g-demo-spot', { left: `${p.dx}px`, top: `${p.dy}px` });
+  if (p.spot) spot.append(p.spot);
+  else spot.append(div('g-demo-ring', { width: `${p.width + 12}px`, height: `${p.height + 12}px`, margin: `${-p.height / 2 - 6}px 0 0 ${-p.width / 2 - 6}px` }));
+  demo.append(spot);
   if (art) {
-    const copy = document.createElement('div');
-    copy.className = 'g-demo-thing';
-    Object.assign(copy.style, { width: `${p.width}px`, height: `${p.height}px`, margin: `${-p.height / 2}px 0 0 ${-p.width / 2}px` });
+    const move = div('g-demo-move');
+    const copy = div('g-demo-thing', { width: `${p.width}px`, height: `${p.height}px`, margin: `${-p.height / 2}px 0 0 ${-p.width / 2}px` });
     copy.append(art.cloneNode(true));
     move.append(copy);
+    demo.append(move);
   }
-  move.append(pic('g-demo-hand', handUrl));
-  demo.append(move);
+  const hand = div('g-demo-move is-hand');
+  hand.append(pic('g-demo-hand', handUrl));
+  demo.append(hand);
   return demo;
 }
 
 const GLOW_PX = 3; // canvas px per room unit
 const GLOW_PAD = 14; // room units around the picture
-const glows = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+const glows = { thing: new WeakMap<HTMLImageElement, HTMLCanvasElement>(), spot: new WeakMap<HTMLImageElement, HTMLCanvasElement>() };
 
 /**
- * "What's left": light around a rendered thing, in the thing's own shape. A bright rim, a warm glow and a brown shade
- * outside it, so it shows on dark boards and on the cream rug, in greyscale too. Painted once per picture.
- * `hollow`: only the light around it, for a thing that lies behind the furniture (the light is drawn over it).
- * `img` has its size and place as inline styles (src/render/pictures.ts); the canvas gets the same, plus the pad.
+ * Light around a rendered thing, in the thing's own shape. A bright rim, a warm glow and a brown shade outside it, so it
+ * shows on dark boards and on the cream rug, in greyscale too. Painted once per picture.
+ * 'thing': around the thing itself ("What's left"). 'spot': at its empty place (tip 2, the coach): the shape is seen
+ * through a thin light. `img` has its size and place as inline styles (src/render/pictures.ts); the canvas gets the
+ * same, plus the pad.
  */
-export function shapeGlow(img: HTMLImageElement, hollow: boolean): HTMLCanvasElement | null {
-  let c = glows.get(img);
+export function shapeGlow(img: HTMLImageElement, kind: 'thing' | 'spot'): HTMLCanvasElement | null {
+  let c = glows[kind].get(img);
   const at = (k: 'left' | 'top' | 'width' | 'height') => parseFloat(img.style[k]);
   const w = at('width');
   const h = at('height');
@@ -98,12 +118,13 @@ export function shapeGlow(img: HTMLImageElement, hollow: boolean): HTMLCanvasEle
       g.shadowBlur = blur;
       for (let i = 0; i < times; i++) g.drawImage(shape, 0, 0);
     }
-    if (hollow) {
+    if (kind === 'spot') {
       g.shadowColor = 'transparent';
       g.globalCompositeOperation = 'destination-out';
+      g.globalAlpha = 0.72;
       g.drawImage(shape, 0, 0);
     }
-    glows.set(img, c);
+    glows[kind].set(img, c);
   }
   c.className = 'g-shape';
   Object.assign(c.style, {

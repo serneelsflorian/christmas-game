@@ -17,7 +17,7 @@ enamel = lambda h: mat(h, .16, .05, .015, 9, sss=0)
 brass = lambda: mat(BRASS, .3, .08, .04, 20, metal=.9)
 
 
-def shoot(name, w, h, fn, tilt=TILT, px=None, q=88, shadow=False, warm=1.0, centre=True):
+def shoot(name, w, h, fn, tilt=TILT, px=None, q=88, shadow=False, warm=1.0, centre=True, pool=False):
     """fn builds in CSS px / 100, x right, z up, facing -y, centred on the origin. w, h: picture size in CSS px."""
     if ONLY and name not in ONLY: return
     px = px or PX
@@ -39,8 +39,12 @@ def shoot(name, w, h, fn, tilt=TILT, px=None, q=88, shadow=False, warm=1.0, cent
     s.render.image_settings.color_mode = 'RGBA'; s.render.filepath = TMP; bpy.ops.render.render(write_still=True)
     im = Image.open(TMP).convert('RGBA'); a = im.getchannel('A').point(lambda v: 0 if v < 10 else v); im.putalpha(a)
     b = a.getbbox(); c = im if not centre else Image.new('RGBA', im.size); centre and c.paste(im.crop(b), ((im.width - b[2] + b[0]) // 2, (im.height - b[3] + b[1]) // 2)); im = c      # centred
+    if pool:        # the lamp over the table: bright under the board, dark at the edges of the screen
+        import numpy as np
+        A = np.asarray(im.convert('RGB'), float); H_, W_ = A.shape[:2]; y, x = np.mgrid[0:H_, 0:W_]
+        g = np.exp(-(((x / W_ - .42) / .62) ** 2 + ((y / H_ - .34) / .46) ** 2)); im = Image.fromarray(np.clip(A * (.42 + .82 * g)[..., None] * np.array([1.02, 1, .96]), 0, 255).astype('uint8'))
     p = os.path.join(HERE, name + '.webp'); im.save(p, 'WEBP', quality=q, method=6, alpha_quality=90)
-    print(name, im.size, os.path.getsize(p), 'bbox', im.getchannel('A').getbbox(), 'was', b, flush=True)
+    print(name, im.size, os.path.getsize(p), 'bbox', im.getbbox(), 'was', b, flush=True)
 
 
 def outline(w, h, notch):
@@ -63,6 +67,23 @@ def plate(w, h, notch, m, y=0, th=.05, bev=.02):
 def plaque():
     plate(1.80, .47, .085, brass(), .02, .07, .022)
     plate(1.735, .405, .085, enamel(PINE), -.012, .06, .02)
+
+
+def plaque_bulb():
+    """The plate as it carries the bulb: its right end is round and runs into the bulb's collar (centre 163, radius 23.5)."""
+    def half(w, h, notch, R, m, y, th, bev):
+        P = [p for p in outline(w - 2 * bev, h - 2 * bev, notch) if p[0] < 0]; cx, R = .70, R - bev
+        top = [p for p in P if p[1] > 0]; low = [p for p in P if p[1] < 0]
+        pts = top[::-1] + low[::-1] if top[0][0] > top[-1][0] else top + low
+        arc = [(cx + R * math.sin(math.radians(a)), -R * math.cos(math.radians(a))) for a in range(0, 181, 6)]
+        lo = sorted(low, key=lambda p: math.atan2(p[1], p[0])); hi = sorted(top, key=lambda p: math.atan2(p[1], p[0]))
+        ring = hi + [(p[0], p[1]) for p in lo]            # by angle: top left corner, then the lower left one
+        cu = bpy.data.curves.new('p', 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'; cu.extrude = max(.001, th / 2 - bev); cu.bevel_depth = bev; cu.bevel_resolution = 5
+        s = cu.splines.new('POLY'); Q = arc + ring; s.points.add(len(Q) - 1); s.use_cyclic_u = True
+        for q, (x, z) in zip(s.points, Q): q.co = (x, z, 0, 1)
+        o = bpy.data.objects.new('p', cu); bpy.context.collection.objects.link(o); cu.materials.append(m); o.location = (0, y, 0); o.rotation_euler = (PI / 2, 0, 0)
+    half(1.80, .47, .085, .235, brass(), .02, .07, .022)
+    half(1.735, .405, .085, .2025, enamel(PINE), -.012, .06, .02)
 
 
 def dome(R, m, y=0, d=.13):
@@ -115,7 +136,9 @@ def bulb(lit):
     y = -.03
     g = mat('#FFDf8A', .3, 0, 0, emit=3.4, sss=0) if lit else mat('#FFF6E2', .1, .02, 0, sss=0)
     with group((0, y, .028), (0, math.radians(0), 0)):
-        lathe((0, 0, 0), [(.046, -.075), (.05, -.06), (.066, -.035), (.092, .0), (.103, .038), (.097, .08), (.073, .115), (.04, .133), (0, .139)], g)
+        P = [(.046, -.075), (.05, -.06), (.066, -.035), (.092, .0), (.103, .038), (.097, .08), (.073, .115), (.04, .133), (0, .139)]; Q = [P[0]] + P + [(-.04, .133)]
+        cr = lambda a, b, c, d, t: .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
+        lathe((0, 0, 0), [(max(0, cr(*(q[0] for q in Q[i:i + 4]), t / 5)), cr(*(q[1] for q in Q[i:i + 4]), t / 5)) for i in range(8) for t in range(5)] + [(0, .139)], g)
         for i in range(3): tor((0, 0, -.084 - i * .02), .043 - i * .002, .0125, brass())
         cyl((0, 0, -.1), .04, .06, brass(), bev=.004); cyl((0, 0, -.142), .024, .02, mat('#4A2F18', .5, 0, 0), bev=.004)
     if lit: light('POINT', (0, -.32, .05), .4, '#FFD98A', .1)
@@ -176,25 +199,102 @@ def piece():
     extr([(x - .02, z, 1) for x, z in pts], .07, m, bev=.016)
 
 
-def _present(kind):
-    """The big present of the rooms (living-room/items.py gift_final): closed, or its lid with bow, or its box."""
+def _present():
+    """The big present of the rooms (living-room/items.py gift_final), closed."""
     import items as I
-    from mathutils import Vector as V
     def f():
-        before = set(bpy.data.objects)
         with group((0, 0, -.31)): I.gift_final()
-        if kind == 'closed': return
-        bpy.context.view_layer.update()
-        for o in list(bpy.data.objects):
-            if o in before or o.type == 'EMPTY': continue
-            zs = [(o.matrix_world @ V(c)).z for c in o.bound_box]; mid = (min(zs) + max(zs)) / 2
-            lid = mid > .40 * .74 - .31
-            if lid != (kind == 'lid'): bpy.data.objects.remove(o)
+    return f
+
+
+def _opened(kind):
+    """The same present in the parts of the reveal, all in one frame: 'lid' with the bow, 'box' without it (tissue in lamp
+    light, all of it hidden while the lid is on), 'tissue' that springs up behind the card, 'front' that stands before it."""
+    import random
+    from lib import RED, GLD
+    from patterns import big_bow, patch
+    w, d, h = .72, .46, .40; W, D, H = w * .92, d * .92, h * .78; t = .035
+    def tongue(x, y, z, hh, lean, turn, tis, p, wide=.2):
+        with group((x, y, z), (lean, turn, 0)):
+            patch(lambda u, v: ((u - .5) * wide * (1 - v * .3), .022 * math.sin(u * 9 + p) * (.5 + v * .8) + .03 * v * v, v * hh * (1 - .3 * abs(2 * u - 1) ** 2.2 + .05 * math.sin(u * 13 + p))), 18, 8, tis, .006)
+    def f():
+        m = mat(RED, .45, .1, .08, 30); r = mat(GLD, .35, .05, .05); tis = mat('#FFF4DF', .85, .03, .06, 16, sss=.12); rnd = random.Random(7)
+        with group((0, 0, -.31)):
+            if kind == 'lid':
+                box((0, 0, h * .85), (w, d, h * .3), m, w * .045); box((0, 0, h * .85), (w * .17, d + .018, h * .3 + .012), r, .01); box((0, 0, h * .85), (w + .018, d * .17, h * .3 + .012), r, .01); big_bow((0, 0, h), r, w * .5)
+            if kind == 'box':
+                for s in (-1, 1): box((s * (W - t - .006) / 2, 0, H / 2), (t, D - .03, H), m, .014); box((s * W / 2, 0, H / 2), (.018, d * .17, H + .006), r, .008)
+                box((0, (D - t) / 2, H / 2), (W, t, H), m, .02)
+                box((0, 0, H * .5), (W - t * 2, D - t * 2, .02), mat('#FFB24A', .6, 0, 0, emit=2.6, sss=0), 0)
+                for i in range(9): x = (i - 4) * .057; tongue(x, .1 + rnd.uniform(-.02, .02), H * .5, .2 + rnd.uniform(-.02, .02), -.12, x * .3, tis, i * 1.7, .17)
+                light('POINT', (0, -.02, H - .31 - .06), 1.3, '#FFC060', .08)
+                box((0, -d / 2 - .006, h * .85), (w, .03, h * .3), m, .01).visible_camera = False       # the lid's shade on the front
+            if kind in ('box', 'front'):
+                box((0, -(D - t) / 2, H / 2), (W, t, H), m, .017); box((0, -D / 2, H / 2), (w * .17, .018, H + .006), r, .008)
+            if kind == 'tissue':
+                for i, x in enumerate((-.22, -.13, -.04, .05, .14, .22)): tongue(x, .09 + .02 * (i % 2), H * .55, .33 + (.05 if i % 2 else -.03) - abs(x) * .2, -.1, x * .9, tis, i * 2.1, .23)
+                light('POINT', (0, -.05, H - .31), .8, '#FFC060', .1)
+            if kind == 'front':
+                for i, x in enumerate((-.2, -.1, .01, .11, .2)): tongue(x, -.135 + .012 * (i % 2), H * .6, .205 + (.03 if i % 2 else 0), .42, x * .9, tis, i * 1.3 + 2, .25)
+    return f
+
+
+def bow():
+    from lib import GLD
+    from patterns import big_bow
+    big_bow((0, 0, -.17), mat(GLD, .35, .05, .05), .5)
+
+
+CONFETTI = ('#C9302C', '#EDB445', '#1F6B4E', '#FFF3DC', '#EDB445', '#C9302C', '#FFF3DC', '#2E8259')
+
+
+def confetti():
+    """Eight bits of cut paper in a row, 26 apart: curls, folded squares, dots, foil stars."""
+    from patterns import patch, star_emblem
+    for i, c in enumerate(CONFETTI):
+        foil = c == '#EDB445'; m = mat(c, .28 if foil else .75, .04, .02, 20, metal=.6 if foil else 0, sss=0)
+        with group(((i - 3.5) * .26, 0, 0), (.35, (.5, -.4, .3, -.7, .2, .8, -.3, -.9)[i], (.4, -.5, .5, .3, -.3, -.5, .4, .2)[i])):
+            if i in (0, 5): patch(lambda u, v: (.05 * math.sin(u * 9), -.05 * math.cos(u * 9), (u - .5) * .19 + (v - .5) * .05), 26, 1, m, .004)      # a curled strip
+            elif i in (2, 7): patch(lambda u, v: ((u - .5) * .07, .02 * math.sin(v * PI * 2), (v - .5) * .19), 3, 14, m, .005)
+            elif i == 4: star_emblem(.095, m, (0, 0, 0), .014)
+            elif i == 1: cyl((0, 0, 0), .06, .006, m, (PI / 2, 0, 0), .002)
+            else: patch(lambda u, v: ((u - .5) * .13, .045 * abs(u - .5) * 2, (v - .5) * .11), 8, 1, m, .005)
+
+
+def phone():
+    b = enamel(CREAM); k = mat('#123F2E', .12, .02, 0, sss=0); g = mat('#F3CF7D', .4, 0, 0, emit=.5, sss=0)
+    box((0, 0, 0), (.46, .07, .86), b, .035); box((0, -.034, 0), (.395, .012, .745), k, .005); ball((0, -.036, -.402), .015, brass(), (1, .4, 1))
+    for z, w, h in ((-.16, .25, .19), (-.05, .2, .18), (.05, .145, .15)): extr([(-w / 2, z, 1), (w / 2, z, 1), (0, z + h, 1)], .02, mat('#3E9A6B', .4, .02, 0, sss=0), (0, -.045, 0), bev=.006)
+    box((0, -.045, -.185), (.035, .02, .05), mat('#9A5A2E', .5), .004); ball((0, -.05, .2), .026, g, (1, .5, 1))
+
+
+def _wood(h, grain=1.0, st=(1, 9, 9)): return mat(h, .42, .2 * grain, .09, 5, stretch=st, sss=0)
+
+
+def table():
+    """The table top from above: broad oiled boards, the lamp to the top left."""
+    import random
+    rnd = random.Random(12); z = -4.4; i = 0; box((0, .2, 0), (9, .05, 9), mat('#1E0F07', .9, 0, 0), 0)
+    while z < 4.4:
+        w = rnd.choice((.98, 1.12, 1.24)); c = ('#74492F', '#6C432B', '#7B4F34')[i % 3]
+        with group((0, .1, z + w / 2)): box((0, 0, 0), (6.4, .12, w - .014), _wood(c, 1.1, (.55 + .06 * i, 7, 7)), .012)
+        z += w; i += 1
+
+
+def tray(felt):
+    """A tray from above, 200 x 200, rim 15: cut in nine by the CSS. The rim throws its shadow on the bottom."""
+    def f():
+        m = _wood('#C88A4C', .8); hi = _wood('#D59A5C', .8); a, r = 1.0, .15
+        box((0, .06, 0), (1.9, .03, 1.9), mat('#255E47', .95, .06, .2, 60, sheen=.35, sss=0) if felt else _wood('#E6C795', .5, (.8, 8, 8)), 0)
+        for s in (-1, 1):
+            box((0, 0, s * (a - r / 2)), (2.0, .17, r), m, .035); 
+            with group((s * (a - r / 2), 0, 0), (0, PI / 2, 0)): box((0, .001, 0), (2.0 - .0, .17, r), hi, .035)
     return f
 
 
 JOBS = {
     'plaque': lambda n: shoot(n, 186, 52, plaque),
+    'plaque-bulb': lambda n: shoot(n, 186, 52, plaque_bulb, centre=False),
     'knob': lambda n: shoot(n, 50, 50, lambda: knob(CREAM)),
     'knob-red': lambda n: shoot(n, 50, 50, lambda: knob(REDL)),
     'g-restart': lambda n: shoot(n, 30, 30, raised(g_restart, PINE)),
@@ -211,9 +311,14 @@ JOBS = {
     'lock': lambda n: shoot(n, 34, 38, lock),
     'hand': lambda n: shoot(n, 62, 84, hand),
     'star': lambda n: shoot(n, 54, 54, star),
-    'present': lambda n: shoot(n, 88, 84, _present('closed'), tilt=lib.A, px=4.6, q=84, centre=False),
-    'present-box': lambda n: shoot(n, 88, 84, _present('box'), tilt=lib.A, px=4.6, q=82, centre=False),
-    'present-lid': lambda n: shoot(n, 88, 84, _present('lid'), tilt=lib.A, px=4.6, q=82, centre=False),
+    'present': lambda n: shoot(n, 88, 84, _present(), tilt=lib.A, px=4.6, q=84, centre=False),
+    **{'present-' + k: lambda n, k=k: shoot(n, 88, 84, _opened(k), tilt=lib.A, px=4.6, q=82, centre=False) for k in ('box', 'lid', 'tissue', 'front')},
+    'bow': lambda n: shoot(n, 108, 64, bow, tilt=lib.A, q=84),
+    'confetti': lambda n: shoot(n, 208, 26, confetti, q=80, centre=False),
+    'phone': lambda n: shoot(n, 56, 96, phone),
+    'table': lambda n: shoot(n, 390, 844, table, tilt=0, px=1.5, q=60, centre=False, pool=True),
+    'tray': lambda n: shoot(n, 200, 200, tray(False), tilt=0, px=2, q=80, centre=False),
+    'tray-felt': lambda n: shoot(n, 200, 200, tray(True), tilt=0, px=2, q=80, centre=False),
     'piece': lambda n: shoot(n, 46, 46, piece),
 }
 

@@ -49,6 +49,8 @@ export const GUIDE = {
   jigSpotCells: 0.95,
   /** The container decoys go in, per scene (default "basket"). */
   basketWord: { kitchen: 'crate' } as Record<string, string>,
+  /** V8: the coach's example, the first of these that is still loose (else the thing with the shortest way). */
+  coachThing: { 'living-room': ['bauble-frost', 'bauble-red'] } as Record<string, readonly string[]>,
   /** Item ring radius: clamp(k x hypot(w, h) + add, min, max) room units (2.2). */
   ring: { k: 0.41, add: 6, min: 20, max: 44 },
 } as const;
@@ -62,8 +64,13 @@ export const GUIDE_TEXT = {
   coachGlow: 'Put each glowing thing in its spot.',
   coachGlowEasy: 'Put each glowing thing on its outline.',
   /** V8 (#74), the new UI: the coach shows one thing being dragged, not a glow on each. */
-  coachDrag: 'Drag each thing back to its spot.',
+  coachDrag: 'Drag each thing to its spot. Small clues show where.',
   coachDragEasy: 'Drag each thing onto its outline.',
+  coachStuck: 'Stuck? Tap the bulb.',
+  /** V8: after a wrong drop (first time): somewhere in the room, in the basket, and the tip's thing during tip 1. */
+  notItsSpot: (word: string) => `Not its spot. Things without one go in the ${word}.`,
+  hasOwnSpot: 'This one has its own spot. Look for a clue.',
+  almost: 'Almost. Tap the bulb for the exact spot.',
   coachHelp: 'Tap the bulb for what\u2019s left, or a tip.',
   jigCoachDrag: 'Drag each piece up into the frame.',
   jigCoachEdge: 'Start with the flat-edged pieces.',

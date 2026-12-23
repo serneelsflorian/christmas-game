@@ -23,7 +23,7 @@ import { createGuide, type Tip } from '../guide/guide.ts';
 import { createCoachTracker, type CoachMemory } from '../guide/coach.ts';
 import { jigArea, trayScrollFor, type Circle } from '../guide/geometry.ts';
 import { dimLayer, narrowLayer, releaseCanvases } from '../guide/spotlight.ts';
-import { announce, buildBubble, buildCoach, counterGroup, panelText, placeBySlot } from '../guide/dom.ts';
+import { announce, buildBubble, buildCoach, counterGroup, panelText, placeBySlot, slip } from '../guide/dom.ts';
 
 export interface JigsawImage {
   /** A blob: URL of the photo already cropped to the board's shape (the page CSP allows img-src blob:). */
@@ -150,6 +150,10 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   if (opts.mode === 'easy') root.classList.add('is-easy');
   if (reduced) root.classList.add('is-reduced');
 
+  /** V8 (#74): the new UI (src/look/ui.css): a wooden tray on a table, pieces of paperboard with a side. */
+  const fresh = document.documentElement.dataset.ui === 'new';
+  const table = fresh ? el('div', 'jig-table') : null;
+  if (table) root.append(table);
   const hud = el('header', 'hud jig-hud');
   const peekBtn = el('button', 'icon-btn jig-peek');
   peekBtn.type = 'button';
@@ -252,6 +256,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
       const s = svgEl('svg', { viewBox: `${f(box.x0)} ${f(box.y0)} ${f(box.w)} ${f(box.h)}`, 'aria-hidden': 'true', focusable: 'false' });
       const clip = svgEl('clipPath', { id: `jc${id}-${i}` });
       clip.append(svgEl('path', { d }));
+      if (fresh) s.append(svgEl('path', { class: 'piece-side', d }));
       s.append(
         clip,
         svgEl('image', { href: image.url, x: 0, y: 0, width: BW, height: f(BH), preserveAspectRatio: 'none', 'clip-path': `url(#jc${id}-${i})` }),
@@ -273,6 +278,13 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     scroller.append(cell);
   });
 
+  // V8: a slot is a groove: its lit lower edge under the dark line
+  if (fresh) {
+    const lit = slotLines.cloneNode(true) as SVGGElement;
+    lit.setAttribute('class', 'jig-slot-lit');
+    slotLines.before(lit);
+  }
+
   let k = 1; // CSS px per board unit
   let trayScale = 1;
   let placedCount = 0;
@@ -292,6 +304,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
     root.style.setProperty('--tray-rows', String(L.rows));
     root.style.setProperty('--jig-tray-cell', `${L.cell}px`);
     k = b.w / BW;
+    root.style.setProperty('--jig-px', `${1 / k}px`); // one CSS px in board units
     trayScale = trayScaleFor(L.cell, cw * k, ch * k, reach * k);
     root.style.setProperty('--box-w', `${(cw + 2 * pad) * k}px`);
     root.style.setProperty('--box-h', `${(ch + 2 * pad) * k}px`);
@@ -347,7 +360,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
   function showToast(text: string, ms: number) {
     if (solved) return;
     toastIsTip = false;
-    toast.textContent = text;
+    toast.textContent = slip(text);
     toast.classList.add('is-shown');
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(hideToast, ms);
@@ -812,6 +825,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
       return;
     }
     root.animate([{ backgroundColor: 'rgba(43, 28, 36, 0)' }, {}], { duration: 200 });
+    table?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
     frame.animate([{ opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1 }], { duration: 280, delay: 200, easing: EO, fill: 'backwards' });
     tray.animate([{ translate: '0 100%' }, { translate: '0 0' }], { duration: 280, delay: 300, easing: EO, fill: 'backwards' });
     hud.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 420, fill: 'backwards' });
@@ -850,7 +864,10 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
         present: () => null,
         slotFree: () => false,
         onNudge: (on) => chip?.classList.toggle('is-nudge', on),
-        onTip: (tip, prev) => renderTip(tip, prev),
+        onTip: (tip, prev) => {
+          renderTip(tip, prev);
+          chip?.classList.toggle('is-tip', tip !== null); // V8: the bulb stays lit during a tip
+        },
         onStuck: () => {},
       })
     : null;
@@ -1020,7 +1037,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
       [
         { icon: ic(opts.icons.piece), text: GUIDE_TEXT.jigCoachDrag },
         easy ? { icon: ic(opts.icons.peek), text: GUIDE_TEXT.jigCoachEdgeEasy } : { icon: ic(opts.icons.edge), text: GUIDE_TEXT.jigCoachEdge },
-        { icon: ic(opts.icons.hint), text: GUIDE_TEXT.coachHelp, help: true },
+        { icon: ic(opts.icons.hint), text: fresh ? GUIDE_TEXT.coachStuck : GUIDE_TEXT.coachHelp, help: true },
       ],
       'jig-coach is-free',
     );

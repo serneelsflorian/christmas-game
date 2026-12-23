@@ -7,6 +7,8 @@ import type { Game } from './game.ts';
 import { PhotoError } from './photoError.ts';
 import { signature, type Present, type PresentSource } from './present.ts';
 import type { GateContext } from './jigsaw/step.ts';
+import { newUi } from './look/ui.ts';
+import { OPEN_MS, PIVOT, bowMarkup, paperConfetti, popOpen, preloadOpening, raysAt, stageMarkup } from './look/opening.ts';
 
 const T = {
   title: 'Your present',
@@ -82,6 +84,10 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   const ac = new AbortController();
   const { signal } = ac;
 
+  /** V8 (#74): the new UI's present, light, confetti and card (docs/design/ui.md). */
+  const v8 = newUi();
+  const pivot = v8 ? PIVOT : '36px 62px';
+
   // ---------- DOM (reveal.md section 10) ----------
   const R = node('div', 'reveal');
   R.setAttribute('role', 'dialog');
@@ -92,7 +98,8 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   const scrim = node('div', 'scrim scrim-snow reveal-scrim');
   const rays = node('div', 'reveal-rays');
   rays.setAttribute('aria-hidden', 'true');
-  rays.innerHTML = svg(art.rays, 'width="100%" height="100%"'); // inlined exactly once (gradient ids)
+  if (v8) rays.append(node('div', 'rays-light'));
+  else rays.innerHTML = svg(art.rays, 'width="100%" height="100%"'); // inlined exactly once (gradient ids)
   const confetti = node('div', 'confetti');
   confetti.setAttribute('aria-hidden', 'true');
   const status = node('p', 'reveal-status');
@@ -125,12 +132,15 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   function makeStage(): HTMLElement {
     const s = node('div', 'stage-gift');
     s.setAttribute('aria-hidden', 'true');
-    s.innerHTML =
+    if (v8) s.innerHTML = stageMarkup();
+    else s.innerHTML =
       svg(art.giftBody, `class="stage-body" width="${GIFT_W}" height="${GIFT_H}"`) +
       svg(art.giftLid, `class="stage-lid" width="${GIFT_W}" height="${GIFT_H}"`);
     R.insertBefore(s, status);
     return s;
   }
+
+  const stageParts = (s: HTMLElement) => s.querySelectorAll<HTMLElement | SVGElement>('.stage-body, .stage-lid');
 
   // ---------- the reveal card, built once when the present first arrives ----------
   let card: HTMLElement | null = null;
@@ -141,7 +151,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   function buildCard(p: Present): HTMLElement {
     if (card) return card;
     const c = node('section', 'card reveal-card');
-    c.insertAdjacentHTML('beforeend', svg(art.cardBow, 'class="card-bow" width="120" height="64"'));
+    c.insertAdjacentHTML('beforeend', v8 ? bowMarkup() : svg(art.cardBow, 'class="card-bow" width="120" height="64"'));
     const tagP = node('p', 'reveal-tag');
     const tagShape = node('span', 'name-tag name-tag--card');
     const tagBody = node('span', 'name-tag-body');
@@ -155,7 +165,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     c.append(title);
     if (p.photo) {
       const slot = node('div', 'photo-slot');
-      const ratio = Math.min(4 / 3, Math.max(3 / 4, p.photo.width / p.photo.height));
+      const ratio = Math.min(v8 ? 16 / 9 : 4 / 3, Math.max(v8 ? 9 / 16 : 3 / 4, p.photo.width / p.photo.height));
       slot.style.setProperty('--ratio', ratio.toFixed(4));
       photoFrame = button('photo-frame', 'photo', '');
       photoFrame.textContent = '';
@@ -253,7 +263,8 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   const stageAt = (c: { x: number; y: number }, s: number) => `translate(${c.x - GIFT_W / 2}px, ${c.y - GIFT_H / 2}px) scale(${s})`;
 
   function raysTop() {
-    if (card) rays.style.top = `${cardLayer.offsetTop + card.offsetTop + 8}px`;
+    if (v8) rays.style.transform = 'scale(1.9)'; // at rest; the opening animates its own
+    if (card) rays.style.top = `${v8 ? raysAt(cardLayer, card) : cardLayer.offsetTop + card.offsetTop + 8}px`;
   }
 
   // ---------- opening (reveal.md section 3) ----------
@@ -289,6 +300,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     confetti.replaceChildren();
     stage?.remove();
     stage = null;
+    R.querySelector('.stage-front')?.remove();
     for (const e of [status, rays, scrim, confetti]) e.removeAttribute('style');
     status.hidden = true;
     layerOn(cardLayer, false);
@@ -316,7 +328,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
         layerOn(cardLayer, true);
         cardLayer.inert = true;
         raysTop();
-        an(rays, [{ opacity: 0 }, { opacity: 0.45 }], { duration: 200, delay: P });
+        an(rays, [{ opacity: 0 }, { opacity: v8 ? 1 : 0.45 }], { duration: 200, delay: P });
         if (card) an(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: P });
       };
       later(200, () => atGate(myAttempt, null, stageCentre(), () => gate(myAttempt, t0, 0, 200)));
@@ -348,8 +360,8 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       { transform: 'rotate(-2deg)' },
       { transform: 'rotate(0)' },
     ];
-    for (const el of stage.querySelectorAll('svg')) {
-      (el as SVGElement).style.transformOrigin = '36px 62px';
+    for (const el of stageParts(stage)) {
+      el.style.transformOrigin = pivot;
       an(el, wig, { duration: 600, delay: 570, easing: EIO, composite: 'add' });
     }
     const st = stage;
@@ -370,6 +382,13 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   /** 4 to 6: lid, burst, confetti, card rise, content, bow, tag swing. P is on the opening's timeline (ms from the tap). */
   function pop(st: HTMLElement, c: { x: number; y: number }, P: number) {
     if (!card) return;
+    if (v8) {
+      layerOn(cardLayer, true);
+      cardLayer.inert = true;
+      popOpen({ an, stage: st, layer: cardLayer, card, rays, confetti, c, at: stageAt(c, STAGE_SCALE), scale: STAGE_SCALE, P });
+      for (const b of paperConfetti(confetti, c.x, c.y + 6, 44)) an(b.el, b.keys, { duration: b.ms, delay: P + 40 + b.delay });
+      return;
+    }
     const lid = st.querySelector('.stage-lid');
     const body = st.querySelector('.stage-body');
     an(
@@ -545,8 +564,8 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
 
   function waitWiggle() {
     if (reduce() || !stage) return;
-    for (const el of stage.querySelectorAll('svg')) {
-      (el as SVGElement).style.transformOrigin = '36px 62px';
+    for (const el of stageParts(stage)) {
+      el.style.transformOrigin = pivot;
       el.animate(
         [
           { transform: 'rotate(0)' },
@@ -565,7 +584,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     clearTimers();
     for (const a of status.getAnimations()) a.cancel();
     status.hidden = true;
-    if (stage) for (const el of stage.querySelectorAll('svg')) for (const a of el.getAnimations()) if (a.id === 'wait') a.cancel();
+    if (stage) for (const el of stageParts(stage)) for (const a of el.getAnimations()) if (a.id === 'wait') a.cancel();
   }
 
   function go(myAttempt: number, p: Present, earliest: number) {
@@ -577,7 +596,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     const before = anims.length;
     addPop(P);
     for (const a of anims.slice(before)) a.currentTime = now;
-    later(P + (reduce() ? 200 : BUSY_AFTER_POP) - now, () => {
+    later(P + (reduce() ? 200 : v8 ? OPEN_MS : BUSY_AFTER_POP) - now, () => {
       if (myAttempt !== attempt) return;
       cardLayer.inert = false;
       busy(false);
@@ -608,7 +627,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   function stuckSpot(): string {
     const c = errLayer.querySelector<HTMLElement>('.error-card');
     const top = errLayer.offsetTop + (c?.offsetTop ?? 0);
-    return `translate(${root.clientWidth / 2 - GIFT_W / 2}px, ${top - GIFT_H * 1.6 + 52}px) scale(1.6)`;
+    return `translate(${root.clientWidth / 2 - GIFT_W / 2}px, ${v8 ? top + 8 - GIFT_H * 1.3 : top - GIFT_H * 1.6 + 52}px) scale(1.6)`;
   }
 
   function fail(kind: ErrKind) {
@@ -623,8 +642,9 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       ec.classList.add('no-gift');
       errLayer.classList.add('no-gift');
     } else {
+      if (v8) stage.style.zIndex = '9'; // it stands on the card's edge, in front of it
       for (const a of stage.getAnimations()) a.pause();
-      for (const el of stage.querySelectorAll('svg')) for (const a of el.getAnimations()) a.cancel();
+      for (const el of stageParts(stage)) for (const a of el.getAnimations()) a.cancel();
       stuck = [
         stage.animate([{ transform: getComputedStyle(stage).transform }, { transform: stuckSpot() }], { duration: 420, easing: EO, fill: 'forwards' }),
         stage.querySelector('.stage-lid')!.animate([{ transform: 'none' }, { transform: 'translate(4px,-7px) rotate(-9deg)' }], {
@@ -652,6 +672,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   }
 
   function retry() {
+    if (stage && v8) stage.style.zIndex = '';
     const ec = errLayer.querySelector<HTMLElement>('.error-card');
     busy(true);
     const myAttempt = ++attempt;
@@ -687,7 +708,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
         layerOn(cardLayer, true);
         cardLayer.inert = true;
         raysTop();
-        an(rays, [{ opacity: 0 }, { opacity: 0.45 }], { duration: 200, delay: P });
+        an(rays, [{ opacity: 0 }, { opacity: v8 ? 1 : 0.45 }], { duration: 200, delay: P });
         if (card) an(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: P });
       };
     }
@@ -745,7 +766,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     raysTop();
     const dur = reduce() ? 200 : 420;
     an(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
-    an(rays, [{ opacity: 0 }, { opacity: 0.45 }], { duration: 420 });
+    an(rays, [{ opacity: 0 }, { opacity: v8 ? 1 : 0.45 }], { duration: 420 });
     an(
       card,
       [
@@ -876,6 +897,11 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     },
     { signal },
   );
+
+  if (v8) {
+    const t = window.setTimeout(() => preloadOpening(!!opts.interlude), 1500); // after the room's own pictures
+    signal.addEventListener('abort', () => window.clearTimeout(t));
+  }
 
   return {
     open() {

@@ -133,8 +133,13 @@
   height: 48px;
   padding: 0;
   border-radius: 0;
-  background: url('../../design/ui/plaque.webp') center / 186px 52px no-repeat;
+  background: url('../../design/ui/plaque-bulb.webp') center / 186px 52px no-repeat;
   box-shadow: none;
+}
+
+/* all tidy: the bulb is gone, the plate is whole */
+:root[data-ui='new'] .counter-group.is-done {
+  background-image: url('../../design/ui/plaque.webp');
 }
 
 /* its shadow on the wall: inside the plate's cut corners */
@@ -214,7 +219,7 @@
 :root[data-ui='new'] .help-chip[aria-expanded='true'] {
   width: 46px;
   height: 46px;
-  margin-right: -3px;
+  margin-right: 0;
   background: none;
   box-shadow: none;
 }
@@ -240,6 +245,7 @@
 }
 
 :root[data-ui='new'] .help-chip.is-nudge .ic-lit,
+:root[data-ui='new'] .help-chip.is-tip .ic-lit,
 :root[data-ui='new'] .help-chip[aria-expanded='true'] .ic-lit {
   opacity: 1;
 }
@@ -257,6 +263,7 @@
   pointer-events: none;
 }
 
+:root[data-ui='new'] .help-chip.is-tip::before,
 :root[data-ui='new'] .help-chip[aria-expanded='true']::before {
   opacity: 0.7;
 }
@@ -300,21 +307,17 @@
 :root[data-ui='new'] .turn-note,
 :root[data-ui='new'] .jig-help {
   border: 12px solid transparent;
-  border-image: var(--ui-slip) 24 fill / 12px stretch;
+  border-image: var(--ui-slip) 36 fill / 12px stretch;
   border-radius: 3px;
   /* the same paper behind the nine parts: no hairlines between them */
   background: linear-gradient(#faf0dc, #faf0dc) center / calc(100% - 8px) calc(100% - 8px) no-repeat border-box;
-  box-shadow: 0 1px 2px rgba(45, 22, 8, 0.4), 0 7px 11px -3px rgba(45, 22, 8, 0.55);
+  box-shadow: 0 1px 1px rgba(45, 22, 8, 0.45), 0 3px 4px rgba(45, 22, 8, 0.28), 0 11px 16px -4px rgba(35, 16, 4, 0.6);
   color: var(--c-ink);
 }
 
 :root[data-ui='new'] .toast,
 :root[data-ui='new'] .loading-note {
   padding: 0 7px;
-  font-weight: 700;
-}
-
-:root[data-ui='new'] .toast.toast--tip {
   font-weight: 500;
 }
 
@@ -323,7 +326,7 @@
   color: var(--c-berry);
 }
 
-/* ---------- help: a paper note hung from the plate by two threads ---------- */
+/* ---------- help and coach: a paper slip under the plate ---------- */
 :root[data-ui='new'] .help-bubble,
 :root[data-ui='new'] .help-bubble.is-compact {
   width: min(332px, calc(100% - 24px));
@@ -331,23 +334,12 @@
 }
 
 :root[data-ui='new'] .guide-panel::before {
-  left: 50%;
-  top: -23px;
-  width: 104px;
-  height: 21px;
-  margin-left: -52px;
-  border: 0;
-  border-radius: 0;
-  transform: none;
-  background:
-    radial-gradient(circle at 4px 17px, #6d4712 0 1.1px, #e3bd68 1.5px 3px, #8d5f14 3.4px 3.7px, transparent 4px),
-    radial-gradient(circle at 100px 17px, #6d4712 0 1.1px, #e3bd68 1.5px 3px, #8d5f14 3.4px 3.7px, transparent 4px),
-    linear-gradient(90deg, transparent 3.2px, #8a3d2c 3.2px 4.8px, transparent 4.8px 99.2px, #8a3d2c 99.2px 100.8px, transparent 100.8px) 0 0 / 100% 17px no-repeat;
+  display: none;
 }
 
 :root[data-ui='new'] .help-title {
   margin: 0 0 7px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 :root[data-ui='new'] .help-actions {
@@ -429,8 +421,8 @@
 :root[data-ui='new'] .guide-btn {
   height: 48px;
   gap: 5px;
-  padding: 0;
-  font-size: 14.5px;
+  padding: 0 10px;
+  font-size: 15.5px;
   color: var(--c-ink);
   text-shadow: none;
 }
@@ -459,15 +451,15 @@
   content: '';
   position: static;
   flex: none;
-  width: 21px;
-  height: 27px;
-  margin-top: -3px;
+  width: 18px;
+  height: 24px;
+  margin: -3px 0 0 -3px;
   background: url('../../design/ui/hand.webp') center / contain no-repeat;
 }
 
 :root[data-ui='new'] .guide-btn.is-main::before {
   position: static;
-  width: 27px;
+  width: 24px;
   background-image: var(--ui-bulb-lit);
 }
 
@@ -485,6 +477,7 @@
   grid-template-columns: 32px 1fr;
   column-gap: 8px;
   font-weight: 500;
+  text-wrap: balance;
 }
 
 :root[data-ui='new'] .coach-ic,
@@ -511,15 +504,22 @@
   pointer-events: none;
 }
 
-:root[data-ui='new'] .g-demo-move {
+/* one round is 3.6 s: grab, carry, let go on the place, its light, half a second of rest */
+:root[data-ui='new'] .g-demo > div {
   position: absolute;
+}
+
+:root[data-ui='new'] .g-demo-move {
   opacity: 0;
-  animation: ui-demo 3000ms var(--ease-in-out) 200ms infinite;
+  animation: ui-demo 3600ms linear 200ms infinite;
+}
+
+:root[data-ui='new'] .g-demo-move.is-hand {
+  animation-name: ui-demo-hand;
 }
 
 :root[data-ui='new'] .g-demo-thing {
   position: absolute;
-  opacity: 0.92;
 }
 
 :root[data-ui='new'] .g-demo-thing > .pic-up {
@@ -536,13 +536,56 @@
   max-width: none;
 }
 
+:root[data-ui='new'] .g-demo-spot,
+:root[data-ui='new'] .g-demo-cue {
+  opacity: 0;
+  animation: ui-demo-spot 3600ms ease-in-out 200ms infinite;
+}
+
+:root[data-ui='new'] .g-demo-spot .g-shape-box {
+  left: 0;
+  top: 0;
+}
+
+:root[data-ui='new'] .g-demo-ring {
+  position: absolute;
+  border-radius: 14px;
+  box-shadow: 0 0 0 2.5px #ffe9b0, 0 0 14px 5px rgba(255, 196, 92, 0.85);
+}
+
+:root[data-ui='new'] .g-demo-cue {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #ffe9b0, 0 0 12px 5px rgba(255, 196, 92, 0.9);
+}
+
+:root[data-ui='new'] .g-demo-path {
+  display: none;
+  height: 0;
+  border-top: 3px dashed #ffe9b0;
+  transform-origin: 0 0;
+}
+
 @keyframes ui-demo {
-  0% { opacity: 0; transform: translate(10px, 12px) scale(1.1); }
-  12% { opacity: 1; transform: translate(0, 0) scale(1); }
-  22% { opacity: 1; transform: translate(0, 0) scale(0.95); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
-  72% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(0.95); }
-  80% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); }
-  92%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.04); }
+  0%, 9% { opacity: 0; transform: none; }
+  13% { opacity: 1; transform: none; }
+  20% { opacity: 1; transform: scale(1.06); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+  58% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1.06); animation-timing-function: ease-out; }
+  63%, 88% { opacity: 1; transform: translate(var(--dx), var(--dy)); }
+  96%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+@keyframes ui-demo-hand {
+  0% { opacity: 0; transform: translate(12px, 14px) scale(1.1); animation-timing-function: ease-out; }
+  11% { opacity: 1; transform: none; }
+  20% { opacity: 1; transform: scale(0.94); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+  58% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(0.94); animation-timing-function: ease-out; }
+  66% { opacity: 1; transform: translate(calc(var(--dx) + 9px), calc(var(--dy) + 11px)) scale(1.06); }
+  76%, 100% { opacity: 0; transform: translate(calc(var(--dx) + 16px), calc(var(--dy) + 20px)) scale(1.08); }
+}
+@keyframes ui-demo-spot {
+  0%, 22% { opacity: 0; }
+  36%, 58% { opacity: 0.75; }
+  66%, 84% { opacity: 1; }
+  96%, 100% { opacity: 0; }
 }
 
 /* ---------- what's left: every thing swells a little in a pool of lamp light ----------
@@ -567,10 +610,21 @@
   );
 }
 
-:root[data-ui='new'] .g-spark svg * {
-  fill: #fffaf0;
-  stroke: #8d5f14;
-  stroke-width: 2;
+/* no four-pointed twinkles: a tidied thing throws a few foil dots and a small star */
+:root[data-ui='new'] .g-spark,
+:root[data-ui='new'] .sparkle svg,
+:root[data-ui='new'] .jig-sparkle svg {
+  display: none;
+}
+
+:root[data-ui='new'] .sparkle,
+:root[data-ui='new'] .jig-sparkle {
+  background: url('../../design/ui/star.webp') center / contain no-repeat;
+}
+
+:root[data-ui='new'] .sparkle:nth-of-type(2n),
+:root[data-ui='new'] .jig-sparkle:nth-of-type(2n) {
+  background: radial-gradient(circle at 42% 38%, #fff1c2 0 9%, #e2ae48 22%, #a8741f 31%, transparent 34%);
 }
 
 :root[data-ui='new'] .item.is-left .art {
@@ -623,18 +677,24 @@
 
 :root[data-ui='new'] .g-spot .dash,
 :root[data-ui='new'] .hint-ring-dash {
-  fill: #ffe9b0;
-  fill-opacity: 0.3;
+  fill: none;
   stroke: #f3cf7d;
   stroke-width: 3;
   stroke-dasharray: none;
 }
 
 :root[data-ui='new'] .g-area-edge {
+  fill: #ffcf74;
+  fill-opacity: 0.18;
   stroke: #f3cf7d;
-  stroke-opacity: 0.85;
-  stroke-width: 1.5;
+  stroke-opacity: 0.95;
+  stroke-width: 2.5;
   stroke-dasharray: none;
+}
+
+/* the name tag lies in the room: a tip's dim falls over it too */
+:root[data-ui='new'] .stage > .tags {
+  z-index: 2;
 }
 
 /* ---------- on the present: brass padlock, paper tag, bubble ---------- */
@@ -654,11 +714,12 @@
 }
 
 :root[data-ui='new'] .name-tag-body {
+  padding: 1px;
   background: #b98f57;
 }
 
 :root[data-ui='new'] .name-tag-text {
-  margin: 1px;
+  margin: 0;
   background: linear-gradient(100deg, #fffaf0, #f3e2c1);
   font-weight: 700;
 }
@@ -743,7 +804,7 @@
   bottom: -26px;
   width: 172px;
   height: auto;
-  margin-left: -88px;
+  margin-left: -86px;
   max-width: none;
   animation: ui-present-in 520ms var(--ease-spring) 180ms both;
 }
@@ -769,6 +830,7 @@
   display: flex;
   flex-direction: column;
   margin-top: -5px;
+  clip-path: inset(5px -4px -4px); /* its torn top edge stays behind the green half */
   border: 12px solid transparent;
   border-image: var(--ui-sheet) 24 fill / 12px stretch;
   background: linear-gradient(#faf0dc, #faf0dc) center / calc(100% - 8px) calc(100% - 8px) no-repeat border-box;
@@ -798,6 +860,12 @@
   text-wrap: balance;
 }
 
+:root[data-ui='new'] .title-line {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 :root[data-ui='new'] .card-body {
   text-wrap: pretty;
 }
@@ -823,8 +891,8 @@
 :root[data-ui='new'] .card .music-card {
   position: absolute;
   z-index: 3;
-  top: 17px;
-  right: 17px;
+  top: 23px;
+  right: 23px;
   width: 40px;
   height: 40px;
   background: url('../../design/ui/knob.webp') center / 43px 43px no-repeat;
@@ -842,7 +910,7 @@
   }
   :root[data-ui='new'] .card-present {
     width: 142px;
-    margin-left: -73px;
+    margin-left: -71px;
     bottom: -20px;
   }
   :root[data-ui='new'] .card-present-shade {
@@ -856,14 +924,494 @@
 }
 
 @media (max-width: 359px) {
+  /* side by side also here, so the slip stays short and in the top slot */
+  :root[data-ui='new'] .help-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+  :root[data-ui='new'] .guide-btn {
+    padding: 0 4px;
+    font-size: 15px;
+  }
+  :root[data-ui='new'] .guide-btn::before {
+    display: none;
+  }
   :root[data-ui='new'] .hud {
     gap: 6px;
     padding-left: 10px;
     padding-right: 10px;
   }
   :root[data-ui='new'] .card-title {
-    font-size: 25px;
-    line-height: 29px;
+    font-size: 24px;
+    line-height: 28px;
+  }
+  :root[data-ui='new'] .card-sheet {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  :root[data-ui='new'] .title-line:first-child {
+    white-space: nowrap;
+  }
+}
+
+/* ---------- the opening: the same present, in parts ---------- */
+:root[data-ui='new'] .scrim-snow {
+  background: radial-gradient(90% 60% at 50% 42%, rgba(38, 20, 10, 0.5), rgba(22, 9, 3, 0.84));
+}
+
+:root[data-ui='new'] .rays-light {
+  width: 100%;
+  height: 100%;
+  background: url('../../design/ui/burst.webp') center / contain no-repeat;
+  animation: rays-spin 90s linear infinite;
+}
+
+/* the pictures are 88 x 84 around a present that is 72 x 64 in the room */
+:root[data-ui='new'] .stage-gift > img {
+  position: absolute;
+  left: -4.5px;
+  top: -9.5px;
+  width: 81px;
+  height: 77.3px;
+  max-width: none;
+}
+
+:root[data-ui='new'] .stage-lid {
+  transform-origin: 40.5px 31.5px;
+}
+
+:root[data-ui='new'] .stage-tissue {
+  opacity: 0;
+  transform-origin: 50% 61%;
+}
+
+:root[data-ui='new'] .stage-front {
+  z-index: 9;
+}
+
+:root[data-ui='new'] .stage-lock {
+  left: 25px;
+  top: 28px;
+  width: 22px;
+  height: 25px;
+  background: url('../../design/ui/lock.webp') center / contain no-repeat;
+}
+
+:root[data-ui='new'] .stage-lock svg {
+  display: none;
+}
+
+:root[data-ui='new'] .paper-bit {
+  position: absolute;
+  left: -13px;
+  top: -13px;
+  width: 26px;
+  height: 26px;
+  background: url('../../design/ui/confetti.webp') 0 0 / 208px 26px no-repeat;
+  opacity: 0;
+}
+
+/* ---------- the reveal's papers: present card, puzzle card, error card ---------- */
+:root[data-ui='new'] .reveal-card,
+:root[data-ui='new'] .puzzle-card,
+:root[data-ui='new'] .error-card {
+  border: 12px solid transparent;
+  border-image: var(--ui-sheet) 24 fill / 12px stretch;
+  border-radius: 3px;
+  background: linear-gradient(#faf0dc, #faf0dc) center / calc(100% - 8px) calc(100% - 8px) no-repeat border-box;
+}
+
+:root[data-ui='new'] .reveal-card {
+  padding: 23px 12px 0;
+}
+
+:root[data-ui='new'] .card > .card-bow {
+  top: -44px;
+  width: 116px;
+  height: auto;
+  margin-left: -58px;
+  max-width: none;
+}
+
+/* the tag hangs from the bow */
+:root[data-ui='new'] .reveal-tag {
+  position: relative;
+  margin-bottom: 9px;
+}
+
+:root[data-ui='new'] .reveal-tag .name-tag {
+  transform-origin: 50% -14px;
+}
+
+:root[data-ui='new'] .name-tag--card .name-tag-text {
+  font-weight: 700;
+}
+
+/* a small thing that never lies in the room, so it may have a real cut-out shadow */
+:root[data-ui='new'] .name-tag--card {
+  filter: drop-shadow(0 2px 2px rgba(70, 36, 10, 0.45));
+}
+
+:root[data-ui='new'] .reveal-card .card-title.display {
+  margin-bottom: 14px;
+}
+
+/* a printed photograph in four paper corners */
+:root[data-ui='new'] .photo-frame {
+  position: relative;
+  border: 8px solid #fffdf7;
+  border-radius: 1px;
+  overflow: visible;
+  background: #fffdf7;
+  box-shadow: 0 1px 2px rgba(45, 22, 8, 0.45), 0 6px 12px -3px rgba(45, 22, 8, 0.5);
+}
+
+:root[data-ui='new'] .photo-frame::after {
+  content: '';
+  position: absolute;
+  inset: -10.5px;
+  border: 21px solid transparent;
+  border-image: url('../../design/ui/corners.webp') 63 / 21px stretch;
+  pointer-events: none;
+}
+
+:root[data-ui='new'] .photo-frame:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+:root[data-ui='new'] .signature {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 19px;
+  line-height: 24px;
+}
+
+:root[data-ui='new'] .reveal-actions {
+  gap: 9px;
+}
+
+:root[data-ui='new'] .btn-text {
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+:root[data-ui='new'] .btn-text:active {
+  background: rgba(150, 100, 50, 0.14);
+}
+
+:root[data-ui='new'] .btn-text > svg {
+  display: none;
+}
+
+:root[data-ui='new'] .btn-text:has(> svg)::before {
+  content: '';
+  width: 22px;
+  height: 22px;
+  background: url('../../design/ui/g-restart.webp') center / contain no-repeat;
+}
+
+:root[data-ui='new'] .photo-viewer {
+  background: rgba(24, 10, 4, 0.93);
+}
+
+:root[data-ui='new'] .photo-viewer img {
+  border: 10px solid #fffdf7;
+  border-radius: 1px;
+  background: #fffdf7;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+:root[data-ui='new'] .photo-close {
+  position: absolute;
+}
+
+/* waiting: a slip under the present */
+:root[data-ui='new'] .reveal-status {
+  border: 12px solid transparent;
+  border-image: var(--ui-slip) 36 fill / 12px stretch;
+  border-radius: 3px;
+  background: linear-gradient(#faf0dc, #faf0dc) center / calc(100% - 8px) calc(100% - 8px) no-repeat border-box;
+  box-shadow: 0 1px 1px rgba(45, 22, 8, 0.45), 0 11px 16px -4px rgba(20, 8, 2, 0.6);
+  padding: 0 7px;
+}
+
+:root[data-ui='new'] .reveal-status i {
+  background: var(--c-berry);
+}
+
+/* the present stands on the card's top edge, in its own shade */
+:root[data-ui='new'] .puzzle-card:not(.no-gift)::before,
+:root[data-ui='new'] .error-card:not(.no-gift)::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  width: 146px;
+  height: 26px;
+  margin-left: -73px;
+  background: radial-gradient(closest-side, rgba(52, 26, 8, 0.62), rgba(52, 26, 8, 0.28) 55%, rgba(52, 26, 8, 0));
+}
+
+:root[data-ui='new'] .puzzle-card,
+:root[data-ui='new'] .error-card {
+  padding: 22px 14px 10px;
+}
+
+:root[data-ui='new'] .error-card {
+  padding-bottom: 0;
+}
+
+/* ---------- jigsaw: a wooden tray on a table, a felt-lined drawer with the loose pieces ---------- */
+:root[data-ui='new'] .jig {
+  background: none;
+}
+
+:root[data-ui='new'] .jig-table {
+  position: absolute;
+  inset: 0;
+  background: #2f1c10 url('../../design/ui/table.webp') center / 100% 100% no-repeat;
+}
+
+/* the tray: its rim lies outside the photo, cut in nine; the shade the rim throws belongs to the picture */
+:root[data-ui='new'] .jig-frame {
+  isolation: isolate;
+  padding: 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:root[data-ui='new'] .jig-frame::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -6px;
+  border: 20px solid transparent;
+  border-image: url('../../design/ui/tray.webp') 46 fill / 20px stretch;
+  border-radius: 5px;
+  background: linear-gradient(#d9bd90, #d9bd90) center / calc(100% - 16px) calc(100% - 16px) no-repeat border-box;
+  box-shadow: 0 2px 3px rgba(20, 8, 2, 0.55), 0 14px 22px -4px rgba(16, 6, 1, 0.75);
+}
+
+/* solved: the lamp's light around the tray */
+:root[data-ui='new'] .jig-frame::after {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: -34%;
+  background: radial-gradient(closest-side, rgba(255, 214, 128, 0.95) 45%, rgba(255, 190, 90, 0.5) 66%, rgba(255, 176, 70, 0));
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 500ms var(--ease-out) 150ms, transform 900ms var(--ease-out) 150ms;
+}
+
+:root[data-ui='new'] .is-solved .jig-frame::after {
+  opacity: 1;
+  transform: none;
+}
+
+:root[data-ui='new'] .jig-board {
+  border-radius: 0;
+  background: none;
+}
+
+:root[data-ui='new'] .jig-full,
+:root[data-ui='new'] .jig-glint {
+  border-radius: 1px;
+}
+
+/* slots: thin grooves cut in the wood. No change while a piece is near: nothing is painted during a drag */
+:root[data-ui='new'] .jig-slot-lines path,
+:root[data-ui='new'] .jig-board.is-near .jig-slot-lines path {
+  stroke: #6d4019;
+  stroke-opacity: 0.55;
+  stroke-width: 1.3;
+  stroke-dasharray: none;
+  transition: none;
+}
+
+:root[data-ui='new'] .jig-slot-lit path {
+  fill: none;
+  stroke: #fff6df;
+  stroke-opacity: 0.6;
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+:root[data-ui='new'] .jig-slot-lit {
+  transform: translate(calc(var(--jig-px) * 0.9), calc(var(--jig-px) * 1.2));
+}
+
+/* pieces: the print on paperboard, with its side below */
+:root[data-ui='new'] .piece-side {
+  fill: #a98556;
+  stroke: #8a6538;
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+  transform: translateY(calc(var(--jig-px) * 2.2));
+}
+
+:root[data-ui='new'] .piece-line {
+  stroke: #f3e2c2;
+  stroke-width: 1.1;
+}
+
+:root[data-ui='new'] .jig-placed .piece-side {
+  display: none;
+}
+
+:root[data-ui='new'] .jig-placed .piece-line {
+  stroke: #2c1608;
+  stroke-opacity: 0.42;
+  stroke-width: 1;
+}
+
+:root[data-ui='new'] .is-solved .piece-line {
+  stroke-opacity: 0;
+}
+
+:root[data-ui='new'] .jig-cell .piece,
+:root[data-ui='new'] .jig-drag .piece.is-flying {
+  filter: drop-shadow(0 3px 2px rgba(4, 20, 12, 0.55));
+}
+
+:root[data-ui='new'] .jig-drag .piece.is-lifted {
+  filter: drop-shadow(0 12px 8px rgba(24, 10, 2, 0.5));
+}
+
+:root[data-ui='new'] .jig-cell .piece:focus-visible {
+  outline-color: #f6dd9c;
+}
+
+/* the drawer runs past both sides and the bottom of the screen */
+:root[data-ui='new'] .jig-tray {
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:root[data-ui='new'] .jig-tray::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -12px -30px;
+  border: 20px solid transparent;
+  border-image: url('../../design/ui/tray-felt.webp') 46 fill / 20px stretch;
+  border-radius: 5px;
+  background: linear-gradient(#1f4b37, #1f4b37) center / calc(100% - 16px) calc(100% - 16px) no-repeat border-box;
+  box-shadow: 0 -3px 12px rgba(16, 6, 1, 0.6);
+}
+
+:root[data-ui='new'] .jig-tray-fade.is-l {
+  top: 14px;
+  background: linear-gradient(to right, rgba(24, 64, 46, 0.9), rgba(24, 64, 46, 0));
+}
+
+:root[data-ui='new'] .jig-tray-fade.is-r {
+  top: 14px;
+  background: linear-gradient(to left, rgba(21, 58, 40, 0.85), rgba(21, 58, 40, 0));
+}
+
+/* the slip on the drawer's edge */
+:root[data-ui='new'] .jig-help,
+:root[data-ui='new'] .jig-toast {
+  height: 38px;
+  border-width: 9px;
+  border-image-width: 9px;
+  padding: 0 9px;
+  line-height: 20px;
+  font-size: 16.5px;
+  overflow: visible;
+}
+
+:root[data-ui='new'] .jig-help {
+  font-weight: 700;
+}
+
+:root[data-ui='new'] .jig-help.is-sr:not(:focus-visible) {
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+
+/* coach and tips in brass */
+:root[data-ui='new'] .jig-coach .coach-row:nth-child(2) .coach-ic {
+  background: url('../../design/ui/piece.webp') center / 32px auto no-repeat;
+}
+
+:root[data-ui='new'] .is-easy .jig-coach .coach-row:nth-child(2) .coach-ic {
+  background: url('../../design/ui/g-peek.webp') center / 28px auto no-repeat;
+}
+
+:root[data-ui='new'] .g-board .g-edge-slots path {
+  stroke: #ffd98a;
+  stroke-width: 2.6;
+}
+
+:root[data-ui='new'] .g-board .g-edge-slots-under path,
+:root[data-ui='new'] .g-board .g-slot-edge {
+  stroke: #5b3710;
+}
+
+:root[data-ui='new'] .g-board .g-slot-dash {
+  fill: #ffe2a0;
+  fill-opacity: 0.45;
+  stroke: #f3cf7d;
+  stroke-dasharray: none;
+}
+
+:root[data-ui='new'] .jig-cell.is-tip::before {
+  border-radius: 12px;
+  box-shadow: 0 0 0 2.5px #f3cf7d, 0 0 0 4px rgba(60, 34, 8, 0.8), 0 0 10px 6px rgba(255, 205, 110, 0.55);
+}
+
+/* ---------- turn your phone ---------- */
+:root[data-ui='new'] .turn-layer {
+  background: rgba(30, 14, 6, 0.72);
+}
+
+:root[data-ui='new'] .turn-note {
+  gap: 10px;
+  padding: 6px 18px 8px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  color: var(--c-pine-deep);
+}
+
+:root[data-ui='new'] .turn-note > svg {
+  display: none;
+}
+
+:root[data-ui='new'] .turn-note::before {
+  content: '';
+  width: 56px;
+  height: 96px;
+  background: url('../../design/ui/phone.webp') center / contain no-repeat;
+  animation: ui-turn 3200ms var(--ease-in-out) infinite;
+}
+
+@keyframes ui-turn {
+  0%, 18% { transform: rotate(-90deg); }
+  42%, 90% { transform: none; }
+  100% { transform: rotate(-90deg); }
+}
+
+/* short screens */
+@media (max-height: 700px) {
+  :root[data-ui='new'] .reveal-card {
+    padding-top: 20px;
+  }
+  :root[data-ui='new'] .reveal-tag {
+    margin-bottom: 6px;
+  }
+  :root[data-ui='new'] .reveal-card .card-title.display {
+    margin-bottom: 11px;
+  }
+  :root[data-ui='new'] .reveal-actions {
+    gap: 5px;
   }
 }
 
@@ -872,6 +1420,8 @@
   :root[data-ui='new'] .icon-btn.music.is-playing::before,
   :root[data-ui='new'] .item.is-left .art,
   :root[data-ui='new'] .card-present,
+  :root[data-ui='new'] .rays-light,
+  :root[data-ui='new'] .turn-note::before,
   :root[data-ui='new'] .help-chip.is-nudge .ic-lit,
   :root[data-ui='new'] .help-chip.is-nudge::before {
     animation: none;
@@ -880,12 +1430,17 @@
     opacity: 1;
     transform: none;
   }
-  /* the hand rests on the example thing */
-  :root[data-ui='new'] .g-demo-move {
+  /* the hand rests on the example thing, a dashed line leads to its lit place */
+  :root[data-ui='new'] .g-demo-move,
+  :root[data-ui='new'] .g-demo-spot,
+  :root[data-ui='new'] .g-demo-cue {
     animation: none;
     opacity: 1;
   }
-  :root[data-ui='new'] .g-demo-thing {
+  :root[data-ui='new'] .g-demo-move:not(.is-hand) {
     display: none;
+  }
+  :root[data-ui='new'] .g-demo-path {
+    display: block;
   }
 }

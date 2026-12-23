@@ -298,6 +298,8 @@ export function createJigsawStep(source: JigsawSource, opts: JigsawStepOptions):
         const finish = () => {
           if (!alive()) return;
           clear();
+          // V8: the scrim's own fade-in may have been dropped by the browser meanwhile (a finished animation under a newer one)
+          if (doc.documentElement.dataset.ui === 'new') scrim.style.opacity = '1';
           if (stage) stage.style.zIndex = '';
           resolve();
         };
@@ -313,6 +315,7 @@ export function createJigsawStep(source: JigsawSource, opts: JigsawStepOptions):
         an(v.hud, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
         an(v.frame, [{ translate: '0 0', scale: 1, opacity: 1 }, { translate: `${centre.x - bc.x}px ${centre.y - bc.y}px`, scale: 0.25, opacity: 0 }], { duration: 420, easing: EIN, fill: 'forwards' });
         an(v.root, [{ backgroundColor: 'rgba(43, 28, 36, 0.62)' }, { backgroundColor: 'rgba(43, 28, 36, 0)' }], { duration: 420, fill: 'forwards' });
+        an(v.root.querySelector('.jig-table'), [{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }); // V8: the table
         an(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, fill: 'forwards' });
         an(v.root.querySelector('.jig-tray'), [{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
         // the present (still locked) comes back at the stage centre

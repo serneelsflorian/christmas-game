@@ -95,9 +95,13 @@ export function showStartCard(
   if (fresh) card.append(cardFront(), page);
   else card.insertAdjacentHTML('beforeend', svg(art.cardBow, 'class="card-bow" width="120" height="64"'));
   const personal = demo === null && lv.name !== '';
-  page.append(node('p', 'eyebrow', personal ? 'A christmas card for' : 'A christmas card'));
+  page.append(node('p', 'eyebrow', personal ? (fresh ? 'A christmas card for you' : 'A christmas card for') : 'A christmas card'));
   const title = node('h1', 'card-title', personal ? `Merry Christmas, ${lv.name}!` : 'Merry Christmas!');
   title.id = 'start-title';
+  if (fresh && personal) {
+    // the greeting stays in one piece, the name on the line below it
+    title.replaceChildren(node('span', 'title-line', 'Merry Christmas,'), ' ', node('span', 'title-line', `${lv.name}!`));
+  }
   page.append(title);
   page.append(node('p', 'card-body', lv.greeting.trim() || scene.config.defaultGreeting));
   let strip = thumbs(scene);

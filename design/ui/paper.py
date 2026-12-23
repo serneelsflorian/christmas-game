@@ -43,13 +43,18 @@ def save(name, rgb, a, q=80):
     Image.fromarray(im, 'RGBA').save(p, 'WEBP', quality=q, method=6, alpha_quality=80); print(name, im.shape, os.path.getsize(p))
 
 
-def sheet(name, w, h, px, col, q, rough=.9, grain=1.0):
+def sheet(name, w, h, px, col, q, rough=.9, grain=1.0, cut=None, relief=1.0):
+    """cut: where the CSS cuts the sheet in nine (CSS px); the paper is plain there, so the stretched parts meet unseen."""
     W, H = round(w * px), round(h * px)
     d = deckle(H, W, 1.1 * px, rough * px, px)
     z = noise(H, W, 5 * px, 4, .7) * 2.2 * grain + fibres(H, W, int(W * H / 900), 16 * px) * .5 * grain
     lift = np.clip(d / (2.2 * px), 0, 1); lift = 1 - (1 - lift) ** 2                 # the feathered edge is thinner
-    lit = shade(z + lift * 1.6 * px, .055)
+    lit = shade(z + lift * 1.6 * px * relief, .055)
     tone = 1 + (noise(H, W, 90 * px, 2) - .5) * .045
+    if cut:
+        y, x = np.mgrid[0:H, 0:W] / px; k = np.ones((H, W))
+        for v, L in ((x, w), (y, h)): k *= np.clip((np.minimum(np.abs(v - cut), np.abs(v - (L - cut))) - .8) / 3, 0, 1)
+        tone = 1 + (tone - 1) * k; rim = np.clip(1 - d / (5 * px), 0, 1); lit = 1 + (lit - 1) * np.maximum(k, rim)
     rgb = hexa(col)[None, None] * (lit * tone)[..., None]
     edge = np.clip(1 - d / (5 * px), 0, 1)[..., None] ** 2; rgb = rgb * (1 - edge * np.array([.04, .075, .13]))
     save(name, rgb, np.clip(d / (.7 * px) + .5, 0, 1), q)
@@ -67,7 +72,9 @@ def flake(d, x, y, r, k, t):
 
 
 def star(d, x, y, r, k):
-    d.polygon([((x + np.cos(-np.pi / 2 + i * np.pi / 4) * (r if i % 2 == 0 else r * .3)) * k, (y + np.sin(-np.pi / 2 + i * np.pi / 4) * (r if i % 2 == 0 else r * .3)) * k) for i in range(8)], fill=255)
+    """A small five-pointed foil star; under 5 px a foil dot."""
+    if r < 5: d.ellipse([(x - r * .42) * k, (y - r * .42) * k, (x + r * .42) * k, (y + r * .42) * k], fill=255); return
+    d.polygon([((x + np.sin(i * np.pi / 5) * (r if i % 2 == 0 else r * .48)) * k, (y - np.cos(i * np.pi / 5) * (r if i % 2 == 0 else r * .48)) * k) for i in range(10)], fill=255)
 
 
 def branch(d, x, y, ang, L, k, flip=1):
@@ -88,7 +95,7 @@ def front(name, w, h, px, q):
     def dots(d, k):
         for x, y, r in ((80, 30, 1.6), (140, 52, 1.4), (200, 26, 1.7), (262, 28, 1.4), (60, 66, 1.4), (276, 82, 1.6), (100, 98, 1.5), (246, 72, 1.4), (30, 72, 1.3), (312, 88, 1.3), (170, 34, 1.2), (24, 28, 1.3), (318, 30, 1.4), (120, 72, 1.3)): d.ellipse([(x - r) * k, (y - r) * k, (x + r) * k, (y + r) * k], fill=255)
     def foil(d, k):
-        for x, y, r in ((150, 28, 7), (206, 58, 5), (90, 52, 5), (262, 52, 5.5), (62, 112, 4.5), (322 - 40, 126, 4.5)): star(d, x, y, r, k)
+        for x, y, r in ((152, 27, 6.5), (206, 58, 4), (90, 50, 5.5), (250, 50, 5), (62, 112, 4.5), (282, 126, 4.5), (178, 20, 3.5), (118, 66, 3.5)): star(d, x, y, r, k)
         r = 10; b = [m * k, m * k, (w - m) * k, (h + 40) * k]
         d.rounded_rectangle(b, radius=r * k, outline=255, width=round(1.5 * k)); d.rounded_rectangle([b[0] + 4 * k, b[1] + 4 * k, b[2] - 4 * k, b[3]], radius=(r - 3) * k, outline=255, width=max(1, round(.6 * k)))
     def fir(d, k):
@@ -111,6 +118,31 @@ def front(name, w, h, px, q):
     save(name, rgb, np.clip(d / (.7 * px) + .5, 0, 1), q)
 
 
-sheet('sheet', 200, 260, 2, '#FBF1DD', 68, grain=1.9)
-sheet('slip', 140, 64, 2, '#FBF1DD', 74, rough=.7, grain=.45)
+def burst(name, size, q):
+    """The light out of the open box: uneven soft shafts and a bright heart, warm white on clear."""
+    y, x = np.mgrid[0:size, 0:size]; c = (size - 1) / 2; dx, dy = (x - c) / c, (y - c) / c; d = np.hypot(dx, dy); a = np.arctan2(dy, dx)
+    rays = np.zeros_like(d)
+    for i in range(13):
+        a0 = i * 2 * np.pi / 13 + rng.normal(0, .12); w = .1 + rng.random() * .13; k = .35 + rng.random() * .65; L = .7 + rng.random() * .3
+        t = (a - a0 + np.pi) % (2 * np.pi) - np.pi; rays = np.maximum(rays, k * np.exp(-(t / w) ** 2) * np.clip(1 - d / L, 0, 1) ** 1.1)
+    core = np.exp(-(d / .3) ** 2) * .9; halo = np.clip(1 - d, 0, 1) ** 1.8 * .5
+    al = np.clip(core + halo + rays * .5, 0, 1); al *= np.clip((1 - d) / .12, 0, 1)
+    t = np.clip(core + .25 * rays, 0, 1)[..., None]; rgb = hexa('#FFCB6E') * (1 - t) + hexa('#FFF8E2') * t
+    save(name, rgb, al, q)
+
+
+def corners(name, w, px, q):
+    """Four paper photo corners from an album, cut in nine by the CSS around the print."""
+    W = round(w * px); y, x = np.mgrid[0:W, 0:W] / px; u, v = np.minimum(x, w - x), np.minimum(y, w - y)
+    d = 21 - (u + v)                                                # inside the corner's triangle
+    al = np.clip(d * px * .7 + .5, 0, 1); z = noise(W, W, 4 * px, 3) * 1.5 + np.clip(d / 1.2, 0, 1) * 1.6 * px
+    lit = shade(z, .07); fold = np.clip(1 - np.minimum(u, v) / 1.6, 0, 1); line = np.exp(-((d - 3.2) / .45) ** 2)
+    rgb = hexa('#1D5C45')[None, None] * (lit * (1 + .22 * fold))[..., None]; rgb = rgb * (1 - .75 * line[..., None]) + hexa('#D9AE5C') * .75 * line[..., None]
+    save(name, rgb, al, q)
+
+
+sheet('sheet', 200, 260, 2, '#FAF0DC', 72, grain=1.9, cut=12)
+sheet('slip', 140, 64, 3, '#FAF0DC', 86, rough=.7, grain=.7, cut=12, relief=2)
 front('card-front', 334, 150, 2.5, 72)
+burst('burst', 420, 50)
+corners('corners', 60, 3, 80)
