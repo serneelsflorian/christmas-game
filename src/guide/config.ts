@@ -61,6 +61,9 @@ export const coachKey = (step: CoachStep, mode: 'normal' | 'easy') => `cg-guide:
 export const GUIDE_TEXT = {
   coachGlow: 'Put each glowing thing in its spot.',
   coachGlowEasy: 'Put each glowing thing on its outline.',
+  /** V8 (#74), the new UI: the coach shows one thing being dragged, not a glow on each. */
+  coachDrag: 'Drag each thing back to its spot.',
+  coachDragEasy: 'Drag each thing onto its outline.',
   coachHelp: 'Tap the bulb for what\u2019s left, or a tip.',
   jigCoachDrag: 'Drag each piece up into the frame.',
   jigCoachEdge: 'Start with the flat-edged pieces.',

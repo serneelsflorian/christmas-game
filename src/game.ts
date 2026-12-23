@@ -41,6 +41,7 @@ import { dimLayer, narrowLayer, paintDim, patchLayer, releaseCanvases } from './
 import { announce, buildBubble, buildCoach, checkGuideCover, counterGroup, panelText, placeBySlot, type SlotFrame } from './guide/dom.ts';
 import { readSafe } from './jigsaw/view.ts';
 import type { Pictures } from './render/pictures.ts';
+import { dragDemo, newUi, shapeGlow } from './look/ui.ts';
 import { deviceStore } from './storage.ts';
 
 type ItemState = 'loose' | 'locked' | 'dragging' | 'moving' | 'placed';
@@ -877,7 +878,13 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const stagger = ms('--ring-stagger', 25);
     ringsGroup = fxBox('g-ring-set', list.map(({ c }, i) => ringMarkup(c, '', i * stagger)).join(''));
     ringFx.prepend(ringsGroup);
-    for (const { it, c } of list) ringsShown.set(it.def.id, c);
+    if (newUi()) shapeRings(ringsGroup, list.map(({ it }) => it));
+    for (const [i, { it, c }] of list.entries()) {
+      ringsShown.set(it.def.id, c);
+      // V8 (#74): in the new UI the thing itself swells a little in its light (src/look/ui.css; no effect without it)
+      it.el.style.setProperty('--left-delay', `${i * stagger}ms`);
+      it.el.classList.add('is-left');
+    }
     if (present && present.state === 'locked') hopBadge();
     relayoutGuide();
   }
@@ -888,6 +895,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
   function removeRings(instant: boolean) {
     window.clearTimeout(ringsTimer);
+    for (const it of items) it.el.classList.remove('is-left');
+    demoEl?.remove();
+    demoEl = null;
     const g = ringsGroup;
     ringsGroup = null;
     if (ringsShown.size) {
@@ -898,6 +908,62 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     if (instant) return g.remove();
     for (const r of g.querySelectorAll('.g-ring')) r.classList.add('is-leaving');
     window.setTimeout(() => g.remove(), ms('--dur-ring-out', 300));
+  }
+  const glowPic = (it: Item) => it.el.querySelector<HTMLImageElement>('.pic-loose') ?? it.el.querySelector<HTMLImageElement>('.pic-up');
+  // they are painted one by one while the start card shows, so neither "Start tidying" nor the bulb waits for them
+  if (pics && newUi()) {
+    const queue = items.filter((it) => !it.def.locked);
+    const next = () => {
+      const it = queue.shift();
+      if (!it || signal.aborted) return;
+      const img = drag ? null : glowPic(it);
+      if (img) shapeGlow(img, it.inBack);
+      window.setTimeout(next, 40);
+    };
+    window.setTimeout(next, 300);
+  }
+  /** V8 (#74), the new UI over a rendered room: the light around a thing follows its shape instead of a circle. */
+  function shapeRings(group: HTMLElement, list: Item[]) {
+    const rings = group.querySelectorAll<HTMLElement>('.g-ring');
+    for (const [i, it] of list.entries()) {
+      const img = glowPic(it);
+      const glow = img && shapeGlow(img, it.inBack);
+      if (!glow || !rings[i]) continue;
+      const box = el('div', 'g-shape-box');
+      // the item's box, centred in the ring; a loose picture has its turn baked in, the upright one is turned here
+      Object.assign(box.style, { width: `${it.def.width}px`, height: `${it.def.height}px`, margin: `${-it.def.height / 2}px 0 0 ${-it.def.width / 2}px` });
+      if (img.classList.contains('pic-up')) box.style.rotate = `${it.play.start.rotation}deg`;
+      box.append(glow);
+      rings[i].classList.add('has-shape');
+      rings[i].prepend(box);
+    }
+  }
+  /** V8 (#74), the new UI's coach: one example thing, dragged by a hand part of the way to its place. */
+  let demoEl: HTMLElement | null = null;
+  function showExample() {
+    if (drag) return;
+    removeRings(true);
+    const free = ORDER.map(byId).filter((it): it is Item => !!it && isLoose(it));
+    const way = (it: Item) => {
+      const t = centre(placeOf(it));
+      const c = startCentre(it.play);
+      const d = Math.hypot(t.x - c.x, t.y - c.y) || 1;
+      const go = Math.min(130, d * 0.6);
+      return { d, dx: ((t.x - c.x) / d) * go, dy: ((t.y - c.y) / d) * go };
+    };
+    const it = free.find((i) => !i.def.decoy && !i.inBack && way(i).d > 140) ?? free[0] ?? null;
+    if (!it) return;
+    const c = ringOf(it);
+    const { dx, dy } = way(it);
+    ringsGroup = fxBox('g-ring-set', ringMarkup(c, '', 0));
+    ringFx.prepend(ringsGroup);
+    shapeRings(ringsGroup, [it]);
+    demoEl = dragDemo(it.el.querySelector('.art > .pic-up, .art > .art-svg'), { x: c.cx, y: c.cy, dx, dy, width: it.def.width, height: it.def.height });
+    stage.append(demoEl);
+    // the coach panel leaves the thing and the end of the hand's way visible
+    ringsShown.set(it.def.id, c);
+    ringsShown.set('demo', { ...c, cx: c.cx + dx, cy: c.cy + dy });
+    relayoutGuide();
   }
   function hopBadge() {
     const b = present?.el.querySelector('.badge');
@@ -1243,11 +1309,14 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     coachAuto = auto;
     const icon = (raw: string) => svg(raw, 'width="22" height="22"');
     coachEl = buildCoach([
-      { icon: icon(art.iconGlow), text: MODE === 'easy' ? GUIDE_TEXT.coachGlowEasy : GUIDE_TEXT.coachGlow },
+      newUi()
+        ? { icon: icon(art.iconGlow), text: MODE === 'easy' ? GUIDE_TEXT.coachDragEasy : GUIDE_TEXT.coachDrag }
+        : { icon: icon(art.iconGlow), text: MODE === 'easy' ? GUIDE_TEXT.coachGlowEasy : GUIDE_TEXT.coachGlow },
       { icon: icon(art.iconHint), text: GUIDE_TEXT.coachHelp, help: true },
     ]);
     root.append(coachEl);
-    if (!ringsGroup) showRings();
+    if (newUi()) showExample();
+    else if (!ringsGroup) showRings();
     else window.clearTimeout(ringsTimer); // the rings hold for as long as the coach shows
     announce(guideLive, panelText(coachEl));
     syncGuidePause();
@@ -1963,7 +2032,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     playGrabbed = false;
     const first = coachMemory.shouldShow(COACH_KEY);
     later(GUIDE.ringsInMs, () => {
-      if (playGrabbed || drag) return;
+      if (playGrabbed || drag || (first && newUi())) return; // the new UI's coach shows one example instead (showExample)
       showRings();
       if (!first) releaseRings(GUIDE.startRingsMs);
     });

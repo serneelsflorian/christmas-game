@@ -1,0 +1,891 @@
+/* V8 (#74): the new UI (docs/design/ui.md). Small real things in and over the diorama: an enamel house plate, porcelain
+   knobs, a glass bulb, lacquered wooden buttons, cotton paper, brass. Every rule is scoped to :root[data-ui='new'], so
+   the old UI is untouched. Pictures: design/ui/ (render_ui.py, paper.py). Animations: transform and opacity only. */
+
+:root[data-ui='new'] {
+  --font: 'Alegreya Sans', 'Gill Sans', 'Optima', system-ui, sans-serif;
+  --font-display: 'Fraunces', 'Cooper Black', Georgia, serif;
+  --fw-regular: 500;
+  --fw-medium: 500;
+  --fw-semibold: 700;
+  --fs-display: 31px;  --lh-display: 35px;
+  --fs-title: 28px;    --lh-title: 32px;
+  --fs-counter: 21px;
+  --fs-body: 19px;     --lh-body: 25px;
+  --fs-button: 20px;
+  --fs-label: 17px;    --lh-label: 21px;
+  --fs-caption: 15.5px; --lh-caption: 20px;
+
+  --c-ink: #3b2618;          /* warm dark brown: text */
+  --c-ink-soft: #6b5140;     /* 6.5:1 on paper */
+  --c-cream: #fbf1dd;        /* cotton paper */
+  --c-berry: #a3231d;
+  --c-berry-deep: #6f1416;
+  --c-pine: #1d5c45;
+  --c-pine-deep: #17513b;
+  --c-gold: #ddb258;
+  --c-gold-light: #f6dd9c;
+  --c-gold-deep: #8d5f14;    /* brass in shadow: focus ring, 5.0:1 on paper */
+  --c-tag: #fbf1dd;
+  --c-scrim: rgba(38, 20, 10, 0.44);
+
+  --btn-height: 56px;
+  --card-max: 338px;
+  --shadow-chip: 0 1px 1px rgba(45, 22, 8, 0.3), 0 5px 9px -2px rgba(45, 22, 8, 0.45);
+  --shadow-card: 0 2px 3px rgba(45, 22, 8, 0.3), 0 18px 34px -6px rgba(30, 12, 2, 0.6);
+  --focus-ring: 0 0 0 2.5px var(--c-cream), 0 0 0 5.5px var(--c-gold-deep);
+
+  --ui-slip: url('../../design/ui/slip.webp');
+  --ui-sheet: url('../../design/ui/sheet.webp');
+  --ui-bulb: url('../../design/ui/bulb.webp');
+  --ui-bulb-lit: url('../../design/ui/bulb-lit.webp');
+}
+
+:root[data-ui='new'] body {
+  font-variant-numeric: lining-nums;
+}
+
+/* ---------- header: porcelain knobs ---------- */
+:root[data-ui='new'] .icon-btn {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  background: url('../../design/ui/knob.webp') center / 50px 50px no-repeat;
+  box-shadow: 0 4px 7px -1px rgba(45, 22, 8, 0.5);
+}
+
+:root[data-ui='new'] .icon-btn > svg {
+  display: none;
+}
+
+/* the glyph is a picture of its own, so it can sway or dim while the knob stays */
+:root[data-ui='new'] .icon-btn::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  background: center / contain no-repeat;
+}
+
+:root[data-ui='new'] .icon-btn.restart::before {
+  background-image: url('../../design/ui/g-restart.webp');
+}
+
+:root[data-ui='new'] .icon-btn.music::before {
+  background-image: url('../../design/ui/g-note-off.webp');
+  transform-origin: 50% 90%;
+}
+
+:root[data-ui='new'] .icon-btn.music[aria-pressed='true']::before {
+  background-image: url('../../design/ui/g-note.webp');
+}
+
+:root[data-ui='new'] .icon-btn.music[aria-pressed='true'],
+:root[data-ui='new'] .card .music-card[aria-pressed='true'],
+:root[data-ui='new'] .jig-hud .icon-btn[aria-pressed='true'] {
+  background: url('../../design/ui/knob.webp') center / 50px 50px no-repeat;
+}
+
+:root[data-ui='new'] .icon-btn.music.is-playing::before {
+  animation: music-bob var(--dur-music-bob) var(--ease-in-out) infinite alternate;
+}
+
+:root[data-ui='new'] .icon-btn.jig-peek::before {
+  background-image: url('../../design/ui/g-peek.webp');
+}
+
+:root[data-ui='new'] .icon-btn.photo-close::before {
+  background-image: url('../../design/ui/g-close.webp');
+}
+
+:root[data-ui='new'] .icon-btn:active,
+:root[data-ui='new'] .jig-hud .jig-peek[aria-pressed='true'] {
+  transform: translateY(1.5px) scale(0.94);
+  box-shadow: 0 1px 2px rgba(45, 22, 8, 0.55);
+}
+
+/* nothing to start over yet: the knob stays on the wall, its glyph is only pressed in */
+:root[data-ui='new'] .icon-btn:disabled {
+  opacity: 1;
+  transform: none;
+  box-shadow: 0 2px 4px -1px rgba(45, 22, 8, 0.4);
+}
+
+:root[data-ui='new'] .icon-btn:disabled::before {
+  opacity: 0.3;
+}
+
+:root[data-ui='new'] .icon-btn.is-armed {
+  background-image: url('../../design/ui/knob-red.webp');
+}
+
+:root[data-ui='new'] .icon-btn.is-armed::before {
+  background-image: url('../../design/ui/g-restart-cream.webp');
+}
+
+:root[data-ui='new'] .icon-btn:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* ---------- header: the enamel plate with the count, the brass line and the bulb ---------- */
+:root[data-ui='new'] .counter-group,
+:root[data-ui='new'] .counter-group.is-done {
+  width: 186px;
+  height: 48px;
+  padding: 0;
+  border-radius: 0;
+  background: url('../../design/ui/plaque.webp') center / 186px 52px no-repeat;
+  box-shadow: none;
+}
+
+/* its shadow on the wall: inside the plate's cut corners */
+:root[data-ui='new'] .counter-group::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 12px 12px 5px;
+  box-shadow: 0 5px 9px 3px rgba(45, 22, 8, 0.42);
+}
+
+:root[data-ui='new'] .counter-group > .counter,
+:root[data-ui='new'] .counter-group.is-done > .counter {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 1px 6px 0 15px;
+  gap: 3px;
+  background: none;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #fff4dc;
+  text-shadow: 0 1px 1px rgba(4, 24, 15, 0.7);
+}
+
+:root[data-ui='new'] .counter-group.is-done > .counter {
+  padding: 1px 20px 0;
+}
+
+:root[data-ui='new'] .counter-row {
+  gap: 7px;
+}
+
+:root[data-ui='new'] .counter-text b {
+  font-weight: 900;
+  color: #fbd98a;
+}
+
+:root[data-ui='new'] .counter-icon {
+  width: 27px;
+  height: 26px;
+  margin-top: -2px;
+  background: url('../../design/ui/present.webp') center / 32px auto no-repeat;
+}
+
+:root[data-ui='new'] .jig-hud .counter-icon {
+  background: url('../../design/ui/piece.webp') center / 28px auto no-repeat;
+}
+
+:root[data-ui='new'] .counter.is-done .counter-icon {
+  background: url('../../design/ui/star.webp') center / 28px auto no-repeat;
+}
+
+:root[data-ui='new'] .counter-icon > svg {
+  display: none;
+}
+
+/* a groove in the enamel that fills with brass */
+:root[data-ui='new'] .counter-bar,
+:root[data-ui='new'] .counter.is-done .counter-bar {
+  height: 5px;
+  margin: 0 3px;
+  border-radius: 3px;
+  background: #0b2f21;
+  box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+:root[data-ui='new'] .counter-bar i {
+  border-radius: 3px;
+  background: linear-gradient(#fbe3a2, #ddb258 45%, #9d6d1f);
+}
+
+/* the bulb */
+:root[data-ui='new'] .help-chip,
+:root[data-ui='new'] .help-chip.is-nudge,
+:root[data-ui='new'] .help-chip[aria-expanded='true'] {
+  width: 46px;
+  height: 46px;
+  margin-right: -3px;
+  background: none;
+  box-shadow: none;
+}
+
+:root[data-ui='new'] .help-chip svg {
+  display: none;
+}
+
+:root[data-ui='new'] .help-chip .ic-off,
+:root[data-ui='new'] .help-chip .ic-lit {
+  display: block;
+  position: absolute;
+  inset: -1px;
+  background: var(--ui-bulb) center / 48px 48px no-repeat;
+  animation: none;
+}
+
+/* the lit picture lies over the dark one: lighting up is a fade */
+:root[data-ui='new'] .help-chip .ic-lit {
+  background-image: var(--ui-bulb-lit);
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+
+:root[data-ui='new'] .help-chip.is-nudge .ic-lit,
+:root[data-ui='new'] .help-chip[aria-expanded='true'] .ic-lit {
+  opacity: 1;
+}
+
+/* its light on the plate and the wall */
+:root[data-ui='new'] .help-chip::before {
+  content: '';
+  position: absolute;
+  inset: -25px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 214, 120, 0) 44%, rgba(255, 214, 120, 0.85) 47%, rgba(255, 190, 90, 0.36) 66%, rgba(255, 176, 70, 0));
+  box-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+:root[data-ui='new'] .help-chip[aria-expanded='true']::before {
+  opacity: 0.7;
+}
+
+:root[data-ui='new'] .help-chip.is-nudge::before {
+  animation: ui-bulb-glow var(--dur-nudge) var(--ease-in-out) infinite;
+}
+
+:root[data-ui='new'] .help-chip.is-nudge .ic-lit {
+  animation: ui-bulb-lit var(--dur-nudge) var(--ease-in-out) infinite;
+}
+
+/* off, a flicker, on: a real bulb catching, readable without colour because the whole dish changes */
+@keyframes ui-bulb-lit {
+  0%, 100% { opacity: 0.12; }
+  7% { opacity: 0.9; }
+  11% { opacity: 0.3; }
+  18%, 72% { opacity: 1; }
+}
+@keyframes ui-bulb-glow {
+  0%, 100% { opacity: 0; transform: scale(0.8); }
+  7% { opacity: 0.7; }
+  11% { opacity: 0.2; }
+  20%, 70% { opacity: 1; transform: scale(1.06); }
+}
+
+:root[data-ui='new'] .help-chip:active {
+  transform: translateY(1px) scale(0.95);
+}
+
+:root[data-ui='new'] .help-chip:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* ---------- paper slips: toast, help, coach, bubble, notes ----------
+   border-image cuts the paper in nine, so the torn edge keeps its size at any length */
+:root[data-ui='new'] .toast,
+:root[data-ui='new'] .guide-panel,
+:root[data-ui='new'] .bubble,
+:root[data-ui='new'] .loading-note,
+:root[data-ui='new'] .turn-note,
+:root[data-ui='new'] .jig-help {
+  border: 12px solid transparent;
+  border-image: var(--ui-slip) 24 fill / 12px stretch;
+  border-radius: 3px;
+  /* the same paper behind the nine parts: no hairlines between them */
+  background: linear-gradient(#faf0dc, #faf0dc) center / calc(100% - 8px) calc(100% - 8px) no-repeat border-box;
+  box-shadow: 0 1px 2px rgba(45, 22, 8, 0.4), 0 7px 11px -3px rgba(45, 22, 8, 0.55);
+  color: var(--c-ink);
+}
+
+:root[data-ui='new'] .toast,
+:root[data-ui='new'] .loading-note {
+  padding: 0 7px;
+  font-weight: 700;
+}
+
+:root[data-ui='new'] .toast.toast--tip {
+  font-weight: 500;
+}
+
+:root[data-ui='new'] .toast.toast--tip b {
+  font-weight: 700;
+  color: var(--c-berry);
+}
+
+/* ---------- help: a paper note hung from the plate by two threads ---------- */
+:root[data-ui='new'] .help-bubble,
+:root[data-ui='new'] .help-bubble.is-compact {
+  width: min(332px, calc(100% - 24px));
+  padding: 1px 2px 3px;
+}
+
+:root[data-ui='new'] .guide-panel::before {
+  left: 50%;
+  top: -23px;
+  width: 104px;
+  height: 21px;
+  margin-left: -52px;
+  border: 0;
+  border-radius: 0;
+  transform: none;
+  background:
+    radial-gradient(circle at 4px 17px, #6d4712 0 1.1px, #e3bd68 1.5px 3px, #8d5f14 3.4px 3.7px, transparent 4px),
+    radial-gradient(circle at 100px 17px, #6d4712 0 1.1px, #e3bd68 1.5px 3px, #8d5f14 3.4px 3.7px, transparent 4px),
+    linear-gradient(90deg, transparent 3.2px, #8a3d2c 3.2px 4.8px, transparent 4.8px 99.2px, #8a3d2c 99.2px 100.8px, transparent 100.8px) 0 0 / 100% 17px no-repeat;
+}
+
+:root[data-ui='new'] .help-title {
+  margin: 0 0 7px;
+  font-weight: 700;
+}
+
+:root[data-ui='new'] .help-actions {
+  gap: 6px;
+}
+
+/* ---------- lacquered wooden buttons: the wood is ::after, cut in nine ---------- */
+:root[data-ui='new'] .btn,
+:root[data-ui='new'] .guide-btn {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-family: var(--font-display);
+  font-weight: 900;
+  color: #fff4dc;
+  text-shadow: 0 1px 1px rgba(40, 4, 4, 0.6);
+}
+
+:root[data-ui='new'] .btn::after,
+:root[data-ui='new'] .guide-btn::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -4px -2px;
+  border: 26px solid transparent;
+  border-image: url('../../design/ui/bar-red.webp') 78 fill / 26px stretch;
+  --wood: #8c0f04;
+  background: linear-gradient(var(--wood), var(--wood)) center / calc(100% - 40px) calc(100% - 28px) no-repeat border-box;
+}
+
+/* the shadow it throws on the paper */
+:root[data-ui='new'] .btn::before,
+:root[data-ui='new'] .guide-btn.is-main::before,
+:root[data-ui='new'] .guide-btn::before {
+  position: absolute;
+}
+
+:root[data-ui='new'] .btn::before {
+  content: '';
+  z-index: -2;
+  inset: 12px 8px 3px;
+  border-radius: 14px;
+  box-shadow: 0 5px 9px 2px rgba(70, 30, 10, 0.45);
+}
+
+:root[data-ui='new'] .btn-primary:active,
+:root[data-ui='new'] .guide-btn:active,
+:root[data-ui='new'] .guide-btn.is-main:active {
+  transform: translateY(2px) scale(0.985);
+  box-shadow: none;
+}
+
+:root[data-ui='new'] .btn-primary:focus-visible,
+:root[data-ui='new'] .guide-btn:focus-visible,
+:root[data-ui='new'] .guide-btn.is-main:focus-visible {
+  border-radius: 12px;
+  box-shadow: var(--focus-ring);
+}
+
+/* the room is still being set up: bare wood, dark text */
+:root[data-ui='new'] .btn-primary.is-waiting,
+:root[data-ui='new'] .btn-primary.is-waiting:active {
+  transform: none;
+  background: none;
+  box-shadow: none;
+  color: var(--c-ink);
+  text-shadow: none;
+  font-size: 17px;
+}
+
+:root[data-ui='new'] .btn-primary.is-waiting::after,
+:root[data-ui='new'] .guide-btn::after {
+  border-image-source: url('../../design/ui/bar-cream.webp');
+  --wood: #dccfb4;
+}
+
+:root[data-ui='new'] .guide-btn {
+  height: 48px;
+  gap: 5px;
+  padding: 0;
+  font-size: 14.5px;
+  color: var(--c-ink);
+  text-shadow: none;
+}
+
+:root[data-ui='new'] .guide-btn::after {
+  inset: -3px -1px;
+  border-width: 22px;
+  border-image-width: 22px;
+}
+
+:root[data-ui='new'] .guide-btn.is-main {
+  color: #fff4dc;
+  text-shadow: 0 1px 1px rgba(4, 24, 15, 0.7);
+}
+
+:root[data-ui='new'] .guide-btn.is-main::after {
+  border-image-source: url('../../design/ui/bar-green.webp');
+  --wood: #17452c;
+}
+
+:root[data-ui='new'] .guide-btn > svg {
+  display: none;
+}
+
+:root[data-ui='new'] .guide-btn::before {
+  content: '';
+  position: static;
+  flex: none;
+  width: 21px;
+  height: 27px;
+  margin-top: -3px;
+  background: url('../../design/ui/hand.webp') center / contain no-repeat;
+}
+
+:root[data-ui='new'] .guide-btn.is-main::before {
+  position: static;
+  width: 27px;
+  background-image: var(--ui-bulb-lit);
+}
+
+/* ---------- coach ---------- */
+:root[data-ui='new'] .coach {
+  width: min(318px, calc(100% - 32px));
+  padding: 0 2px 1px 0;
+}
+
+:root[data-ui='new'] .coach-list {
+  gap: 3px;
+}
+
+:root[data-ui='new'] .coach-row {
+  grid-template-columns: 32px 1fr;
+  column-gap: 8px;
+  font-weight: 500;
+}
+
+:root[data-ui='new'] .coach-ic,
+:root[data-ui='new'] .coach-row.is-help .coach-ic {
+  width: 32px;
+  height: 32px;
+  border-radius: 0;
+  background: url('../../design/ui/hand.webp') center / auto 34px no-repeat;
+}
+
+:root[data-ui='new'] .coach-row.is-help .coach-ic {
+  background: var(--ui-bulb) center / 32px 32px no-repeat;
+}
+
+:root[data-ui='new'] .coach-ic svg {
+  display: none;
+}
+
+:root[data-ui='new'] .g-demo {
+  position: absolute;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+:root[data-ui='new'] .g-demo-move {
+  position: absolute;
+  opacity: 0;
+  animation: ui-demo 3000ms var(--ease-in-out) 200ms infinite;
+}
+
+:root[data-ui='new'] .g-demo-thing {
+  position: absolute;
+  opacity: 0.92;
+}
+
+:root[data-ui='new'] .g-demo-thing > .pic-up {
+  opacity: 1;
+}
+
+/* the finger tip lies on the thing (0, 0) */
+:root[data-ui='new'] .g-demo-hand {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 62px;
+  height: 84px;
+  max-width: none;
+}
+
+@keyframes ui-demo {
+  0% { opacity: 0; transform: translate(10px, 12px) scale(1.1); }
+  12% { opacity: 1; transform: translate(0, 0) scale(1); }
+  22% { opacity: 1; transform: translate(0, 0) scale(0.95); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+  72% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(0.95); }
+  80% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); }
+  92%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.04); }
+}
+
+/* ---------- what's left: every thing swells a little in a pool of lamp light ----------
+   Light inside, a soft brown rim outside it: it shows on the dark boards and on the cream rug, in greyscale too. In a
+   rendered room the light has the thing's own shape (shapeGlow in ui.ts); over flat art it is this soft ring. */
+:root[data-ui='new'] .g-ring:not(.is-tip) > svg {
+  display: none;
+}
+
+:root[data-ui='new'] .g-ring:not(.is-tip)::before {
+  content: '';
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 226, 150, 0) 0 42%,
+    rgba(255, 236, 178, 0.95) 66%,
+    rgba(255, 206, 106, 0.8) 74%,
+    rgba(90, 44, 12, 0.42) 85%,
+    rgba(74, 36, 10, 0)
+  );
+}
+
+:root[data-ui='new'] .g-spark svg * {
+  fill: #fffaf0;
+  stroke: #8d5f14;
+  stroke-width: 2;
+}
+
+:root[data-ui='new'] .item.is-left .art {
+  animation: ui-swell 1100ms var(--ease-in-out) var(--left-delay, 0ms) 2;
+}
+
+@keyframes ui-swell {
+  45% { transform: scale(1.1); }
+}
+
+:root[data-ui='new'] .g-ring.has-shape::before {
+  display: none;
+}
+
+:root[data-ui='new'] .g-shape-box {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+:root[data-ui='new'] .g-shape {
+  position: absolute;
+}
+
+/* the tip's thing: a brass ring */
+:root[data-ui='new'] .g-ring.is-tip .halo {
+  stroke: #ffe3a0;
+  stroke-opacity: 0.35;
+  stroke-width: 11;
+}
+
+:root[data-ui='new'] .g-ring.is-tip .edge {
+  stroke: #5b3710;
+  stroke-opacity: 0.9;
+  stroke-width: 5;
+}
+
+:root[data-ui='new'] .g-ring.is-tip .core {
+  stroke: #f3cf7d;
+  stroke-width: 2.8;
+}
+
+/* its place: a brass frame, and in tip 1 a thin brass line around the light */
+:root[data-ui='new'] .g-spot .edge,
+:root[data-ui='new'] .hint-ring-edge {
+  stroke: #5b3710;
+  stroke-opacity: 0.9;
+  stroke-width: 5.5;
+}
+
+:root[data-ui='new'] .g-spot .dash,
+:root[data-ui='new'] .hint-ring-dash {
+  fill: #ffe9b0;
+  fill-opacity: 0.3;
+  stroke: #f3cf7d;
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+
+:root[data-ui='new'] .g-area-edge {
+  stroke: #f3cf7d;
+  stroke-opacity: 0.85;
+  stroke-width: 1.5;
+  stroke-dasharray: none;
+}
+
+/* ---------- on the present: brass padlock, paper tag, bubble ---------- */
+:root[data-ui='new'] .item .badge svg {
+  display: none;
+}
+
+:root[data-ui='new'] .item .badge::before {
+  content: '';
+  position: absolute;
+  inset: -5px -4px;
+  background: url('../../design/ui/lock.webp') center / contain no-repeat;
+}
+
+:root[data-ui='new'] .name-tag {
+  filter: none;
+}
+
+:root[data-ui='new'] .name-tag-body {
+  background: #b98f57;
+}
+
+:root[data-ui='new'] .name-tag-text {
+  margin: 1px;
+  background: linear-gradient(100deg, #fffaf0, #f3e2c1);
+  font-weight: 700;
+}
+
+:root[data-ui='new'] .name-tag--room .name-tag-text {
+  font-size: 13.5px;
+}
+
+:root[data-ui='new'] .name-tag::before {
+  background: #7a4a22;
+  box-shadow: 0 0 0 1.75px #d9ab52, 0 0 0 2.4px #8d5f14;
+}
+
+:root[data-ui='new'] .name-tag--room::after {
+  border-width: 1.5px;
+  border-color: #8a3d2c;
+}
+
+:root[data-ui='new'] .bubble {
+  height: 42px;
+  padding: 0 5px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 16px;
+  line-height: 18px;
+}
+
+:root[data-ui='new'] .bubble::before {
+  bottom: -18px;
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 0 0 2px 0;
+  background: linear-gradient(135deg, transparent 50%, #f1e2c6 50%);
+}
+
+:root[data-ui='new'] .bubble::after {
+  inset: -13px -14px -22px;
+}
+
+:root[data-ui='new'] .bubble:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* ---------- start card: a folded christmas card ---------- */
+:root[data-ui='new'] .start-layer {
+  padding: calc(var(--safe-top) + 14px) var(--s-6) calc(var(--safe-bottom) + 14px);
+  background: radial-gradient(120% 75% at 50% 48%, rgba(38, 20, 10, 0.3), rgba(30, 14, 6, 0.62));
+}
+
+:root[data-ui='new'] .start-card {
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  box-shadow: var(--shadow-card);
+}
+
+:root[data-ui='new'] .card-front {
+  position: relative;
+  z-index: 1;
+  height: 150px;
+  background: url('../../design/ui/card-front.webp') top center / 100% 152px no-repeat;
+  transform-origin: 50% 100%;
+}
+
+/* the fold: the green half bends away, the paper half starts in its shade */
+:root[data-ui='new'] .card-front::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: -12px;
+  height: 30px;
+  background: linear-gradient(rgba(8, 30, 20, 0), rgba(8, 30, 20, 0.5) 17.5px, rgba(255, 250, 236, 0.9) 18px 18.6px, rgba(94, 58, 26, 0.34) 19px, rgba(94, 58, 26, 0));
+}
+
+:root[data-ui='new'] .card-present {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: -26px;
+  width: 172px;
+  height: auto;
+  margin-left: -88px;
+  max-width: none;
+  animation: ui-present-in 520ms var(--ease-spring) 180ms both;
+}
+
+:root[data-ui='new'] .card-present-shade {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: -31px;
+  width: 196px;
+  height: 34px;
+  margin-left: -92px;
+  background: radial-gradient(closest-side, rgba(52, 26, 8, 0.72), rgba(52, 26, 8, 0.34) 55%, rgba(52, 26, 8, 0));
+}
+
+@keyframes ui-present-in {
+  from { transform: translateY(-14px) scale(0.86); opacity: 0; }
+}
+
+:root[data-ui='new'] .card-sheet {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: -5px;
+  border: 12px solid transparent;
+  border-image: var(--ui-sheet) 24 fill / 12px stretch;
+  background: linear-gradient(#faf0dc, #faf0dc) center / calc(100% - 8px) calc(100% - 8px) no-repeat border-box;
+  padding: 32px 14px 6px;
+}
+
+:root[data-ui='new'] .card-sheet > * {
+  flex: none;
+}
+
+:root[data-ui='new'] .card-sheet > .card-body {
+  flex: 0 1 auto;
+}
+
+:root[data-ui='new'] .card .eyebrow {
+  margin: 0 0 3px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+
+:root[data-ui='new'] .card-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: var(--c-pine-deep);
+  text-wrap: balance;
+}
+
+:root[data-ui='new'] .card-body {
+  text-wrap: pretty;
+}
+
+/* a greeting that does not fit scrolls; its last line fades so it reads as "there is more" */
+:root[data-ui='new'] .start-card .card-body {
+  margin-bottom: 6px;
+  padding-bottom: 14px;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+}
+
+:root[data-ui='new'] .start-card .card-note {
+  margin: 0 0 var(--s-4);
+  font-size: 16px;
+  line-height: 20px;
+}
+
+:root[data-ui='new'] .start-card .caption {
+  margin-top: 9px;
+}
+
+:root[data-ui='new'] .card .music-card {
+  position: absolute;
+  z-index: 3;
+  top: 17px;
+  right: 17px;
+  width: 40px;
+  height: 40px;
+  background: url('../../design/ui/knob.webp') center / 43px 43px no-repeat;
+  box-shadow: 0 3px 6px -1px rgba(4, 22, 14, 0.7);
+}
+
+:root[data-ui='new'] .card .music-card[aria-pressed='true'] {
+  background-size: 43px 43px;
+}
+
+/* short screens: the green half gives way first */
+@media (max-height: 700px) {
+  :root[data-ui='new'] .card-front {
+    height: 122px;
+  }
+  :root[data-ui='new'] .card-present {
+    width: 142px;
+    margin-left: -73px;
+    bottom: -20px;
+  }
+  :root[data-ui='new'] .card-present-shade {
+    width: 160px;
+    margin-left: -76px;
+    bottom: -26px;
+  }
+  :root[data-ui='new'] .card-sheet {
+    padding-top: 24px;
+  }
+}
+
+@media (max-width: 359px) {
+  :root[data-ui='new'] .hud {
+    gap: 6px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  :root[data-ui='new'] .card-title {
+    font-size: 25px;
+    line-height: 29px;
+  }
+}
+
+/* ---------- reduced motion: fades only ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ui='new'] .icon-btn.music.is-playing::before,
+  :root[data-ui='new'] .item.is-left .art,
+  :root[data-ui='new'] .card-present,
+  :root[data-ui='new'] .help-chip.is-nudge .ic-lit,
+  :root[data-ui='new'] .help-chip.is-nudge::before {
+    animation: none;
+  }
+  :root[data-ui='new'] .help-chip.is-nudge::before {
+    opacity: 1;
+    transform: none;
+  }
+  /* the hand rests on the example thing */
+  :root[data-ui='new'] .g-demo-move {
+    animation: none;
+    opacity: 1;
+  }
+  :root[data-ui='new'] .g-demo-thing {
+    display: none;
+  }
+}
