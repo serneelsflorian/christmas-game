@@ -957,6 +957,49 @@
   }
 }
 
+/* a phone held sideways: the card is folded the other way, the green half on the left */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root[data-ui='new'] .start-layer {
+    padding-top: calc(var(--safe-top) + 10px);
+    padding-bottom: calc(var(--safe-bottom) + 10px);
+  }
+  :root[data-ui='new'] .start-card {
+    flex-direction: row;
+    max-width: 620px;
+  }
+  :root[data-ui='new'] .card-front {
+    flex: 0 0 34%;
+    height: auto;
+    background-size: cover;
+    background-position: center;
+  }
+  :root[data-ui='new'] .card-front::after {
+    display: none;
+  }
+  :root[data-ui='new'] .card-present {
+    bottom: calc(50% - 72px);
+  }
+  :root[data-ui='new'] .card-present-shade {
+    bottom: calc(50% - 82px);
+  }
+  :root[data-ui='new'] .card-sheet {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    margin: 0;
+    padding-top: 10px;
+    clip-path: none;
+  }
+  :root[data-ui='new'] .start-layer .start-card .card-body {
+    margin-bottom: 0;
+  }
+  :root[data-ui='new'] .card .music-card {
+    top: 14px;
+    right: auto;
+    left: 14px;
+  }
+}
+
 @media (max-width: 359px) {
   /* side by side also here, so the slip stays short and in the top slot */
   :root[data-ui='new'] .help-actions {

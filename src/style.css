@@ -1096,6 +1096,33 @@ button {
   touch-action: pan-y;
 }
 
+/* a phone held sideways: a wide card without the pictures; what still does not fit scrolls, with its button */
+@media (orientation: landscape) and (max-height: 500px) {
+  .start-layer {
+    align-items: flex-start;
+    padding-top: calc(var(--safe-top) + var(--bow-overhang) + 4px);
+    padding-bottom: calc(var(--safe-bottom) + 8px);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  .start-card {
+    max-width: 580px;
+    max-height: none;
+    margin: auto 0;
+    padding-bottom: var(--s-4);
+  }
+  .start-layer .start-card .card-body {
+    flex: none;
+    min-height: 0;
+    margin-bottom: var(--s-4);
+    overflow: visible;
+  }
+  .start-card .thumbs {
+    display: none;
+  }
+}
+
 .thumbs {
   display: flex;
   justify-content: center;
