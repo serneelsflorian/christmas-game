@@ -22,7 +22,7 @@ FRONT = [-122, 560, 510, 330]          # everything of the front layer lies insi
 PI, V = math.pi, Vector
 TOWARD = V((0, -CA, SA))               # to the camera
 FACING = (-lib.A, 0, 0)                # turns a thing that faces -y straight at the camera
-FRONT_OBJECTS = set()
+FRONT_OBJECTS, GROUND = set(), set()    # front layer; floor and rug, which hide what is sunk into them
 
 # strength of every light per state
 STATES = {
@@ -400,8 +400,8 @@ def tree():
         R, v, f = .185, [(0, -.085, .07), (0, .05, .07)], []                              # faceted, so that it keeps its shape in every light
         for i in range(10): a = PI / 2 + i * PI / 5; q = R if i % 2 == 0 else R * .47; v.append((q * math.cos(a), 0, .07 + q * math.sin(a)))
         for i in range(10): j = (i + 1) % 10; f += [(0, 2 + i, 2 + j), (1, 2 + j, 2 + i)]
-        o = mesh('star', v, f, mat('#EA9C0A', .34, .04, .03, metal=.3), False); q = o.modifiers.new('b', 'BEVEL'); q.width = .010; q.segments = 3
-        cyl((0, .03, -.10), .035, .16, gold())
+        o = mesh('star', v, f, mat('#F4C82E', .34, .04, .03, metal=.3), False); q = o.modifiers.new('b', 'BEVEL'); q.width = .010; q.segments = 3
+        cyl((0, .05, -.08), .035, .13, gold())
     if S['bulbs']: halo((TX, TY - .1, TOP + .12), .42, '#FFB84A', .4, -.3)
     # a few wooden beads and snow-white pine stars would compete with the cues: the tree stays plain
 
@@ -672,7 +672,8 @@ def lights():
 
 
 def build():
-    architecture(); window(); garland_top(); wreath(); frame_patch(); shelf(); fireplace(); mantel(); tree(); rug(); floor_lamp(); sled(); plant(4.93, -.5, 1.15, 3); plant(-.92, -.55, 1.2, 5)
+    architecture(); GROUND.update(o for o in bpy.data.objects if o.name.startswith('box') and o.location.z < 0)
+    window(); garland_top(); wreath(); frame_patch(); shelf(); fireplace(); mantel(); tree(); old = set(bpy.data.objects); rug(); GROUND.update(set(bpy.data.objects) - old); floor_lamp(); sled(); plant(4.93, -.5, 1.15, 3); plant(-.92, -.55, 1.2, 5)
     basket(False)
     with front_layer(): basket(True); table(); armchair()
     lights()
@@ -685,7 +686,9 @@ def render(state, layer, px, samples, out, crop=None):
     s.cycles.use_adaptive_sampling = True; s.cycles.adaptive_threshold = .012; s.cycles.sample_clamp_indirect = 6
     build(); rect = RECT
     if crop: rect = crop                                                                 # a detail, for checks
-    if layer == 'front': rect = FRONT; bake.only_visible(FRONT_OBJECTS)
+    if layer == 'front': 
+        rect = FRONT; bake.only_visible(FRONT_OBJECTS)
+        for o in GROUND: o.visible_camera = o.is_holdout = True
     bake.room_camera(rect, px); print('built', round(time.time() - t, 1), len(bpy.data.objects), flush=True)
     os.makedirs(out, exist_ok=True); bake.render(os.path.join(out, f'{layer}-{state}.png'), samples); print('rendered', layer, state, round(time.time() - t, 1), flush=True)
 

@@ -5,7 +5,7 @@ import bpy, bmesh
 from mathutils import Vector
 from lib import hexc, wood
 
-PEACH, SEED = '#FFA97A', 5
+PEACH = '#FFA97A'
 
 
 def gift_final(): gift_model(.72, .46, .40, RED, GLD)
@@ -62,35 +62,26 @@ def toy_soldier():
     ball((0, -.02, .685), .034, r, (1, 1, 1.35))
 
 
-def _print():
-    """Kraft paper with white and peach stripes in the uv map, darker in the folds (point attribute "fold")."""
-    m = mat('#DBAF74', .8, .06, .08, 31).copy(); n, l = m.node_tree.nodes, m.node_tree.links; b = next(x for x in n if x.type == 'BSDF_PRINCIPLED')
-    col = b.inputs['Base Color'].links[0].from_socket; uv = n.new('ShaderNodeUVMap'); uv.uv_map = 'print'; sp = n.new('ShaderNodeSeparateXYZ'); l.new(uv.outputs[0], sp.inputs[0])
-    def mix(fac, a, c, kind='MIX'):
-        x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = kind; l.new(fac, x.inputs[0]); l.new(a, x.inputs[6]); x.inputs[7].default_value = hexc(c); return x.outputs[2]
-    def between(lo, hi):
-        f = n.new('ShaderNodeMath'); f.operation = 'FRACT'; l.new(sp.outputs[0], f.inputs[0]); c = n.new('ShaderNodeMath'); c.operation = 'COMPARE'; l.new(f.outputs[0], c.inputs[0]); c.inputs[1].default_value = (lo + hi) / 2; c.inputs[2].default_value = (hi - lo) / 2; return c.outputs[0]
-    col = mix(between(.1, .3), col, '#FFFFFF'); col = mix(between(.58, .74), col, '#EE7A45')
-    at = n.new('ShaderNodeAttribute'); at.attribute_name = 'fold'; col = mix(at.outputs['Fac'], col, '#7A4A22', 'MULTIPLY'); l.new(col, b.inputs['Base Color'])
-    return m
-
-
 def paper_ball():
-    """Crumpled wrapping paper: large sharp folds, a striped print that breaks at each fold, a torn corner sticking out."""
-    rnd = random.Random(SEED); R = .15; k = _print(); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)
-    uv = bm.loops.layers.uv.new('print'); fold = bm.verts.layers.float.new('fold')
-    for v in bm.verts:
-        d = rnd.choice((1.1, 1.06, 1.02, .97, .82, .74)); v[fold] = max(0, min(1, (1.0 - d) * 2.6))
-        v.co = (v.co + Vector([rnd.uniform(-.2, .2) for _ in range(3)])).normalized() * R * d
-    for f in bm.faces:                  # the print keeps one direction over the ball, but jumps from facet to facet
-        a = .5 + rnd.uniform(-.3, .3); o = rnd.uniform(-.13, .13)
-        for lp in f.loops: c = lp.vert.co; lp[uv].uv = ((c.x * math.cos(a) + c.z * math.sin(a) + c.y * .3) * 5.2 + o, 0)
-    me = bpy.data.meshes.new('pb'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('pb', me); bpy.context.collection.objects.link(o); o.location = (0, 0, R); fin(o, k, False)
-    for pts, c, rot in (([(-.07, 0), (-.055, .04), (-.065, .055), (-.03, .06), (-.015, .08), (.02, .07), (.07, .095), (.065, .04), (.075, 0)], (.05, -.03, .235), (.2, .3, .2)),):
-        v = [(x, -.02 * (x > 0) - z * .15, z) for x, z in pts] + [(0, .018, 0)]; n = len(pts)      # torn corner, creased down the middle
-        me = bpy.data.meshes.new('flap'); me.from_pydata(v, [], [(i, i + 1, n) for i in range(n - 1)]); q = me.uv_layers.new(name='print')
-        for lp in me.loops: x, _, z = v[lp.vertex_index]; q.data[lp.index].uv = ((x + z * .5) * 5.2, 0)
-        o = bpy.data.objects.new('flap', me); bpy.context.collection.objects.link(o); o.location = c; o.rotation_euler = rot; z = o.modifiers.new('s', 'SOLIDIFY'); z.thickness = .006; fin(o, k, False)
+    """Wrapping paper: a thick short roll of light kraft with big white stars, its open end with the paper spiral towards the
+    viewer, the last bit of paper unrolled beside it with a cut corner. (The id is older than the object.)"""
+    R, L = .088, .40; k = mat('#E2AC5A', .75, .05, .06, 30); inner = paper('#FFF6E2'); w = mat('#FFFFFF', .7, .01, 0); dark = mat('#3A2012', .9, 0, 0)
+    def star_on(f, u0, z0, r):          # a star that follows the paper; f(s, z, lift) -> point
+        def p(u, v):
+            t = u * 10; i = int(t) % 10; q = t - int(t); a0, a1 = PI / 2 + i * PI / 5, PI / 2 + (i + 1) * PI / 5; r0, r1 = (r, r * .5) if i % 2 == 0 else (r * .5, r)
+            return f(u0 + v * ((1 - q) * r0 * math.cos(a0) + q * r1 * math.cos(a1)), z0 + v * ((1 - q) * r0 * math.sin(a0) + q * r1 * math.sin(a1)), .004)
+        patch(p, 30, 4, w, .004)
+    tube_ = lambda s, z, e=0: ((R + e) * math.sin(s / R), -(R + e) * math.cos(s / R), z)
+    def sheet(s, z, e=0):               # leaves the roll to the right, sags, and curls up at its end
+        a = s / .2; return (R * .55 + s, -R * .84 - .03 * math.sin(a * PI) - e + .02 * a - (.05 * max(0, a - .72) / .28), z)
+    with group((0, 0, 0), (math.radians(34), math.radians(38), 0)):
+        patch(lambda u, v: tube_(2 * PI * R * u, L * v), 48, 2, k, .008)
+        cyl((0, 0, L - .012), R * .97, .01, inner, bev=0); cyl((0, 0, .006), R * .97, .01, inner, bev=0); cyl((0, 0, L - .005), R * .4, .012, dark, bev=0)
+        tube([(r * math.cos(t), r * math.sin(t), L - .004) for t, r in ((.5 + i * PI / 5, R * (.56 + .36 * i / 17)) for i in range(18))], .0065, mat('#A8703A', .9, 0, 0))
+        def cut(u, v): s_ = .2 * u; return s_, L * (.012 + .97 * v) * (1 - (.42 * max(0, u - .6) / .4) * v)       # the upper corner is cut off
+        patch(lambda u, v: sheet(*cut(u, v)), 16, 8, k, .008)
+        for s_, z, r in ((-.02, .3, .07), (-.075, .165, .07), (.0, .055, .062)): star_on(tube_, s_, z, r)
+        star_on(sheet, .115, .1, .07)
 
 
 def ribbon_spool():
@@ -141,10 +132,10 @@ MODELS = {
     'teddy': teddy, 'toy-soldier': toy_soldier, 'gift-small': gift_small, 'gift-final': gift_final,
     'paper-ball': paper_ball, 'ribbon-spool': ribbon_spool, 'yarn-ball': yarn_ball, 'spinning-top': spinning_top,
 }
-TURN = {'gift-small': (-62, -90), 'bauble-gold': (118, -22)}     # start and easy start: another angle than targets.json, where that one looks unnatural
+TURN = {'gift-small': (-62, -90), 'bauble-gold': (118, -22), 'book-green': (142, 22), 'paper-ball': (6, None)}     # start and easy start: another angle than targets.json, where that one looks unnatural
 LOOSE_MODELS = {'card-tall': lambda: card_model('tall', closed=True), 'card-wide': lambda: card_model('wide', closed=True)}
 # how a thing lies: pitch tips its top towards the camera (30 = as in the upright view), 'stand' = on its own base
 POSE = {'gift-final': dict(pose='stand'), 'gift-small': dict(pitch=30), 'mug-cocoa': dict(pitch=30), 'mug-candy': dict(pitch=30),
         **{f'book-{k}': dict(pitch=26) for k in ('red', 'green', 'blue')}, **{f'bauble-{k}': dict(pitch=22) for k in ('red', 'gold', 'frost', 'snow')},
-        'bauble-gold': dict(pitch=4), 'candle-pillar': dict(pitch=24), 'ribbon-spool': dict(pitch=28), 'spinning-top': dict(pitch=18), 'yarn-ball': dict(pitch=15)}
+        'bauble-gold': dict(pitch=4), 'paper-ball': dict(pitch=30), 'candle-pillar': dict(pitch=24), 'ribbon-spool': dict(pitch=28), 'spinning-top': dict(pitch=18), 'yarn-ball': dict(pitch=15)}
 STANDS = ('mug-cocoa', 'mug-candy', 'gift-small', 'gift-final', 'teddy', 'toy-soldier', 'card-tall', 'card-wide', 'candle-pillar')
