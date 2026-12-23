@@ -163,6 +163,8 @@ export function roomTagText(name: string): string {
 }
 
 const TAP_MIN = 44; // CSS px, minimum hit box
+/** The second tap on "Start over" and "Play again" counts from this long after the first (ms). */
+export const ARM_GUARD = 600;
 const FINGER_LIFT = 24; // CSS px, item centre floats above the finger
 /** Room tag eyelet on the present, in item units (under the left bow loop), and its inset from the tag's right end (CSS px). */
 const TAG_AT = { x: 12, y: 18 };
@@ -1810,6 +1812,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   // ---------- restart (two taps) ----------
   let armTimer = 0;
+  let armedAt = 0;
   function disarmRestart() {
     window.clearTimeout(armTimer);
     restartBtn.classList.remove('is-armed');
@@ -1817,11 +1820,13 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   }
   restartBtn.addEventListener('click', () => {
     if (restartBtn.classList.contains('is-armed')) {
+      if (performance.now() - armedAt < ARM_GUARD) return; // a double tap is one tap: the question must be read first
       disarmRestart();
       hideToast();
       restart();
       return;
     }
+    armedAt = performance.now();
     restartBtn.classList.add('is-armed');
     restartBtn.setAttribute('aria-label', 'Tap again to start over');
     showToast('Tap again to start over', 3000, 'restart');
