@@ -4,8 +4,8 @@ import { deviceKey } from '../jigsaw/solved.ts';
 import type { SceneId } from '../sceneList.ts';
 import { readKey, writeKey, type KeyValueStore } from '../storage.ts';
 
-/** Is the race there for every card that takes part? false: only with ?race in the page's URL (/play/?race#<token>). */
-export const RACE_LIVE: boolean = false;
+/** Is the race there for every card that takes part? false switches it off: then only with ?race in the page's URL (/play/?race#<token>). */
+export const RACE_LIVE: boolean = true;
 
 /** The room of the race. */
 export const RACE_SCENE: SceneId = 'workshop';

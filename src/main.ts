@@ -130,8 +130,8 @@ async function start() {
   // F12: the level's rules for the recipient's difficulty (items, matching, help, decor; difficulty.md).
   let plan = planFor(scene, level.difficulty);
 
-  // F26 (#101): that the present was opened is remembered for every card that races, also while the race is not live yet:
-  // whoever opened it before then finds the race on the start card. All the rest is only there with raceOn.
+  // F26 (#101): that the present was opened is remembered for every card that races, also while the race is switched off:
+  // whoever opened it meanwhile finds the race on the start card. All the rest is only there with raceOn.
   const presentMemory = loaded.kind === 'recipient' && level.race && token !== null ? createPresentMemory(deviceStore(), token) : null;
   const races = presentMemory !== null && raceOn(window.location.search);
   let opened = races && (await presentMemory.opened());

@@ -2,11 +2,9 @@
 
 After the present: everybody who takes part tidies the same room, Santa's workshop, against the clock. All texts are Dutch.
 
-## Try it, switch it on
+## The switch
 
-The race is off for players. Try it on a real card with `?race` before the `#`: `/play/?race#<token>` (the card must take part, admin checkbox). Without it nothing of the race shows or is fetched. The page does already remember, for a card that takes part, that its present was opened, so those people find the race on the start card once it is live.
-
-To switch it on, set `RACE_LIVE = true` in `src/race/config.ts`. The room is the scene `workshop`: in `SCENES`, race only (`RACE_ONLY_SCENES`), `RENDERED_LIVE.workshop = true` (the build then refuses a missing or placeholder render) and `RACE_SCENE = 'workshop'`.
+The race is on for every card that takes part (admin checkbox). To switch it off, set `RACE_LIVE = false` in `src/race/config.ts`: then nothing of it shows or is fetched, except with `?race` before the `#` (`/play/?race#<token>`). The page still remembers that a present was opened, so those people find the race on the start card once it is on again. The room is the scene `workshop`: in `SCENES`, race only (`RACE_ONLY_SCENES`), `RENDERED_LIVE.workshop = true` (the build then refuses a missing or placeholder render) and `RACE_SCENE = 'workshop'`.
 
 Look at the screens: `npx vite --base /`, then `/design/race-preview.html?screen=intro`. Screens: `start reveal intro best first offline noroom loading count play pause long tip wrong finish won tie worse unsaved alone board`; `&n=30` for thirty names. `unsavedrows` is a failed save with the board. `design/race-preview.js` is also the example of how the parts are called.
 
