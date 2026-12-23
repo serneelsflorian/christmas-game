@@ -2,7 +2,7 @@
 
 Owner: planning and roadmap thread. Status source of truth: GitHub issues in https://github.com/serneelsflorian/christmas-game (milestone `v1 christmas`).
 
-Card URL (frozen once printed): `https://nestchristmas.scaffoldes.be/play/#<token>`. Admin (tailnet only): https://nestchristmas-admin.scaffoldes.be/admin. Preview: https://serneelsflorian.github.io/christmas-game/.
+Card URL (frozen once printed): `https://christmas-card.scaffoldes.be/play/#<token>`, or `https://steven-card.scaffoldes.be/play/#<token>` for a recipient with the steven-card host (F19, #56; a token works on both). The old `https://nestchristmas.scaffoldes.be/play/#<token>` (the printed test card) redirects to christmas-card. Admin (tailnet only): https://christmas-card-admin.scaffoldes.be/admin. Preview: https://serneelsflorian.github.io/christmas-game/.
 
 ## Goal
 

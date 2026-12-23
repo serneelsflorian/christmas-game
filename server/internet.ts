@@ -1,10 +1,12 @@
 import { isIP } from 'node:net';
 
-// On the Scaffoldes platform the app has two names (scaffoldes.app.yaml):
-//   url          nestchristmas-admin.scaffoldes.be  your own devices only, the whole app (admin)
-//   public_host  nestchristmas.scaffoldes.be        the internet, only the game under /play
-// The platform's tunnel and proxy let only the public paths through on the public name.
-// This guard is the third lock, inside the app: a request that arrived on the public
+// On the Scaffoldes platform the app has one private name and several public ones
+// (scaffoldes.app.yaml; server/hosts.ts lists them):
+//   url             christmas-card-admin.scaffoldes.be  your own devices only, the whole app (admin)
+//   public_host     christmas-card.scaffoldes.be        the internet, only the game under /play
+//   public_aliases  steven-card.scaffoldes.be, nestchristmas.scaffoldes.be (the same lock)
+// The platform's tunnel and proxy let only the public paths through on a public name.
+// This guard is the third lock, inside the app: a request that arrived on any public
 // name may only reach a public path, whatever the layers in front did. Everything else,
 // /admin and /healthz included, gets an empty 404.
 //
@@ -22,8 +24,8 @@ export function isInternetPath(pathname: string, paths: readonly string[] = INTE
 }
 
 // The platform's proxy passes the original Host on and sets X-Forwarded-Host itself,
-// so a caller cannot make a public request look private: either header naming the
-// public host counts.
+// so a caller cannot make a public request look private: either header naming a
+// public name counts.
 const HOST_HEADERS = ['host', 'x-forwarded-host'] as const;
 
 function hostNames(value: string): string[] {
@@ -35,25 +37,37 @@ function hostNames(value: string): string[] {
     .filter((part) => part !== '');
 }
 
-export function isInternetRequest(
-  headers: Record<string, string | string[] | undefined>,
-  publicHost: string | null,
-): boolean {
-  if (publicHost === null) return false;
-  return HOST_HEADERS.some((name) => {
-    const raw = headers[name];
+type Headers = Record<string, string | string[] | undefined>;
+
+/** True when the Host or X-Forwarded-Host header names one of `names` (host names, no port). */
+export function isInternetRequest(headers: Headers, names: readonly string[]): boolean {
+  if (names.length === 0) return false;
+  return HOST_HEADERS.some((header) => {
+    const raw = headers[header];
     const value = Array.isArray(raw) ? raw.join(',') : (raw ?? '');
-    return hostNames(value).includes(publicHost);
+    return hostNames(value).some((n) => names.includes(n));
   });
 }
 
-/** True when the request came in on the public name for a path outside the public paths. */
-export function isOffListInternetRequest(
-  pathname: string,
-  headers: Record<string, string | string[] | undefined>,
-  publicHost: string | null,
-): boolean {
-  return isInternetRequest(headers, publicHost) && !isInternetPath(pathname);
+/** True when the request came in on a public name for a path outside the public paths. */
+export function isOffListInternetRequest(pathname: string, headers: Headers, publicNames: readonly string[]): boolean {
+  return isInternetRequest(headers, publicNames) && !isInternetPath(pathname);
+}
+
+/**
+ * F19: a request on a redirect-only public name (nestchristmas.scaffoldes.be, the printed test card)
+ * for a public path: the Location of its 301, the same path and query on `targetOrigin` (the default
+ * card host). Null for every other request. The target is fixed configuration, never taken from the
+ * request, so this is no open redirect; `pathname` and `search` come from new URL(), which has removed
+ * dot segments and encoded or dropped control characters. The browser keeps the #fragment (the token)
+ * across the redirect on its own: it is never sent to the server.
+ */
+export function redirectLocation(pathname: string, search: string, headers: Headers, redirectHosts: readonly string[], targetOrigin: string): string | null {
+  if (!isInternetPath(pathname) || !isInternetRequest(headers, redirectHosts)) return null;
+  const target = new URL(targetOrigin);
+  target.pathname = pathname;
+  target.search = search.replace(/[\r\n]/g, '');
+  return target.href;
 }
 
 /** IPv4 as is; IPv6 by its /64 (one household or phone usually owns a whole /64). */

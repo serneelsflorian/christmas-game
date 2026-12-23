@@ -15,7 +15,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCard, fontFile } from './cards.ts';
 import { renderConfirmRemove, renderEdit, renderIndex, renderLogin, renderMessage } from './html.ts';
-import { GAME_PATH, isOffListInternetRequest, rateKey } from './internet.ts';
+import { HostConfigError, resolveHosts, type HostConfig } from './hosts.ts';
+import { GAME_PATH, isOffListInternetRequest, rateKey, redirectLocation } from './internet.ts';
 import { MultipartError, multipartBoundary, parseMultipart } from './multipart.ts';
 import { cleanPhoto, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
 import { createStaticHandler, notFound, slashRedirectLocation } from './static.ts';
@@ -102,7 +103,7 @@ const LOCAL_GAME_URL = `http://localhost:${PORT}${GAME_PATH}`;
 if (!env.PUBLIC_BASE_URL) {
   warn(
     `PUBLIC_BASE_URL is not set. QR codes will point to ${LOCAL_GAME_URL} and will NOT work on phones.\n` +
-      `! Set PUBLIC_BASE_URL (e.g. https://nestchristmas.scaffoldes.be${GAME_PATH}) before printing anything.`,
+      `! Set PUBLIC_BASE_URL (e.g. https://christmas-card.scaffoldes.be${GAME_PATH}) before printing anything.`,
   );
 }
 const PUBLIC_BASE_URL = parsePublicBaseUrl(env.PUBLIC_BASE_URL || LOCAL_GAME_URL);
@@ -118,39 +119,25 @@ function hostOf(raw: string | undefined, name: string): string | null {
     return die(`${name} "${raw}" is not a valid URL.`);
   }
 }
-// The private name (whole app) and the public name (only /play). When both are set and
-// differ, requests on the public name are limited to the public paths (server/internet.ts).
+// The private name (whole app) and the public names (only /play), see server/hosts.ts. When
+// PUBLIC_HOST is set and differs from the private name, requests on every public name are limited
+// to the public paths (server/internet.ts); REDIRECT_HOSTS answer /play with a 301.
 const APP_HOST = hostOf(env.APP_BASE_URL, 'APP_BASE_URL');
-const PUBLIC_HOST_RAW = (env.PUBLIC_HOST ?? '').trim().toLowerCase().replace(/\.$/, '');
-const PUBLIC_HOST = PUBLIC_HOST_RAW !== '' && PUBLIC_HOST_RAW !== APP_HOST ? PUBLIC_HOST_RAW : null;
+let HOSTS: HostConfig;
+try {
+  HOSTS = resolveHosts(env, PUBLIC_BASE_URL, APP_HOST, PORT);
+} catch (err) {
+  if (err instanceof HostConfigError) die(err.message);
+  throw err;
+}
+for (const w of HOSTS.warnings) warn(w);
+const PUBLIC_NAMES = HOSTS.publicNames;
+const ALLOWED_HOSTS = HOSTS.allowedHosts;
+/** Origins allowed to POST: https for every allowed host, plus http for local hosts and an http PUBLIC_BASE_URL; never a public name. */
+const ALLOWED_ORIGINS = HOSTS.allowedOrigins;
 
 const TRUST_PROXY = flag(env.TRUST_PROXY);
 const COOKIE_SECURE = (env.COOKIE_SECURE ?? '').trim(); // "1" always, "0" never, empty: auto (HTTPS via proxy)
-
-const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
-const ALLOWED_HOSTS = new Set(
-  (env.ALLOWED_HOSTS ? env.ALLOWED_HOSTS.split(',') : [`localhost:${PORT}`, `127.0.0.1:${PORT}`])
-    .map((h) => h.trim().toLowerCase())
-    .filter((h) => h !== ''),
-);
-ALLOWED_HOSTS.add(new URL(PUBLIC_BASE_URL).host.toLowerCase());
-if (APP_HOST) ALLOWED_HOSTS.add(APP_HOST);
-if (PUBLIC_HOST) ALLOWED_HOSTS.add(PUBLIC_HOST);
-
-/** Origins allowed to POST: https for every allowed host, plus http for local hosts and an http PUBLIC_BASE_URL; never the public name. */
-const ALLOWED_ORIGINS = new Set<string>();
-for (const host of ALLOWED_HOSTS) {
-  ALLOWED_ORIGINS.add(`https://${host}`);
-  const hostname = host.replace(/:\d+$/, '');
-  if (LOCAL_HOSTNAMES.has(hostname)) ALLOWED_ORIGINS.add(`http://${host}`);
-}
-if (PUBLIC_BASE_URL.startsWith('http:')) ALLOWED_ORIGINS.add(new URL(PUBLIC_BASE_URL).origin);
-// The public name only serves the game: no admin form is ever posted from it.
-if (PUBLIC_HOST) {
-  for (const origin of [...ALLOWED_ORIGINS]) {
-    if (new URL(origin).hostname === PUBLIC_HOST) ALLOWED_ORIGINS.delete(origin);
-  }
-}
 
 if (!existsSync(path.join(DIST_DIR, 'index.html'))) {
   warn('dist/index.html not found: the game is not built. Run `npm run build` first. The admin still works.');
@@ -411,12 +398,12 @@ function sameOrigin(req: IncomingMessage): boolean {
 
 // ---------- app ----------
 
-const store = new RecipientStore(DATA_DIR, PUBLIC_BASE_URL);
+const store = new RecipientStore(DATA_DIR, PUBLIC_BASE_URL, HOSTS.cardSites);
 const serveStatic = createStaticHandler(DIST_DIR);
 
 /** The "Level and present…" page of a recipient, with both stored images (present photo and F14 jigsaw photo). */
-function editPage(r: Recipient, csrf: string, extra: Omit<Parameters<typeof renderEdit>[0], 'r' | 'csrf' | 'photo' | 'jigsaw'> = {}): string {
-  return renderEdit({ r, csrf, photo: store.photoFor(r), jigsaw: store.jigsawFor(r), ...extra });
+function editPage(r: Recipient, csrf: string, extra: Omit<Parameters<typeof renderEdit>[0], 'r' | 'csrf' | 'cardSites' | 'photo' | 'jigsaw'> = {}): string {
+  return renderEdit({ r, csrf, cardSites: store.cardSites, photo: store.photoFor(r), jigsaw: store.jigsawFor(r), ...extra });
 }
 
 const SAVED_NOTICES: Record<string, string> = { photo: 'Photo saved.', jigsaw: 'Jigsaw photo saved.' };
@@ -499,14 +486,14 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     if (!safeEqual(form.get('csrf') ?? '', session.csrf)) return text(403, 'Invalid form token. Reload the page and try again.');
   }
 
-  const indexPage = async (extra: { error?: string; nameValue?: string; sceneValue?: string } = {}) => {
+  const indexPage = async (extra: { error?: string; nameValue?: string; sceneValue?: string; cardHostValue?: string } = {}) => {
     const recipients = [];
     for (const r of store.list()) {
       const url = store.urlFor(r);
       const cardProblems = checkCard({ name: r.name, url }).problems;
       recipients.push({ r, url, svg: await store.svgFor(r), file: qrBaseName(r), cardProblems });
     }
-    return renderIndex({ recipients, privateDir: DATA_DIR, csrf: session.csrf, ...extra });
+    return renderIndex({ recipients, cardSites: store.cardSites, privateDir: DATA_DIR, csrf: session.csrf, ...extra });
   };
 
   if (route === '/admin/logout' && form) {
@@ -519,10 +506,13 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
   if (route === '/admin/recipients' && form) {
     const name = form.get('name') ?? '';
     const scene = form.get('scene');
+    const cardHost = form.get('cardHost');
     try {
-      await store.add(name, scene);
+      await store.add(name, scene, cardHost);
     } catch (err) {
-      if (err instanceof ValidationError) return send(400, await indexPage({ error: err.message, nameValue: name, sceneValue: scene ?? undefined }));
+      if (err instanceof ValidationError) {
+        return send(400, await indexPage({ error: err.message, nameValue: name, sceneValue: scene ?? undefined, cardHostValue: cardHost ?? undefined }));
+      }
       throw err;
     }
     return redirect('/admin');
@@ -557,6 +547,7 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
         message: form.get('message') ?? '',
         from: form.get('from') ?? '',
         scene: form.get('scene'), // F11: null (no scene in the form) keeps the stored one
+        cardHost: form.get('cardHost'), // F19: the same; a change rewrites the QR files, the token stays
       };
       try {
         await store.updateLevel(r.id, values);
@@ -790,8 +781,17 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   }
   const pathname = url.pathname;
 
-  // Third lock: on the public name only /play exists. Empty 404, nothing logged.
-  if (isOffListInternetRequest(pathname, req.headers, PUBLIC_HOST)) {
+  // Node keeps only the first of several Host headers; the guard and the routing must not judge a
+  // request whose name is ambiguous, so it gets a bare 400 before anything else.
+  let hostHeaders = 0;
+  for (let i = 0; i < req.rawHeaders.length; i += 2) if (req.rawHeaders[i].toLowerCase() === 'host') hostHeaders++;
+  if (hostHeaders > 1) {
+    res.writeHead(400, { 'Cache-Control': 'no-store', 'Content-Length': 0, Connection: 'close' }).end();
+    return;
+  }
+
+  // Third lock: on every public name only /play exists. Empty 404, nothing logged.
+  if (isOffListInternetRequest(pathname, req.headers, PUBLIC_NAMES)) {
     res.writeHead(404, { 'Cache-Control': 'no-store', 'Content-Length': 0 }).end();
     return;
   }
@@ -806,6 +806,13 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   if (!ALLOWED_HOSTS.has(host)) {
     res.writeHead(421, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('Unknown host. Add it to ALLOWED_HOSTS if this is intended.');
+    return;
+  }
+
+  // F19: an old public name (the printed test card) sends /play on to the default card host, path and query kept.
+  const moved = redirectLocation(pathname, url.search, req.headers, HOSTS.redirectHosts, HOSTS.redirectOrigin);
+  if (moved !== null) {
+    res.writeHead(301, { 'Cache-Control': 'no-cache', Location: moved }).end();
     return;
   }
 
@@ -869,9 +876,10 @@ server.listen(PORT, HOST, () => {
   console.log(`  game:  http://${shown}:${PORT}${GAME_PATH}`);
   console.log(`  admin: http://${shown}:${PORT}/admin`);
   console.log(`Data folder (tokens, QR codes): ${DATA_DIR}`);
-  console.log(`QR codes point to: ${PUBLIC_BASE_URL}#<token>`);
+  console.log(`QR codes point to: ${[...new Set(Object.values(HOSTS.cardSites))].map((site) => `${site}#<token>`).join(' or ')}`);
   console.log(`Allowed hosts: ${[...ALLOWED_HOSTS].join(', ')}${TRUST_PROXY ? ' (behind proxy: TRUST_PROXY=1)' : ''}`);
-  if (PUBLIC_HOST) console.log(`Public name ${PUBLIC_HOST}: only ${GAME_PATH} is served there.`);
+  if (PUBLIC_NAMES.length > 0) console.log(`Public names ${PUBLIC_NAMES.join(', ')}: only ${GAME_PATH} is served there.`);
+  if (HOSTS.redirectHosts.length > 0) console.log(`Redirect names ${HOSTS.redirectHosts.join(', ')}: ${GAME_PATH} moves to ${HOSTS.redirectOrigin}.`);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

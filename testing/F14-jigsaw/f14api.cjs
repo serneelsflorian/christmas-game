@@ -1,6 +1,7 @@
 // F14 server side: admin jigsaw upload (limits, metadata, CSRF, folder, replace, remove), the level
 // API's jigsaw key, POST /play/api/jigsaw (token in body, identical 404s, no cross-recipient leak),
-// and the unknown-scene note. Server on :5174 with PUBLIC_HOST=nestchristmas.scaffoldes.be and an
+// and the unknown-scene note. Server on :5174 with PUBLIC_HOST=nestchristmas.scaffoldes.be,
+// PUBLIC_BASE_URL=https://nestchristmas.scaffoldes.be/play/ (F19: the link must be on a public name) and an
 // empty DATA_DIR. Env: REPO, DATA_DIR, IN6 (f6in), IN7 (f7in), RESTART. Usage: node f14api.cjs <outDir>
 const { chromium } = require('playwright');
 const fs = require('fs');
