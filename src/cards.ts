@@ -2,7 +2,7 @@
 // Every recipient-provided text goes in through textContent, never innerHTML.
 import { art, svg } from './assets.ts';
 import type { DemoReason } from './level.ts';
-import { customTitle, startCardTexts, type LevelData } from './levelConfig.ts';
+import { startCardTexts, type LevelData } from './levelConfig.ts';
 import { artFor, type Scene } from './scenes.ts';
 import { timeCaption } from './rules.ts';
 import { cardFront, newUi } from './look/ui.ts';
@@ -127,20 +127,26 @@ export function showStartCard(
   const page = fresh ? node('div', 'card-sheet') : card;
   if (fresh) card.append(cardFront(), page);
   else card.insertAdjacentHTML('beforeend', svg(art.cardBow, 'class="card-bow" width="120" height="64"'));
-  const texts = (sc: Scene) => startCardTexts(lv, sc.config.defaultGreeting);
-  const { eyebrow, title: titleText, body: bodyText } = texts(scene);
-  const own = customTitle(lv) !== '';
-  // the new card's standard line stands on its own, the old one reads on into the title
-  page.append(node('p', 'eyebrow', fresh && lv.name && !lv.cardEyebrow?.trim() ? 'A christmas card for you' : eyebrow));
-  const title = node('h1', 'card-title', titleText);
+  const eyebrow = node('p', 'eyebrow');
+  const title = node('h1', 'card-title');
   title.id = 'start-title';
-  if (fresh && lv.name && !own) {
-    // the greeting stays in one piece, the name on the line below it
-    title.replaceChildren(node('span', 'title-line', 'Merry Christmas,'), ' ', node('span', 'title-line', `${lv.name}!`));
-  }
-  page.append(title);
-  const body = node('p', 'card-body', bodyText);
-  page.append(body);
+  const body = node('p', 'card-body');
+  let own = false;
+  const write = (sc: Scene) => {
+    const t = startCardTexts(lv, sc.config);
+    own = t.ownTitle;
+    // the new card's standard line stands on its own, the old one reads on into the title
+    eyebrow.textContent = fresh && lv.name && !t.ownEyebrow && !own ? 'A christmas card for you' : t.eyebrow;
+    eyebrow.hidden = !eyebrow.textContent;
+    title.textContent = t.title;
+    if (fresh && lv.name && !own) {
+      // the greeting stays in one piece, the name on the line below it
+      title.replaceChildren(node('span', 'title-line', 'Merry Christmas,'), ' ', node('span', 'title-line', `${lv.name}!`));
+    }
+    body.textContent = t.body;
+  };
+  write(scene);
+  page.append(eyebrow, title, body);
   const strip = thumbs(scene);
   if (!fresh) page.append(strip);
   const note = demo ? DEMO_NOTES[demo] : null;
@@ -172,7 +178,7 @@ export function showStartCard(
       btn.removeAttribute('aria-disabled');
       live.textContent = 'The room is ready.';
       if (played.scene !== scene) {
-        body.textContent = texts(played.scene).body;
+        write(played.scene);
         strip.replaceWith(thumbs(played.scene));
         caption.textContent = startCaption(played.timeTargetSec, extras.jigsaw === true);
         fit();

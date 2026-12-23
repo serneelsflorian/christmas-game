@@ -126,8 +126,8 @@ test('render.json replaces texts of scene.json, and leaves the flat ones for the
     labels: { a: 'A', b: 'B' },
   };
   const before = structuredClone(flat);
-  assert.deepEqual(renderedConfig(flat, {}), { ...flat, basketWord: undefined }, 'nothing of its own');
-  const own = { roomLabel: 'r', defaultGreeting: 'g', presentPlace: 'p', basketWord: 'bin', glow: { x: 3, y: 4 }, startThumbs: ['c'], labels: { b: 'B2', c: 'C' } };
+  assert.deepEqual(renderedConfig(flat, {}), { ...flat, basketWord: undefined, cardTitle: undefined, cardEyebrow: undefined }, 'nothing of its own');
+  const own = { roomLabel: 'r', defaultGreeting: 'g', cardTitle: 't', cardEyebrow: 'e', presentPlace: 'p', basketWord: 'bin', glow: { x: 3, y: 4 }, startThumbs: ['c'], labels: { b: 'B2', c: 'C' } };
   assert.deepEqual(renderedConfig(flat, own), { id: 'office', ...own, labels: { a: 'A', b: 'B2', c: 'C' } });
   assert.deepEqual(flat, before);
 });

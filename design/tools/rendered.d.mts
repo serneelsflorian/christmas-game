@@ -1,7 +1,7 @@
 // Types of rendered.mjs for vite.config.ts and the tests.
 export const SCENES: string;
 export const BUDGET: number;
-export const TEXTS: Record<'roomLabel' | 'defaultGreeting' | 'presentPlace' | 'basketWord', number>;
+export const TEXTS: Record<'roomLabel' | 'defaultGreeting' | 'cardTitle' | 'cardEyebrow' | 'presentPlace' | 'basketWord', number>;
 export function webpInfo(buf: Uint8Array): { width: number; height: number; alpha: boolean } | null;
 export function renderedScenes(scenes?: string): string[];
 export function checkRender(

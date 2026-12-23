@@ -6,9 +6,9 @@ import path from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { checkRender, renderedScenes, SCENES as DIR, TEXTS, webpInfo } from '../design/tools/rendered.mjs';
 import { RENDERED_LIVE, SCENES, thingsOf, type SceneId } from '../src/sceneList.ts';
-import { GREETING_MAX_LENGTH } from '../src/levelConfig.ts';
+import { CARD_EYEBROW_MAX_LENGTH, CARD_TITLE_MAX_LENGTH, GREETING_MAX_LENGTH } from '../src/levelConfig.ts';
 import { scenePicker } from './html.ts';
-import { defaultGreeting } from './sceneTexts.ts';
+import { standardTexts } from './sceneTexts.ts';
 import { sceneThumb } from './sceneThumb.ts';
 
 describe('rendered scenes in the repo', () => {
@@ -258,8 +258,10 @@ describe('the checker (design/tools/rendered.mjs)', () => {
     }
   });
 
-  it('allows the greeting the length the admin allows', () => {
+  it('allows the start card texts the length the admin allows', () => {
     assert.equal(TEXTS.defaultGreeting, GREETING_MAX_LENGTH);
+    assert.equal(TEXTS.cardTitle, CARD_TITLE_MAX_LENGTH);
+    assert.equal(TEXTS.cardEyebrow, CARD_EYEBROW_MAX_LENGTH);
   });
 
   it('an own layout keeps the size of the present', () => {
@@ -275,11 +277,15 @@ describe('the checker (design/tools/rendered.mjs)', () => {
     const flat = JSON.parse(readFileSync(path.join(DIR, id, 'scene.json'), 'utf8')).defaultGreeting;
     m.defaultGreeting = 'Another room.';
     run();
-    assert.equal(defaultGreeting(id, live(false), scenes), flat);
-    assert.equal(defaultGreeting(id, live(true), scenes), 'Another room.');
-    assert.equal(defaultGreeting(id, live(true), path.join(scenes, 'nowhere')), '');
+    assert.equal(standardTexts(id, live(false), scenes).defaultGreeting, flat);
+    assert.equal(standardTexts(id, live(true), scenes).defaultGreeting, 'Another room.');
+    Object.assign(m, { cardTitle: 'Hi {name}!', cardEyebrow: 'A card for you' });
+    run();
+    assert.equal(standardTexts(id, live(false), scenes).cardTitle, undefined);
+    assert.deepEqual(standardTexts(id, live(true), scenes), { defaultGreeting: 'Another room.', cardTitle: 'Hi {name}!', cardEyebrow: 'A card for you' });
+    assert.equal(standardTexts(id, live(true), path.join(scenes, 'nowhere')).defaultGreeting, '');
     delete m.defaultGreeting;
     run();
-    assert.equal(defaultGreeting(id, live(true), scenes), flat);
+    assert.equal(standardTexts(id, live(true), scenes).defaultGreeting, flat);
   });
 });
