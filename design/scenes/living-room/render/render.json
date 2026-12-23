@@ -732,10 +732,10 @@
    "upright": {
     "src": "items/ribbon-spool.webp",
     "rect": [
-     8.33,
-     3.0,
-     18.33,
-     26.0
+     0.67,
+     -1.0,
+     32.67,
+     30.0
     ]
    },
    "loose": {

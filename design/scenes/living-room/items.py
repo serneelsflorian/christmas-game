@@ -132,7 +132,7 @@ MODELS = {
     'book-red': lambda: book_model(RED, 'star'), 'book-green': lambda: book_model(GRN, 'holly'), 'book-blue': lambda: book_model(BLU, 'snowflake'),
     'card-tall': lambda: card_model('tall'), 'card-wide': lambda: card_model('wide'), 'candle-pillar': candle_model, 'photo-frame': photo_frame_model,
     'teddy': teddy, 'toy-soldier': toy_soldier, 'gift-small': gift_small, 'gift-final': gift_final,
-    'paper-ball': paper_ball, 'ribbon-spool': ribbon_spool, 'yarn-ball': yarn_ball, 'spinning-top': spinning_top,
+    'paper-ball': paper_ball, 'ribbon-spool': lambda: ribbon_spool(False), 'yarn-ball': yarn_ball, 'spinning-top': spinning_top,
 }
 TURN = {'bauble-red': (93, -104), 'gift-small': (-62, -90), 'bauble-gold': (118, -72), 'book-green': (142, 22), 'paper-ball': (6, None)}     # start and easy start: another angle than targets.json, where that one looks unnatural
 LOOSE_MODELS = {'card-tall': lambda: card_model('tall', closed=True), 'card-wide': lambda: card_model('wide', closed=True), 'ribbon-spool': lambda: ribbon_spool(False),
@@ -145,5 +145,5 @@ SHADOW = ('mug-cocoa', 'mug-candy', 'gift-small', 'gift-final', 'teddy', 'toy-so
 # close to a wall behind them: shadow to the right, down, blur, strength (and how far it may reach past the box)
 SOFT = {**{f'stocking-{k}': (3, 3.5, 2.6, .6) for k in ('red', 'green', 'frost')}, **{f'bauble-{k}': (2.6, 4, 3, .6) for k in ('red', 'gold', 'frost', 'snow')},
         'book-red': (4, .8, 1.8, .7, 9), 'book-green': (4, .8, 1.8, .7, 9), 'book-blue': (3, .8, 1.6, .7, 4)}
-INSET = {'candle-pillar': (2, 0, 20, 28.2), 'ribbon-spool': (4, 4, 27, 24)}      # x, y, w, h inside the item box, for things that should not fill it
+INSET = {'candle-pillar': (2, 0, 20, 28.2)}      # x, y, w, h inside the item box, for things that should not fill it
 LOW = {('book-red', 'loose-easy'), ('bauble-gold', 'loose-easy'), ('bauble-red', 'loose-easy')}      # lie in front of something: shorter shadow, so that they do not seem to float
