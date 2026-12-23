@@ -5,7 +5,7 @@
 // Colours: the theme palette in art.mjs. The big present reuses the shared art (design/assets/items/gift-final*.svg,
 // targets/ghost-gift-final.svg), copied in. Original things only: no logo, brand or product look.
 import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
-import { C, f, motif, BINDER, BINDER_W, BINDER_H, MUG, MUG_W, MUG_H, ORN, ORN_W, ORN_H, ORN_CAP } from './art.mjs';
+import { C, f, motif, BINDER, BINDER_W, BINDER_H, MUG, MUG_W, MUG_H, ORN, ORN_W, ORN_H, ORN_CAP, HAT, HAT_BRIM, HAT_POM, JUG, JUG_LID, MUGD, MUG_HANDLE } from './art.mjs';
 
 const DIR = new URL('./', import.meta.url);
 mkdirSync(new URL('items/', DIR), { recursive: true });
@@ -72,31 +72,32 @@ ${motif.fir(23, 12.4, C.orange, 1.05)}
 ${doors.join('')}
 ${hi(5.5, 8, 2.4, 9, 0.45)}`);
 }
-// ---------- santa hat (40 x 36): orange, a white fur brim, the tip flopped right with a white pompom ----------
-const HAT = 'M5 27 Q6 12 16 6 Q24 1.6 30 6 Q35 9.6 34 17.6 Q30 13 27.4 14 Q30 20 33 27 Z';
+// ---------- santa hat (40 x 36): christmas red (mixed from the theme orange), a white fur brim, the tip flopped right
+// with a white pompom ----------
 items['santa-hat'] = svg(40, 36, `
-<path d="${HAT}" fill="${C.orange}"/>
-<path d="M24 4 Q30 4.6 31.6 8 Q28 9 26 12.6 Q28.4 19 32.6 26.6 H26 Q24 16 24 4 Z" fill="${C.orangeDeep}" stroke="none"/>
+<path d="${HAT}" fill="${C.red}"/>
+<path d="M24 4 Q30 4.6 31.6 8 Q28 9 26 12.6 Q28.4 19 32.6 26.6 H26 Q24 16 24 4 Z" fill="${C.redDeep}" stroke="none"/>
 <path d="${HAT}" fill="none"/>
-<rect x="2" y="25" width="34" height="9" rx="4.5" fill="${C.lt1}"/>
+<rect x="${HAT_BRIM[0]}" y="${HAT_BRIM[1]}" width="${HAT_BRIM[2]}" height="${HAT_BRIM[3]}" rx="4.5" fill="${C.lt1}"/>
 <path d="M8 28 V31 M14 28 V31 M20 28 V31 M26 28 V31 M32 28 V31" stroke="${C.warm}" stroke-width="1.75"/>
-<circle cx="34.4" cy="19.4" r="4.4" fill="${C.lt1}"/>
+<circle cx="${HAT_POM[0]}" cy="${HAT_POM[1]}" r="${HAT_POM[2]}" fill="${C.lt1}"/>
 ${hi(11, 13, 2.4, 7, 0.45)}`);
 ghosts['ghost-hat'] = ghost(40, 36, HAT + ' M2 25 H36 V34 H2 Z');
 
-// ---------- poinsettia (38 x 42): white pot with an orange band, orange bracts, green leaves, gold centre ----------
+// ---------- poinsettia (38 x 42): white pot with a red band, christmas-red bracts, orange inner bracts, green leaves,
+// gold centre ----------
 const bract = (a, len = 11, w = 4.4) => { const r = (a * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r), cx = 19, cy = 14;
   const tip = [cx + len * c, cy + len * s], l = [cx + (len * 0.45) * c - w * s, cy + (len * 0.45) * s + w * c], rr = [cx + (len * 0.45) * c + w * s, cy + (len * 0.45) * s - w * c];
   return `M${cx} ${cy} Q${f(l[0])} ${f(l[1])} ${f(tip[0])} ${f(tip[1])} Q${f(rr[0])} ${f(rr[1])} ${cx} ${cy} Z`; };
 items.poinsettia = svg(38, 42, `
 ${[200, 340, 270].map((a) => `<path d="${bract(a, 14, 4.6)}" fill="${C.pine}"/>`).join('')}
-${[-90, -18, 54, 126, 198].map((a) => `<path d="${bract(a, 12.4, 4.8)}" fill="${C.orange}"/>`).join('')}
-${[-54, 18, 90, 162, 234].map((a) => `<path d="${bract(a, 8.6, 3.4)}" fill="${C.orangeLight}" stroke-width="1.75"/>`).join('')}
+${[-90, -18, 54, 126, 198].map((a) => `<path d="${bract(a, 12.4, 4.8)}" fill="${C.red}"/>`).join('')}
+${[-54, 18, 90, 162, 234].map((a) => `<path d="${bract(a, 8.6, 3.4)}" fill="${C.orange}" stroke-width="1.75"/>`).join('')}
 <g fill="${C.gold}" stroke-width="1.25"><circle cx="17.6" cy="13" r="1.8"/><circle cx="20.6" cy="13.4" r="1.8"/><circle cx="19" cy="15.8" r="1.8"/></g>
 <path d="M8 25 H30 L27.4 40 H10.6 Z" fill="${C.lt1}"/>
 <path d="M23 25.5 H29.5 L27 39.6 H21 Q25 33 23 25.5 Z" fill="${C.warm}" stroke="none"/>
 <path d="M8 25 H30 L27.4 40 H10.6 Z" fill="none"/>
-<rect x="6.5" y="24" width="25" height="5.6" rx="2" fill="${C.orange}"/>
+<rect x="6.5" y="24" width="25" height="5.6" rx="2" fill="${C.red}"/>
 ${hi(11, 30, 1.8, 7, 0.5)}`);
 
 // ---------- desk lamp (30 x 56): round grey base, two arm bars, an orange cone shade facing down-left ----------
@@ -150,20 +151,20 @@ items['binder-slash'] = binder(BINDER.slash);
 items['binder-checks'] = binder(BINDER.checks);
 ghosts['ghost-binder'] = ghost(BINDER_W, BINDER_H, 'M4.5 2 H17.5 Q20 2 20 4.5 V43.5 Q20 46 17.5 46 H4.5 Q2 46 2 43.5 V4.5 Q2 2 4.5 2 Z');
 
-// ---------- mugs (30 x 28): hue body, white rim, a loop handle on the right, the motif on the front ----------
-const MUGD = 'M3 5 H23 V22 Q23 26 19 26 H7 Q3 26 3 22 Z';
+// ---------- mugs (30 x 28): hue body, white rim, a loop handle on the right, the motif on the front (art.mjs MUGD,
+// MUG_HANDLE: the handle's ink edge stays inside the 30-unit box, review B4) ----------
 const mug = (m) => svg(MUG_W, MUG_H, `
-<path d="M23 9 H25 Q28.4 9 28.4 14 Q28.4 19.6 23 19.6" fill="none" stroke="${C.ink}" stroke-width="6"/><path d="M23 9 H25 Q28.4 9 28.4 14 Q28.4 19.6 23 19.6" fill="none" stroke="${m.hue}" stroke-width="2.4"/>
+<path d="${MUG_HANDLE}" fill="none" stroke="${C.ink}" stroke-width="6"/><path d="${MUG_HANDLE}" fill="none" stroke="${m.hue}" stroke-width="2.4"/>
 <path d="${MUGD}" fill="${m.hue}"/>
-<path d="M18 5.5 H22.75 V22 Q22.75 25.75 19 25.75 H13 Q19 22 18 5.5 Z" fill="${m.deep}" stroke="none"/>
+<path d="M17 5.5 H21.75 V22 Q21.75 25.75 18 25.75 H12 Q18 22 17 5.5 Z" fill="${m.deep}" stroke="none"/>
 <path d="${MUGD}" fill="none"/>
-<rect x="2" y="3" width="22" height="4.4" rx="2" fill="${C.lt1}"/>
-${motif[m.m](12.4, 16, m.mc, 1.15)}
-${hi(5.2, 9.6, 1.8, 8, 0.45)}`);
+<rect x="1.5" y="3" width="21.5" height="4.4" rx="2" fill="${C.lt1}"/>
+${motif[m.m](11.8, 16, m.mc, 1.15)}
+${hi(4.6, 9.6, 1.8, 8, 0.45)}`);
 items['mug-flake'] = mug(MUG.flake);
 items['mug-fir'] = mug(MUG.fir);
 items['mug-waves'] = mug(MUG.waves);
-ghosts['ghost-mug'] = ghost(MUG_W, MUG_H, MUGD + ' M23 9 H25 Q28.4 9 28.4 14 Q28.4 19.6 23 19.6 Z');
+ghosts['ghost-mug'] = ghost(MUG_W, MUG_H, MUGD + ' ' + MUG_HANDLE + ' Z');
 
 // ---------- kitchen roll (44 x 24): a white roll lying on its side, the core on the left end, a loose sheet edge ----------
 items['paper-roll'] = svg(44, 24, `
@@ -176,19 +177,19 @@ items['paper-roll'] = svg(44, 24, `
 <path d="M36 21 Q38 23 33 23 H24 Q26 22 26 21" fill="${C.lt1}" stroke-width="1.75"/>
 ${hi(13, 5.6, 14, 1.8, 0.5)}`);
 
-// ---------- coffee jug (30 x 36): glass carafe, dark coffee, a dark lid and handle ----------
-const JUG = 'M7 9 H21 L20 13 Q26 19 25.6 26 Q25 33 15 33.6 Q5 33 4.4 26 Q4 19 8 13 Z';
+// ---------- coffee jug (30 x 36): an empty glass carafe (it lies tipped on the floor, review A20): pale glass, a dry
+// coffee ring near the bottom, a grey lid and handle (the handle's ink edge stays inside the box, B4) ----------
 items['coffee-jug'] = svg(30, 36, `
-<path d="M21 13 H24 Q28.4 13 28.4 19 V25 Q28.4 29 24.4 29" fill="none" stroke="${C.ink}" stroke-width="6.4"/><path d="M21 13 H24 Q28.4 13 28.4 19 V25 Q28.4 29 24.4 29" fill="none" stroke="${C.dk1}" stroke-width="2.6"/>
+<path d="M19.6 13 H22 Q26.4 13 26.4 19 V25 Q26.4 29 22.6 29" fill="none" stroke="${C.ink}" stroke-width="6.4"/><path d="M19.6 13 H22 Q26.4 13 26.4 19 V25 Q26.4 29 22.6 29" fill="none" stroke="${C.grey}" stroke-width="2.6"/>
 <path d="${JUG}" fill="${C.bluePale}"/>
-<path d="M5.4 22 Q15 19.6 24.6 22 Q25.6 24 25.6 26 Q25 33 15 33.6 Q5 33 4.4 26 Q4.4 24 5.4 22 Z" fill="${C.woodDeep}" stroke="none"/>
-<path d="M18 22 Q24.4 21.6 25.2 26 Q24.4 32.4 16 33.4 Q22 29 18 22 Z" fill="${C.dk1}" stroke="none" opacity=".6"/>
+<path d="M16.6 14 Q22.6 19.6 22.2 26 Q21.6 32 14.6 32.6 Q20 28 16.6 14 Z" fill="${C.blueLight}" opacity=".35" stroke="none"/>
+<path d="M5.2 28.4 Q13.6 30.6 22 28.4" fill="none" stroke="${C.woodDeep}" stroke-width="1.5"/>
 <path d="${JUG}" fill="none"/>
-<path d="M5.4 22 Q15 19.6 24.6 22" fill="none" stroke-width="1.5"/>
-<rect x="5" y="4" width="18" height="6" rx="2.4" fill="${C.dk1}"/>
-<path d="M5 6 L2 7.6" stroke-width="2.25"/>
-${hi(8, 14, 2, 6, 0.55)}`);
-ghosts['ghost-jug'] = ghost(30, 36, JUG + ' M5 4 H23 V10 H5 Z');
+<rect x="${JUG_LID[0]}" y="${JUG_LID[1]}" width="${JUG_LID[2]}" height="${JUG_LID[3]}" rx="2.4" fill="${C.grey}"/>
+<path d="M14 5 H19.6" stroke="${C.greyLight}" stroke-width="1.5"/>
+<path d="M4 6 L1.6 7.6" stroke-width="2.25"/>
+${hi(7.4, 14.6, 2, 8, 0.7)}`);
+ghosts['ghost-jug'] = ghost(30, 36, JUG + ' M4 4 H21 V10 H4 Z');
 
 // ---------- ream of paper (40 x 22): a block of paper in a blue wrapper with a white band, sheet edges at the end ----------
 items['paper-ream'] = svg(40, 22, `
@@ -229,15 +230,22 @@ items['dry-pen'] = svg(40, 20, `
 <rect x="27" y="13" width="11" height="5.4" rx="2.4" fill="${C.dusk}" stroke-width="2"/>
 <path d="M29 13.2 V18" stroke="${C.cream}" stroke-width="1.5"/>
 ${hi(11, 6.6, 8, 1.6, 0.45)}`);
-// rubber-band ball (26 x 26): kraft ball wrapped in dusk and pine bands
-const RB = 'M13 2.4 A10.6 10.6 0 1 1 12.99 2.4 Z';
-items['band-ball'] = svg(26, 26, `
-<path d="${RB}" fill="${C.kraft}"/>
-<path d="M18 4 A10.6 10.6 0 0 1 13 23.6 Q22 17.6 18 4 Z" fill="${C.kraftDeep}" stroke="none"/>
-<path d="M3 9 Q13 15 23.4 10 M5 19 Q11 9 17 3.6 M8.6 22.4 Q15 13 23.2 15.4" fill="none" stroke="${C.dusk}" stroke-width="2.6"/>
-<path d="M2.8 14.6 Q12 19 21 22 M9 3.4 Q15 12 21.4 7" fill="none" stroke="${C.pine}" stroke-width="2.6"/>
-<path d="${RB}" fill="none"/>
-${hi(6.4, 7.4, 3, 2, 0.5)}`);
+// pulled christmas cracker (40 x 22): two torn halves, kraft with a dusk band and cream crimped ends (christmas rubbish,
+// no home in the office; no group uses kraft, dusk or cream; review A9 replaced the rubber band ball)
+items.cracker = svg(40, 22, `
+<path d="M7.4 8.2 L2.2 4.4 Q0.8 11 2.2 17.6 L7.4 13.8 Z" fill="${C.cream}"/>
+<path d="M7.4 6 H18.6 L16.8 8.6 L19.2 11 L17 13.4 L18.6 16 H7.4 Z" fill="${C.kraft}"/>
+<path d="M7.8 13.2 H17.2 L18.6 15.6 H7.8 Z" fill="${C.kraftDeep}" stroke="none"/>
+<rect x="10.6" y="6" width="3.6" height="10" fill="${C.dusk}" stroke-width="1.5"/>
+<path d="M7.4 6 H18.6 L16.8 8.6 L19.2 11 L17 13.4 L18.6 16 H7.4 Z" fill="none"/>
+<g transform="translate(-0.6 -1) rotate(10 30 13)">
+<path d="M32.6 10.2 L37.8 6.4 Q39.2 13 37.8 19.6 L32.6 15.8 Z" fill="${C.cream}"/>
+<path d="M32.6 8 H22.4 L24 10.4 L21.8 12.8 L23.8 15.2 L22.4 18 H32.6 Z" fill="${C.kraft}"/>
+<path d="M32.2 15.2 H23.4 L22.6 17.6 H32.2 Z" fill="${C.kraftDeep}" stroke="none"/>
+<rect x="26.4" y="8" width="3.6" height="10" fill="${C.dusk}" stroke-width="1.5"/>
+<path d="M32.6 8 H22.4 L24 10.4 L21.8 12.8 L23.8 15.2 L22.4 18 H32.6 Z" fill="none"/>
+</g>
+${hi(8.6, 7.6, 1.6, 4, 0.5)}`);
 
 for (const [id, s] of Object.entries(items)) writeFileSync(new URL(`items/${id}.svg`, DIR), s);
 for (const [id, s] of Object.entries(ghosts)) writeFileSync(new URL(`targets/${id}.svg`, DIR), s);

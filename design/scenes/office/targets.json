@@ -35,7 +35,6 @@
           "desk-lamp",
           "coffee-jug",
           "keyboard",
-          "poinsettia",
           "paper-ream",
           "tree-star",
           "orn-icicle",
@@ -44,14 +43,15 @@
           "binder-dots",
           "binder-slash",
           "mug-flake",
-          "mug-fir",
           "binder-checks",
           "mug-waves",
+          "mug-fir",
+          "poinsettia",
           "calendar",
           "memo-ball",
           "crisp-packet",
           "dry-pen",
-          "band-ball"
+          "cracker"
         ],
         "ring": {
           "shape": "rounded-rect",
@@ -72,32 +72,32 @@
   },
   "basket": {
     "key": "basket",
-    "x": 300,
-    "y": 704,
-    "width": 72,
+    "x": 312,
+    "y": 706,
+    "width": 68,
     "height": 32,
     "slots": [
       {
-        "x": 300,
-        "y": 702,
-        "width": 36,
-        "height": 30
-      },
-      {
-        "x": 334,
-        "y": 702,
-        "width": 36,
-        "height": 30
-      },
-      {
         "x": 310,
-        "y": 712,
+        "y": 704,
         "width": 36,
         "height": 30
       },
       {
-        "x": 328,
+        "x": 344,
+        "y": 704,
+        "width": 36,
+        "height": 30
+      },
+      {
+        "x": 320,
         "y": 714,
+        "width": 36,
+        "height": 30
+      },
+      {
+        "x": 338,
+        "y": 716,
         "width": 36,
         "height": 30
       }
@@ -189,27 +189,27 @@
           58
         ],
         [
-          279,
+          287,
           596,
-          132,
+          124,
           14
         ],
         [
-          278,
+          286,
           597,
-          134,
+          126,
           12
         ],
         [
-          283,
+          291,
           610,
-          124,
+          116,
           92
         ],
         [
-          282,
+          290,
           611,
-          126,
+          118,
           90
         ]
       ],
@@ -219,16 +219,34 @@
       "id": "bin",
       "rects": [
         [
-          304,
-          736,
-          64,
+          316,
+          738,
+          60,
           58
         ],
         [
-          302,
-          730,
-          68,
+          314,
+          732,
+          64,
           10
+        ]
+      ],
+      "layer": "front"
+    },
+    {
+      "id": "beanbag",
+      "rects": [
+        [
+          -16,
+          786,
+          106,
+          70
+        ],
+        [
+          -4,
+          774,
+          84,
+          12
         ]
       ],
       "layer": "front"
@@ -328,55 +346,55 @@
     {
       "id": "label-gap-dots",
       "rect": [
-        265,
-        216,
-        16,
-        24
+        264,
+        214,
+        18,
+        28
       ]
     },
     {
       "id": "label-gap-slash",
       "rect": [
-        313,
-        216,
-        16,
-        24
+        312,
+        214,
+        18,
+        28
       ]
     },
     {
       "id": "label-gap-checks",
       "rect": [
-        361,
-        216,
-        16,
-        24
+        360,
+        214,
+        18,
+        28
       ]
     },
     {
       "id": "tag-hook-flake",
       "rect": [
-        262,
-        272,
-        22,
-        24
+        260.25,
+        311,
+        20,
+        21
       ]
     },
     {
       "id": "tag-hook-fir",
       "rect": [
-        310,
-        272,
-        22,
-        24
+        308.25,
+        311,
+        20,
+        21
       ]
     },
     {
       "id": "tag-hook-waves",
       "rect": [
-        358,
-        272,
-        22,
-        24
+        356.25,
+        311,
+        20,
+        21
       ]
     },
     {
@@ -391,10 +409,10 @@
     {
       "id": "hot-plate",
       "rect": [
-        331,
-        415,
-        32,
-        9
+        330,
+        382,
+        34,
+        42
       ]
     },
     {
@@ -424,9 +442,9 @@
       "height": 256
     },
     {
-      "x": 100,
+      "x": 122,
       "y": 236,
-      "width": 60,
+      "width": 38,
       "height": 61
     },
     {
@@ -443,9 +461,9 @@
     },
     {
       "x": 184,
-      "y": 452,
+      "y": 466,
       "width": 88,
-      "height": 66
+      "height": 58
     },
     {
       "x": 296,
@@ -470,6 +488,12 @@
       "y": 742,
       "width": 140,
       "height": 66
+    },
+    {
+      "x": 0,
+      "y": 700,
+      "width": 124,
+      "height": 108
     }
   ],
   "order": "any; the present (last: true) unlocks when every other item of the level is placed",
@@ -493,7 +517,7 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 262,
+        "x": 270,
         "y": 624,
         "rotation": -112,
         "layer": "back",
@@ -522,9 +546,67 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 282,
-        "y": 754,
-        "rotation": 32,
+        "x": 294,
+        "y": 756,
+        "rotation": -44,
+        "layer": "back",
+        "hidden": true
+      },
+      "easy": {
+        "decor": true
+      }
+    },
+    {
+      "id": "mug-fir",
+      "group": "mug",
+      "key": "hook-fir",
+      "art": "items/mug-fir.svg",
+      "width": 30,
+      "height": 28,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "hook-fir",
+        "x": 306,
+        "y": 306,
+        "width": 30,
+        "height": 28
+      },
+      "snapRadius": 24,
+      "start": {
+        "x": 60,
+        "y": 757,
+        "rotation": -124,
+        "layer": "back",
+        "hidden": true
+      },
+      "easy": {
+        "decor": true
+      }
+    },
+    {
+      "id": "poinsettia",
+      "group": "poinsettia",
+      "key": "sill-saucer",
+      "art": "items/poinsettia.svg",
+      "width": 38,
+      "height": 42,
+      "modes": [
+        "normal"
+      ],
+      "target": {
+        "spot": "sill-saucer",
+        "x": 168,
+        "y": 254,
+        "width": 38,
+        "height": 42
+      },
+      "snapRadius": 28,
+      "start": {
+        "x": 8,
+        "y": 750,
+        "rotation": -28,
         "layer": "back",
         "hidden": true
       },
@@ -574,16 +656,16 @@
       ],
       "target": {
         "spot": "basket",
-        "x": 300,
-        "y": 704,
-        "width": 72,
+        "x": 312,
+        "y": 706,
+        "width": 68,
         "height": 32,
         "layer": "back"
       },
       "snapRadius": 40,
       "start": {
-        "x": 56,
-        "y": 605,
+        "x": 60,
+        "y": 668,
         "rotation": 30,
         "under": "coffee-jug"
       }
@@ -601,16 +683,16 @@
       ],
       "target": {
         "spot": "basket",
-        "x": 300,
-        "y": 704,
-        "width": 72,
+        "x": 312,
+        "y": 706,
+        "width": 68,
         "height": 32,
         "layer": "back"
       },
       "snapRadius": 40,
       "start": {
-        "x": 11,
-        "y": 744,
+        "x": 104,
+        "y": 757,
         "rotation": -36,
         "under": "gift-final",
         "hidden": true
@@ -637,13 +719,13 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 106,
+        "x": 128,
         "y": 265,
         "rotation": 74
       },
       "easy": {
         "start": {
-          "x": 162,
+          "x": 70,
           "y": 645,
           "rotation": -42
         },
@@ -663,9 +745,9 @@
       ],
       "target": {
         "spot": "basket",
-        "x": 300,
-        "y": 704,
-        "width": 72,
+        "x": 312,
+        "y": 706,
+        "width": 68,
         "height": 32,
         "layer": "back"
       },
@@ -725,13 +807,13 @@
       "snapRadius": 28,
       "start": {
         "x": 190,
-        "y": 473,
-        "rotation": 22
+        "y": 479,
+        "rotation": -22
       },
       "easy": {
         "start": {
-          "x": 222,
-          "y": 630,
+          "x": 186,
+          "y": 610,
           "rotation": 28
         },
         "snapRadius": 36
@@ -810,8 +892,8 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 259,
-        "y": 716,
+        "x": 59,
+        "y": 585,
         "rotation": 128
       },
       "easy": {
@@ -838,8 +920,8 @@
       },
       "snapRadius": 28,
       "start": {
-        "x": 62,
-        "y": 631,
+        "x": 21,
+        "y": 689,
         "rotation": 72
       },
       "easy": {
@@ -867,14 +949,14 @@
       },
       "snapRadius": 26,
       "start": {
-        "x": 34,
-        "y": 581,
+        "x": 38,
+        "y": 644,
         "rotation": -58
       },
       "easy": {
         "start": {
-          "x": 95,
-          "y": 630,
+          "x": 139,
+          "y": 642,
           "rotation": 34
         },
         "snapRadius": 32
@@ -899,46 +981,19 @@
         "width": 64,
         "height": 20
       },
-      "snapRadius": 30,
+      "snapRadius": 34,
       "start": {
-        "x": 221,
-        "y": 766,
+        "x": 233,
+        "y": 770,
         "rotation": 34
       },
       "easy": {
         "start": {
-          "x": 6,
-          "y": 762,
+          "x": 206,
+          "y": 774,
           "rotation": -26
         },
-        "snapRadius": 32
-      }
-    },
-    {
-      "id": "poinsettia",
-      "group": "poinsettia",
-      "key": "sill-saucer",
-      "art": "items/poinsettia.svg",
-      "width": 38,
-      "height": 42,
-      "modes": [
-        "normal"
-      ],
-      "target": {
-        "spot": "sill-saucer",
-        "x": 168,
-        "y": 254,
-        "width": 38,
-        "height": 42
-      },
-      "snapRadius": 28,
-      "start": {
-        "x": 204,
-        "y": 607,
-        "rotation": -28
-      },
-      "easy": {
-        "decor": true
+        "snapRadius": 34
       }
     },
     {
@@ -962,14 +1017,14 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 55,
-        "y": 764,
+        "x": 19,
+        "y": 589,
         "rotation": -66
       },
       "easy": {
         "start": {
-          "x": 19,
-          "y": 704,
+          "x": 35,
+          "y": 596,
           "rotation": 68
         },
         "snapRadius": 32
@@ -994,8 +1049,8 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 176,
-        "y": 737,
+        "x": 227,
+        "y": 597,
         "rotation": 106
       },
       "easy": {
@@ -1023,44 +1078,17 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 213,
-        "y": 665,
+        "x": 199,
+        "y": 769,
         "rotation": 36
       },
       "easy": {
         "start": {
-          "x": 83,
-          "y": 702,
+          "x": 223,
+          "y": 690,
           "rotation": -32
         },
         "snapRadius": 32
-      }
-    },
-    {
-      "id": "mug-fir",
-      "group": "mug",
-      "key": "hook-fir",
-      "art": "items/mug-fir.svg",
-      "width": 30,
-      "height": 28,
-      "modes": [
-        "normal"
-      ],
-      "target": {
-        "spot": "hook-fir",
-        "x": 306,
-        "y": 306,
-        "width": 30,
-        "height": 28
-      },
-      "snapRadius": 24,
-      "start": {
-        "x": 173,
-        "y": 637,
-        "rotation": -124
-      },
-      "easy": {
-        "decor": true
       }
     },
     {
@@ -1082,8 +1110,8 @@
       },
       "snapRadius": 28,
       "start": {
-        "x": 6,
-        "y": 627,
+        "x": 222,
+        "y": 683,
         "rotation": -26
       },
       "easy": {
@@ -1091,28 +1119,28 @@
       }
     },
     {
-      "id": "band-ball",
+      "id": "cracker",
       "group": "decoy",
       "key": "basket",
-      "art": "items/band-ball.svg",
-      "width": 26,
-      "height": 26,
+      "art": "items/cracker.svg",
+      "width": 40,
+      "height": 22,
       "decoy": true,
       "modes": [
         "normal"
       ],
       "target": {
         "spot": "basket",
-        "x": 300,
-        "y": 704,
-        "width": 72,
+        "x": 312,
+        "y": 706,
+        "width": 68,
         "height": 32,
         "layer": "back"
       },
       "snapRadius": 40,
       "start": {
-        "x": 130,
-        "y": 764,
+        "x": 184,
+        "y": 633,
         "rotation": 42
       }
     },
@@ -1137,14 +1165,14 @@
       },
       "snapRadius": 24,
       "start": {
-        "x": 162,
-        "y": 703,
+        "x": 262,
+        "y": 719,
         "rotation": 54
       },
       "easy": {
         "start": {
-          "x": 11,
-          "y": 661,
+          "x": 27,
+          "y": 681,
           "rotation": -54
         },
         "snapRadius": 32
@@ -1171,14 +1199,14 @@
       },
       "snapRadius": 52,
       "start": {
-        "x": 27,
-        "y": 700,
+        "x": 120,
+        "y": 713,
         "rotation": 16
       },
       "easy": {
         "start": {
-          "x": 142,
-          "y": 712,
+          "x": 78,
+          "y": 704,
           "rotation": 20
         },
         "snapRadius": 52
