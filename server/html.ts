@@ -1,6 +1,8 @@
 // HTML pages of the admin (/admin). Every user-provided value goes through esc().
 
 import {
+  CARD_EYEBROW_MAX_LENGTH,
+  CARD_TITLE_MAX_LENGTH,
   type Difficulty,
   DIFFICULTIES,
   DEFAULT_FROM,
@@ -8,12 +10,13 @@ import {
   GREETING_MAX_LENGTH,
   MESSAGE_MAX_LENGTH,
   MESSAGE_MAX_LINE_BREAKS,
+  startCardTexts,
 } from '../src/levelConfig.ts';
 import { DEFAULT_SCENE, isSceneId, SCENES, sceneName, thingsOf, type SceneId } from '../src/sceneList.ts';
 import { PHOTO_MAX_BYTES } from './photo.ts';
 import { CARD_HOST_IDS, type CardHostId, DEFAULT_CARD_HOST, isCardHostId } from './hosts.ts';
 import { defaultGreeting } from './sceneTexts.ts';
-import { cardHostOf, difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, photoExtOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
+import { cardEyebrowOf, cardHostOf, cardTitleOf, difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, photoExtOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
 import { sceneThumb } from './sceneThumb.ts';
 
 export function esc(value: unknown): string {
@@ -44,6 +47,7 @@ const ADMIN_CSS = `
   input[type=text], input[type=password] { padding: .35rem; font-size: 15px; }
   button { padding: .35rem .8rem; font-size: 15px; cursor: pointer; }
   button.danger { color: #fff; background: #b3261e; border: 1px solid #8c1d17; }
+  input.wide { width: 100%; max-width: 40rem; box-sizing: border-box; }
   textarea { font: inherit; padding: .35rem; width: 100%; max-width: 40rem; }
   fieldset { border: 1px solid #ddd; margin: 1rem 0; max-width: 42rem; }
   label.block { display: block; margin: .75rem 0 .25rem; font-weight: 600; }
@@ -235,7 +239,16 @@ export interface EditView {
   error?: string;
   notice?: string;
   /** The submitted values, shown again after a validation error. */
-  values?: { greeting: string; difficulty: string; message: string; from: string; scene?: string | null; cardHost?: string | null };
+  values?: {
+    greeting: string;
+    difficulty: string;
+    message: string;
+    from: string;
+    scene?: string | null;
+    cardHost?: string | null;
+    cardTitle?: string | null;
+    cardEyebrow?: string | null;
+  };
 }
 
 const IMAGE_TEXT: Record<ImageKind, { legend: string; none: string; alt: string; remove: string; replace: string; add: string; hint: string }> = {
@@ -290,6 +303,8 @@ function imageFieldset(r: Recipient, kind: ImageKind, stored: { type: string } |
 export function renderEdit(v: EditView): string {
   const { r } = v;
   const greeting = v.values?.greeting ?? greetingOf(r);
+  const cardTitle = v.values?.cardTitle ?? cardTitleOf(r);
+  const cardEyebrow = v.values?.cardEyebrow ?? cardEyebrowOf(r);
   const difficulty = v.values?.difficulty ?? difficultyOf(r);
   const message = v.values?.message ?? messageOf(r);
   const from = v.values?.from ?? fromOf(r);
@@ -299,6 +314,9 @@ export function renderEdit(v: EditView): string {
   const submitted = v.values?.scene;
   const scene: SceneId | null = submitted != null ? (isSceneId(submitted) ? submitted : null) : storedUnknown ? null : sceneOf(r);
   const standard = defaultGreeting(scene ?? DEFAULT_SCENE);
+  // F22: what an empty field shows on the card, and what the saved card says now
+  const plain = startCardTexts({ name: r.name, greeting: '' }, standard);
+  const saved = startCardTexts({ name: r.name, greeting: '', cardTitle: cardTitleOf(r) }, '');
   // The note sits inside the scene picker fieldset; no radio is pre-checked (that would overwrite the stored id on save).
   const sceneNote = storedUnknown ? 'Scene not available in this version, saving keeps it.' : '';
   // F19: the same for the card host.
@@ -316,17 +334,26 @@ export function renderEdit(v: EditView): string {
 <h1>${esc(r.name)}: level and present</h1>
 ${v.error ? `<p class="error">${esc(v.error)}</p>` : ''}
 ${v.notice ? `<p class="notice">${esc(v.notice)}</p>` : ''}
-<p class="hint">The start card says "Merry Christmas, ${esc(r.name)}!". Changes here show the next time the link is opened;
+<p class="hint">The start card says "${esc(saved.title)}". Changes here show the next time the link is opened;
 the token stays the same, and so does the QR code unless the card host changes.</p>
 
 <form method="post" action="/admin/recipients/${esc(r.id)}">
   ${csrfField(v.csrf)}
   <fieldset>
     <legend>Start card and level</legend>
-    <label class="block" for="greeting">Greeting on the start card</label>
-    <textarea id="greeting" name="greeting" rows="3" maxlength="${GREETING_MAX_LENGTH}">${esc(greeting)}</textarea>
-    <div class="hint">At most ${GREETING_MAX_LENGTH} characters, one paragraph. Leave empty for the standard text
-    of the scene${standard ? ` ("${esc(standard)}")` : ''}.</div>
+    <div class="hint">The three texts of the start card, from top to bottom. Leave one empty for its standard text, shown
+    in grey. Type <code>{name}</code> where ${esc(r.name)}'s name should come.</div>
+    <label class="block" for="cardEyebrow">Small line above the title</label>
+    <input id="cardEyebrow" name="cardEyebrow" type="text" class="wide" maxlength="${CARD_EYEBROW_MAX_LENGTH}" value="${esc(cardEyebrow)}" placeholder="${esc(plain.eyebrow)}" autocomplete="off">
+    <div class="hint">At most ${CARD_EYEBROW_MAX_LENGTH} characters. The card shows it in capitals. The standard line reads on
+    into the title, so check that the two still go together.</div>
+    <label class="block" for="cardTitle">Title</label>
+    <input id="cardTitle" name="cardTitle" type="text" class="wide" maxlength="${CARD_TITLE_MAX_LENGTH}" value="${esc(cardTitle)}" placeholder="${esc(plain.title)}" autocomplete="off">
+    <div class="hint">At most ${CARD_TITLE_MAX_LENGTH} characters. A long title gets smaller letters. The browser tab shows it too.</div>
+    <label class="block" for="greeting">Intro text</label>
+    <textarea id="greeting" name="greeting" rows="3" maxlength="${GREETING_MAX_LENGTH}" placeholder="${esc(plain.body)}">${esc(greeting)}</textarea>
+    <div class="hint">At most ${GREETING_MAX_LENGTH} characters, one paragraph. The standard text belongs to the
+    scene${standard ? ` ("${esc(standard)}")` : ''}.</div>
     <p><strong>Difficulty</strong><br>
     ${options}</p>
   </fieldset>

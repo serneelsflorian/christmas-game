@@ -17,7 +17,9 @@ export function isDifficulty(value: unknown): value is Difficulty {
   return typeof value === 'string' && (DIFFICULTIES as readonly string[]).includes(value);
 }
 
-/** Text limits, in characters (code points). */
+/** Text limits, in characters (code points). F22: the title and the small line count as typed, so {name} is 6. */
+export const CARD_TITLE_MAX_LENGTH = 60;
+export const CARD_EYEBROW_MAX_LENGTH = 40;
 export const GREETING_MAX_LENGTH = 200;
 export const MESSAGE_MAX_LENGTH = 280;
 /** The reveal card is designed for messages up to this length (design review: the same as the limit). */
@@ -33,6 +35,9 @@ export interface LevelData {
   name: string;
   /** Start card body text; empty means the default copy. */
   greeting: string;
+  /** F22: the start card's own title and the small line above it, as typed ({name} not filled in); only when set. */
+  cardTitle?: string;
+  cardEyebrow?: string;
   difficulty: Difficulty;
   /** F11: the room the level is played in (always sent by the server; the game maps an unknown or missing id to DEFAULT_SCENE). */
   scene: SceneId;
@@ -46,4 +51,36 @@ export interface LevelData {
    * no jigsaw step. An older game build ignores the key.
    */
   jigsaw?: { hasPhoto: true };
+}
+
+/** F22: puts the recipient's name where the text says {name}. One pass: a name that holds "{name}" or "$&" stays as it is. */
+export function fillName(text: string, name: string): string {
+  return text.replace(/\{name\}/gi, () => name);
+}
+
+/** F22: the recipient's own start card title with the name filled in, or '' without one. Also the browser tab's title. */
+export function customTitle(lv: Pick<LevelData, 'name' | 'cardTitle'>): string {
+  return fillName(lv.cardTitle?.trim() ?? '', lv.name);
+}
+
+/** The spaces before the emoji that end a text. */
+const SPACE_BEFORE_LAST_EMOJI =
+  / (?=(?:[\p{Extended_Pictographic}\p{Regional_Indicator}][\uFE0F\u200D\u20E3\p{Emoji_Modifier}\u{E0020}-\u{E007F}]*| )+$)/gu;
+
+/**
+ * The three texts of the start card, for the game (every look) and the admin's hints: the recipient's own ones (F22)
+ * or the standard ones. Without a name it is the demo. Plain text: it goes in with textContent, or escaped.
+ */
+export function startCardTexts(
+  lv: Pick<LevelData, 'name' | 'greeting' | 'cardTitle' | 'cardEyebrow'>,
+  defaultGreeting: string,
+): { eyebrow: string; title: string; body: string } {
+  const { name } = lv;
+  const own = (text: string | undefined) => fillName(text?.trim() ?? '', name);
+  return {
+    eyebrow: own(lv.cardEyebrow) || (name ? 'A christmas card for' : 'A christmas card'),
+    // an emoji at the end stays with the word before it, never alone on a line
+    title: customTitle(lv).replace(SPACE_BEFORE_LAST_EMOJI, '\u00A0') || (name ? `Merry Christmas, ${name}!` : 'Merry Christmas!'),
+    body: own(lv.greeting) || defaultGreeting,
+  };
 }

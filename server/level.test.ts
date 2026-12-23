@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 import { MultipartError, multipartBoundary, parseMultipart } from './multipart.ts';
 import { cleanPhoto, detectPhotoType, exifOrientation, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
 import { rateKey } from './internet.ts';
-import { levelOf, validateFrom, validateGreeting, validateMessage, ValidationError, type Recipient } from './store.ts';
+import { customTitle, fillName, startCardTexts } from '../src/levelConfig.ts';
+import { levelOf, validateCardEyebrow, validateCardTitle, validateFrom, validateGreeting, validateMessage, ValidationError, type Recipient } from './store.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -274,6 +275,58 @@ describe('"from" (signature name) rules', () => {
   });
 });
 
+describe('start card title and small line (F22)', () => {
+  const r: Recipient = { id: '0a1b2c3d', name: 'Anna', token: 'q8KxZ0vR3mTfLw9JpYc2aA', createdAt: '' };
+  it('are one line with a limit; joined emoji and accents are fine', () => {
+    assert.equal(validateCardTitle('  Hi \n {name}  '), 'Hi {name}');
+    assert.equal(validateCardTitle('Zoe\u0308 \u{1F468}\u200D\u{1F467}'), 'Zo\u00EB \u{1F468}\u200D\u{1F467}');
+    assert.equal(validateCardTitle('🎄'.repeat(60)).length, 120);
+    assert.throws(() => validateCardTitle('x'.repeat(61)), /The title is longer than 60/);
+    assert.equal(validateCardEyebrow('x'.repeat(40)).length, 40);
+    assert.throws(() => validateCardEyebrow('x'.repeat(41)), /longer than 40/);
+    for (const bad of ['a\u0007b', 'a\u202Eb', 'a\u200Fb']) {
+      assert.throws(() => validateCardTitle(bad), ValidationError);
+      assert.throws(() => validateCardEyebrow(bad), ValidationError);
+    }
+  });
+  it('are in the level only when set', () => {
+    const before = JSON.stringify(levelOf(r));
+    assert.equal(JSON.stringify(levelOf({ ...r, cardTitle: '', cardEyebrow: 42 })), before);
+    assert.equal(levelOf({ ...r, cardTitle: 'Hi {name}' }).cardTitle, 'Hi {name}');
+    assert.equal(levelOf({ ...r, cardEyebrow: 'For' }).cardEyebrow, 'For');
+  });
+  it('{name} is filled in once, whatever the name holds', () => {
+    assert.equal(fillName('{name} and {name}', 'Bo'), 'Bo and Bo');
+    for (const name of ['$&', '$1$`', '{name}', '<b>', '\\']) assert.equal(fillName('Hi {name}!', name), `Hi ${name}!`);
+    assert.equal(fillName('{ name } {nam}', 'Bo'), '{ name } {nam}');
+  });
+  it('the card has the own texts, or exactly the standard ones', () => {
+    assert.deepEqual(startCardTexts({ name: 'Anna 🎄', greeting: ' ' }, 'Std'), {
+      eyebrow: 'A christmas card for',
+      title: 'Merry Christmas, Anna 🎄!',
+      body: 'Std',
+    });
+    assert.deepEqual(startCardTexts({ name: '', greeting: '' }, 'Std'), { eyebrow: 'A christmas card', title: 'Merry Christmas!', body: 'Std' });
+    assert.deepEqual(startCardTexts({ name: 'Bo', greeting: 'Dear {name}', cardTitle: 'Go {name}', cardEyebrow: 'To {name}' }, 'Std'), {
+      eyebrow: 'To Bo',
+      title: 'Go Bo',
+      body: 'Dear Bo',
+    });
+  });
+  it('an emoji at the end of an own title stays with the last word, on the card only', () => {
+    const shown = (cardTitle: string, name = 'Bo') => startCardTexts({ name, greeting: '', cardTitle }, '').title;
+    assert.equal(shown('Well done Bo 🎄'), 'Well done Bo\u00A0🎄');
+    assert.equal(shown('Well done 🎄 🎁'), 'Well done\u00A0🎄\u00A0🎁');
+    assert.equal(shown('Hi ❤️'), 'Hi\u00A0❤️');
+    assert.equal(shown('Hi \u{1F468}\u{1F3FD}\u200D\u{1F467}'), 'Hi\u00A0\u{1F468}\u{1F3FD}\u200D\u{1F467}');
+    assert.equal(shown('Hi 🇧🇪'), 'Hi\u00A0🇧🇪');
+    assert.equal(shown('🎄 for you 2'), '🎄 for you 2');
+    assert.equal(shown('Hi {name}', 'Bo 🎁'), 'Hi Bo\u00A0🎁');
+    assert.equal(customTitle({ name: 'Bo', cardTitle: 'Hi {name} 🎄' }), 'Hi Bo 🎄', 'the tab title has the plain space');
+    assert.equal(customTitle({ name: 'Bo' }), '');
+  });
+});
+
 // ---------- against a real server ----------
 
 const freePort = (): Promise<number> =>
@@ -527,6 +580,52 @@ describe('game API and admin edit flow on a running server', () => {
     });
     const list = await (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text();
     assert.match(list, /easy · message · no photo/);
+  });
+
+  it('saves the start card title and small line; a form without them keeps them, empty clears them (F22)', async () => {
+    const fields = { csrf, greeting: 'Hello <you>', difficulty: 'easy', message: 'Line 1\nLine 2 & <3' };
+    const page = async () => (await fetch(`${base}/admin/recipients/${ID}`, { headers: { Cookie: cookie } })).text();
+    const record = () => recipientsFile().recipients.find((r: { id: string }) => r.id === ID);
+    const first = await page();
+    assert.match(first, /name="cardEyebrow"[^>]* maxlength="40" value="" placeholder="A christmas card for"/);
+    assert.match(first, /name="cardTitle"[^>]* maxlength="60" value="" placeholder="Merry Christmas, Anna &lt;3!"/);
+    assert.match(first, /The start card says "Merry Christmas, Anna &lt;3!"/);
+    const order = ['name="cardEyebrow"', 'name="cardTitle"', 'name="greeting"'].map((s) => first.indexOf(s));
+    assert.deepEqual(order, [...order].sort((a, b) => a - b));
+
+    const before = record();
+    const levelBefore = (await api('level', { token: TOKEN })).body.toString();
+    assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, cardTitle: '', cardEyebrow: ' ' })).status, 303);
+    assert.deepEqual(record(), { ...before, from: '' });
+    assert.equal((await api('level', { token: TOKEN })).body.toString(), levelBefore, 'the answer is byte for byte as before');
+
+    const bad = await adminForm(`/admin/recipients/${ID}`, { ...fields, greeting: 'New', cardTitle: '<i>' + 'x'.repeat(60), cardEyebrow: 'Typed "line"' });
+    assert.equal(bad.status, 400);
+    const badHtml = await bad.text();
+    assert.match(badHtml, /The title is longer than 60 characters/);
+    assert.match(badHtml, /value="&lt;i&gt;x{60}"/);
+    assert.match(badHtml, /value="Typed &quot;line&quot;"/);
+    assert.match(badHtml, />New<\/textarea>/);
+    assert.equal(record().cardTitle, undefined, 'nothing was saved');
+
+    assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, cardTitle: ' Go <{name}> 🎄 ', cardEyebrow: 'For' })).status, 303);
+    assert.equal(record().cardTitle, 'Go <{name}> 🎄');
+    assert.equal(record().token, TOKEN);
+    const level = json(await api('level', { token: TOKEN }));
+    assert.equal(level.cardTitle, 'Go <{name}> 🎄');
+    assert.equal(level.cardEyebrow, 'For');
+    assert.equal('cardTitle' in json(await api('level', { token: OTHER })), false);
+    const set = await page();
+    assert.match(set, /The start card says "Go &lt;Anna &lt;3&gt;\u00A0🎄"/);
+    assert.match(set, /value="Go &lt;\{name\}&gt; 🎄"/);
+
+    // a form opened before the deploy has neither field
+    assert.equal((await adminForm(`/admin/recipients/${ID}`, fields)).status, 303);
+    assert.equal(record().cardTitle, 'Go <{name}> 🎄');
+    assert.equal(record().cardEyebrow, 'For');
+    assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, cardTitle: '', cardEyebrow: '' })).status, 303);
+    assert.equal('cardTitle' in record(), false);
+    assert.equal((await api('level', { token: TOKEN })).body.toString(), levelBefore);
   });
 
   it('saves a "from" name, validates it on the server, and only that token gets it', async () => {
