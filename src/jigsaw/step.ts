@@ -301,6 +301,10 @@ export function createJigsawStep(source: JigsawSource, opts: JigsawStepOptions):
           if (stage) stage.style.zIndex = '';
           resolve();
         };
+        // The scrim's and the present's resting state are set on the elements themselves: the browser has dropped
+        // the opening's own filled animations by now (replaced by the jigsaw's), so once clear() cancels these,
+        // nothing else holds them. resetOverlay() in reveal.ts clears both.
+        scrim.style.opacity = '1';
         if (reduced || !stage) {
           an(v.root, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
           an(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' });
@@ -316,8 +320,6 @@ export function createJigsawStep(source: JigsawSource, opts: JigsawStepOptions):
         an(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, fill: 'forwards' });
         an(v.root.querySelector('.jig-tray'), [{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
         // the present (still locked) comes back at the stage centre
-        // Its resting place is set on the element itself: the browser has dropped the opening's own filled
-        // animation by now (replaced by the ones above), so once clear() cancels these, nothing else holds it.
         stage.style.transform = stageAt(centre, 2.25);
         stage.style.opacity = '1';
         for (const a of anims) if (a.effect && (a.effect as KeyframeEffect).target === stage) a.cancel();
