@@ -25,6 +25,8 @@ const T = {
   mine: 'Jouw beste',
   fastest: 'Jouw beste, de snelste',
   start: 'Start de race',
+  noRoom: 'Het atelier laadt niet. Kijk even of je internet hebt.',
+  retry: 'Probeer opnieuw',
   waiting: 'Het atelier wordt klaargezet…',
   readyNow: 'Het atelier staat klaar.',
   board: 'Scorebord',
@@ -175,15 +177,17 @@ function best(label: string, name: string | null, ms: number): HTMLElement {
 export interface IntroOptions {
   /** The board as far as it is known; null: it did not load. A promise: the times come in when it settles. */
   rows: readonly BoardRow[] | null | Promise<readonly BoardRow[] | null>;
-  /** The workshop still loads: the button waits until this settles. A room that failed is for `onStart` to deal with. */
-  ready?: Promise<unknown> | null;
+  /** The workshop still loads: the button waits until this settles. False: it did not load, the button tries again. */
+  ready?: Promise<boolean> | null;
   onStart(): void;
+  /** Try to load the workshop again: remove this card and show a new one. */
+  onRetry?(): void;
   onBoard(): void;
   onBack(): void;
 }
 
 /** The rules and the best time so far. */
-export function showRaceIntro({ rows, ready, onStart, onBoard, onBack }: IntroOptions): CardHandle {
+export function showRaceIntro({ rows, ready, onStart, onRetry, onBoard, onBack }: IntroOptions): CardHandle {
   const front = node('div', 'card-front race-front');
   front.setAttribute('aria-hidden', 'true');
   front.append(node('i', 'card-present-shade'), pic('card-present race-watch', watchUrl));
@@ -197,6 +201,7 @@ export function showRaceIntro({ rows, ready, onStart, onBoard, onBack }: IntroOp
   more.append(button('btn-text', T.back, onBack));
   let times: HTMLElement = node('p', 'race-note', T.busy);
   page.append(times);
+  let failed = false;
   const fill = (known: readonly BoardRow[] | null) => {
     const all = known ? ranked(known) : [];
     const mine = all.find((r) => r.me);
@@ -208,6 +213,7 @@ export function showRaceIntro({ rows, ready, onStart, onBoard, onBack }: IntroOp
       if (mine) next.append(best(mine.rank === 1 ? T.fastest : T.mine, null, mine.ms));
       more.append(button('btn-text', T.board, onBoard));
     }
+    next.hidden = failed; // one problem at a time
     times.replaceWith(next);
     times = next;
   };
@@ -217,19 +223,26 @@ export function showRaceIntro({ rows, ready, onStart, onBoard, onBack }: IntroOp
   live.setAttribute('role', 'status');
   let waiting = Boolean(ready);
   const start = button('btn btn-primary', waiting ? T.waiting : T.start, () => {
-    if (!waiting) onStart();
+    if (failed) onRetry?.();
+    else if (!waiting) onStart();
   });
   if (waiting) {
     start.classList.add('is-waiting');
     start.setAttribute('aria-disabled', 'true');
-    const open = () => {
+    const open = (ok: boolean) => {
       waiting = false;
+      failed = !ok;
       start.classList.remove('is-waiting');
       start.removeAttribute('aria-disabled');
-      start.firstElementChild!.textContent = T.start;
-      live.textContent = T.readyNow;
+      start.firstElementChild!.textContent = ok ? T.start : T.retry;
+      live.textContent = ok ? T.readyNow : T.noRoom;
+      if (ok) return;
+      const note = node('div', 'race-note is-problem');
+      note.append(node('p', '', T.noRoom));
+      times.before(note);
+      times.hidden = true;
     };
-    ready?.then(open, open);
+    ready?.then(open, () => open(false));
   }
   page.append(start, more, live);
   return openCard('card start-card race-card', title.id, [front, page], onBack);
@@ -596,9 +609,9 @@ function flyAdded(root: HTMLElement, seconds: number, at: Point, clock: HTMLElem
   root.append(slip);
   const half = slip.offsetWidth / 2;
   const x = Math.min(Math.max(at.x - box.x, half + 8), root.clientWidth - half - 8);
-  // clear of the finger; near the top it goes below
+  // clear of the finger; near the top (the bulb) on the spot itself, so the tip below it stays in sight
   const above = at.y - box.y - 64;
-  const y = above > 96 ? above : above + 108;
+  const y = above > 96 ? above : at.y - box.y;
   const pos = (px: number, py: number, s: number) => `translate(${px}px, ${py}px) translate(-50%, -50%) scale(${s})`;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const a = slip.animate(

@@ -37,6 +37,7 @@ const S = {
   first: () => intro([]),
   pause: () => showPause({ onOn: nop, onAgain: nop, onLeave: nop }),
   offline: () => intro(null),
+  noroom: () => intro(others(N), Promise.resolve(false)),
   loading: () => intro(others(N), new Promise(nop)),
   count: run,
   play: () => clock.start(),
@@ -54,7 +55,7 @@ const S = {
   middle: () => board([...others(N), me(others(N)[N >> 1].ms + 10)], { ms: others(N)[N >> 1].ms + 10, added: 45, before: null }),
   alone: () => board([me(112_300)], { ms: 112_300, added: 0, before: null }),
   board: () => board([...others(N), me(112_300)]),
-  start: () => showStartCard({ name: 'Anna', scene: 'living-room', difficulty: 'normal' }, renderedSceneFor('living-room') ?? sceneFor('living-room'), null, 180, nop, { race: { button: raceButton, open: nop } }),
+  start: () => showStartCard({ name: 'Anna', scene: 'living-room', difficulty: 'normal' }, renderedSceneFor('living-room') ?? sceneFor('living-room'), null, 180, nop, { race: Promise.resolve({ button: raceButton, open: nop }) }),
   reveal: async () => {
     const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 800 }); const g = c.getContext('2d');
     g.fillStyle = '#9cc3d6'; g.fillRect(0, 0, 1200, 800); g.fillStyle = '#7d9a6b'; g.beginPath(); g.ellipse(400, 800, 700, 300, 0, 0, 7); g.fill();

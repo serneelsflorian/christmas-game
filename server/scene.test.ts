@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { CARD_SCENES, type CardSceneId, DEFAULT_SCENE, RENDERED_LIVE, SCENES, thingsOf } from '../src/sceneList.ts';
+import { CARD_SCENES, type CardSceneId, DEFAULT_SCENE, RACE_ONLY_SCENES, RENDERED_LIVE, SCENES, thingsOf } from '../src/sceneList.ts';
 import { itemIdsFor, type SceneLayout } from '../src/rules.ts';
 import { difficultyLabel } from './html.ts';
 import { sceneThumb } from './sceneThumb.ts';
@@ -28,13 +28,24 @@ describe('scene folders (design/scenes/<id>/)', () => {
     .map((d) => d.name)
     .sort();
 
-  it('has exactly one folder per listed scene, and one registry entry each', () => {
+  it('has exactly one folder per listed scene, and one registry entry per scene of a card', () => {
     assert.deepEqual(folders, SCENES.map((s) => s.id).sort());
     const registry = readFileSync(path.join(ROOT, 'src', 'scenes.ts'), 'utf8');
-    for (const { id } of SCENES) assert.match(registry, new RegExp(`'${id}': \\{\\n    id: '${id}',`), id);
+    for (const { id } of CARD_SCENES) assert.match(registry, new RegExp(`'${id}': \\{\\n    id: '${id}',`), id);
   });
 
-  for (const { id } of SCENES) {
+  it('keeps a room for the race only out of the first load of a card (F26)', () => {
+    const eager = ['src/scenes.ts', 'src/render/registry.ts'].map((f) => readFileSync(path.join(ROOT, f), 'utf8'));
+    const lazy = readFileSync(path.join(ROOT, 'src', 'race', 'room.ts'), 'utf8');
+    for (const id of RACE_ONLY_SCENES) {
+      assert.equal(eager[0].split(`'!../design/scenes/${id}/**'`).length - 1, eager[0].split('import.meta.glob(').length - 1, 'src/scenes.ts');
+      assert.equal(eager[1].split(`'!../../design/scenes/${id}/**'`).length - 1, eager[1].split('import.meta.glob(').length - 1, 'src/render/registry.ts');
+      assert.ok(lazy.includes(`design/scenes/${id}/render/*.json`), 'src/race/room.ts');
+    }
+  });
+
+  // a room for the race only has a rendered version and nothing else: check-layout below has its rules
+  for (const { id } of CARD_SCENES) {
     it(`${id}: config, layout, art, labels, dropped items and thumbnail fit together`, () => {
       const dir = path.join(SCENES_DIR, id);
       const cfg = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
@@ -86,7 +97,7 @@ describe('scene folders (design/scenes/<id>/)', () => {
     const imports = new Set([...registry.matchAll(/^import \w+ from '(\.\.\/design\/[^']+)';$/gm)].map((m) => m[1]));
     const fromSrc = (p: string) => path.relative(path.join(ROOT, 'src'), p).split(path.sep).join('/');
     const expected = new Set<string>();
-    for (const { id } of SCENES) {
+    for (const { id } of CARD_SCENES) {
       const dir = path.join(SCENES_DIR, id);
       const cfg = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
       expected.add(fromSrc(path.join(dir, 'scene.json')));

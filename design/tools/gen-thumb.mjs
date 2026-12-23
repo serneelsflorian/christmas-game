@@ -11,6 +11,7 @@
 // read: since F12 every v2 layout draws its front layer as above.)
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isRaceOnly } from './rendered.mjs';
 import path from 'node:path';
 
 const SCENES = fileURLToPath(new URL('../scenes/', import.meta.url));
@@ -70,6 +71,6 @@ ${items}
 const ids = process.argv[2]
   ? [process.argv[2]]
   : readdirSync(SCENES, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && existsSync(path.join(SCENES, d.name, 'scene.json')))
+      .filter((d) => d.isDirectory() && existsSync(path.join(SCENES, d.name, 'scene.json')) && !isRaceOnly(d.name)) // no flat art
       .map((d) => d.name);
 for (const id of ids) thumb(id);

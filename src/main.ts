@@ -137,7 +137,7 @@ async function start() {
   let opened = races && (await presentMemory.opened());
   if (ac.signal.aborted) return;
   let fetching: Promise<unknown> | null = null;
-  /** Fetches the race's own code. Without it (no connection) the card has no race this time. */
+  /** Fetches the race's own code, once. Without it (no connection) the card has no race for now; the next call tries again. */
   const fetchRace = () =>
     (fetching ??= import('./race/flow.ts').then(
       ({ createRace }) => {
@@ -205,6 +205,7 @@ async function start() {
       onOpened: () => {
         presentMemory?.markOpened();
         opened = races;
+        if (races) void fetchRace(); // when it did not come before: for the next card
       },
     });
   };
@@ -292,17 +293,13 @@ async function start() {
         jigsaw: fetchJigsaw !== null,
         musicButton: music.button('card'),
         ready,
-        ...(opened && race ? { race: { button: race.button, open: () => race?.open(backToStart) } } : {}),
+        ...(opened ? { race: fetchRace().then(() => race && { button: race.button, open: () => race?.open(backToStart) }) } : {}),
       },
     );
   };
   restartToIntro = intro;
-  if (opened) {
-    // the start card offers the race too; a slow connection does not hold the card up for it
-    await Promise.race([fetchRace(), new Promise((r) => window.setTimeout(r, 3000))]);
-    if (ac.signal.aborted) return;
-  } else if (races) void Promise.resolve(ready).then(fetchRace);
   intro();
+  if (races && !opened) void Promise.resolve(ready).then(fetchRace);
 }
 
 void start();

@@ -16,6 +16,7 @@ export const SCENES = [
   { id: 'porch', name: 'Snowy porch', things: { normal: 24, easy: 8 } },
   { id: 'bedroom', name: "Kids' bedroom", things: { normal: 24, easy: 8 } },
   { id: 'office', name: 'Christmas office', things: { normal: 24, easy: 8 } },
+  { id: 'workshop', name: "Santa's workshop", things: { normal: 24, easy: 0 } }, // F26: for the race only (RACE_ONLY_SCENES)
 ] as const;
 
 export type SceneId = (typeof SCENES)[number]['id'];
@@ -32,6 +33,7 @@ export const RENDERED_LIVE: Readonly<Record<SceneId, boolean>> = {
   'porch': true,
   'bedroom': true,
   'office': true,
+  'workshop': true,
 };
 
 /**
@@ -56,6 +58,7 @@ export const DEFAULT_SCENE = 'living-room' satisfies SceneId;
 /**
  * F26 (#101): scenes for the christmas race only. Such a scene is in SCENES like any other (the game draws it), but no
  * card can have it: not in the admin's picker, refused by the server, and it needs no picture or text of a printed card.
+ * It is rendered only, in normal, without a big present; the game fetches it with the race (src/race/room.ts).
  */
 export const RACE_ONLY_SCENES = ['workshop'] as const;
 

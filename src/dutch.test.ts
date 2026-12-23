@@ -10,7 +10,7 @@ import { JIGSAW_TEXT } from './jigsaw/config.ts';
 import { MUSIC_TEXT } from './music/music.ts';
 import { itemIdsFor, levelPlan, timeCaption, type SceneLayout } from './rules.ts';
 import { DIFFICULTIES, startCardTexts } from './levelConfig.ts';
-import { RENDERED_LIVE, SCENES } from './sceneList.ts';
+import { isCardSceneId, RENDERED_LIVE, SCENES } from './sceneList.ts';
 import { renderedConfig, type SceneTexts } from './render/manifest.ts';
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -63,15 +63,16 @@ const english = (texts: string[]) => texts.filter((t) => ENGLISH.test(t) && SENT
 /** A small thing (-je) with "de": the noun is the last word before "met", "van" and the like. */
 const deTje = (label: string) => /^de .*je$/.test(label.split(/ (?:met|van|voor|aan) /)[0]);
 
-/** Each scene as it can be played: flat, and rendered over it. */
+/** Each scene as it can be played: flat, and rendered over it. A room for the race only is rendered, in normal, without a present. */
 const versions = SCENES.flatMap(({ id }) => {
   const dir = `design/scenes/${id}/`;
   const flat = json(`${dir}scene.json`) as SceneTexts & { layout: string };
   const layout = (id === 'living-room' ? json('design/targets.json') : json(dir + flat.layout)) as SceneLayout;
-  const all = [{ what: `${id} (flat)`, cfg: flat as SceneTexts, layout }];
-  if (RENDERED_LIVE[id]) {
+  const card = isCardSceneId(id);
+  const all = card ? [{ what: `${id} (flat)`, card: card as boolean, cfg: flat as SceneTexts, layout }] : [];
+  if (RENDERED_LIVE[id] || !card) {
     const m = json(`${dir}render/render.json`);
-    all.push({ what: `${id} (rendered)`, cfg: renderedConfig(flat, m), layout: m.layout ? json(`${dir}render/${m.layout}`) : layout });
+    all.push({ what: `${id} (rendered)`, card, cfg: renderedConfig(flat, m), layout: m.layout ? json(`${dir}render/${m.layout}`) : layout });
   }
   return all;
 });
@@ -123,9 +124,9 @@ describe('F27: Dutch for the players', () => {
     assert.deepEqual(english(texts), ['Unknown host. Add it to ALLOWED_HOSTS if this is intended.', 'Something went wrong. See the server log.']);
   });
 
-  for (const { what, cfg, layout } of versions) {
+  for (const { what, card, cfg, layout } of versions) {
     it(`${what}: every item and place has its article, and fits its sentence`, () => {
-      for (const difficulty of DIFFICULTIES) {
+      for (const difficulty of card ? DIFFICULTIES : (['normal'] as const)) {
         const plan = levelPlan(layout, undefined, difficulty);
         const ids = [...itemIdsFor(layout, undefined, difficulty), ...plan.decor.map((d) => d.id)];
         assert.ok(ids.length >= 8);
@@ -138,6 +139,7 @@ describe('F27: Dutch for the players', () => {
         assert.equal(new Set(names).size, names.length, `each item has its own name (${difficulty})`);
       }
       assert.match(cfg.basketWord ?? 'de mand', /^(de|het) \p{Ll}+$/u);
+      if (!card) return assert.deepEqual(english([cfg.roomLabel, ...Object.values(cfg.labels)]), []);
       assert.match(cfg.presentPlace, /^(onder|op|aan|bij|in|naast) (de|het) [^.]+$/);
       const texts = [cfg.roomLabel, cfg.defaultGreeting, cfg.cardTitle ?? '', cfg.cardEyebrow ?? ''];
       assert.deepEqual(english([...texts, ...Object.values(cfg.labels), cfg.presentPlace]), []);
@@ -150,7 +152,7 @@ describe('F27: Dutch for the players', () => {
       typeof v === 'string' ? [v] : typeof v === 'function' ? [String((v as (...a: unknown[]) => unknown)(2, 3, true))] : Array.isArray(v) ? v.flatMap(say) : [];
     const texts = [
       ...[GUIDE_TEXT, JIGSAW_TEXT, MUSIC_TEXT].flatMap((t) => Object.values(t).flatMap(say)),
-      ...versions.flatMap(({ cfg }) => [cfg.roomLabel, cfg.defaultGreeting, ...Object.values(cfg.labels)]),
+      ...versions.flatMap(({ cfg }) => [cfg.roomLabel, cfg.defaultGreeting ?? '', ...Object.values(cfg.labels)]),
       ...['src/race/ui.ts', 'src/race/time.ts'].flatMap((f) => textsOf(f, read(f)).filter((t) => SENTENCE.test(t) && !CLASSES.test(t))),
     ];
     assert.ok(texts.length > 200);

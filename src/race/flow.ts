@@ -4,14 +4,14 @@
 import { createGame, type Game } from '../game.ts';
 import { imagesFor } from '../render/manifest.ts';
 import { loadImages } from '../render/loader.ts';
-import { wantsRendered } from '../render/look.ts';
 import { createPictures, type Pictures } from '../render/pictures.ts';
-import { planFor, renderedSceneFor, sceneFor, type Scene } from '../scenes.ts';
+import { planFor, type Scene } from '../scenes.ts';
 import type { KeyValueStore } from '../storage.ts';
 import { RACE_SCENE } from './config.ts';
+import { raceRoom } from './room.ts';
 import { RACE_DIFFICULTY, raceScene } from './scene.ts';
-import { createScores, type Post, type Saved } from './scores.ts';
-import type { BoardRow } from './time.ts';
+import { afterRace, bestBefore, createScores, type Post, type Saved } from './scores.ts';
+import type { BoardRow, RaceResult } from './time.ts';
 import { countdown, createClock, keepRacePictures, RACE, raceButton, raceLink, showBoard, showPause, showRaceIntro, WAIT_TEXT, type CardHandle, type RaceClock } from './ui.ts';
 
 export interface RaceHost {
@@ -40,10 +40,13 @@ export interface Race {
 
 interface Room {
   scene: Scene;
-  pictures: Pictures | null;
+  pictures: Pictures;
 }
 
-/** The last thing glides in and the plate shows the final time, before the scoreboard comes (ms). */
+/**
+ * Between the last thing and the scoreboard (ms): it glides in, the plate shows the final time, and what the room keeps for
+ * the end (flames with `from: 1` in render.json) shows itself. With reduced motion too: it is time to look, not a motion.
+ */
 const LOOK_MS = 1100;
 
 export function createRace(h: RaceHost): Race {
@@ -56,6 +59,8 @@ export function createRace(h: RaceHost): Race {
   let loading: AbortController | null = null;
   let room: Room | null = null;
   let game: Game | null = null;
+  /** The card's own room is gone. */
+  let cleared = false;
   let clock: RaceClock | null = null;
   let counting: AbortController | null = null;
   let racing = false;
@@ -80,22 +85,22 @@ export function createRace(h: RaceHost): Race {
     };
   }
 
-  /** The room's pictures, fetched while the rules are read. Without them it is the flat room, as for a card. */
-  async function loadRoom(signal: AbortSignal): Promise<void> {
-    const flat = raceScene(sceneFor(RACE_SCENE));
-    const found = wantsRendered(RACE_SCENE, window.location.search) ? renderedSceneFor(RACE_SCENE) : null;
-    let next: Room = { scene: flat, pictures: null };
-    if (found?.render) {
+  /** The room's pictures, fetched while the rules are read. False: they did not come, and without them there is no race: a
+   * flat room is another mess, so another race. */
+  async function loadRoom(): Promise<boolean> {
+    loading?.abort();
+    const { signal } = (loading = new AbortController());
+    try {
+      const found = raceRoom(RACE_SCENE);
+      if (!found?.render) throw new Error(`No rendered room: ${RACE_SCENE}`);
       const { render } = found;
       const scene = raceScene(found);
-      try {
-        const images = await loadImages(imagesFor(render.manifest, planFor(scene, RACE_DIFFICULTY)).map((src) => render.url(src)), { signal });
-        if (images) next = { scene, pictures: createPictures(render, images) };
-      } catch (e) {
-        console.warn('The race has the flat room.', e);
-      }
+      const images = await loadImages(imagesFor(render.manifest, planFor(scene, RACE_DIFFICULTY)).map((src) => render.url(src)), { signal });
+      if (images && !signal.aborted) room = { scene, pictures: createPictures(render, images) };
+    } catch (e) {
+      console.warn("The race's room could not be loaded.", e);
     }
-    if (!signal.aborted) room = next;
+    return room !== null;
   }
 
   function buildRoom({ scene, pictures }: Room): Game {
@@ -115,17 +120,21 @@ export function createRace(h: RaceHost): Race {
     });
   }
 
-  function intro() {
-    show(showRaceIntro({
+  function intro(ready: Promise<boolean> | null = room ? null : loadRoom()) {
+    const closeIntro = show(showRaceIntro({
       rows: scores.board().then(seen),
-      ready: room ? null : loadRoom((loading = new AbortController()).signal),
+      ready,
       onStart: start,
+      onRetry: () => {
+        closeIntro();
+        intro();
+      },
       onBoard: () => {
         const close = show(showBoard({
           rows: known,
           onRace: () => {
             close();
-            start(); // still loading: the rules are back, their button says so
+            start(); // still loading, or failed: the rules are back, and say so
           },
           onBack: () => close(),
         }));
@@ -138,14 +147,16 @@ export function createRace(h: RaceHost): Race {
     if (!room || game) return;
     h.startMusic();
     h.clearCard();
+    cleared = true;
     const built = room;
     room = null;
     try {
       game = buildRoom(built);
     } catch (e) {
-      console.warn('The race has the flat room.', e);
+      console.warn("The race's room could not be built.", e);
       h.root.replaceChildren();
-      game = buildRoom({ scene: raceScene(sceneFor(RACE_SCENE)), pictures: null });
+      closeCards();
+      return intro(Promise.resolve(false));
     }
     clock = createClock();
     const plate = game.parts.hud.querySelector('.counter-group');
@@ -186,33 +197,26 @@ export function createRace(h: RaceHost): Race {
     racing = false;
     closeCards();
     const mine = turn;
-    const before = known?.find((r) => r.me)?.ms ?? null;
+    const before = bestBefore(known, scores.waiting);
     const slow = window.setTimeout(() => mine === turn && game?.toast(WAIT_TEXT, 6000), LOOK_MS + 400);
     const [answer] = await Promise.all([scores.save(ms), new Promise((r) => window.setTimeout(r, LOOK_MS))]);
     window.clearTimeout(slow);
-    if (mine === turn) result(answer, ms, added, before);
+    if (mine === turn) result(answer, { ms, added, before, name: h.name });
   }
 
-  function result(answer: Saved, ms: number, added: number, before: number | null) {
-    const saved = answer.kind === 'saved' ? answer : null;
-    const later = answer.kind === 'later';
-    if (saved) known = saved.rows;
-    // the server's best counts; an old one that is worse than this race is still what it was
-    const old = saved && saved.best < ms ? saved.best : before !== null && before >= ms ? before : saved ? null : before;
+  function result(answer: Saved, race: RaceResult) {
+    if (answer.kind === 'saved') known = answer.rows;
     const mine = turn;
     const close = show(showBoard({
-      // refused: this card does not race any more, so there is only the time to show
-      rows: saved ? saved.rows : later ? known : [],
-      result: { ms, added, before: old, name: h.name },
-      saved: !later,
+      ...afterRace(answer, known, race),
       onRace: again,
       onBack: leave,
-      onRetry: later
+      onRetry: answer.kind === 'later'
         ? async () => {
-            const next = await scores.save(ms);
+            const next = await scores.save(race.ms);
             if (mine !== turn || next.kind === 'later') return;
             close();
-            result(next, ms, added, before);
+            result(next, race);
           }
         : undefined,
     }));
@@ -233,9 +237,10 @@ export function createRace(h: RaceHost): Race {
   }
 
   function leave() {
-    const cleared = game !== null;
+    const gone = cleared;
+    cleared = false;
     clear();
-    back(cleared);
+    back(gone);
   }
 
   return {

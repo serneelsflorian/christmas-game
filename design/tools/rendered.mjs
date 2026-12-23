@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bbox, corners } from './geom.mjs';
+import { RACE_ONLY_SCENES } from '../../src/sceneList.ts';
 
 export const SCENES = fileURLToPath(new URL('../scenes/', import.meta.url));
 export const BUDGET = 1.5 * 1024 * 1024;
@@ -33,6 +34,12 @@ export function webpInfo(buf) {
       return null;
   }
 }
+
+/**
+ * F26 (#101): a room for the race only. It has no flat version, no easy mode, no start card and no big present: all its
+ * things are ordinary ones.
+ */
+export const isRaceOnly = (id) => RACE_ONLY_SCENES.includes(id);
 
 /** Ids of the scenes that have a render/ folder. */
 export function renderedScenes(scenes = SCENES) {
@@ -99,12 +106,16 @@ export function checkRender(id, scenes = SCENES) {
   result.things = { normal: count('normal'), easy: count('easy') };
   // the game styles the big present by its id
   const last = layout.items.filter((i) => i.last).map((i) => i.id);
-  if (last.join() !== 'gift-final') errors.push(`layout: exactly one item must be "last", the big present "gift-final" (got ${last.join(', ') || 'none'})`);
+  const raceOnly = isRaceOnly(id);
+  if (raceOnly) {
+    for (const i of last) errors.push(`layout: ${i} is "last", a room for the race has no big present`);
+    if (result.things.easy) errors.push(`layout: ${result.things.easy} things in easy, a room for the race is normal only`);
+  } else if (last.join() !== 'gift-final') errors.push(`layout: exactly one item must be "last", the big present "gift-final" (got ${last.join(', ') || 'none'})`);
 
   // the reveal draws the same present, at this size (src/reveal.ts GIFT_W, GIFT_H)
   const size = (l) => l.items.filter((i) => i.last).map((i) => `${i.width} x ${i.height}`).join();
-  const flatSize = size(JSON.parse(readFileSync(flatFile, 'utf8')));
-  if (last.length === 1 && size(layout) !== flatSize) errors.push(`layout: gift-final is ${size(layout)}, it must stay ${flatSize} (the size of the present in the reveal)`);
+  const flatSize = raceOnly ? '' : size(JSON.parse(readFileSync(flatFile, 'utf8')));
+  if (!raceOnly && last.length === 1 && size(layout) !== flatSize) errors.push(`layout: gift-final is ${size(layout)}, it must stay ${flatSize} (the size of the present in the reveal)`);
 
   // ---------- texts of the rendered version, over scene.json ----------
   if (m.labels !== undefined && !(isObject(m.labels) && Object.values(m.labels).every((l) => typeof l === 'string' && l.trim()))) {
@@ -114,7 +125,7 @@ export function checkRender(id, scenes = SCENES) {
   const labels = { ...scene.labels, ...result.labels };
   for (const i of byId.keys()) if (!labels[i]) errors.push(`labels: ${i} has no label in scene.json or render.json`);
   if (m.startThumbs !== undefined && !Array.isArray(m.startThumbs)) errors.push('startThumbs: must be a list of item ids');
-  else for (const t of m.startThumbs ?? scene.startThumbs) if (!byId.has(t)) errors.push(`startThumbs: "${t}" is not an item of the layout${m.startThumbs ? '' : ' (from scene.json: give render.json its own startThumbs)'}`);
+  else for (const t of m.startThumbs ?? scene.startThumbs ?? []) if (!byId.has(t)) errors.push(`startThumbs: "${t}" is not an item of the layout${m.startThumbs ? '' : ' (from scene.json: give render.json its own startThumbs)'}`);
 
   if (Array.isArray(m.startThumbs) && m.startThumbs.length === 0) errors.push('startThumbs: must name at least one item');
   for (const [k, max] of Object.entries(TEXTS)) {
@@ -124,6 +135,7 @@ export function checkRender(id, scenes = SCENES) {
     else if (/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(t)) errors.push(`${k}: must be one line, without control characters`);
     else if ([...t].length > max) errors.push(`${k}: ${[...t].length} characters, at most ${max}`);
   }
+  if (m.glow === undefined && !scene.glow) errors.push('glow: must be in scene.json or render.json, the game cannot build the room without it');
   if (m.glow !== undefined) {
     const { x, y } = isObject(m.glow) ? m.glow : {};
     const [, , W, H] = layout.viewBox;

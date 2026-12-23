@@ -7,8 +7,8 @@ import { readKey, writeKey, type KeyValueStore } from '../storage.ts';
 /** Is the race there for every card that takes part? false: only with ?race in the page's URL (/play/?race#<token>). */
 export const RACE_LIVE: boolean = false;
 
-/** The room of the race. A stand-in until Santa's workshop is in src/sceneList.ts: then 'workshop'. */
-export const RACE_SCENE: SceneId = 'attic';
+/** The room of the race. */
+export const RACE_SCENE: SceneId = 'workshop';
 
 export const RACE_FLAG = 'race';
 

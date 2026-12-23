@@ -3,7 +3,7 @@
 // goes along with the next call by itself; the server keeps the best one, so sending one twice does no harm.
 import { deviceKey } from '../jigsaw/solved.ts';
 import { readKey, writeKey, type KeyValueStore } from '../storage.ts';
-import type { BoardRow } from './time.ts';
+import type { BoardRow, RaceResult } from './time.ts';
 
 export const UNSENT_PREFIX = 'cg-race-unsent:';
 export const RACE_TIMEOUT_MS = 6000;
@@ -19,6 +19,24 @@ export interface Scores {
   save(ms: number): Promise<Saved>;
   /** Sends a waiting time, if there is one: then the board, else null. */
   flush(): Promise<BoardRow[] | null>;
+  /** The best time that still waits on this device; null: none. */
+  readonly waiting: number | null;
+}
+
+/** The player's best before a race: on the board, or still waiting to be sent. */
+export function bestBefore(rows: readonly BoardRow[] | null, waiting: number | null): number | null {
+  const times = [rows?.find((r) => r.me)?.ms, waiting].filter((t) => typeof t === 'number');
+  return times.length ? Math.min(...times) : null;
+}
+
+/** What the scoreboard shows after a race. `known`: the board as last seen. */
+export function afterRace(answer: Saved, known: BoardRow[] | null, race: RaceResult): { rows: BoardRow[] | null; result: RaceResult; saved: boolean } {
+  const { ms, added, before, name } = race;
+  // refused: this card does not race any more. Only the time: no row of its own, and nothing to be first on
+  if (answer.kind === 'refused') return { rows: [], result: { ms, added, before: null }, saved: true };
+  if (answer.kind === 'later') return { rows: known, result: race, saved: false };
+  // the server's best counts; an old one that is worse than this race is still what it was
+  return { rows: answer.rows, result: { ms, added, before: answer.best < ms ? answer.best : before !== null && before >= ms ? before : null, name }, saved: true };
 }
 
 /** The rows of an answer, field by field; null when it is something else. */
@@ -46,11 +64,12 @@ export function createScores(o: { post: Post; token: string; store: KeyValueStor
     if (k !== null) writeKey(o.store, k, waiting === null ? '' : String(waiting));
   };
 
-  /** The answer's JSON, or its status when it is not a 200 (an error can be plain text); null: no usable answer. */
-  async function ask(name: 'race' | 'race/time', more?: object): Promise<{ body: unknown } | { status: number } | null> {
+  /** The answer's JSON, or what our own server says is wrong; null: no usable answer (a proxy's error page is none). */
+  async function ask(name: 'race' | 'race/time', more?: object): Promise<{ body: unknown } | { error: unknown } | null> {
     try {
       const res = await o.post(name, o.token, RACE_TIMEOUT_MS, o.signal, more);
-      return res.status === 200 ? { body: await res.json() } : { status: res.status };
+      const body: unknown = await res.json();
+      return res.status === 200 ? { body } : { error: (body as { error?: unknown } | null)?.error };
     } catch {
       return null;
     }
@@ -65,7 +84,7 @@ export function createScores(o: { post: Post; token: string; store: KeyValueStor
       const rows = rowsOf(a.body);
       const best = (a.body as { best?: unknown } | null)?.best;
       if (rows && typeof best === 'number') out = { kind: 'saved', best, rows };
-    } else if (a && (a.status === 400 || a.status === 404)) out = { kind: 'refused' };
+    } else if (a && (a.error === 'not_found' || a.error === 'bad_time')) out = { kind: 'refused' };
     if (out.kind !== 'later' && waiting === ms) {
       waiting = null;
       await write();
@@ -93,6 +112,9 @@ export function createScores(o: { post: Post; token: string; store: KeyValueStor
     async flush() {
       await kept;
       return waiting === null ? null : scores.board();
+    },
+    get waiting() {
+      return waiting;
     },
   };
   return scores;

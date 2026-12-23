@@ -1405,6 +1405,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   helpBubble.tipBtn.addEventListener(
     'click',
     () => {
+      if (!helpOpen) return; // the second tap of a double tap, on a bubble that is on its way out: one tip, not two
       const kb = helpByKeyboard;
       closeHelp({ rings: 'drop', focusChip: kb });
       guide.giveTip();
@@ -1414,6 +1415,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   helpBubble.howBtn.addEventListener(
     'click',
     () => {
+      if (!helpOpen) return;
       const kb = helpByKeyboard;
       closeHelp({ rings: 'keep', focusChip: kb });
       showCoach(false);

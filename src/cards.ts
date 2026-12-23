@@ -103,8 +103,11 @@ export interface StartCardExtras {
    * played: this scene, or its flat version when the images did not come. It never rejects.
    */
   ready?: Promise<Played> | null;
-  /** F26: the present was opened on this device before and this recipient races: the race is offered here too. */
-  race?: RaceWay;
+  /**
+   * F26: the present was opened on this device before and this recipient races: the race is offered here too, once its code
+   * is there. Its place is kept meanwhile, so nothing moves under a finger. null: it did not come, the card has no race.
+   */
+  race?: Promise<RaceWay | null>;
 }
 
 export interface Played {
@@ -188,12 +191,18 @@ export function showStartCard(
     });
   }
   if (extras.race) {
-    const { race } = extras;
-    page.append(race.button(() => {
-      layer.remove();
-      race.open();
-    }));
-  } else page.append(caption); // the race takes the caption's place
+    // the race takes the caption's place
+    const slot = node('div', 'race-slot');
+    slot.append(caption);
+    page.append(slot);
+    void extras.race.then((race) => {
+      if (!race || !layer.isConnected) return;
+      caption.replaceWith(race.button(() => {
+        layer.remove();
+        race.open();
+      }));
+    });
+  } else page.append(caption);
   if (extras.musicButton) card.append(extras.musicButton);
   layer.append(card);
   btn.addEventListener('click', () => {

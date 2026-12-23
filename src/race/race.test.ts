@@ -5,14 +5,15 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { createGuide } from '../guide/guide.ts';
 import { centre, isWrongSpot, landing, levelPlan, spotsFor, type SceneLayout } from '../rules.ts';
-import { SCENES } from '../sceneList.ts';
+import { isCardSceneId, SCENES } from '../sceneList.ts';
 import type { KeyValueStore } from '../storage.ts';
 import { createPresentMemory, PRESENT_PREFIX, raceOn } from './config.ts';
 import { raceLayout } from './scene.ts';
-import { createScores, UNSENT_PREFIX, type Post } from './scores.ts';
+import { afterRace, bestBefore, createScores, UNSENT_PREFIX, type Post } from './scores.ts';
+import { resultLine } from './time.ts';
 
 const TOKEN = 'q8KxZ0vR3mTfLw9JpYc2aA';
-const json = (file: string) => JSON.parse(readFileSync(new URL(`../../design/${file}`, import.meta.url), 'utf8')) as SceneLayout;
+const json = (file: string): SceneLayout => JSON.parse(readFileSync(new URL(`../../design/${file}`, import.meta.url), 'utf8'));
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -39,9 +40,11 @@ describe('the switch', () => {
 describe('the room of the race', () => {
   for (const { id } of SCENES) {
     it(`${id}: 24 things in normal, the present one of them and free from the start`, () => {
-      const layout = json(id === 'living-room' ? 'targets.json' : `scenes/${id}/targets.json`);
+      const own = (json(`scenes/${id}/render/render.json`) as { layout?: string }).layout; // a race is played in the rendered room
+      const layout = json(own ? `scenes/${id}/render/${own}` : id === 'living-room' ? 'targets.json' : `scenes/${id}/targets.json`);
       const before = structuredClone(layout);
       const plan = levelPlan(raceLayout(layout), undefined, 'normal');
+      assert.equal(layout.items.some((i) => i.last), isCardSceneId(id), 'only a card has a present');
       const card = levelPlan(layout, undefined, 'normal');
       assert.equal(plan.items.length, 24);
       assert.ok(plan.items.every((p) => !p.def.locked && !p.def.last && !p.def.lockBadge && !p.def.bubble));
@@ -190,18 +193,40 @@ describe('saving a time', () => {
     assert.deepEqual(waitingIn(store), []);
   });
 
-  it('a time the server never takes is let go: 400 and 404', async () => {
-    for (const status of [400, 404]) {
+  it("a time the game's own server never takes is let go", async () => {
+    for (const [status, error] of [[400, 'bad_time'], [404, 'not_found']] as const) {
       const s = server();
       const store = memoryStore();
       const scores = createScores({ post: s.post, token: TOKEN, store });
-      s.next = () => answer(status, status === 400 ? { error: 'bad_time' } : 'Not found', 'text/plain');
+      s.next = () => answer(status, { error });
       assert.deepEqual(await scores.save(60_000), { kind: 'refused' });
       assert.deepEqual(waitingIn(store), []);
       s.next = null;
       assert.deepEqual(await scores.board(), []);
       assert.deepEqual(s.calls, ['race/time 60000', 'race']);
     }
+  });
+
+  it('any other 400 or 404 is a server that is not ours, or not ready: the time waits', async () => {
+    const s = server();
+    const store = memoryStore();
+    const scores = createScores({ post: s.post, token: TOKEN, store });
+    for (const next of [
+      () => answer(404, '404 page not found', 'text/plain'),
+      () => answer(400, 'Bad Request', 'text/plain'),
+      () => answer(404, '<html>not_found', 'text/html'),
+      () => answer(404, { error: 'no_route' }),
+      () => answer(400, { error: 'bad_json' }),
+      () => answer(404, null),
+    ]) {
+      s.next = next;
+      assert.deepEqual(await scores.save(60_000), { kind: 'later' });
+      assert.equal(scores.waiting, 60_000);
+      assert.deepEqual(waitingIn(store), ['60000']);
+    }
+    s.next = null;
+    assert.equal((await scores.flush())?.[0].ms, 60_000);
+    assert.equal(scores.waiting, null);
   });
 
   it('without storage it waits in this page', async () => {
@@ -219,5 +244,41 @@ describe('saving a time', () => {
     const s = server();
     s.next = () => answer(200, { rows: [{ name: 'Bo', ms: 5000, token: 'x' }, { name: 1, ms: 2 }, null, { name: 'Al', ms: 'x' }, { name: 'Me', ms: 6000, me: true }] });
     assert.deepEqual(await createScores({ post: s.post, token: TOKEN, store: null }).board(), [{ name: 'Bo', ms: 5000 }, { name: 'Me', ms: 6000, me: true }]);
+  });
+});
+
+describe('the scoreboard after a race', () => {
+  const bo = { name: 'Bo', ms: 90_000 };
+  const me = (ms: number) => ({ name: 'Anna', ms, me: true });
+
+  it('the best before counts a time that still waits', () => {
+    assert.equal(bestBefore(null, null), null);
+    assert.equal(bestBefore([bo], null), null);
+    assert.equal(bestBefore([bo, me(70_000)], null), 70_000);
+    assert.equal(bestBefore([bo], 60_000), 60_000);
+    assert.equal(bestBefore([bo, me(70_000)], 60_000), 60_000);
+    assert.equal(bestBefore([bo, me(50_000)], 60_000), 50_000);
+  });
+
+  it('a worse time after a better one that was not saved is no new best, whether this one is saved or not', () => {
+    const race = { ms: 65_000, added: 0, before: bestBefore([bo], 60_000), name: 'Anna' };
+    const later = afterRace({ kind: 'later' }, [bo], race);
+    assert.equal(later.saved, false);
+    assert.equal(resultLine(later.result, [bo, me(60_000)]), 'Je beste tijd blijft 1:00,0');
+    const saved = afterRace({ kind: 'saved', best: 60_000, rows: [bo, me(60_000)] }, [bo], race);
+    assert.equal(resultLine(saved.result, saved.rows!), 'Je beste tijd blijft 1:00,0');
+  });
+
+  it('a better one is, and a first one has nothing before it', () => {
+    const answer = { kind: 'saved', best: 55_000, rows: [bo, me(55_000)] } as const;
+    assert.equal(afterRace({ ...answer, rows: [...answer.rows] }, null, { ms: 55_000, added: 0, before: 60_000 }).result.before, 60_000);
+    assert.equal(afterRace({ ...answer, rows: [...answer.rows] }, null, { ms: 55_000, added: 0, before: null }).result.before, null);
+    assert.equal(afterRace({ ...answer, rows: [...answer.rows] }, null, { ms: 65_000, added: 0, before: null }).result.before, 55_000, 'raced on another device');
+  });
+
+  it('refused: only the time, no row, no line, no name to make a row of', () => {
+    const { rows, result, saved } = afterRace({ kind: 'refused' }, [bo], { ms: 60_000, added: 10, before: null, name: 'Anna' });
+    assert.deepEqual({ rows, result, saved }, { rows: [], result: { ms: 60_000, added: 10, before: null }, saved: true });
+    assert.equal(resultLine(result, rows!), '');
   });
 });

@@ -893,6 +893,15 @@
   margin-top: 9px;
 }
 
+/* F26: as high as the race's button (.race-btn in src/race/race.css), which comes in later */
+:root[data-ui='new'] .start-card .race-slot {
+  display: grid;
+  flex: none;
+  align-items: start;
+  width: 100%;
+  min-height: 57px;
+}
+
 :root[data-ui='new'] .card .music-card {
   position: absolute;
   z-index: 3;

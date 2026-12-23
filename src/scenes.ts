@@ -4,7 +4,8 @@
 //
 // Adding a scene (design/scenes/README.md): its folder, its id in src/sceneList.ts, and one
 // entry in REGISTRY below. The Record type makes the build fail when an id has no entry.
-import { sceneIdOf, type SceneId } from './sceneList.ts';
+// A room for the race only (RACE_ONLY_SCENES) is not in here: src/race/room.ts fetches it with the race.
+import { DEFAULT_SCENE, isCardSceneId, type CardSceneId, type SceneId } from './sceneList.ts';
 import type { Difficulty } from './levelConfig.ts';
 import { renderedConfig, type SceneTexts } from './render/manifest.ts';
 import { renderedArt, type RenderedArt } from './render/registry.ts';
@@ -70,7 +71,7 @@ export interface Scene {
   render?: RenderedArt;
 }
 
-const REGISTRY: Record<SceneId, Scene> = {
+const REGISTRY: Record<CardSceneId, Scene> = {
   'living-room': {
     id: 'living-room',
     config: livingRoomConfig as SceneConfig,
@@ -129,7 +130,7 @@ for (const sc of Object.values(REGISTRY)) {
 
 /** The scene for an id from the level; an unknown or missing id is the living room. */
 export function sceneFor(id: unknown): Scene {
-  return REGISTRY[sceneIdOf(id)];
+  return REGISTRY[isCardSceneId(id) ? id : DEFAULT_SCENE];
 }
 
 /**
@@ -151,6 +152,7 @@ const ART = import.meta.glob(
     '../design/assets/targets/*.svg',
     '../design/scenes/*/items/*.svg',
     '../design/scenes/*/targets/*.svg',
+    '!../design/scenes/workshop/**',
   ],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>;

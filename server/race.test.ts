@@ -196,9 +196,8 @@ describe('race.json (RaceStore)', () => {
 });
 
 describe('a scene for the race only', () => {
-  const withWorkshop = [...SCENES, { id: 'workshop', name: "Santa's workshop" }];
-  it('is never a scene of a card, also once it is in SCENES', () => {
-    assert.deepEqual(cardScenes(withWorkshop).map((s) => s.id), SCENES.map((s) => s.id).filter((id) => (id as string) !== 'workshop'));
+  it('is never a scene of a card, though it is in SCENES', () => {
+    assert.deepEqual(cardScenes(SCENES).map((s) => s.id), SCENES.map((s) => s.id as string).filter((id) => id !== 'workshop'));
     assert.equal(isCardSceneId('workshop'), false);
     assert.equal(isCardSceneId('office'), true);
     assert.throws(() => validateScene('workshop'), ValidationError);
