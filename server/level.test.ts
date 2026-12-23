@@ -325,7 +325,10 @@ describe('start card title and small line (F22)', () => {
       return [t.eyebrow, t.title, t.ownEyebrow, t.ownTitle];
     };
     assert.deepEqual(pick({}), ['A card for you', 'Hi Bo!', true, true]);
-    assert.deepEqual(pick({ cardTitle: 'Yo', cardEyebrow: ' ' }), ['A card for you', 'Yo', true, true]);
+    assert.deepEqual(pick({ cardTitle: 'Yo', cardEyebrow: ' ' }), ['', 'Yo', false, true]);
+    assert.deepEqual(pick({ cardTitle: 'Yo', cardEyebrow: 'For {name}' }), ['For Bo', 'Yo', true, true]);
+    assert.deepEqual(pick({ cardTitle: 'Yo' }, { defaultGreeting: 'Std' } as typeof scene), ['', 'Yo', false, true]);
+    assert.deepEqual(pick({}, { defaultGreeting: 'Std', cardTitle: 'Hi!' } as typeof scene), ['', 'Hi!', false, true]);
     assert.deepEqual(pick({ name: '' }), ['A card for you', 'Merry Christmas!', true, false]);
     assert.deepEqual(pick({ name: '' }, { ...scene, cardTitle: 'Hi there!' }), ['A card for you', 'Hi there!', true, true]);
   });

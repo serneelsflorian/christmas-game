@@ -136,7 +136,8 @@ export function showStartCard(
     const t = startCardTexts(lv, sc.config);
     own = t.ownTitle;
     // the new card's standard line stands on its own, the old one reads on into the title
-    eyebrow.textContent = fresh && lv.name && !t.ownEyebrow ? 'A christmas card for you' : t.eyebrow;
+    eyebrow.textContent = fresh && lv.name && !t.ownEyebrow && !own ? 'A christmas card for you' : t.eyebrow;
+    eyebrow.hidden = !eyebrow.textContent;
     title.textContent = t.title;
     if (fresh && lv.name && !own) {
       // the greeting stays in one piece, the name on the line below it

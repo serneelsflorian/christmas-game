@@ -344,9 +344,9 @@ the token stays the same, and so does the QR code unless the card host changes.<
     <div class="hint">The three texts of the start card, from top to bottom. Leave one empty for its standard text, shown
     in grey. Type <code>{name}</code> where ${esc(r.name)}'s name should come.</div>
     <label class="block" for="cardEyebrow">Small line above the title</label>
-    <input id="cardEyebrow" name="cardEyebrow" type="text" class="wide" maxlength="${CARD_EYEBROW_MAX_LENGTH}" value="${esc(cardEyebrow)}" placeholder="${esc(plain.eyebrow)}" autocomplete="off">
-    <div class="hint">At most ${CARD_EYEBROW_MAX_LENGTH} characters. The card shows it in capitals. The standard line reads on
-    into the title, so check that the two still go together.</div>
+    <input id="cardEyebrow" name="cardEyebrow" type="text" class="wide" maxlength="${CARD_EYEBROW_MAX_LENGTH}" value="${esc(cardEyebrow)}" placeholder="${esc(cardTitle.trim() ? '' : plain.eyebrow)}" autocomplete="off">
+    <div class="hint">At most ${CARD_EYEBROW_MAX_LENGTH} characters. With a title of its own and this left empty, the card
+    shows no small line.</div>
     <label class="block" for="cardTitle">Title</label>
     <input id="cardTitle" name="cardTitle" type="text" class="wide" maxlength="${CARD_TITLE_MAX_LENGTH}" value="${esc(cardTitle)}" placeholder="${esc(plain.title)}" autocomplete="off">
     <div class="hint">At most ${CARD_TITLE_MAX_LENGTH} characters. A long title gets smaller letters. The browser tab shows it too.</div>

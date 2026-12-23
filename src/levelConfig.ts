@@ -68,8 +68,10 @@ const SPACE_BEFORE_LAST_EMOJI =
   / (?=(?:[\p{Extended_Pictographic}\p{Regional_Indicator}][\uFE0F\u200D\u20E3\p{Emoji_Modifier}\u{E0020}-\u{E007F}]*| )+$)/gu;
 
 /**
- * The three texts of the start card, for the game (every look) and the admin's hints: the recipient's own ones (F22)
- * or the scene's, or the standard ones. A scene's line with {name} is skipped without a name (the demo). Plain text: it goes in with textContent, or escaped.
+ * The three texts of the start card, for the game (every look) and the admin's hints: the recipient's own ones (F22),
+ * or the scene's, or the standard ones. The standard small line belongs to the standard title and the scene's to the
+ * scene's: above any other title there is none, and `eyebrow` is ''. A scene's line with {name} is skipped without a
+ * name (the demo). Plain text: it goes in with textContent, or escaped.
  */
 export function startCardTexts(
   lv: Pick<LevelData, 'name' | 'greeting' | 'cardTitle' | 'cardEyebrow'>,
@@ -78,11 +80,11 @@ export function startCardTexts(
   const { name } = lv;
   const own = (text: string | undefined) => fillName(text?.trim() ?? '', name);
   const ofScene = (text: string | undefined) => (name || !/\{name\}/i.test(text ?? '') ? own(text) : '');
-  const eyebrow = own(lv.cardEyebrow) || ofScene(scene.cardEyebrow);
   // an emoji at the end stays with the word before it, never alone on a line
   const title = (customTitle(lv) || ofScene(scene.cardTitle)).replace(SPACE_BEFORE_LAST_EMOJI, '\u00A0');
+  const eyebrow = own(lv.cardEyebrow) || (customTitle(lv) ? '' : ofScene(scene.cardEyebrow));
   return {
-    eyebrow: eyebrow || (name ? 'A christmas card for' : 'A christmas card'),
+    eyebrow: eyebrow || title ? eyebrow : name ? 'A christmas card for' : 'A christmas card',
     title: title || (name ? `Merry Christmas, ${name}!` : 'Merry Christmas!'),
     body: own(lv.greeting) || scene.defaultGreeting,
     ownEyebrow: eyebrow !== '',

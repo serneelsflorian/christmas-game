@@ -1081,6 +1081,14 @@ button {
   overflow: hidden;
 }
 
+/* an own title without a small line: no gap above it, but clear of the music button */
+.start-card .eyebrow[hidden] {
+  display: none;
+}
+.start-card .eyebrow[hidden] + .card-title {
+  margin-top: var(--s-2);
+}
+
 /* a long small line keeps clear of the music button */
 .start-card .eyebrow {
   padding: 0 var(--s-6);

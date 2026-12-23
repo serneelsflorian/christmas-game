@@ -912,6 +912,9 @@
 :root[data-ui='new'] .start-card .eyebrow {
   padding: 0; /* the music button is on the green half */
 }
+:root[data-ui='new'] .start-card .eyebrow[hidden] + .card-title {
+  margin-top: 0;
+}
 
 :root[data-ui='new'] .start-card .card-title[data-fit='1'] {
   font-size: 24px;
