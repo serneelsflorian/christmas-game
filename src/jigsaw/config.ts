@@ -108,6 +108,8 @@ export const JIGSAW_TEXT = {
   cardButton: 'Solve the puzzle',
   dialog: 'Puzzle',
   help: 'Solve it for me',
+  /** V8 (#74): asked once more in the new UI. */
+  helpArmed: 'Tap again to solve it',
   hint: 'Drag the pieces into the frame.',
   solved: 'Solved!',
   solvedLive: 'Puzzle solved! Your present is opening.',

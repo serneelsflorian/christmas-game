@@ -5,6 +5,7 @@ import type { DemoReason } from './level.ts';
 import type { LevelData } from './levelConfig.ts';
 import { artFor, type Scene } from './scenes.ts';
 import { timeCaption } from './rules.ts';
+import { cardFront, newUi } from './look/ui.ts';
 
 const START = 'Start tidying';
 const WAITING = 'Getting the room ready…';
@@ -93,22 +94,30 @@ export function showStartCard(
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-modal', 'true');
   card.setAttribute('aria-labelledby', 'start-title');
-  card.insertAdjacentHTML('beforeend', svg(art.cardBow, 'class="card-bow" width="120" height="64"'));
+  // V8 (#74): the new UI is a folded card: the green half with the present, and the paper half that carries the text
+  const fresh = newUi();
+  const page = fresh ? node('div', 'card-sheet') : card;
+  if (fresh) card.append(cardFront(), page);
+  else card.insertAdjacentHTML('beforeend', svg(art.cardBow, 'class="card-bow" width="120" height="64"'));
   const personal = demo === null && lv.name !== '';
-  card.append(node('p', 'eyebrow', personal ? 'A christmas card for' : 'A christmas card'));
+  page.append(node('p', 'eyebrow', personal ? (fresh ? 'A christmas card for you' : 'A christmas card for') : 'A christmas card'));
   const title = node('h1', 'card-title', personal ? `Merry Christmas, ${lv.name}!` : 'Merry Christmas!');
   title.id = 'start-title';
-  card.append(title);
+  if (fresh && personal) {
+    // the greeting stays in one piece, the name on the line below it
+    title.replaceChildren(node('span', 'title-line', 'Merry Christmas,'), ' ', node('span', 'title-line', `${lv.name}!`));
+  }
+  page.append(title);
   const greeting = (sc: Scene) => lv.greeting.trim() || sc.config.defaultGreeting;
   const body = node('p', 'card-body', greeting(scene));
-  card.append(body);
+  page.append(body);
   const strip = thumbs(scene);
-  card.append(strip);
+  if (!fresh) page.append(strip);
   const note = demo ? DEMO_NOTES[demo] : null;
-  if (note) card.append(node('p', 'card-note', note));
+  if (note) page.append(node('p', 'card-note', note));
   const btn = node('button', 'btn btn-primary', START);
   btn.type = 'button';
-  card.append(btn);
+  page.append(btn);
   const caption = node('p', 'caption', startCaption(timeTargetSec, extras.jigsaw === true));
   let waiting = false;
   const { ready } = extras;
@@ -120,7 +129,7 @@ export function showStartCard(
     btn.setAttribute('aria-disabled', 'true');
     const live = node('p', 'sr-only');
     live.setAttribute('role', 'status');
-    card.append(live);
+    page.append(live);
     // a status is read out when its text changes, not when it arrives with text in it
     window.setTimeout(() => {
       if (waiting) live.textContent = WAITING;
@@ -138,7 +147,7 @@ export function showStartCard(
       }
     });
   }
-  card.append(caption);
+  page.append(caption);
   if (extras.musicButton) card.append(extras.musicButton);
   layer.append(card);
   btn.addEventListener('click', () => {

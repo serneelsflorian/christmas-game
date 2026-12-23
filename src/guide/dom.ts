@@ -17,6 +17,22 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
   return e;
 }
 
+/** V8: in the new UI a slip or toast of one sentence has no full stop. */
+export function slip(text: string): string {
+  return document.documentElement.dataset.ui === 'new' && !/[.!?\u2026] /.test(text) ? text.replace(/\.$/, '') : text;
+}
+
+/** V8: a slip of two lines is as wide as its longest line, not as its widest allowed size. */
+export function shrinkToText(e: HTMLElement): void {
+  e.style.width = '';
+  const r = document.createRange();
+  r.selectNodeContents(e);
+  const w = r.getBoundingClientRect().width;
+  const cs = getComputedStyle(e);
+  const side = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'] as const;
+  if (w) e.style.width = `${Math.ceil(w + 1 + side.reduce((n, k) => n + parseFloat(cs[k]), 0))}px`;
+}
+
 /** Wraps the counter in one cream pill with the help chip on its right end (2.1). */
 export function counterGroup(counter: HTMLElement, icons: GuideIcons): { group: HTMLElement; chip: HTMLButtonElement } {
   const group = el('div', 'counter-group');
