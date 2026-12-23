@@ -82,8 +82,8 @@ function loadFonts(): Promise<Record<Face, LoadedFont[]>> {
 
 // ---------- text to pieces ----------
 
-/** One character as the reader sees it: a text character of one font, or an emoji of one or more pictures. */
-type Piece = { font: number; text: string } | { emoji: string[] };
+/** One character as the reader sees it: a text character of one font, or one emoji picture. */
+type Piece = { font: number; text: string } | { emoji: string };
 /** Pieces that stay together, unless the text would not fit otherwise. */
 interface Word {
   pieces: Piece[];
@@ -125,7 +125,7 @@ class Setter {
     const font = this.fontFor(text, face);
     if (looksLikeEmoji(g) && (font < 0 || wantsPicture(g))) {
       const files = emojiFiles(g);
-      if (files) return [{ emoji: files }];
+      if (files) return files.map((emoji) => ({ emoji }));
     }
     if (font >= 0) return [{ font, text }];
     // the plain letter below its accents, or a compatible spelling (a full-width letter, a ligature)
@@ -151,16 +151,17 @@ class Setter {
         let word: Word = { pieces: [], space: true };
         const chars = [...graphemes.segment(chunk)].map((s) => s.segment.replace(/^\u200D+$|^[\u{E0020}-\u{E007F}]+$/gu, '')).filter(Boolean);
         chars.forEach((g, i) => {
-          const pieces = this.piecesOf(g, face);
-          const before = word.pieces.at(-1);
-          // a line may also end after a hyphen between longer parts (Anne-Marie, not QR-code) and between two emoji
+          // a line may also end after a hyphen between longer parts (Anne-Marie, not QR-code) and between two pictures
           const hyphen = i >= 4 && chars[i - 1] === '-' && chars.length - i >= 3;
-          const emoji = pieces.length > 0 && 'emoji' in pieces[0] && before !== undefined && 'emoji' in before;
-          if (word.pieces.length > 0 && (hyphen || emoji)) {
-            words.push(word);
-            word = { pieces: [], space: false, hyphen };
-          }
-          word.pieces.push(...pieces);
+          this.piecesOf(g, face).forEach((piece, k) => {
+            const before = word.pieces.at(-1);
+            const afterHyphen = hyphen && k === 0;
+            if (before && (afterHyphen || ('emoji' in piece && 'emoji' in before))) {
+              words.push(word);
+              word = { pieces: [], space: false, hyphen: afterHyphen };
+            }
+            word.pieces.push(piece);
+          });
         });
         if (word.pieces.length > 0) words.push(word);
       }
@@ -201,7 +202,7 @@ class Setter {
     let sum = 0;
     for (const run of this.runs(pieces)) {
       if ('emoji' in run) {
-        sum += run.emoji.length * EMOJI_ADVANCE;
+        sum += EMOJI_ADVANCE;
         continue;
       }
       const key = `${face}${run.font}${run.text}`;
@@ -504,15 +505,13 @@ async function build(items: readonly PrintItem[]): Promise<Buffer> {
         const base = (PANEL.h - y) * MM - line.top - (t.line - up - down) / 2 - up;
         for (const run of runs) {
           if ('emoji' in run) {
-            for (const file of run.emoji) {
-              const name = `E${file.replaceAll('-', '_')}`;
-              use.XObject[name] = emojiOf(file);
-              const s = (EMOJI_SIZE * t.size) / EMOJI_BOX;
-              const ex = left + ((EMOJI_ADVANCE - EMOJI_SIZE) / 2) * t.size;
-              // the picture has y down
-              ops.push(`q ${f(s)} 0 0 ${f(-s)} ${f(ex)} ${f(base + (EMOJI_SIZE - EMOJI_BELOW) * t.size)} cm /${name} Do Q`);
-              left += EMOJI_ADVANCE * t.size;
-            }
+            const name = `E${run.emoji.replaceAll('-', '_')}`;
+            use.XObject[name] = emojiOf(run.emoji);
+            const s = (EMOJI_SIZE * t.size) / EMOJI_BOX;
+            const ex = left + ((EMOJI_ADVANCE - EMOJI_SIZE) / 2) * t.size;
+            // the picture has y down
+            ops.push(`q ${f(s)} 0 0 ${f(-s)} ${f(ex)} ${f(base + (EMOJI_SIZE - EMOJI_BELOW) * t.size)} cm /${name} Do Q`);
+            left += EMOJI_ADVANCE * t.size;
             continue;
           }
           const face = loaded[t.face][run.font];

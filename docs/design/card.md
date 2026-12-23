@@ -67,15 +67,18 @@ present in it. No text, names or logos.
 
 | Scene | Now |
 |---|---|
-| living-room | from the approved design, only 780 x 859 px (223 dpi): to be replaced by the final picture |
+| living-room | made from the scene's rendered images, 1170 x 1288 px, the same crop as the approved design |
 | kitchen, attic, porch, bedroom | made from the scene's flat art, 400 dpi |
-| office | made from the scene's rendered images, 1170 x 1288 px (its background has 278 dpi of detail) |
+| office | made from the scene's rendered images, 1170 x 1288 px |
+
+The backgrounds of the rendered scenes have 278 dpi of detail, the things in them 334 dpi. The tool takes all metadata out of a picture.
 
 When a final picture arrives:
 
 ```sh
 export NODE_PATH="$(npm root -g)"   # Playwright, installed globally
 node --experimental-strip-types design/tools/gen-print.mjs kitchen kitchen.png
+node --experimental-strip-types design/tools/gen-print.mjs --back gift.png   # another present on the back
 node --experimental-strip-types design/tools/gen-print.mjs --guide   # after a new living-room picture
 ```
 

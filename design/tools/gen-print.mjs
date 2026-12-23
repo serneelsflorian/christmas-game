@@ -2,6 +2,7 @@
 //   node --experimental-strip-types design/tools/gen-print.mjs <scene> <picture.png>   a delivered picture: centre-cropped to 89 : 98, JPEG
 //   node --experimental-strip-types design/tools/gen-print.mjs <scene>                 no delivered picture yet: made from the scene's own art,
 //                                                           tidy and with the lights on (rendered art when it is live)
+//   node --experimental-strip-types design/tools/gen-print.mjs --back <gift.png>   gift.png, the present on the back, without its metadata
 //   node --experimental-strip-types design/tools/gen-print.mjs --guide                 guide-front.jpg, the small picture in the admin's folding guide
 // Look at the result, then commit it. Needs Playwright with Chromium, which is not a dependency of this repo: install
 // it globally (npm i -g playwright) and run with NODE_PATH="$(npm root -g)" if require() does not find it.
@@ -20,8 +21,10 @@ const ASPECT = SIZE_MM[0] / SIZE_MM[1];
 const pxFor = (dpi) => SIZE_MM.map((mm) => Math.ceil((mm / 25.4) * dpi));
 
 // The part of the 390 x 844 room on the card: the full width, from this y down. The present is always in it.
-const CROP_TOP = { 'living-room': 200, kitchen: 245, attic: 238, porch: 215, bedroom: 245, office: 234 };
+const CROP_TOP = { 'living-room': 257.5, kitchen: 245, attic: 238, porch: 215, bedroom: 245, office: 234 };
 const CROP_W = 390;
+// The game draws the light of a placed lamp below everything. A candle flame looks right only above its candle.
+const LIT_ABOVE = new Set(['living-room']);
 
 const read = (...p) => readFileSync(path.join(ROOT, ...p));
 const json = (...p) => JSON.parse(read(...p).toString('utf8'));
@@ -73,7 +76,31 @@ function sceneSvg(id) {
   const flames = (rendered?.flames ?? []).map((f) => pic(f));
   const front = rendered ? pic({ src: rendered.front.on, rect: rendered.front.rect }) : layout.layers?.front ? svg(layout.layers.front, full) : '';
   const crop = `0 ${CROP_TOP[id]} ${CROP_W} ${CROP_W / ASPECT}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${crop}" preserveAspectRatio="xMidYMid slice">${[room, ...flames, ...back, front, ...lit, ...top].join('\n')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${crop}" preserveAspectRatio="xMidYMid slice">${[room, ...flames, ...(LIT_ABOVE.has(id) ? [] : lit), ...back, front, ...top, ...(LIT_ABOVE.has(id) ? lit : [])].join('\n')}</svg>`;
+}
+
+/** A JPEG without its metadata: only the JFIF header stays of the APPn and comment segments (no profile means sRGB). */
+function bareJpeg(jpg) {
+  const out = [jpg.subarray(0, 2)];
+  let at = 2;
+  while (jpg[at + 1] !== 0xda) {
+    const end = at + 2 + jpg.readUInt16BE(at + 2);
+    const marker = jpg[at + 1];
+    if (marker === 0xe0 || !((marker >= 0xe1 && marker <= 0xef) || marker === 0xfe)) out.push(jpg.subarray(at, end));
+    at = end;
+  }
+  return Buffer.concat([...out, jpg.subarray(at)]);
+}
+
+/** A PNG with only the chunks that make the picture. */
+function barePng(png) {
+  const out = [png.subarray(0, 8)];
+  for (let at = 8; at < png.length; ) {
+    const end = at + 12 + png.readUInt32BE(at);
+    if (['IHDR', 'PLTE', 'tRNS', 'IDAT', 'IEND'].includes(png.toString('latin1', at + 4, at + 8))) out.push(png.subarray(at, end));
+    at = end;
+  }
+  return Buffer.concat(out);
 }
 
 /** Takes the picture of `html` that fills a page of w x h px. */
@@ -90,7 +117,7 @@ async function shoot(html, [width, height], quality = QUALITY) {
     await page.setContent(`<style>body{margin:0;background:#fff}body>*{display:block;width:100vw;height:100vh;object-fit:cover}</style>${html}`);
     await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
     await page.waitForTimeout(500); // <image> elements inside the SVG have no decode()
-    return await page.screenshot({ type: 'jpeg', quality });
+    return bareJpeg(await page.screenshot({ type: 'jpeg', quality }));
   } finally {
     await browser.close();
   }
@@ -101,6 +128,10 @@ if (scene === '--guide') {
   const src = dataUrl(read('design', 'print', 'living-room.jpg'), 'image/jpeg');
   writeFileSync(path.join(OUT, 'guide-front.jpg'), await shoot(`<img src="${src}">`, [267, 294], 82));
   console.log('gen-print: design/print/guide-front.jpg');
+} else if (scene === '--back') {
+  if (!delivered) throw new Error('usage: gen-print.mjs --back <gift.png>');
+  writeFileSync(path.join(OUT, 'gift.png'), barePng(readFileSync(delivered)));
+  console.log('gen-print: design/print/gift.png');
 } else {
   if (!isSceneId(scene)) throw new Error(`usage: gen-print.mjs <scene> [picture.png]; unknown scene "${scene ?? ''}"`);
   let html;

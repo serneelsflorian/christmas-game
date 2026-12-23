@@ -37,6 +37,8 @@ interface Page {
   text: string;
   content: string;
   emoji: string[];
+  /** Everything set as text, per panel in drawing order (front, inside left, inside right, back): mm from its top-left corner. */
+  boxes: { x0: number; x1: number; y0: number; y1: number; size: number }[][];
 }
 
 const inflate = (s: unknown): string => {
@@ -52,6 +54,7 @@ async function readPdf(bytes: Uint8Array): Promise<Page[]> {
     const content = inflate(contents instanceof PDFArray ? contents.lookup(0) : contents);
     const res = page.node.Resources()!;
     const maps = new Map<string, Map<string, string>>();
+    const widths = new Map<string, Map<number, number>>();
     for (const [name, ref] of res.lookup(PDFName.of('Font'), PDFDict).entries()) {
       const cmap = inflate(doc.context.lookup((doc.context.lookup(ref) as PDFDict).get(PDFName.of('ToUnicode'))));
       const map = new Map<string, string>();
@@ -59,11 +62,33 @@ async function readPdf(bytes: Uint8Array): Promise<Page[]> {
         map.set(glyph.toUpperCase(), Buffer.from(to, 'hex').swap16().toString('utf16le'));
       }
       maps.set(name.asString(), map);
+      const cid = (doc.context.lookup(ref) as PDFDict).lookup(PDFName.of('DescendantFonts'), PDFArray).lookup(0, PDFDict);
+      const w = cid.lookup(PDFName.of('W'), PDFArray).asArray().map((v) => (v instanceof PDFArray ? v.asArray().map((n) => Number(n.toString())) : Number(v.toString())));
+      const byGlyph = new Map<number, number>();
+      for (let i = 0; i < w.length; i += 2) (w[i + 1] as number[]).forEach((v, k) => byGlyph.set((w[i] as number) + k, v));
+      widths.set(name.asString(), byGlyph);
     }
     const text = [...content.matchAll(/BT (\/\w+) .*? \[(.*?)\] TJ ET/g)]
       .map(([, font, tj]) => [...tj.matchAll(/<([0-9a-f]+)>/gi)].flatMap(([, hex]) => hex.match(/.{4}/g)!).map((g) => maps.get(font)!.get(g.toUpperCase()) ?? '?').join(''))
       .join(' ');
-    return { width, height, text, content, emoji: [...content.matchAll(/\/E(\w+) Do/g)].map((m) => m[1]) };
+    const mm = 72 / 25.4;
+    const boxes = content.split(/^Q$/m).slice(0, 4).map((panel) => [
+      ...[...panel.matchAll(/BT (\/\w+) ([\d.]+) Tf .*? rg ([\d.-]+) ([\d.-]+) Td \[(.*?)\] TJ ET/g)].map(([, font, s, x, y, tj]) => {
+        const size = Number(s);
+        let em = 0;
+        for (const [, hex, kern] of tj.matchAll(/<([0-9a-f]+)>|(-?\d+)/gi)) {
+          if (kern !== undefined) em -= Number(kern);
+          else for (const g of hex.match(/.{4}/g)!) em += widths.get(font)!.get(parseInt(g, 16))!;
+        }
+        const base = 148.5 - Number(y) / mm;
+        return { x0: Number(x) / mm, x1: (Number(x) + (em / 1000) * size) / mm, y0: base - (0.75 * size) / mm, y1: base + (0.25 * size) / mm, size };
+      }),
+      ...[...panel.matchAll(/^q ([\d.]+) 0 0 -[\d.]+ ([\d.-]+) ([\d.-]+) cm \/E\w+ Do Q$/gm)].map((m) => {
+        const [side, x, top] = [Number(m[1]) * 36, Number(m[2]), Number(m[3])];
+        return { x0: x / mm, x1: (x + side) / mm, y0: 148.5 - top / mm, y1: 148.5 - (top - side) / mm, size: side / 1.1 };
+      }),
+    ]);
+    return { width, height, boxes, text, content, emoji: [...content.matchAll(/\/E(\w+) Do/g)].map((m) => m[1]) };
   });
 }
 
@@ -154,17 +179,21 @@ describe('printed card in the store', () => {
 // ---------- the PDF ----------
 
 describe('the PDF (server/printCard.ts)', () => {
-  it('has a picture for every scene, big enough for its place except the known one', () => {
+  it('has a picture for every scene, big enough for its place, without metadata', () => {
     for (const { id } of SCENES) {
       const jpg = readFileSync(path.join(ROOT, 'design', 'print', `${id}.jpg`));
       assert.equal(jpg.readUInt16BE(0), 0xffd8, id);
       let at = 2;
-      while (![0xc0, 0xc2].includes(jpg[at + 1])) at += 2 + jpg.readUInt16BE(at + 2);
+      while (![0xc0, 0xc2].includes(jpg[at + 1])) {
+        assert.ok(jpg[at + 1] < 0xe1 || jpg[at + 1] > 0xfe || (jpg[at + 1] > 0xef && jpg[at + 1] < 0xfe), `${id} has no metadata segment`);
+        at += 2 + jpg.readUInt16BE(at + 2);
+      }
       const [h, w] = [jpg.readUInt16BE(at + 5), jpg.readUInt16BE(at + 7)];
       assert.ok(Math.abs(w / h - 89 / 98) < 0.002, `${id} ${w} x ${h} is 89 : 98`);
-      // the living room's final picture is still to come (gen-print.mjs warns too)
-      assert.ok(w >= (id === 'living-room' ? 780 : 1052), `${id} is ${w} px wide`);
+      assert.ok(w >= 1052 && h >= 1158, `${id} is ${w} x ${h} px`);
     }
+    const png = readFileSync(path.join(ROOT, 'design', 'print', 'gift.png'));
+    for (let at = 8; at < png.length; at += 12 + png.readUInt32BE(at)) assert.match(png.toString('latin1', at + 4, at + 8), /^(IHDR|PLTE|tRNS|IDAT|IEND)$/);
   });
 
   it('makes one A4 page per recipient, with the right texts, and shares what they have in common', async () => {
@@ -198,25 +227,50 @@ describe('the PDF (server/printCard.ts)', () => {
 
   it('keeps every text inside its box, whatever is typed, and says when it had to cut', async () => {
     const wide = { printTitle: 'W'.repeat(60), printMessage: 'W'.repeat(500), printClosing: 'W'.repeat(80), printInstruction: 'W'.repeat(80), from: 'W'.repeat(40) };
-    const cards = [item('W'.repeat(40), wide), item('Maximiliaan-Alexander van den Broeckhove'), item('😀'.repeat(40), { printMessage: '🎄'.repeat(500) }), item('Jo', { printMessage: Array(11).fill('regel').join('\n') })];
+    const cards = [
+      item('W'.repeat(40), wide),
+      item('Maximiliaan-Alexander van den Broeckhove'),
+      item('😀'.repeat(40), { printMessage: '🎄'.repeat(500) }),
+      item('Jo', { printMessage: Array(11).fill('regel').join('\n') }),
+      // joined emoji without a picture of their own: one character to the reader, but many pictures
+      item('Jo', { printTitle: Array(30).fill('🎄').join('\u200D'), printMessage: Array(250).fill('😀').join('\u200D'), printClosing: Array(40).fill('🎁').join('\u200D'), printInstruction: Array(40).fill('🎁').join('\u200D') }),
+    ];
     const pages = await readPdf(await printPdf(cards));
-    const mm = 72 / 25.4;
+    // the boxes of the design: x from, to, y from, to (docs/design/card.md)
+    const inside = { front: [8, 97, 113, 141], left: [13, 93, 23.5, 131], right: [13, 93, 22.5, 53] };
     pages.forEach((page, i) => {
-      const panels = page.content.split(/^Q$/m);
-      const lines = (panel: string) => [...panel.matchAll(/ ([\d.]+) Tf .*? rg ([\d.-]+) ([\d.-]+) Td/g)].map((m) => ({ size: Number(m[1]), x: Number(m[2]), y: 148.5 - Number(m[3]) / mm }));
-      const [front, left, right] = panels.map(lines);
-      for (const l of front) assert.ok(l.y > 106 + 3 && l.y < 148.5 - 6 && l.x >= 8 * mm - 0.5, `card ${i} title ${JSON.stringify(l)}`);
-      for (const l of left) assert.ok(l.y > 24 && l.y < 148.5 - 17, `card ${i} message ${JSON.stringify(l)}`);
-      for (let k = 1; k < left.length; k++) assert.ok(left[k].y > left[k - 1].y || left[k].x > left[k - 1].x, `card ${i}: lines never overlap`);
-      for (const l of right) assert.ok(l.y > 23 && l.y < 57.5 - 3, `card ${i} instruction ${JSON.stringify(l)}`);
-      for (const l of [...left, ...right]) assert.ok(l.size >= 11);
+      Object.entries(inside).forEach(([name, [x0, x1, y0, y1]], k) => {
+        const boxes = page.boxes[k];
+        assert.ok(boxes.length > 0, `card ${i} ${name}`);
+        for (const b of boxes) {
+          assert.ok(b.x0 >= x0 - 0.1 && b.x1 <= x1 + 0.1 && b.y0 >= y0 && b.y1 <= y1, `card ${i} ${name} ${JSON.stringify(b)}`);
+          assert.ok(b.size >= 10.99, `card ${i} ${name} ${b.size} pt`);
+        }
+        boxes.forEach((b, n) => {
+          for (const o of boxes.slice(n + 1)) {
+            const over = Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0) > 0.2 && Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0) > 0.2;
+            assert.ok(!over, `card ${i} ${name}: ${JSON.stringify(b)} overlaps ${JSON.stringify(o)}`);
+          }
+        });
+      });
     });
+    assert.equal(pages[4].boxes[0].length, 30, 'every joined picture is there');
+    assert.ok((await printWarnings(cards[4].texts)).some((w) => /The message is too long/.test(w)));
     const cut = await printWarnings(cards[0].texts);
     assert.ok(cut.some((w) => /The message is too long .*cut off/.test(w)), cut.join('\n'));
     assert.match(pages[0].text, /…/);
     assert.deepEqual(await printWarnings(cards[1].texts), []);
     assert.match(pages[1].text, /Maximiliaan-Alexander van den Broeckhove!/);
     assert.deepEqual(await printWarnings(cards[3].texts), []);
+  });
+
+  it('turns the two top panels 180 degrees and leaves the bottom two upright', async () => {
+    const [page] = await readPdf(await printPdf([item('Anna')]));
+    const placed = page.content.split(/^Q$/m).slice(0, 4).map((p) => /q (-?1) 0 0 (-?1) ([\d.]+) ([\d.]+) cm/.exec(p)!.slice(1).map(Number));
+    const [w, h] = [595.276, 841.89];
+    // front bottom right, inside left top right, inside right top left, back bottom left; a turned one starts at its top right corner
+    const want = [[1, 1, w / 2, 0], [-1, -1, w, h], [-1, -1, w / 2, h], [1, 1, 0, 0]];
+    placed.forEach((m, i) => m.forEach((v, k) => assert.ok(Math.abs(v - want[i][k]) < 0.01, `panel ${i}: ${m}`)));
   });
 
   it('prints HTML as text and drops control characters, and names what the fonts do not have', async () => {
@@ -239,7 +293,7 @@ describe('the PDF (server/printCard.ts)', () => {
     assert.deepEqual(emojiFiles('🇧🇪'), ['1f1e7-1f1ea']);
     assert.deepEqual(emojiFiles('❤️'), ['2764']);
     assert.deepEqual(emojiFiles('1️⃣'), ['31-20e3']);
-    assert.deepEqual(emojiFiles('🎄\u200D🎁'), ['1f384', '1f381']);
+    assert.deepEqual(emojiFiles('🎄\u200D🎁'), ['1f384', '1f381']); // two pieces: a line may end between them
     assert.equal(emojiFiles('../../package'), null);
     const [page] = await readPdf(await printPdf([item('👍🏽🇧🇪', { printMessage: 'Dag ❤️ en © en 1' })]));
     assert.deepEqual(page.emoji, ['1f44d_1f3fd', '1f1e7_1f1ea', '2764']);
