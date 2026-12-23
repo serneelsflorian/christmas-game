@@ -11,12 +11,13 @@ import './look/ui.css';
 import { getToken } from './token.ts';
 import { createGame, roomTagText, type Game } from './game.ts';
 import { loadLevel, type Loaded } from './level.ts';
-import { planFor, renderedSceneFor, sceneFor, type Scene } from './scenes.ts';
+import { planFor, renderedSceneFor, sceneFor } from './scenes.ts';
 import { wantsNewUi, wantsRendered } from './render/look.ts';
 import { loadImages } from './render/loader.ts';
 import { imagesFor } from './render/manifest.ts';
 import { createPictures, type Pictures } from './render/pictures.ts';
-import { showStartCard } from './cards.ts';
+import type { RenderedArt } from './render/registry.ts';
+import { showStartCard, type Played } from './cards.ts';
 import { createPresent, type PresentSource } from './present.ts';
 import { createReveal, type Reveal } from './reveal.ts';
 import { createJigsawSource, createJigsawStep, type JigsawSource, type JigsawStep } from './jigsaw/step.ts';
@@ -53,21 +54,29 @@ const music = createMusic({
 // "Play again" and a new link in the tab remember it even when storage is blocked (src/guide/coach.ts).
 const coach = createCoachMemory(deviceStore(), coachForced(window.location.search));
 
-function teardown() {
-  current?.abort();
+/** Takes away the room with its reveal and jigsaw step, also a half-built one. */
+function clearRoom() {
   jigsaw?.destroy();
   jigsaw = null;
-  jigsawSource?.dispose(); // revokes the jigsaw photo's blob: URLs
-  jigsawSource = null;
   reveal?.destroy();
   reveal = null;
   game?.destroy();
   game = null;
+  if (!root) return;
+  root.replaceChildren();
+  root.classList.remove('is-rendered');
+  root.style.background = '';
+}
+
+function teardown() {
+  current?.abort();
+  clearRoom();
+  jigsawSource?.dispose(); // revokes the jigsaw photo's blob: URLs
+  jigsawSource = null;
   for (const layer of document.querySelectorAll('.start-layer')) layer.remove();
   present?.dispose(); // revokes the photo's blob: URL
   present = null;
   restartToIntro = null;
-  if (root) root.style.background = ''; // a rendered room that was still loading (V1)
 }
 
 async function start() {
@@ -147,25 +156,40 @@ async function start() {
     reveal = createReveal(root, g, source, step ? { interlude: (ctx) => step.interlude(ctx) } : {});
   };
 
-  // A rendered room is built once its images are in; when they do not come, the flat room is built instead
-  // (layout and art together). The start card is up meanwhile, its button waits.
-  let ready: Promise<Scene> | null = null;
+  // A rendered room is built once its images are in. When they do not come, or anything goes wrong on the way, the
+  // flat room is built instead (layout and art together). The start card is up meanwhile, its button waits.
+  const buildFlat = () => {
+    clearRoom();
+    scene = flat;
+    plan = planFor(flat, level.difficulty);
+    build(null);
+  };
+  const playRendered = async (render: RenderedArt): Promise<Played | null> => {
+    let shown = false;
+    try {
+      if (root) root.style.background = render.manifest.edge;
+      const urls = imagesFor(render.manifest, plan).map((src) => render.url(src));
+      const images = await loadImages(urls, { signal: ac.signal });
+      if (ac.signal.aborted) return null; // a newer link took over
+      if (images) {
+        build(createPictures(render, images));
+        shown = true;
+      }
+    } catch (e) {
+      console.warn('The rendered room could not be built, so this is the flat one.', e);
+    }
+    if (!shown) buildFlat();
+    document.documentElement.dataset.look = shown ? 'rendered' : 'flat';
+    return { scene, timeTargetSec: plan.timeTargetSec };
+  };
+  let ready: Promise<Played> | null = null;
   if (rendered?.render) {
     const { render } = rendered;
-    root.style.background = render.manifest.edge;
-    const urls = imagesFor(render.manifest, plan).map((src) => render.url(src));
     ready = new Promise((resolve) => {
-      void loadImages(urls, { signal: ac.signal }).then((images) => {
-        if (ac.signal.aborted) return; // a newer link took over
-        if (!images) {
-          scene = flat;
-          plan = planFor(flat, level.difficulty);
-          root.style.background = '';
-        }
-        build(images && createPictures(render, images));
-        document.documentElement.dataset.look = images ? 'rendered' : 'flat';
+      void playRendered(render).then((played) => {
+        if (!played) return;
         ready = null;
-        resolve(scene);
+        resolve(played);
       });
     });
   } else {

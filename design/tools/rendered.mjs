@@ -14,9 +14,9 @@ const THUMB = [256, 380];
 // above and below (warning).
 const BLEED = { x: 53, y: 12 };
 
-/** Size and alpha of a WebP file from its header (lossy, lossless and extended), or null when it is not one. */
+/** Size and alpha of a WebP file from its header (lossy, lossless and extended), or null when it is not a whole one. */
 export function webpInfo(buf) {
-  if (buf.length < 30 || buf.toString('latin1', 0, 4) !== 'RIFF' || buf.toString('latin1', 8, 12) !== 'WEBP') return null;
+  if (buf.length < 30 || buf.length < buf.readUInt32LE(4) + 8 || buf.toString('latin1', 0, 4) !== 'RIFF' || buf.toString('latin1', 8, 12) !== 'WEBP') return null;
   const u24 = (o) => buf[o] | (buf[o + 1] << 8) | (buf[o + 2] << 16);
   switch (buf.toString('latin1', 12, 16)) {
     case 'VP8X':
@@ -64,7 +64,7 @@ export function checkRender(id, scenes = SCENES) {
   const render = path.join(dir, 'render');
   const errors = [];
   const warnings = [];
-  const result = { errors, warnings, info: '', placeholder: false, layoutFile: null };
+  const result = { errors, warnings, info: '', placeholder: false, layoutFile: null, things: null, labels: {} };
   const stop = (msg) => {
     errors.push(msg);
     return result;
@@ -91,16 +91,28 @@ export function checkRender(id, scenes = SCENES) {
   result.layoutFile = layoutFile;
   const layout = JSON.parse(readFileSync(layoutFile, 'utf8'));
   const byId = new Map(layout.items.map((i) => [i.id, i]));
-  if (layoutFile !== flatFile) {
-    // the admin counts, labels and start card are shared with the flat version, which is also the fallback
-    const want = JSON.parse(readFileSync(flatFile, 'utf8')).items.map((i) => `${i.id} (${i.modes})`).sort().join(', ');
-    const got = layout.items.map((i) => `${i.id} (${i.modes})`).sort().join(', ');
-    if (want !== got) errors.push(`layout: render/${m.layout} must have the same items and modes as the scene's own layout`);
-  }
+  const count = (mode) => layout.items.filter((i) => i.modes?.includes(mode)).length;
+  result.things = { normal: count('normal'), easy: count('easy') };
+  // the game styles the big present by its id
+  const last = layout.items.filter((i) => i.last).map((i) => i.id);
+  if (last.join() !== 'gift-final') errors.push(`layout: exactly one item must be "last", the big present "gift-final" (got ${last.join(', ') || 'none'})`);
+
+  // ---------- texts of the rendered version, over scene.json ----------
+  if (m.labels !== undefined && !(isObject(m.labels) && Object.values(m.labels).every((l) => typeof l === 'string' && l.trim()))) {
+    errors.push('labels: must be an object of texts by item id');
+  } else result.labels = m.labels ?? {};
+  for (const l of Object.keys(result.labels)) if (!byId.has(l)) errors.push(`labels: "${l}" is not an item of the layout`);
+  const labels = { ...scene.labels, ...result.labels };
+  for (const i of byId.keys()) if (!labels[i]) errors.push(`labels: ${i} has no label in scene.json or render.json`);
+  if (m.startThumbs !== undefined && !Array.isArray(m.startThumbs)) errors.push('startThumbs: must be a list of item ids');
+  else for (const t of m.startThumbs ?? scene.startThumbs) if (!byId.has(t)) errors.push(`startThumbs: "${t}" is not an item of the layout${m.startThumbs ? '' : ' (from scene.json: give render.json its own startThumbs)'}`);
 
   // ---------- images ----------
   const used = new Map();
-  /** Checks one image file against its rect; returns its size. */
+  /**
+   * Checks one image file against its rect; returns its size. `alpha`: true (must have it), false (must not), or
+   * 'pose' (a thing: encoders drop the alpha of one that fills its image, so none is only a warning).
+   */
   function image(name, src, rect, alpha) {
     if (typeof src !== 'string' || !/^[\w-]+(\/[\w-]+)*\.webp$/.test(src)) {
       errors.push(`${name}: "${src}" must be the path of a .webp file inside render/`);
@@ -114,10 +126,11 @@ export function checkRender(id, scenes = SCENES) {
     }
     const info = webpInfo(readFileSync(file));
     if (!info) {
-      errors.push(`${name}: render/${src} is not a WebP image`);
+      errors.push(`${name}: render/${src} is not a whole WebP image`);
       return null;
     }
-    if (alpha && !info.alpha) errors.push(`${name}: render/${src} must have an alpha channel`);
+    if (alpha === 'pose' && !info.alpha) warnings.push(`${name}: render/${src} has no alpha channel, so it fills its whole rect (right only for a thing that is a full rectangle)`);
+    if (alpha === true && !info.alpha) errors.push(`${name}: render/${src} must have an alpha channel`);
     if (!alpha && info.alpha) errors.push(`${name}: render/${src} must be opaque (no alpha channel)`);
     if (rect) {
       // some scale must give both sides within a pixel
@@ -130,12 +143,12 @@ export function checkRender(id, scenes = SCENES) {
     return info;
   }
   /** An { src, rect } entry. */
-  function entry(name, e) {
+  function entry(name, e, alpha = true) {
     if (!isObject(e) || !isRect(e.rect)) {
       errors.push(`${name}: must be { "src": "...webp", "rect": [x, y, width, height] }`);
       return null;
     }
-    image(name, e.src, e.rect, true);
+    image(name, e.src, e.rect, alpha);
     return e.rect;
   }
   function pair(name, p, alpha) {
@@ -149,7 +162,7 @@ export function checkRender(id, scenes = SCENES) {
     return p.rect;
   }
 
-  const known = ['placeholder', 'room', 'edge', 'front', 'lit', 'items', 'thumb', 'layout'];
+  const known = ['placeholder', 'room', 'edge', 'front', 'lit', 'items', 'thumb', 'layout', 'labels', 'startThumbs'];
   for (const k of Object.keys(m)) if (!known.includes(k) && !k.startsWith('_')) errors.push(`unknown field "${k}" (known: ${known.join(', ')})`);
   if (!/^#[0-9a-f]{6}$/i.test(m.edge ?? '')) errors.push(`edge: "${m.edge}" must be a colour like #caa57f`);
 
@@ -199,7 +212,7 @@ export function checkRender(id, scenes = SCENES) {
     const own = [0, 0, it.width, it.height];
     /** The image must cover most of the thing's (rotated) box, and not be far bigger than it. */
     const fits = (k, box, min) => {
-      const r = entry(name(k), a[k]);
+      const r = entry(name(k), a[k], 'pose');
       if (!r) return;
       const share = covered(r, box);
       if (share < min) errors.push(`${name(k)}: its rect covers only ${(share * 100).toFixed(0)} % of the item's box (rects are relative to the box's top-left)`);
@@ -238,7 +251,7 @@ export function checkRender(id, scenes = SCENES) {
     used.set('thumb.webp', true);
     const file = path.join(render, 'thumb.webp');
     const t = existsSync(file) ? webpInfo(readFileSync(file)) : null;
-    if (!t) errors.push('thumb: render/thumb.webp is missing or not a WebP image');
+    if (!t) errors.push('thumb: render/thumb.webp is missing or not a whole WebP image');
     else if (t.width !== THUMB[0] || t.height !== THUMB[1]) warnings.push(`thumb: ${t.width} x ${t.height} px, want ${THUMB.join(' x ')} (128 x 190 at 2x)`);
   }
   let bytes = 0;

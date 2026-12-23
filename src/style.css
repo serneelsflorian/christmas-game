@@ -190,6 +190,7 @@ button {
 
 /* ---------- F12: easy decor (the items easy leaves out, drawn in place; not interactive) and the hint
    ring: both above the front furniture (z 1, later in the tree) and below the items ---------- */
+.stage > .ghosts--front,
 .stage > .decor,
 .stage > .rings {
   z-index: 1;
@@ -456,7 +457,8 @@ button {
   transition: opacity 400ms var(--ease-in-out);
 }
 
-.item.is-locked .pic-veil {
+/* only once it lies there: on a start over it glides back upright first */
+.item.is-locked[data-state='locked'] .pic-veil {
   opacity: 1;
 }
 

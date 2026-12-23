@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { checkRender, renderedScenes, SCENES as DIR, webpInfo } from '../design/tools/rendered.mjs';
-import { RENDERED_LIVE, SCENES, type SceneId } from '../src/sceneList.ts';
+import { RENDERED_LIVE, SCENES, thingsOf, type SceneId } from '../src/sceneList.ts';
 import { scenePicker } from './html.ts';
 import { sceneThumb } from './sceneThumb.ts';
 
@@ -13,7 +13,11 @@ describe('rendered scenes in the repo', () => {
   const found = renderedScenes();
 
   for (const id of found) {
-    it(`${id}: the render passes every check`, () => assert.deepEqual(checkRender(id).errors, []));
+    it(`${id}: the render passes every check, and the admin counts its things`, () => {
+      const r = checkRender(id);
+      assert.deepEqual(r.errors, []);
+      assert.deepEqual(r.things, thingsOf(id as SceneId, true), `RENDERED_THINGS of ${id}`);
+    });
   }
 
   it('shows no missing or placeholder render to recipients', () => {
@@ -39,6 +43,7 @@ describe('the admin picture of a scene', () => {
 function webp(width: number, height: number, alpha: boolean, bytes = 30): Buffer {
   const b = Buffer.alloc(bytes);
   b.write('RIFF', 0, 'latin1');
+  b.writeUInt32LE(bytes - 8, 4);
   b.write('WEBPVP8X', 8, 'latin1');
   b[20] = alpha ? 0x10 : 0;
   b.writeUIntLE(width - 1, 24, 3);
@@ -63,6 +68,7 @@ describe('the checker (design/tools/rendered.mjs)', () => {
     lossy.writeUInt16LE(300, 26);
     lossy.writeUInt16LE(400, 28);
     assert.deepEqual(webpInfo(lossy), { width: 300, height: 400, alpha: false });
+    assert.equal(webpInfo(webp(80, 90, true, 200).subarray(0, 199)), null, 'cut off');
     assert.equal(webpInfo(Buffer.from('not an image, but long enough to look at')), null);
   });
 
@@ -160,13 +166,43 @@ describe('the checker (design/tools/rendered.mjs)', () => {
     put('a.webp', webp(1260, 1928, false, 1_600_000));
     fails(/MB together \(max 1\.5\)$/);
   });
-  it('a path outside render/, and an own layout with other items', () => {
+  it('a cut off file', () => {
+    put('a.webp', webp(1260, 1928, false, 5000).subarray(0, 4000));
+    fails(/^room\.off: render\/a\.webp is not a whole WebP image$/);
+  });
+  it('a thing without alpha is only a warning (it may fill its image)', () => {
+    const first = layout.items.find((i: { last?: boolean }) => !i.last);
+    put(`${first.id}.webp`, webp(first.width * 2, first.height * 2, false));
+    const r = run();
+    assert.deepEqual(r.errors, []);
+    assert.ok(r.warnings.some((w) => w.startsWith(`items.${first.id}.upright:`) && w.includes('no alpha channel')));
+    m.items[first.id].shadow = m.items[first.id].upright;
+    fails(/\.shadow: .* must have an alpha channel/);
+  });
+  it('a path outside render/', () => {
     m.room.off = '../thumb.webp';
     fails(/^room\.off: .* must be the path of a \.webp file inside render\/$/);
-    m.room.off = 'a.webp';
+  });
+  it('an own layout with other items, their labels and start card items', () => {
+    const thumb = JSON.parse(readFileSync(path.join(DIR, id, 'scene.json'), 'utf8')).startThumbs[0];
+    const own = structuredClone(layout);
+    const item = own.items.find((i: { id: string }) => i.id === thumb);
+    item.id = 'new-thing';
+    writeFileSync(path.join(render, 'targets.json'), JSON.stringify(own));
     m.layout = 'targets.json';
-    writeFileSync(path.join(render, 'targets.json'), JSON.stringify({ ...layout, items: layout.items.slice(1) }));
-    delete m.items[layout.items[0].id];
-    fails(/must have the same items and modes/);
+    m.items['new-thing'] = m.items[thumb];
+    delete m.items[thumb];
+    const { errors } = run();
+    assert.equal(errors.length, 2, errors.join('\n'));
+    assert.match(errors[0], /^labels: new-thing has no label/);
+    assert.match(errors[1], new RegExp(`^startThumbs: "${thumb}" is not an item`));
+    m.labels = { 'new-thing': 'New thing' };
+    m.startThumbs = ['new-thing'];
+    const r = run();
+    assert.deepEqual(r.errors, []);
+    assert.deepEqual(r.things, thingsOf(id));
+    own.items.find((i: { last?: boolean }) => i.last).last = false;
+    writeFileSync(path.join(render, 'targets.json'), JSON.stringify(own));
+    assert.ok(run().errors.some((e) => /exactly one item must be "last"/.test(e)));
   });
 });

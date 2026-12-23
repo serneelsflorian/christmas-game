@@ -11,9 +11,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_SCENE, RENDERED_LIVE, SCENES } from '../src/sceneList.ts';
+import { DEFAULT_SCENE, RENDERED_LIVE, SCENES, thingsOf, type SceneId } from '../src/sceneList.ts';
 import { itemIdsFor, type SceneLayout } from '../src/rules.ts';
 import { difficultyLabel } from './html.ts';
+import { sceneThumb } from './sceneThumb.ts';
 import { levelOf, RecipientStore, sceneOf, validateScene, ValidationError, type Recipient } from './store.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -110,8 +111,10 @@ describe('scene folders (design/scenes/<id>/)', () => {
       }
     }
     // With one item count across all scenes the label shows it (F12: normal 24 things, about 3 minutes).
-    assert.equal(difficultyLabel('normal'), 'Normal (24 things, about 3 min)');
-    assert.equal(difficultyLabel('easy'), 'Easy (8 things)');
+    // A live rendered scene with another count (V1, RENDERED_THINGS) drops the number from the label.
+    const same = (d: 'normal' | 'easy') => new Set(SCENES.map((sc) => thingsOf(sc.id)[d])).size === 1;
+    assert.equal(difficultyLabel('normal'), same('normal') ? 'Normal (24 things, about 3 min)' : 'Normal (about 3 min)');
+    assert.equal(difficultyLabel('easy'), same('easy') ? 'Easy (8 things)' : 'Easy (fewer things)');
   });
 
   it('keeps the living room on its original files (the rendering does not change)', () => {
@@ -468,19 +471,19 @@ describe('scenes on a running server', () => {
     for (const p of ['/admin', `/admin/recipients/${ID}`]) {
       const html = await (await fetch(`${base}${p}`, { headers: { Cookie: cookie } })).text();
       assert.match(html, /<legend>Scene<\/legend>/, p);
-      assert.match(
-        html,
-        /<label><input type="radio" name="scene" value="living-room" checked>\s*<img src="\/admin\/scenes\/living-room\.svg" alt="" width="64"> <span>Living room<\/span><\/label>/,
-        p,
-      );
-      // F13: the kitchen, unchecked, with its own (cropped, shorter) thumbnail at the same width
-      assert.match(html, /<label><input type="radio" name="scene" value="kitchen">\s*<img src="\/admin\/scenes\/kitchen\.svg" alt="" width="64"> <span>Christmas kitchen<\/span><\/label>/, p);
-      assert.match(html, /<label><input type="radio" name="scene" value="attic">\s*<img src="\/admin\/scenes\/attic\.svg" alt="" width="64"> <span>Christmas attic<\/span><\/label>/, p);
-      assert.match(html, /<label><input type="radio" name="scene" value="porch">\s*<img src="\/admin\/scenes\/porch\.svg" alt="" width="64"> <span>Snowy porch<\/span><\/label>/, p);
-      // F13: the bedroom, its apostrophe escaped in the label
-      assert.match(html, /<label><input type="radio" name="scene" value="bedroom">\s*<img src="\/admin\/scenes\/bedroom\.svg" alt="" width="64"> <span>Kids&#39; bedroom<\/span><\/label>/, p);
-      // F20: the christmas office
-      assert.match(html, /<label><input type="radio" name="scene" value="office">\s*<img src="\/admin\/scenes\/office\.svg" alt="" width="64"> <span>Christmas office<\/span><\/label>/, p);
+      // the picture follows the version that is live (V1: thumb.svg, or render/thumb.webp)
+      const names: Record<SceneId, string> = {
+        'living-room': 'Living room',
+        'kitchen': 'Christmas kitchen',
+        'attic': 'Christmas attic',
+        'porch': 'Snowy porch',
+        'bedroom': 'Kids&#39; bedroom', // its apostrophe escaped in the label
+        'office': 'Christmas office',
+      };
+      for (const { id } of SCENES) {
+        const option = `<label><input type="radio" name="scene" value="${id}"${id === 'living-room' ? ' checked' : ''}> <img src="${sceneThumb(id).href}" alt="" width="64"> <span>${names[id]}</span></label>`;
+        assert.ok(html.replace(/\s+/g, ' ').includes(option), `${p}: ${id}`);
+      }
       assert.equal(html.match(/name="scene" value="/g)?.length, 6, `${p}: six scenes`);
       assert.match(html, /\.scenes img \{ display: block; width: 64px; height: auto;/, p);
     }
@@ -489,33 +492,16 @@ describe('scenes on a running server', () => {
   });
 
   it('serves the thumbnails behind the login, only for listed scenes', async () => {
-    const res = await fetch(`${base}/admin/scenes/living-room.svg`, { headers: { Cookie: cookie } });
-    assert.equal(res.status, 200);
-    assert.equal(res.headers.get('content-type'), 'image/svg+xml; charset=utf-8');
-    assert.match(res.headers.get('content-security-policy') ?? '', /^default-src 'none'/);
-    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
-    assert.equal(await res.text(), readFileSync(path.join(SCENES_DIR, 'living-room', 'thumb.svg'), 'utf8'));
-    const kitchen = await fetch(`${base}/admin/scenes/kitchen.svg`, { headers: { Cookie: cookie } });
-    assert.equal(kitchen.status, 200);
-    assert.equal(await kitchen.text(), readFileSync(path.join(SCENES_DIR, 'kitchen', 'thumb.svg'), 'utf8'));
-    assert.equal((await fetch(`${base}/admin/scenes/kitchen.svg`)).status, 401);
-    const attic = await fetch(`${base}/admin/scenes/attic.svg`, { headers: { Cookie: cookie } });
-    assert.equal(attic.status, 200);
-    assert.equal(await attic.text(), readFileSync(path.join(SCENES_DIR, 'attic', 'thumb.svg'), 'utf8'));
-    assert.equal((await fetch(`${base}/admin/scenes/attic.svg`)).status, 401);
-    const porch = await fetch(`${base}/admin/scenes/porch.svg`, { headers: { Cookie: cookie } });
-    assert.equal(porch.status, 200);
-    assert.equal(await porch.text(), readFileSync(path.join(SCENES_DIR, 'porch', 'thumb.svg'), 'utf8'));
-    assert.equal((await fetch(`${base}/admin/scenes/porch.svg`)).status, 401);
-    const bedroom = await fetch(`${base}/admin/scenes/bedroom.svg`, { headers: { Cookie: cookie } });
-    assert.equal(bedroom.status, 200);
-    assert.equal(await bedroom.text(), readFileSync(path.join(SCENES_DIR, 'bedroom', 'thumb.svg'), 'utf8'));
-    assert.equal((await fetch(`${base}/admin/scenes/bedroom.svg`)).status, 401);
-    const office = await fetch(`${base}/admin/scenes/office.svg`, { headers: { Cookie: cookie } });
-    assert.equal(office.status, 200);
-    assert.equal(await office.text(), readFileSync(path.join(SCENES_DIR, 'office', 'thumb.svg'), 'utf8'));
-    assert.equal((await fetch(`${base}/admin/scenes/office.svg`)).status, 401);
-    assert.equal((await fetch(`${base}/admin/scenes/living-room.svg`)).status, 401);
+    for (const { id } of SCENES) {
+      const { href, file, type } = sceneThumb(id);
+      const res = await fetch(`${base}${href}`, { headers: { Cookie: cookie } });
+      assert.equal(res.status, 200, id);
+      assert.equal(res.headers.get('content-type'), type, id);
+      assert.match(res.headers.get('content-security-policy') ?? '', /^default-src 'none'/);
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+      assert.deepEqual(Buffer.from(await res.arrayBuffer()), readFileSync(path.join(SCENES_DIR, file)), id);
+      assert.equal((await fetch(`${base}${href}`)).status, 401, `${id}: needs the login`);
+    }
     for (const p of ['/admin/scenes/moon-base.svg', '/admin/scenes/README.svg', '/admin/scenes/living-room.svg/', '/admin/scenes/living-room%2fscene.json', '/admin/scenes/..%2fliving-room.svg']) {
       assert.equal((await fetch(`${base}${p}`, { headers: { Cookie: cookie } })).status, 404, p);
     }

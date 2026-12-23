@@ -245,6 +245,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const dim = el('div', 'dim');
   const lit = el('div', 'lit', pics ? '' : svg(scene.roomLit, 'class="room-svg"'));
   const ghostLayer = el('div', 'ghosts');
+  /** V1: rendered furniture has depth (a table top) and would cover the ghosts of what stands on it. */
+  const frontGhosts = el('div', 'ghosts ghosts--front');
   // F12: back items, the front furniture (dimmed by a black copy of itself on top, see style.css), easy decor and the
   // hint ring (both above the furniture, as in design/difficulty-preview.html, so the teddy on the armchair
   // and a ring around the armchair seat stay visible), then the items.
@@ -288,7 +290,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   tag.append(tagShape);
   tagLayer.append(tag);
   backStage.append(roomLayer);
-  stage.append(lit, ghostLayer, backLayer, frontLayer, decorLayer, ringLayer, itemLayer, ...(newUi() ? [tagLayer, spotLayer] : [spotLayer, tagLayer]), fxLayer);
+  stage.append(lit, ghostLayer, backLayer, frontLayer, ...(pics ? [frontGhosts] : []), decorLayer, ringLayer, itemLayer, ...(newUi() ? [tagLayer, spotLayer] : [spotLayer, tagLayer]), fxLayer);
   // F5 finale: one warm glow pulse over the tree when the present lands (above the room, under the HUD).
   const finaleGlow = el('div', 'finale-glow');
   finaleGlow.setAttribute('aria-hidden', 'true');
@@ -349,7 +351,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
         width: `${s.box.width}px`,
         height: `${s.box.height}px`,
       });
-      ghostLayer.append(ghost);
+      (pics && d.target.layer !== 'back' ? frontGhosts : ghostLayer).append(ghost);
     }
     return { ...s, ghost };
   });
