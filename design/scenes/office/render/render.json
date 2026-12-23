@@ -1,44 +1,44 @@
 {
-  "layout": "targets.json",
-  "labels": {
-    "binder-dots": "Orange spotty binder",
-    "binder-slash": "Blue striped binder",
-    "binder-checks": "Grey checked binder",
-    "mug-flake": "Blue snowflake mug",
-    "mug-fir": "Orange fir mug",
-    "mug-waves": "Grey wavy mug",
-    "hat-bands": "Blue woolly hat with stripes",
-    "hat-hearts": "Orange woolly hat with hearts",
-    "hat-diamonds": "Cream woolly hat with diamonds",
-    "cactus": "Cactus",
-    "desk-lamp": "Desk lamp",
-    "keyboard": "Keyboard",
-    "mouse": "Computer mouse",
-    "coffee-jug": "Coffee jug",
-    "calendar": "Wall calendar",
-    "wall-clock": "Wall clock",
-    "headphones": "Headphones",
-    "paper-ream": "Pack of printer paper",
-    "umbrella": "Umbrella",
-    "banana-peel": "Banana peel",
-    "apple-core": "Apple core",
-    "crushed-can": "Crushed drinks can",
-    "paper-crumple": "Crumpled sheet of paper",
-    "gift-final": "Big present"
-  },
-  "startThumbs": [
-    "wall-clock",
-    "umbrella",
-    "coffee-jug",
-    "mug-flake",
-    "cactus"
-  ],
-  "defaultGreeting": "It's the last day at the office and somehow everything ended up everywhere. Put it all back in its place. A present is waiting for you.",
-  "presentPlace": "on the round stand in the middle",
-  "roomLabel": "A small, warm office on a winter evening. Everything is in a muddle. Put it all back where it belongs.",
-  "glow": {
-    "x": 232,
-    "y": 420
-  },
-  "basketWord": "bin"
+ "layout": "targets.json",
+ "labels": {
+  "binder-dots": "Orange spotty binder",
+  "binder-slash": "Blue striped binder",
+  "binder-checks": "Grey checked binder",
+  "mug-flake": "Blue snowflake mug",
+  "mug-fir": "Orange fir mug",
+  "mug-waves": "Grey wavy mug",
+  "hat-bands": "Blue woolly hat with stripes",
+  "hat-hearts": "Orange woolly hat with hearts",
+  "hat-diamonds": "Cream woolly hat with diamonds",
+  "cactus": "Cactus",
+  "desk-lamp": "Desk lamp",
+  "keyboard": "Keyboard",
+  "mouse": "Computer mouse",
+  "coffee-jug": "Coffee jug",
+  "calendar": "Wall calendar",
+  "wall-clock": "Wall clock",
+  "headphones": "Headphones",
+  "paper-ream": "Pack of printer paper",
+  "umbrella": "Umbrella",
+  "banana-peel": "Banana peel",
+  "apple-core": "Apple core",
+  "crushed-can": "Crushed drinks can",
+  "paper-crumple": "Crumpled sheet of paper",
+  "gift-final": "Big present"
+ },
+ "startThumbs": [
+  "wall-clock",
+  "umbrella",
+  "coffee-jug",
+  "mug-flake",
+  "cactus"
+ ],
+ "defaultGreeting": "It's the last day at the office and somehow everything ended up everywhere. Put it all back in its place. A present is waiting for you.",
+ "presentPlace": "on the round stand in the middle",
+ "roomLabel": "A small, warm office on a winter evening. Everything is in a muddle. Put it all back where it belongs.",
+ "glow": {
+  "x": 232,
+  "y": 420
+ },
+ "basketWord": "bin"
 }

@@ -33,9 +33,9 @@ CUE = {c['id']: c['rect'] for c in LAYOUT['cues']}
 
 # strength of every light per state (names as in the living room, so that its helpers work)
 STATES = {
-    'on': dict(sun=2.25, sun_col='#FFF0DA', fill=80, fill_col='#FFD09C', amb=.38, amb_col='#EFD4C2', moon=.5, sky=.8, sill='#FFFDF8', window=10, bulbs=2.4, lamp=1.0, lantern=.95, screen=1.1, expo=.06),
-    'off': dict(sun=.62, sun_col='#CBD7F2', fill=88, fill_col='#FFB878', amb=.46, amb_col='#B4BDD6', moon=1.7, sky=.55, sill='#C8C9CC', window=30, bulbs=0, lamp=0, lantern=0, screen=.5, expo=.05),
-}
+    'on': dict(sun=1.75, sun_col='#FFE9CC', fill=74, fill_col='#FFC68C', amb=.34, amb_col='#EFCDB2', moon=.35, sky=.8, sill='#FFFBF2', window=6, bulbs=2.4, lamp=1.0, lantern=.95, globe=14, wash=24, screen=1.1, expo=.06),
+    'off': dict(sun=.50, sun_col='#E9DDD6', fill=92, fill_col='#FFB070', amb=.42, amb_col='#CDB9A8', moon=1.0, sky=.55, sill='#CBC6C2', window=22, bulbs=0, lamp=0, lantern=.42, globe=5, wash=0, screen=.5, expo=.05),
+}       # globe: the paper lamp, faintly on from the start; wash: the string lights' warm light on the wall
 S = STATES['on']
 OAK, OAK_D, WHITE, STEEL, BLUE, ORANGE = '#BE8A54', '#96683C', '#F8F3E8', '#8E949B', '#2C62D6', '#F26A12'
 SAGE, CREAM = '#A9B7A4', '#F3E8D2'
@@ -86,7 +86,7 @@ def architecture():
     """Warm plaster wall, below it sage boards under an oak rail (ry 392..401); light oak floor."""
     lr.slab_with_holes(-12, 16, -.4, 18, [WIN], 0, .22, mat('#E9DABF', .93, .05, .16, 26), 'wall')
     trim = white()
-    bar(X0, X1, -.02, .016, z_at(68, 0), z_at(68, 0) + 2, mat('#E6DBC9', .9, .04, .08, 30), 0)
+    bar(X0, X1, -.02, .016, z_at(68, 0), z_at(68, 0) + 2, mat('#D3C6B1', .9, .04, .08, 30), 0)
     for z, d, h in ((68, .16, .10), (75, .11, .07)): bar(X0, X1, -d, 0, z_at(z, -d) - h / 2, z_at(z, -d) + h / 2, trim, .025)
     zr = z_at(398, -.05); board = mat(SAGE, .62, .05, .08, 8, stretch=(6, 6, 1)); n = 42; w = (X1 - X0) / n
     bar(X0, X1, -.012, 0, .1, zr, mat('#7F8D7B', .9, 0, 0), 0)
@@ -113,20 +113,21 @@ def skyline():
     glows = [em('#FFD79A', 1.35), em('#FFC477', 1.2), em('#FFE7BE', 1.25), em('#F2A860', 1.0)]
     rows = ((2.2, ((0, '#B3A0B8'), (1, '#6F75A4')), 236, 186, .17, .26, 0), (1.6, ((0, '#8F90B2'), (1, '#666F9C')), 262, 212, .24, .32, .34), (1.0, ((0, '#646C92'), (1, '#444E78')), 300, 252, .30, .42, .52))
     for y, stops, lo, hi, wa, wb, lit in rows:
-        m = grad('row', stops, z_at(lo + 60, y), z_at(hi - 10, y), .95); x = x0 - .45; dark_ = em(stops[0][1], .82); cap = snow if lit else em('#C6C6DC', .95)
+        m = grad('row', stops, z_at(lo + 60, y), z_at(hi - 10, y), .95); x = x0 - .45; dark_ = em(stops[0][1], .82); cap = snow
         while x < x1 + .4:
-            w = rnd.uniform(wa, wb); t = z_at(rnd.uniform(hi, lo), y); a, b = x, x + w - .012; kind = rnd.choice(('flat', 'gable', 'gable', 'step', 'mansard')); c = (a + b) / 2
+            w = rnd.uniform(wa, wb); t = z_at(rnd.uniform(hi, lo), y); a, b = x, x + w; kind = rnd.choice(('flat', 'gable', 'gable', 'step', 'mansard')); c = (a + b) / 2
             bar(a, b, y, y + .05, 1.0, t, m, 0)
             if kind == 'gable':
                 h = w * rnd.uniform(.42, .62); extr([(a, t - .01, 1), (b, t - .01, 1), (c, t + h, 1)], .04, m, (0, y + .025, 0), bev=.002)
-                for s_ in (-1, 1): tube([(c + s_ * w * .55, y - .02, t - .012), (c, y - .02, t + h + .018)], .021 if lit else .014, cap if s_ < 0 else shade)
+                for s_ in (-1, 1) if lit else (): tube([(c + s_ * w * .55, y - .02, t - .012), (c, y - .02, t + h + .012)], .015, cap if s_ < 0 else shade)
             elif kind == 'step':
                 bar(c - w * .26, c + w * .26, y, y + .05, t, t + .13, m, 0)
-                for q, e, zz in ((c - w * .27, c + w * .27, t + .13), (a - .008, c - w * .26, t), (c + w * .26, b + .008, t)): bar(q, e, y - .02, y + .04, zz, zz + .03, cap, .013)
+                for q, e, zz in ((c - w * .27, c + w * .27, t + .13), (a - .008, c - w * .26, t), (c + w * .26, b + .008, t)) if lit else (): bar(q, e, y - .02, y + .04, zz, zz + .022, cap, .010)
             elif kind == 'mansard':
-                extr([(a, t, 1), (b, t, 1), (b - w * .18, t + .13, 1), (a + w * .18, t + .13, 1)], .04, dark_, (0, y + .025, 0), bev=.002); bar(a + w * .16, b - w * .16, y - .02, y + .04, t + .125, t + .158, cap, .014)
-            else:
-                bar(a - .008, b + .008, y - .02, y + .04, t, t + .032, cap, .014)
+                extr([(a, t, 1), (b, t, 1), (b - w * .18, t + .13, 1), (a + w * .18, t + .13, 1)], .04, dark_, (0, y + .025, 0), bev=.002)
+                if lit: bar(a + w * .16, b - w * .16, y - .02, y + .04, t + .125, t + .148, cap, .010)
+            elif lit:
+                bar(a - .008, b + .008, y - .02, y + .04, t, t + .022, cap, .010)
                 if y < 2: q = rnd.uniform(a + .07, b - .07); bar(q - .03, q + .03, y, y + .04, t, t + .11, m, .004); bar(q - .036, q + .036, y - .02, y + .03, t + .11, t + .13, snow, .009)
             if lit:
                 nx = max(2, round(w / .105)); q = t - .085; ww, wh = .019, .030
@@ -157,7 +158,7 @@ def window():
     paper = n.done(n.add('AddShader', n.principled(hexc('#F6E8CC'), .85), n.add('Emission', warm, S['lantern']).outputs[0]).outputs[0]) if S['lantern'] else mat('#F1E4CA', .85, .05, .06)
     N = 48; prof = [(R * math.sin(PI * i / N) * (1 + .018 * abs(math.sin(PI * i / N * 9))) + .012, -R * .94 * math.cos(PI * i / N)) for i in range(N + 1)]; lathe(c, prof, paper)
     for z in (-1, 1): cyl(c + V((0, 0, z * R * .93)), .05, .014, wood(OAK_D), bev=.003)
-    if S['lantern']: halo(c, .62, '#FFB45A', .42, .2); light('POINT', c + V((0, -.32, 0)), 5, '#FFC27A', .15)
+    if S['lantern']: halo(c, .62, '#FFB45A', .45 * S['lantern'], .2); light('POINT', c + V((0, -.36, -.05)), S['globe'], '#FFB866', .15)
 
 
 sill_z = lambda: z_at(330, -.27)       # cactus stands at ry 330
@@ -187,10 +188,13 @@ def desk():
         bar(x - .035, x + .035, -d + .12, -.14, .10, .16, white(), .012)
     monitor(.86, -.30, z)
     r = CUE['desk-mat']; ya, yb = plane(r[1] + r[3] - 1, z), plane(r[1] + 2, z)            # desk mat: the keyboard's spot
-    bar(r[0] / 100, (r[0] + r[2]) / 100, ya, yb, z, z + .014, wool('#6B7280'), .006)
-    r = CUE['mouse-pad']; cyl(((r[0] + r[2] / 2) / 100, plane(r[1] + r[3] / 2, z), z + .008), r[2] / 200, .016, wool(ORANGE), bev=.004)
+    bar(r[0] / 100, (r[0] + r[2]) / 100, ya, yb, z, z + .014, wool('#6B7280'), .006); rim = mat('#F4E8CF', .85, 0, 0)
+    tube([(a, b, z + .017) for a, b in ((r[0] / 100 + .010, ya + .016), ((r[0] + r[2]) / 100 - .010, ya + .016), ((r[0] + r[2]) / 100 - .010, yb - .016), (r[0] / 100 + .010, yb - .016))], .0085, rim, True)
+    r = CUE['mouse-pad']; cyl(((r[0] + r[2] / 2) / 100, plane(r[1] + r[3] / 2, z), z + .008), r[2] / 200, .016, wool(ORANGE), bev=.004); m = V(((r[0] + r[2] / 2) / 100, plane(r[1] + r[3] / 2, z), z + .018))
+    tor(m, r[2] / 200 - .010, .0085, rim); oval = [(.055 * math.cos(PI * i / 12), .092 * math.sin(PI * i / 12), 0) for i in range(24)]      # outline of a mouse: says what belongs here
+    tube([m + V(q) for q in oval], .006, rim, True); tube([m + V((0, .092, 0)), m + V((0, .02, 0))], .005, rim)
     r = CUE['lamp-ring']; c = V(((r[0] + r[2] / 2) / 100, plane(r[1] + r[3] / 2, z), z))     # ring and cable: the lamp's spot
-    cyl(c + V((0, 0, .005)), .15, .01, mat('#EBD3AC', .6, 0, 0), bev=0); tor(c + V((0, 0, .01)), .15, .012, mat(ORANGE, .5)); tube([c + V((-.02, .08, .02)), c + V((-.16, .24, .02)), c + V((-.12, .5, .02))], .012, dark())
+    cyl(c + V((0, 0, .005)), .15, .01, mat('#EBD3AC', .6, 0, 0), bev=0); tor(c + V((0, 0, .01)), .15, .012, mat(ORANGE, .5)); tube([(c.x + .02, c.y + .15, c.z + .010), (c.x + .05, c.y * .5 - .03, c.z + .010), (c.x + .02, -.06, c.z + .010)], .009, mat('#5B4A3C', .7, 0, 0))
     b = SPOT['headphones']; x = mid(b)[0] / 100; y = plane(foot(b) + 10, z); top = z_at(b['y'] + 7, y)     # bare stand, foot ry 488
     k = wood('#7A4F2C'); contact(x, y, .17, .15, z + .002, .45); cyl((x, y, z + .018), .115, .036, k, bev=.014); cyl((x, y, (z + top) / 2), .020, top - z, k, bev=0); tube([(x - .10, y, top - .035), (x - .05, y, top - .006), (x, y, top), (x + .05, y, top - .006), (x + .10, y, top - .035)], .028, k)
 
@@ -255,7 +259,7 @@ def coffee_counter():
     """Oak cabinet with two blue doors, cream worktop with a rounded edge."""
     x0, x1, d, z = COUNTER
     bar(x0, x1, -d + .02, -.04, .09, z - .06, wood(OAK), .018); bar(x0 - .03, x1 + .03, -d - .04, -.04, z - .06, z, mat('#F6EFE1', .35, .04, .03, 20), .026); bar(x0 + .04, x1 - .04, -d + .08, -.05, 0, .10, mat('#4A3A2C', .8, 0, 0), 0)
-    contact((x0 + x1) / 2, -d / 2 - .02, .74, .44, k=.55); cx = (x0 + x1) / 2; b = mat(BLUE, .5, .07, .05, 18)
+    contact((x0 + x1) / 2, -d / 2 - .02, .74, .44, k=.55); cx = (x0 + x1) / 2; b = mat('#6A80AA', .55, .07, .05, 18)
     for s in (-1, 1):
         a, c = sorted((cx + s * .008, cx + s * ((x1 - x0) / 2 - .035))); zt, zb = z - .09, .125; m = (a + c) / 2
         bar(a, c, -d - .005, -d + .03, zb, zt, b, .010)                                         # framed door: panel, rails and stiles
@@ -279,18 +283,15 @@ def coffee_machine():
 
 
 def mug_rail():
-    """Oak rail with a tag per mug and a brass hook under it."""
+    """Oak board with a tag per mug, and right under it a slim oak ledge that the mugs stand on (their feet at ry 376)."""
     tags = [CUE[f'tag-mug-{k}'] for k in ('flake', 'fir', 'waves')]; x0, x1 = tags[0][0] / 100 - .09, (tags[2][0] + 22) / 100 + .09; ry = tags[0][1] + 11
     bar(x0, x1, -.07, 0, z_at(ry + 14, -.07), z_at(ry - 13, -.07), wood(OAK), .02)
-    for k, r in zip(('flake', 'fir', 'waves'), tags): cue_tag(k, r, -.10); hook(r[0] + 11, r[1] + 25, -.09)
+    for k, r in zip(('flake', 'fir', 'waves'), tags): cue_tag(k, r, -.10)
+    b, e = SPOT['mug-flake'], SPOT['mug-waves']; z = z_at(foot(b) - 3, -.12); bar(b['x'] / 100 - .05, (e['x'] + e['width']) / 100 + .03, -.24, 0, z - .045, z, wood(OAK), .014)
 
 
 def cue_tag(kind, r, y):
     with group(P(r[0] + r[2] / 2, r[1] + r[3] / 2, y), FACING): mo.tag(kind, r[2] / 100, r[3] / 100)
-
-
-def hook(x, ry, y):
-    q = lambda dx, r, d=0: (x / 100 + dx, y - d, z_at(r, y - d)); tube([q(0, ry - 5), q(0, ry), q(0, ry + 5, .02), q(0, ry + 6, .06), q(0, ry + 2, .085)], .015, brass())
 
 
 # ---------- shelf with binders and pegs, copier (right)
@@ -308,6 +309,7 @@ def binder_shelf():
     for (a, b), col, h in zip([(gaps[0][1], gaps[1][0]), (gaps[1][1], gaps[2][0])], ('#D9C3A0', '#F2EEE6'), (.52, .50)):       # plain box files between the gaps
         bar(a + .012, b - .012, -.32, -.05, zb, zb + h, mat(col, .75, .06, .1), .014); cyl(((a + b) / 2, -.325, zb + .12), .036, .012, brass(), (PI / 2, 0, 0), .003); cyl(((a + b) / 2, -.329, zb + .12), .022, .012, mat('#6B5A44', .8), (PI / 2, 0, 0), 0)
         bar((a + b) / 2 - .06, (a + b) / 2 + .06, -.328, -.31, zb + .27, zb + .42, mat('#FFFBF2', .7, .03, .04), .004)
+    for a, b in gaps: contact((a + b) / 2, -.24, .17, .16, zb + .003, .6)
     tags = [CUE[f'tag-hat-{k}'] for k in ('bands', 'hearts', 'diamonds')]; ry = tags[0][1] + 11; y = -d + .02
     bar(x0 - .03, x1 + .03, y - .04, y, z_at(ry + 14, y), z_at(ry - 13, y), wood(OAK), .018)
     for k, r in zip(('bands', 'hearts', 'diamonds'), tags):
@@ -329,7 +331,7 @@ def dartboard():
         tor((0, -.03, 0), R - .012, .012, mat('#1F2125', .5, .02, 0), (PI / 2, 0, 0))
         cyl((0, -.036, 0), .031, .008, green, (PI / 2, 0, 0), 0); cyl((0, -.039, 0), .015, .008, red, (PI / 2, 0, 0), 0)
     g.scale = (1, 1, k)
-    for x, z, t, col in ((.012, .012, .10, BLUE), (-.085, .105, -.12, ORANGE), (.115, -.045, .16, BLUE)):     # darts: tip, brass barrel, flight
+    for x, z, t, col in ((.012, .012, .10, '#EFE6D2'), (-.085, .105, -.12, '#5A5D63'), (.115, -.045, .16, '#EFE6D2')):     # darts: tip, brass barrel, flight
         p = c + V((x, -.04, z * k)); d = V((t, -1, .12)).normalized(); tube([p, p + d * .06], .006, wire); tube([p + d * .05, p + d * .15], .016, brass()); tube([p + d * .14, p + d * .22], .007, dark())
         e = d.to_track_quat('Z', 'Y').to_euler()
         for a in (.4, .4 + PI / 2):
@@ -354,20 +356,20 @@ def copier():
     white sheets at the right. Under it a light, C-shaped output space, open to the front and the left, with printed sheets sticking out.
     Below it the body with shallow paper drawers; the bottom one is open and empty (the paper's spot). Touch screen and green button front right."""
     x0, x1, d, h = COPIER; cx = (x0 + x1) / 2; f = -d; r = CUE['paper-drawer']
-    w = mat('#DFEBFB', .38, .02, 0); g = mat('#C3CDDA', .45, .02, 0); k = mat('#3C424C', .45, .02, 0); seam = mat('#59616D', .6, 0, 0); paper = mat('#FFFFFF', .85, 0, 0, emit=.06)
+    w = mat('#E6F0FF', .38, .02, 0); g = mat('#C3CDDA', .45, .02, 0); k = mat('#3C424C', .45, .02, 0); seam = mat('#59616D', .6, 0, 0); paper = mat('#FFFFFF', .85, 0, 0, emit=.06)
     zd = z_at(r[1] + r[3] - 1, -d - .46)                                                   # upper edge of the open drawer's front (ry 577)
     zl, zh = .985, 1.295                                                                   # output space: floor (front edge ry 518) and ceiling (ry 491)
     contact(cx, f / 2 - .06, .60, .56, k=.6)
     for x in (x0 + .10, x1 - .10): cyl((x, f + .10, .03), .035, .05, k, (0, PI / 2, 0), .01)
     # body: shell, two shallow closed drawers, the opening of the third one
-    zb = zd + .165; bar(x0 + .02, x1 - .02, f + .03, -.05, .05, zl - .03, seam, 0)
+    zb = zd + .165; bar(x0 + .02, x1 - .02, f + .03, -.05, .05, zl - .03, mat('#7E8A99', .6, 0, 0), 0)
     for a, b in ((x0, x0 + .035), (x1 - .035, x1)): bar(a, b, f, -.05, .055, zl - .02, w, .010)
     bar(x0 + .042, x1 - .042, f - .006, f + .04, .06, zd - .245, w, .008)
     dh = (zl - .035 - zb) / 2
     for i in range(2): z = zb + i * dh; bar(x0 + .042, x1 - .042, f - .010, f + .04, z + .005, z + dh - .005, w, .010); bar(cx - .13, cx + .13, f - .014, f, z + dh - .042, z + dh - .022, k, .004)
     # output space: light floor, back and column at the right; nothing at the left
-    lit = mat('#E6EEF9', .6, .01, 0, emit=.10)
-    bar(x0, x1, f - .012, -.05, zl - .035, zl, w, .014); bar(x0 + .03, x1, -.20, -.05, zl, zh, lit, 0); bar(x1 - .15, x1, f, -.05, zl - .01, zh + .02, w, .014)
+    lit = mat('#AFC0D6', .6, .01, 0, emit=.10)
+    bar(x0, x1, f - .012, -.05, zl - .035, zl, w, .014); bar(x0 + .03, x1 - .16, f + .03, -.10, zl, zl + .004, lit, 0); bar(x0 + .03, x1, -.20, -.05, zl, zh, lit, 0); bar(x1 - .15, x1, f, -.05, zl - .01, zh + .02, w, .014)
     extr(rounded(.60, .52, .05), .022, g, (x0 + .36, f + .30, zl + .055), (-PI / 2 + .10, 0, 0), .008)
     printed_sheet((x0 + .44, f + .13, zl + .090), (.12, 0, -.10), False); printed_sheet((x0 + .26, f + .06, zl + .105), (.15, 0, .07), True)
     # scanner: head with the dark band, thin seam, flat lid
@@ -449,13 +451,18 @@ def drawer_unit():
     for a, b in ((.15, .44), (.455, .655), (.67, .87)):
         extr(rounded(W - .26, b - a - .02, .035), .05, w, (cx, y0 + .005, (a + b) / 2), bev=.014); tube([(cx - .15, y0 - .02, b - .075), (cx - .13, y0 - .065, b - .075), (cx + .13, y0 - .065, b - .075), (cx + .15, y0 - .02, b - .075)], .018, wood(OAK_D))
     felt, edge = wool('#8DA694'), wool('#6F8A78'); pad(W - .02, D - .04, .13, .13, felt, (cx, cy, h - .055), FLAT, .44); piping(W - .03, D - .05, .13, edge, (cx, cy, h - .055), FLAT, .011)
-    # blanket: folded in four, fringe to the right
-    rnd = random.Random(2); bx, by, bw, bd = .27, y0 + .36, .58, .50; cream, line, blue = wool('#F2E7CE'), wool('#D9883F'), wool('#7D93B0')
-    for i in range(4): pad(bw - .01 * i, bd - .012 * i, .036, .06, cream, (bx + rnd.uniform(-.006, .006), by, h + .025 + i * .030), (-PI / 2, 0, .03), .46)
-    zt = h + .025 + 3 * .030 + .016
-    with group((bx, by, zt), (0, 0, .03)):
-        for q, t, m in ((-.17, .028, blue), (-.12, .012, line), (.17, .028, blue), (.12, .012, line)): box((q, 0, 0), (t, bd - .06, .010), m, .003)
-    for i in range(13): yy = by - bd / 2 + .04 + i * (bd - .08) / 12; tube([(bx + bw / 2 - .02, yy, h + .10), (bx + bw / 2 + .025, yy, h + .085), (bx + bw / 2 + .035, yy + rnd.uniform(-.008, .008), h + .02)], .011, cream)
+    # blanket: a folded throw laid over the cushion, hanging down over the front edge, fringe at the bottom
+    cream, line, blue = wool('#F2E7CE'), wool('#D9883F'), wool('#7D93B0'); a, b = .06, .56; rnd = random.Random(2); drop = h - .52
+    path = [(y1 - .16, h + .016), (cy, h + .024), (y0 + .16, h + .022), (y0 + .06, h + .010), (y0 - .015, h - .05), (y0 - .050, h - .14), (y0 - .056, h - .30), (y0 - .050, drop)]
+    def strip(p, q, m, up, bev=.012):
+        n = [V((0, path[min(i + 1, 7)][1] - path[max(i - 1, 0)][1], -(path[min(i + 1, 7)][0] - path[max(i - 1, 0)][0]))).normalized() * -1 for i in range(8)]
+        n = [v if v.y <= 0.001 else -v for v in n]; n = [V((0, v.y, abs(v.z))) for v in n]; t = .026
+        P_ = [(x, y + v.y * k, z + v.z * k) for (y, z), v in zip(path, n) for x, k in ((p, up), (q, up), (q, up + t), (p, up + t))]; F_ = [(3, 2, 1, 0), (28, 29, 30, 31)]
+        for i in range(7): F_ += [(4 * i + j, 4 * i + (j + 1) % 4, 4 * i + 4 + (j + 1) % 4, 4 * i + 4 + j) for j in range(4)]
+        o = mesh('throw', P_, F_, m, True); return o
+    strip(a - .012, b + .012, cream, .0); strip(a, b, cream, .026)
+    for q, w_, m in ((.09, .030, blue), (.14, .012, line), (.36, .012, line), (.41, .030, blue)): strip(a + q, a + q + w_, m, .031)
+    for i in range(17): x = a + .012 + i * (b - a - .024) / 16; tube([(x, y0 - .075, drop + .015), (x + rnd.uniform(-.006, .006), y0 - .078, drop - .03), (x + rnd.uniform(-.012, .012), y0 - .070, drop - .075)], .010, cream)
 
 
 # ---------- light
@@ -463,7 +470,9 @@ def lights():
     old = set(bpy.data.objects)
     light('SUN', (-3, -9, 9), S['sun'], S['sun_col'], .2, (2, 0, 0)); light('AREA', (5.5, -7, 6), S['fill'], S['fill_col'], 5, (2, -1, 1)); lib.ambient(S['amb_col'], S['amb'])
     light('SUN', (-.5, 3.4, 8.6), S['moon'], '#A9C8FF', .05, (2.4, -3.4, 0)); light('AREA', (.91, -.7, 4.5), S['window'], '#A8CBFF', 1.0, (1.3, -4, 0))
-    if S['lamp']: light('POINT', (4.25, -.7, 2.9), 14, '#FFC27A', .25)
+    if S['lamp']:
+        light('POINT', (4.25, -.7, 2.9), 10, '#FFC27A', .25); b = SPOT['desk-lamp']; light('POINT', P(b['x'] + b['width'] + 4, b['y'] + 22, -.75), 5, '#FFB45E', .12)
+        for x in (.9, 2.9): light('AREA', (x, -.45, z_at(96, -.45)), S['wash'] / 2, '#FFB964', 1.6, (x, .1, z_at(190, 0)))
     for o in set(bpy.data.objects) - old: o.visible_camera = False
 
 

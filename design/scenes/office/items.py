@@ -37,17 +37,10 @@ def plate(w, h, th, m, hole, r, c=(0, 0, 0), wide=1.0):
 
 
 def binder(kind):
-    """Lever-arch file standing: two stiff covers that stick out past the white paper on three sides, a spine with a label and a
-    metal-ringed finger hole one looks through, the metal arch over the paper."""
+    """Lever-arch file standing closed on the shelf: full spine, flat top, a label and a metal-ringed finger hole."""
     c = mat('#A3ABB7' if kind == 'checks' else PAIRS[kind][0], .5, .05, .06, 40); w, h, d, t = .235, .47, .30, .020; m = METAL(); y = -d / 2; hz, hr = h * .15, .042
-    for s in (-1, 1):
-        with group((s * (w - t) / 2, y, 0)):
-            box((0, d / 2, h / 2), (t, d, h), c, .006)
-            for q in (.02, d - .02): box((0, q, .010), (t + .006, .04, .024), m, .005)
-    plate(w, h, t, c, hz, hr, (0, y + t / 2, 0))
-    pw = w - 2 * t - .008; box((0, .012, h / 2 - .008), (pw, d - .095, h - .050), mat('#FFFFFF', .85, .01, .05), .004); top = h - .033
-    for i in range(-2, 3): box((i * .030, .012, top), (.0035, d - .10, .003), mat('#B9BCC4', .9, 0, 0), 0)
-    tor((0, -.055, top - .012), .040, .009, mat('#8D949F', .3, 0, 0, metal=.6), (PI / 2, 0, 0))
+    for s in (-1, 1): box((s * (w - t) / 2, 0, h / 2), (t, d, h), c, .006); box((s * (w - t) / 2, y + .02, .010), (t + .006, .04, .024), m, .005)
+    plate(w, h, t, c, hz, hr, (0, y + t / 2, 0)); box((0, .01, h - .012), (w - .012, d - .02, .020), c, .004); box((0, .02, .10), (w - 2 * t, d - .10, .18), PAPER(), 0)
     with group((0, y - .006, h * .625)): mo.label(kind, w * .92, h * .62)
     tor((0, y - .002, hz), hr + .004, .010, m, (PI / 2, 0, 0), (1, 1, .7))
 
@@ -139,6 +132,12 @@ def cactus():
             for i in range(n):
                 a = 2 * PI * i / n + t; d = Vector((math.cos(a) * math.cos(tilt), math.sin(a) * math.cos(tilt), math.sin(tilt))); ball(d * L * .6 + Vector((0, 0, .012)), L * .55, m, (1, .55, .25), (0, -tilt, a))
         ball((0, 0, .035), .016, mat('#FFD23C', .4, 0, 0))
+
+
+def cactus_tipped():
+    """Fallen over: crumbs of soil in front of the rim of the pot."""
+    cactus(); m = mat('#5A3A26', .9, .2, .3)
+    for x, y, z, r in ((.13, .10, .205, .020), (.17, .12, .19, .014), (.10, .11, .235, .013), (.20, .125, .225, .016), (.155, .12, .25, .011), (.235, .13, .20, .011)): ball((x, y, z), r, m, (1, .8, .9))
 
 
 def desk_lamp():
@@ -370,13 +369,14 @@ def at_scale(fn, like):
     f.like = like; return f
 
 
-LOOSE_MODELS = {f'binder-{k}': at_scale(lambda k=k, s=s: binder_flat(k, s), MODELS[f'binder-{k}']) for k, s in (('dots', -1), ('slash', -1), ('checks', 1))}      # on their back, the cover up; side: the spine away from the viewer
+LOOSE_MODELS = {**{f'binder-{k}': at_scale(lambda k=k, s=s: binder_flat(k, s), MODELS[f'binder-{k}']) for k, s in (('dots', -1), ('slash', -1), ('checks', 1))}, 'cactus': at_scale(cactus_tipped, cactus)}      # on their back, the cover up; side: the spine away from the viewer
 # how a thing lies: pitch tips its top towards the camera (30 = as in the upright view), 'stand' = on its own base
 POSE = {'gift-final': dict(pose='stand'), **{f'mug-{k}': dict(pitch=30) for k in ('flake', 'fir', 'waves')}, **{f'binder-{k}': dict(pitch=0) for k in ('dots', 'slash', 'checks')}, **{f'hat-{k}': dict(pitch=26) for k in ('bands', 'hearts', 'diamonds')},
-        'keyboard': dict(pitch=62), 'mouse': dict(pitch=62), 'paper-ream': dict(pitch=86), 'cactus': dict(pitch=26), 'banana-peel': dict(pitch=34), 'crushed-can': dict(pitch=46), 'coffee-jug': dict(pitch=32), 'apple-core': dict(pitch=8), 'desk-lamp': dict(pitch=22)}
+        'keyboard': dict(pitch=62), 'mouse': dict(pitch=62), 'paper-ream': dict(pitch=86), 'cactus': dict(pitch=14), 'banana-peel': dict(pitch=34), 'crushed-can': dict(pitch=46), 'coffee-jug': dict(pitch=32), 'apple-core': dict(pitch=8), 'desk-lamp': dict(pitch=22)}
 SHADOW = ('desk-lamp', 'keyboard', 'mouse', 'coffee-jug', 'cactus', 'paper-ream', 'gift-final')      # stand on a table top, a sill or the floor
 # hang or stand close to a wall behind them: shadow to the right, down, blur, strength (and how far it may reach past the box)
 SOFT = {**{f'hat-{k}': (2.8, 4, 3, .6) for k in ('bands', 'hearts', 'diamonds')}, **{f'mug-{k}': (2.4, 3.2, 2.4, .6) for k in ('flake', 'fir', 'waves')},
         **{f'binder-{k}': (3.4, .8, 1.8, .7, 6) for k in ('dots', 'slash', 'checks')}, 'wall-clock': (2.6, 3.8, 2.8, .6), 'calendar': (2.6, 3.4, 2.6, .6)}
 FACING = {'wall-clock'}      # upright, these face the camera squarely instead of the room, so that a round thing is round
-INSET, TURN, LOW = {}, {}, set()      # same hooks as in the living room's items.py
+INSET, LOW = {}, set()
+TURN = {'cactus': (104, 98)}      # start and easy start: lies on its side, whatever the angle in targets.json

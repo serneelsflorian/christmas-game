@@ -34,17 +34,17 @@ const items = [
   { id: 'binder-checks', g: 'binder', w: 26, h: 54, t: ['gap-checks', 355, 176], snap: 24, s: [64, 752, -62, K] },
   { id: 'hat-diamonds', g: 'hat', w: 40, h: 44, t: ['peg-diamonds', 346, 264], snap: 22, s: [13, 697, -26, K] },
   { id: 'calendar', g: 'calendar', w: 44, h: 56, t: ['calendar-nail', 187, 238], snap: 30, s: [105, 614, 24, K] },
-  { id: 'mug-waves', g: 'mug', w: 34, h: 32, t: ['hook-waves', 257, 346], snap: 20, s: [272, 697, -42, K] },
-  { id: 'mug-fir', g: 'mug', w: 34, h: 32, t: ['hook-fir', 217, 346], snap: 20, s: [51, 614, -52, K] },
-  { id: 'mug-flake', g: 'mug', w: 34, h: 32, t: ['hook-flake', 177, 346], snap: 20, s: [0, 0, 40], under: ['cactus', 37, 30] },
+  { id: 'mug-waves', g: 'mug', w: 34, h: 32, t: ['hook-waves', 257, 346], snap: 20, s: [51, 614, -42, K] },
+  { id: 'mug-fir', g: 'mug', w: 34, h: 32, t: ['hook-fir', 217, 346], snap: 20, s: [288, 695, -52, K] },
+  { id: 'mug-flake', g: 'mug', w: 34, h: 32, t: ['hook-flake', 177, 346], snap: 20, s: [0, 0, 40], under: ['cactus', 39, 32] },
   { id: 'paper-crumple', g: 'decoy', w: 32, h: 30, basket: true, snap: 40, s: [0, 0, 20], under: ['gift-final', -25, 38] },
   { id: 'banana-peel', g: 'decoy', w: 38, h: 30, basket: true, snap: 40, s: [120, 297, 21] },
   { id: 'apple-core', g: 'decoy', w: 24, h: 34, basket: true, snap: 40, s: [80, 293, -24] },
   // off the floor
-  { id: 'mouse', g: 'mouse', w: 30, h: 28, t: ['mouse-pad', 123, 491], snap: 26, s: [347, 446, -24] },
+  { id: 'mouse', g: 'mouse', w: 30, h: 28, t: ['mouse-pad', 123, 491], snap: 26, s: [354, 441, -24] },
   { id: 'crushed-can', g: 'decoy', w: 26, h: 34, basket: true, snap: 40, s: [180, 452, 22] },
-  { id: 'headphones', g: 'headphones', w: 38, h: 42, t: ['headphone-stand', 127, 436], snap: 26, s: [299, 429, -24] },
-  { id: 'hat-hearts', g: 'hat', w: 40, h: 44, t: ['peg-hearts', 300, 264], snap: 22, s: [226, 756, -24] },
+  { id: 'headphones', g: 'headphones', w: 38, h: 42, t: ['headphone-stand', 127, 436], snap: 26, s: [301, 425, -24] },
+  { id: 'hat-hearts', g: 'hat', w: 40, h: 44, t: ['peg-hearts', 300, 264], snap: 22, s: [226, 756, 34] },
   // on the floor
   { id: 'umbrella', g: 'umbrella', w: 24, h: 70, t: ['umbrella-stand', 10, 568, K], snap: 30, s: [317, 592, 76], free: 1 },
   { id: 'keyboard', g: 'keyboard', w: 62, h: 24, t: ['desk-mat', 54, 494], snap: 32, s: [246, 731, 26], free: 1 },
@@ -53,9 +53,9 @@ const items = [
   { id: 'hat-bands', g: 'hat', w: 40, h: 44, t: ['peg-bands', 254, 264], snap: 22, s: [80, 556, 34], free: 1 },
   { id: 'wall-clock', g: 'clock', w: 46, h: 46, t: ['clock-nail', 186, 162], snap: 30, s: [84, 712, -28], free: 1 },
   { id: 'coffee-jug', g: 'jug', w: 38, h: 40, t: ['hot-plate', 220, 442], snap: 28, s: [340, 753, -48], free: 1 },
-  { id: 'desk-lamp', g: 'lamp', w: 42, h: 58, t: ['lamp-ring', 3, 436], snap: 28, s: [231, 659, 68], free: 1, lit: 'lit-lamp' },
+  { id: 'desk-lamp', g: 'lamp', w: 42, h: 58, t: ['lamp-ring', 3, 436], snap: 28, s: [232, 658, 68], free: 1, lit: 'lit-lamp' },
   { id: 'paper-ream', g: 'ream', w: 48, h: 34, t: ['paper-drawer', 316, 543], snap: 30, s: [55, 678, -24], free: 1 },
-  { id: 'cactus', g: 'cactus', w: 44, h: 46, t: ['sill-saucer', 22, 284], snap: 28, s: [148, 663, 26], free: 1 },
+  { id: 'cactus', g: 'cactus', w: 44, h: 46, t: ['sill-saucer', 22, 284], snap: 28, s: [142, 661, 26], free: 1 },
   { id: 'gift-final', g: 'present', w: 72, h: 64, t: ['plinth', 196, 574], snap: 52, s: [141, 735, 10], free: 1 },
 ];
 const EASY = {                   // easy starts: the open floor, nothing hidden
@@ -71,8 +71,6 @@ const LABELS = {
   'banana-peel': 'Banana peel', 'apple-core': 'Apple core', 'crushed-can': 'Crushed drinks can', 'paper-crumple': 'Crumpled sheet of paper', 'gift-final': 'Big present',
 };
 const TEXTS = {
-  cardTitle: 'Hi {name}!',
-  cardEyebrow: 'A card for you',
   defaultGreeting: "It's the last day at the office and somehow everything ended up everywhere. Put it all back in its place. A present is waiting for you.",
   presentPlace: 'on the round stand in the middle',
   roomLabel: 'A small, warm office on a winter evening. Everything is in a muddle. Put it all back where it belongs.',

@@ -513,8 +513,8 @@
       },
       "snapRadius": 20,
       "start": {
-        "x": 272,
-        "y": 697,
+        "x": 51,
+        "y": 614,
         "rotation": -42,
         "layer": "back"
       },
@@ -541,8 +541,8 @@
       },
       "snapRadius": 20,
       "start": {
-        "x": 51,
-        "y": 614,
+        "x": 288,
+        "y": 695,
         "rotation": -52,
         "layer": "back"
       },
@@ -571,7 +571,7 @@
       },
       "snapRadius": 20,
       "start": {
-        "x": 185,
+        "x": 181,
         "y": 693,
         "rotation": 40,
         "under": "cactus"
@@ -684,8 +684,8 @@
       },
       "snapRadius": 26,
       "start": {
-        "x": 347,
-        "y": 446,
+        "x": 354,
+        "y": 441,
         "rotation": -24
       },
       "easy": {
@@ -737,8 +737,8 @@
       },
       "snapRadius": 26,
       "start": {
-        "x": 299,
-        "y": 429,
+        "x": 301,
+        "y": 425,
         "rotation": -24
       },
       "easy": {
@@ -766,7 +766,7 @@
       "start": {
         "x": 226,
         "y": 756,
-        "rotation": -24
+        "rotation": 34
       },
       "easy": {
         "decor": true
@@ -1017,8 +1017,8 @@
       },
       "snapRadius": 28,
       "start": {
-        "x": 231,
-        "y": 659,
+        "x": 232,
+        "y": 658,
         "rotation": 68
       },
       "easy": {
@@ -1073,8 +1073,8 @@
       },
       "snapRadius": 28,
       "start": {
-        "x": 148,
-        "y": 663,
+        "x": 142,
+        "y": 661,
         "rotation": 26
       },
       "easy": {
