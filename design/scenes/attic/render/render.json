@@ -1,0 +1,859 @@
+{
+ "lit": {
+  "lit-lantern-heart": {
+   "src": "lit/lit-lantern-heart.webp",
+   "rect": [
+    162.33,
+    243.67,
+    87.67,
+    87.33
+   ]
+  },
+  "lit-lantern-moon": {
+   "src": "lit/lit-lantern-moon.webp",
+   "rect": [
+    212.33,
+    243.67,
+    87.67,
+    87.33
+   ]
+  },
+  "lit-lantern-star": {
+   "src": "lit/lit-lantern-star.webp",
+   "rect": [
+    112.33,
+    243.67,
+    87.67,
+    87.33
+   ]
+  }
+ },
+ "items": {
+  "hat-flake": {
+   "upright": {
+    "src": "items/hat-flake.webp",
+    "rect": [
+     2.67,
+     -1.0,
+     26.67,
+     34.0
+    ]
+   },
+   "loose": {
+    "src": "items/hat-flake-loose.webp",
+    "rect": [
+     -0.63,
+     1.37,
+     45.67,
+     37.33
+    ]
+   },
+   "shadow": {
+    "src": "items/hat-flake-shadow.webp",
+    "rect": [
+     2.17,
+     -1.0,
+     31.5,
+     39.5
+    ]
+   }
+  },
+  "snow-globe": {
+   "upright": {
+    "src": "items/snow-globe.webp",
+    "rect": [
+     1.0,
+     -1.0,
+     28.0,
+     36.0
+    ]
+   },
+   "loose": {
+    "src": "items/snow-globe-loose.webp",
+    "rect": [
+     -4.67,
+     -1.0,
+     54.0,
+     45.0
+    ]
+   },
+   "shadow": {
+    "src": "items/snow-globe-shadow.webp",
+    "rect": [
+     1.0,
+     17.0,
+     41.0,
+     18.5
+    ]
+   }
+  },
+  "skates": {
+   "upright": {
+    "src": "items/skates.webp",
+    "rect": [
+     -1.0,
+     0.0,
+     42.0,
+     46.0
+    ]
+   },
+   "loose": {
+    "src": "items/skates-loose.webp",
+    "rect": [
+     0.19,
+     -2.81,
+     43.67,
+     57.0
+    ]
+   },
+   "shadow": {
+    "src": "items/skates-shadow.webp",
+    "rect": [
+     -1.5,
+     0.0,
+     47.0,
+     52.0
+    ]
+   }
+  },
+  "newspaper": {
+   "upright": {
+    "src": "items/newspaper.webp",
+    "rect": [
+     -0.33,
+     -1.0,
+     34.67,
+     30.0
+    ]
+   },
+   "loose": {
+    "src": "items/newspaper-loose.webp",
+    "rect": [
+     -4.02,
+     -9.36,
+     48.33,
+     48.0
+    ]
+   }
+  },
+  "bubble-wrap": {
+   "upright": {
+    "src": "items/bubble-wrap.webp",
+    "rect": [
+     -1.0,
+     0.33,
+     38.0,
+     27.33
+    ]
+   },
+   "loose": {
+    "src": "items/bubble-wrap-loose.webp",
+    "rect": [
+     -4.8,
+     -9.8,
+     46.0,
+     49.33
+    ]
+   }
+  },
+  "photo-album": {
+   "upright": {
+    "src": "items/photo-album.webp",
+    "rect": [
+     -0.67,
+     -1.0,
+     31.33,
+     44.0
+    ]
+   },
+   "loose": {
+    "src": "items/photo-album-loose.webp",
+    "rect": [
+     -11.14,
+     -7.14,
+     56.67,
+     61.67
+    ]
+   },
+   "shadow": {
+    "src": "items/photo-album-shadow.webp",
+    "rect": [
+     -1.0,
+     28.0,
+     36.5,
+     15.5
+    ]
+   }
+  },
+  "music-box": {
+   "upright": {
+    "src": "items/music-box.webp",
+    "rect": [
+     3.33,
+     -1.0,
+     31.33,
+     30.0
+    ]
+   },
+   "loose": {
+    "src": "items/music-box-loose.webp",
+    "rect": [
+     -1.93,
+     -6.27,
+     49.33,
+     47.33
+    ]
+   },
+   "shadow": {
+    "src": "items/music-box-shadow.webp",
+    "rect": [
+     3.0,
+     14.0,
+     39.0,
+     15.5
+    ]
+   }
+  },
+  "box-angels": {
+   "upright": {
+    "src": "items/box-angels.webp",
+    "rect": [
+     3.33,
+     -1.0,
+     23.33,
+     30.0
+    ]
+   },
+   "loose": {
+    "src": "items/box-angels-loose.webp",
+    "rect": [
+     -0.85,
+     -4.18,
+     40.0,
+     40.67
+    ]
+   },
+   "shadow": {
+    "src": "items/box-angels-shadow.webp",
+    "rect": [
+     3.5,
+     18.0,
+     36.0,
+     12.0
+    ]
+   }
+  },
+  "hat-zigzag": {
+   "upright": {
+    "src": "items/hat-zigzag.webp",
+    "rect": [
+     2.67,
+     -1.0,
+     26.67,
+     34.0
+    ]
+   },
+   "loose": {
+    "src": "items/hat-zigzag-loose.webp",
+    "rect": [
+     -0.63,
+     3.04,
+     45.0,
+     33.33
+    ]
+   },
+   "shadow": {
+    "src": "items/hat-zigzag-shadow.webp",
+    "rect": [
+     2.17,
+     -1.0,
+     31.5,
+     39.5
+    ]
+   }
+  },
+  "lantern-heart": {
+   "upright": {
+    "src": "items/lantern-heart.webp",
+    "rect": [
+     1.0,
+     -1.0,
+     24.0,
+     42.0
+    ]
+   },
+   "loose": {
+    "src": "items/lantern-heart-loose.webp",
+    "rect": [
+     -9.52,
+     4.15,
+     52.0,
+     35.33
+    ]
+   },
+   "shadow": {
+    "src": "items/lantern-heart-shadow.webp",
+    "rect": [
+     -0.5,
+     -1.0,
+     31.0,
+     48.5
+    ]
+   }
+  },
+  "lantern-moon": {
+   "upright": {
+    "src": "items/lantern-moon.webp",
+    "rect": [
+     1.0,
+     -1.0,
+     24.0,
+     42.0
+    ]
+   },
+   "loose": {
+    "src": "items/lantern-moon-loose.webp",
+    "rect": [
+     -8.85,
+     2.81,
+     51.33,
+     39.0
+    ]
+   },
+   "shadow": {
+    "src": "items/lantern-moon-shadow.webp",
+    "rect": [
+     -0.5,
+     -1.0,
+     31.0,
+     48.5
+    ]
+   }
+  },
+  "light-reel": {
+   "upright": {
+    "src": "items/light-reel.webp",
+    "rect": [
+     -1.0,
+     -0.67,
+     36.0,
+     35.33
+    ]
+   },
+   "loose": {
+    "src": "items/light-reel-loose.webp",
+    "rect": [
+     -1.04,
+     -3.71,
+     48.33,
+     56.33
+    ]
+   },
+   "shadow": {
+    "src": "items/light-reel-shadow.webp",
+    "rect": [
+     -2.0,
+     -0.67,
+     40.5,
+     40.5
+    ]
+   }
+  },
+  "sled": {
+   "upright": {
+    "src": "items/sled.webp",
+    "rect": [
+     4.33,
+     -1.0,
+     87.33,
+     34.0
+    ]
+   },
+   "ghost": {
+    "src": "items/sled-ghost.webp",
+    "rect": [
+     4.33,
+     -1.0,
+     87.33,
+     34.0
+    ]
+   },
+   "loose": {
+    "src": "items/sled-loose.webp",
+    "rect": [
+     4.4,
+     -11.93,
+     102.33,
+     65.33
+    ]
+   },
+   "looseEasy": {
+    "src": "items/sled-loose-easy.webp",
+    "rect": [
+     4.74,
+     -12.6,
+     101.67,
+     66.67
+    ]
+   },
+   "shadow": {
+    "src": "items/sled-shadow.webp",
+    "rect": [
+     2.83,
+     -1.5,
+     94.5,
+     41.5
+    ]
+   }
+  },
+  "scarf": {
+   "upright": {
+    "src": "items/scarf.webp",
+    "rect": [
+     5.0,
+     -1.0,
+     36.0,
+     58.0
+    ]
+   },
+   "loose": {
+    "src": "items/scarf-loose.webp",
+    "rect": [
+     -4.57,
+     3.76,
+     67.0,
+     49.67
+    ]
+   },
+   "shadow": {
+    "src": "items/scarf-shadow.webp",
+    "rect": [
+     4.5,
+     -0.5,
+     41.0,
+     63.0
+    ]
+   }
+  },
+  "box-baubles": {
+   "upright": {
+    "src": "items/box-baubles.webp",
+    "rect": [
+     0.67,
+     -1.0,
+     28.67,
+     30.0
+    ]
+   },
+   "loose": {
+    "src": "items/box-baubles-loose.webp",
+    "rect": [
+     -4.52,
+     -5.18,
+     50.0,
+     44.33
+    ]
+   },
+   "shadow": {
+    "src": "items/box-baubles-shadow.webp",
+    "rect": [
+     1.0,
+     16.0,
+     40.0,
+     14.0
+    ]
+   }
+  },
+  "box-lights": {
+   "upright": {
+    "src": "items/box-lights.webp",
+    "rect": [
+     0.67,
+     -1.0,
+     29.0,
+     30.0
+    ]
+   },
+   "ghost": {
+    "src": "items/box-lights.webp",
+    "rect": [
+     0.67,
+     -1.0,
+     29.0,
+     30.0
+    ]
+   },
+   "loose": {
+    "src": "items/box-lights-loose.webp",
+    "rect": [
+     -4.85,
+     -5.52,
+     48.67,
+     45.33
+    ]
+   },
+   "looseEasy": {
+    "src": "items/box-lights-loose-easy.webp",
+    "rect": [
+     -4.52,
+     -5.18,
+     49.0,
+     44.0
+    ]
+   },
+   "shadow": {
+    "src": "items/box-lights-shadow.webp",
+    "rect": [
+     1.0,
+     16.5,
+     41.5,
+     14.0
+    ]
+   }
+  },
+  "hat-dots": {
+   "upright": {
+    "src": "items/hat-dots.webp",
+    "rect": [
+     2.67,
+     -1.0,
+     26.67,
+     34.0
+    ]
+   },
+   "ghost": {
+    "src": "items/hat-dots.webp",
+    "rect": [
+     2.67,
+     -1.0,
+     26.67,
+     34.0
+    ]
+   },
+   "loose": {
+    "src": "items/hat-dots-loose.webp",
+    "rect": [
+     0.04,
+     -0.29,
+     38.0,
+     37.67
+    ]
+   },
+   "looseEasy": {
+    "src": "items/hat-dots-loose-easy.webp",
+    "rect": [
+     -0.63,
+     2.71,
+     45.67,
+     34.33
+    ]
+   },
+   "shadow": {
+    "src": "items/hat-dots-shadow.webp",
+    "rect": [
+     2.17,
+     -1.0,
+     31.5,
+     39.5
+    ]
+   }
+  },
+  "lantern-star": {
+   "upright": {
+    "src": "items/lantern-star.webp",
+    "rect": [
+     1.0,
+     -1.0,
+     24.0,
+     42.0
+    ]
+   },
+   "ghost": {
+    "src": "items/lantern-star.webp",
+    "rect": [
+     1.0,
+     -1.0,
+     24.0,
+     42.0
+    ]
+   },
+   "loose": {
+    "src": "items/lantern-star-loose.webp",
+    "rect": [
+     -9.52,
+     3.48,
+     53.33,
+     36.0
+    ]
+   },
+   "looseEasy": {
+    "src": "items/lantern-star-loose-easy.webp",
+    "rect": [
+     -9.85,
+     4.48,
+     53.0,
+     35.0
+    ]
+   },
+   "shadow": {
+    "src": "items/lantern-star-shadow.webp",
+    "rect": [
+     -0.5,
+     -1.0,
+     31.0,
+     48.5
+    ]
+   }
+  },
+  "window-star": {
+   "upright": {
+    "src": "items/window-star.webp",
+    "rect": [
+     -1.0,
+     -0.67,
+     36.0,
+     35.33
+    ]
+   },
+   "ghost": {
+    "src": "items/window-star.webp",
+    "rect": [
+     -1.0,
+     -0.67,
+     36.0,
+     35.33
+    ]
+   },
+   "loose": {
+    "src": "items/window-star-loose.webp",
+    "rect": [
+     -0.04,
+     -3.37,
+     41.67,
+     41.0
+    ]
+   },
+   "looseEasy": {
+    "src": "items/window-star-loose-easy.webp",
+    "rect": [
+     -0.04,
+     -3.04,
+     42.33,
+     40.67
+    ]
+   }
+  },
+  "wreath": {
+   "upright": {
+    "src": "items/wreath.webp",
+    "rect": [
+     -1.0,
+     -0.67,
+     46.0,
+     45.33
+    ]
+   },
+   "ghost": {
+    "src": "items/wreath-ghost.webp",
+    "rect": [
+     -1.0,
+     -0.67,
+     46.0,
+     45.33
+    ]
+   },
+   "loose": {
+    "src": "items/wreath-loose.webp",
+    "rect": [
+     -1.78,
+     0.55,
+     57.0,
+     47.67
+    ]
+   },
+   "looseEasy": {
+    "src": "items/wreath-loose-easy.webp",
+    "rect": [
+     -2.11,
+     0.22,
+     55.67,
+     46.67
+    ]
+   },
+   "shadow": {
+    "src": "items/wreath-shadow.webp",
+    "rect": [
+     -1.0,
+     -0.67,
+     50.0,
+     50.5
+    ]
+   }
+  },
+  "nutcracker": {
+   "upright": {
+    "src": "items/nutcracker.webp",
+    "rect": [
+     -1.0,
+     0.67,
+     24.0,
+     48.67
+    ]
+   },
+   "ghost": {
+    "src": "items/nutcracker.webp",
+    "rect": [
+     -1.0,
+     0.67,
+     24.0,
+     48.67
+    ]
+   },
+   "loose": {
+    "src": "items/nutcracker-loose.webp",
+    "rect": [
+     -13.31,
+     8.02,
+     62.67,
+     39.33
+    ]
+   },
+   "looseEasy": {
+    "src": "items/nutcracker-loose-easy.webp",
+    "rect": [
+     -13.65,
+     12.35,
+     58.67,
+     32.67
+    ]
+   },
+   "shadow": {
+    "src": "items/nutcracker-shadow.webp",
+    "rect": [
+     1.5,
+     31.5,
+     45.5,
+     18.5
+    ]
+   }
+  },
+  "paper-tube": {
+   "upright": {
+    "src": "items/paper-tube.webp",
+    "rect": [
+     5.33,
+     -1.0,
+     35.33,
+     24.0
+    ]
+   },
+   "loose": {
+    "src": "items/paper-tube-loose.webp",
+    "rect": [
+     3.17,
+     -4.16,
+     48.0,
+     35.33
+    ]
+   }
+  },
+  "twine": {
+   "upright": {
+    "src": "items/twine.webp",
+    "rect": [
+     -1.0,
+     -1.0,
+     34.0,
+     30.0
+    ]
+   },
+   "loose": {
+    "src": "items/twine-loose.webp",
+    "rect": [
+     -0.26,
+     -3.59,
+     40.0,
+     44.67
+    ]
+   }
+  },
+  "gift-final": {
+   "upright": {
+    "src": "items/gift-final.webp",
+    "rect": [
+     1.33,
+     -1.0,
+     69.33,
+     66.0
+    ]
+   },
+   "ghost": {
+    "src": "items/gift-final.webp",
+    "rect": [
+     1.33,
+     -1.0,
+     69.33,
+     66.0
+    ]
+   },
+   "shadow": {
+    "src": "items/gift-final-shadow.webp",
+    "rect": [
+     4.0,
+     35.0,
+     101.0,
+     30.5
+    ]
+   },
+   "open": {
+    "src": "items/gift-final-open.webp",
+    "rect": [
+     -24.0,
+     -10.0,
+     145.33,
+     86.0
+    ]
+   },
+   "loose": {
+    "src": "items/gift-final-loose.webp",
+    "rect": [
+     -2.17,
+     -4.17,
+     104.67,
+     74.67
+    ]
+   },
+   "looseEasy": {
+    "src": "items/gift-final-loose-easy.webp",
+    "rect": [
+     -2.17,
+     -4.17,
+     104.67,
+     74.33
+    ]
+   }
+  }
+ },
+ "room": {
+  "off": "room-off.webp",
+  "on": "room-on.webp",
+  "rect": [
+   -120,
+   -60,
+   630,
+   964
+  ]
+ },
+ "edge": "#2E3A52",
+ "front": {
+  "off": "front-off.webp",
+  "on": "front-on.webp",
+  "rect": [
+   8.0,
+   550.4,
+   382.8,
+   120.4
+  ]
+ },
+ "thumb": "thumb.webp"
+}
