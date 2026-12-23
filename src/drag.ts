@@ -13,19 +13,23 @@ export const DRAG = {
 
 /** A finger this far above the bottom of the screen (CSS px, plus the safe area) can still reach the lowest spot. */
 export const LIFT_EDGE = 16;
+/** The header's lower edge plus a small gap (CSS px, plus the safe area): a held thing stays under it. */
+export const HEADER = 64;
 /** The lift shrinks over this many times the distance it loses: the thing then moves at most 1.6 x as fast as the finger. */
 const SHRINK_OVER = 2.5;
 
 /**
  * Touch: the held thing's centre for a finger at `finger` (y, CSS px, down). It floats `half` (its drawn half height)
  * + DRAG.gap above the finger. Near the bottom the lift shrinks smoothly, just enough that a finger at `bottom` holds
- * it on the lowest spot (`lowest`); no shrink when that spot is in reach anyway. Continuous, and never up on a
- * finger that goes down.
+ * it on the lowest spot (`lowest`); no shrink when that spot is in reach anyway. At the top it stops with its top edge
+ * at `top`, under the header, or higher where it must to get to the highest spot (`highest`). Continuous, and never up
+ * on a finger that goes down.
  */
-export function liftedY(finger: number, half: number, lowest: number, bottom: number): number {
+export function liftedY(finger: number, half: number, lowest: number, bottom: number, highest: number, top: number): number {
   const y = finger - half - DRAG.gap;
   const short = Math.min(lowest, bottom) - (bottom - half - DRAG.gap);
-  if (short <= 0) return y;
+  const upper = Math.min(top + half, highest);
+  if (short <= 0) return Math.max(upper, y);
   const t = Math.min(1, Math.max(0, 1 - (bottom - finger) / (SHRINK_OVER * short)));
-  return y + short * t * t * (3 - 2 * t);
+  return Math.max(upper, y + short * t * t * (3 - 2 * t));
 }

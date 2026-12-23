@@ -34,7 +34,7 @@ import {
   type SpotState,
   type TouchDrop,
 } from './rules.ts';
-import { DRAG, LIFT_EDGE, liftedY } from './drag.ts';
+import { DRAG, HEADER, LIFT_EDGE, liftedY } from './drag.ts';
 import { GUIDE, GUIDE_TEXT, coachKey } from './guide/config.ts';
 import { createGuide, type Tip } from './guide/guide.ts';
 import { coachForced, createCoachMemory, createCoachTracker, type CoachMemory } from './guide/coach.ts';
@@ -1731,7 +1731,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     if (drag.touch) {
       // centred above the finger, its bottom edge clear of it
       const half = (it.def.height * it.scale * scale) / 2;
-      const y = (liftedY(offY + py * scale, half, offY + LOWEST * scale, rootH - safe.bottom - LIFT_EDGE) - offY) / scale;
+      const y = (liftedY(offY + py * scale, half, offY + LOWEST * scale, rootH - safe.bottom - LIFT_EDGE, offY + HIGHEST * scale, safe.top + HEADER) - offY) / scale;
       it.x += (px - it.x) * e;
       it.y += (y - it.y) * e;
     }
@@ -1741,7 +1741,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     showMark(drag.land.mark);
   }
 
-  /** The lowest spot's centre (room y): a finger near the bottom of the screen must still reach it. */
+  /** The highest and lowest spots' centres (room y): the lift near the edges of the screen must still reach them. */
+  const HIGHEST = Math.min(...spots.map((s) => centre(s.box).y));
   const LOWEST = Math.max(...spots.map((s) => centre(s.box).y));
   const dropRef = (it: Item) => ({ key: it.play.key, group: it.def.group, snapRadius: it.play.snapRadius });
   const touchDrop = (d: Drag): TouchDrop | null => (d.touch ? { finger: { x: d.px, y: d.py }, min: DRAG.dropMin / scale } : null);

@@ -234,9 +234,11 @@ export const dropReach = (item: { snapRadius: number }, touch: TouchDrop | null)
  * F24 (#99): where a held item goes when it is let go now, for the drop and for the landing marker both.
  * `spot`: the free spot that takes it. The nearest spot of the item's group within reach of the item decides; under key
  * matching filled spots and look-alikes count too, so a drop nearest to a look-alike's spot never slides to the right
- * one. With no spot of its group in reach, a finger inside a spot's box means that spot (touch only).
+ * one. With no spot of its group in reach, a finger inside a spot's box means that spot (touch only), but not while
+ * the item itself lies on a free spot of any kind (within half its reach).
  * `mark`: that spot, else the nearest free spot of any other group (or look-alike) in reach of the item, else the one
- * under the finger: right and wrong spots light alike. Never the item's own spot when the drop would be refused.
+ * under the finger. So wrong spots light with the same look as the right one; but once the item's own spot is in reach
+ * it lights, also when a spot of another kind is nearer. Never the item's own spot when the drop would be refused.
  */
 export function landing<S extends SpotState>(
   matching: 'key' | 'group',
@@ -246,10 +248,11 @@ export function landing<S extends SpotState>(
   touch: TouchDrop | null = null,
 ): { spot: S | null; mark: S | null } {
   const reach = dropReach(item, touch);
+  const byFinger = touch && !nearest(spots.filter(isFree), at, reach / 2) ? touch : null;
   const pick = (list: readonly S[]): S | null => {
     const near = nearest(list, at, reach);
-    if (near || !touch) return near;
-    const { finger, min } = touch;
+    if (near || !byFinger) return near;
+    const { finger, min } = byFinger;
     const under = list.filter(
       ({ box: b }) =>
         Math.abs(finger.x - b.x - b.width / 2) <= Math.max(b.width, min) / 2 && Math.abs(finger.y - b.y - b.height / 2) <= Math.max(b.height, min) / 2,
