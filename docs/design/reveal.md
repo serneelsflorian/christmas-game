@@ -166,12 +166,14 @@ After "Back to the room" from an error, the room keeps the closed present and th
 
 ## 8. Copy
 
+> F27 (#102): the game is in Dutch. The texts that count are in `src/reveal.ts` and `src/present.ts`; the English below is the design as it was written.
+
 | Key | English | Dutch |
 |---|---|---|
 | tag | For{nbsp}{name} | Voor{nbsp}{name} |
 | room tag | {first name}, at most 10 characters, then "…" (style guide 13.4) | same |
 | title | Your present | Jouw cadeau |
-| signature | With love, {from} | Liefs, {from} |
+| signature | With love, {from} | Liefs, {from} (office: Groetjes, {from}) |
 | primary | Back to the room | Terug naar de kamer |
 | replay | Play again | Opnieuw spelen |
 | loading | Unwrapping your present… | Je cadeau wordt uitgepakt… |

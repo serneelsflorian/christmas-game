@@ -40,16 +40,16 @@ device that has had it, open the card as `/play/?coach#<token>` (the token and p
 recipient; only the living room exists so far, and a recipient without a stored scene plays the living room;
 adding a scene: `design/scenes/README.md`), the present message (plain text, max 280 characters and 4 line breaks, which
 the admin enforces; line breaks are kept), who the present is from ("Signed by": the card ends with
-"With love, {from}"; max 40 characters, empty = "Florian") and an optional photo. Changes show the next time
+"Liefs, {from}", in the office "Groetjes, {from}"; max 40 characters, empty = "Florian") and an optional photo. Changes show the next time
 the link is opened; the token and the QR code never change.
 
 **In the game** (F5, F7): the big present carries a name tag with the recipient's first name. When the last
-item is placed the room glows once and the "Tap to open" bubble appears; tapping it plays the reveal
+item is placed the room glows once and the "Tik om te openen" bubble appears; tapping it plays the reveal
 (`src/reveal.ts`, spec `docs/design/reveal.md`): the present flies to the middle, the lid pops and the card shows
-"For {name}", the photo (tap for full screen), the message and the signature. The photo is fetched and decoded
-when the level loads, never on the tap; if it is still on its way the present waits ("Almost there…" after 5 s)
-and after 10 s an error card offers "Try again". "Back to the room" leaves the present open (tap it to see the
-card again). "Play again" (two taps) and the in-game restart go back to the start card, as on a first visit, with
+"Voor {name}", the photo (tap for full screen), the message and the signature. The photo is fetched and decoded
+when the level loads, never on the tap; if it is still on its way the present waits ("Bijna klaar…" after 5 s)
+and after 10 s an error card offers "Probeer opnieuw". "Naar de kamer" leaves the present open (tap it to see the
+card again). "Speel opnieuw" (two taps) and the in-game restart go back to the start card, as on a first visit, with
 the level and photo already in memory (no new request).
 
 **Photos:** JPEG, PNG or WebP only, recognised by the file's first bytes (name and type sent by the browser are

@@ -32,7 +32,7 @@ export interface Synth {
   /**
    * On, but the context is not running: waiting for a tap (our own start or resume, which any tap
    * retries) or interrupted from outside (another app's audio, a call, Siri), which only an explicit
-   * turn-on (the toggle, "Start tidying") brings back, so a stray tap never pauses the other audio.
+   * turn-on (the toggle, "Begin met opruimen") brings back, so a stray tap never pauses the other audio.
    */
   readonly blocked: boolean;
   /** While blocked: a number for this wait (a new one each time it starts waiting); else 0. */

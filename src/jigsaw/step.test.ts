@@ -20,7 +20,7 @@ test('no jigsaw photo (or it failed): no interlude, the present opens at once', 
   const step = createJigsawStep(source(() => null), { difficulty: 'normal', token: null, icons });
   assert.equal(step.interlude(ctx), null);
   assert.equal(step.interlude(ctx), null, 'and again on the next opening');
-  assert.equal(step.toast('♪ Now playing: Jingle Bells', 2500), false, 'no jigsaw showing: the room gets the toast');
+  assert.equal(step.toast('♪ Je hoort: Jingle Bells', 2500), false, 'no jigsaw showing: the room gets the toast');
 });
 
 test('a photo that arrives after the gate is not used in this play; after "Play again" it is', () => {

@@ -1,4 +1,8 @@
 {
+ "labels": {
+  "card-tall": "de kerstkaart met de boom",
+  "card-wide": "de kerstkaart met de maan"
+ },
  "items": {
   "book-blue": {
    "upright": {

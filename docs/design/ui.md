@@ -45,7 +45,7 @@ Self-hosted from `@fontsource` (OFL), declared in `src/look/fonts.css` with a `u
 | Bulb | 46 round | Off: milk glass in a dark dish. Open, or a tip showing: lit. Nudge: flickers on, glows, goes out, every 2.4 s |
 | Wooden button | 56 high (red), 48 (green, cream) | Pressed: sinks 2 px. Waiting for the room: bare wood, dark text |
 | Paper slip (toast, help, coach, bubble) | Any | One weight; bold only for a thing's name. One sentence: no full stop. Two lines: as wide as the text |
-| Start card | 338 wide at most, "Merry Christmas," on one line and the name below it | Green half 150 high (122 under 700 px), paper half scrolls a long greeting |
+| Start card | 338 wide at most, "Vrolijk kerstfeest," on one line and the name below it | Green half 150 high (122 under 700 px), paper half scrolls a long greeting |
 | Padlock, paper tag | On the big present | The padlock hops as before |
 
 The papers and buttons are cut in nine with `border-image`, over a plain fill of the same colour so no hairlines show. The grain of the paper is plain at the cuts (`cut` in `paper.py`), so the stretched parts meet unseen.

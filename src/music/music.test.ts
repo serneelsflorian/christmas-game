@@ -36,7 +36,7 @@ test('melodies parse: pitch:beats tokens, R for a rest, bar lines ignored', () =
 test('every melody is valid, public-domain by title, singable and of a sensible length', () => {
   assert.ok(MELODIES.length >= 3);
   const titles = MELODIES.map((m) => m.title);
-  assert.deepEqual(titles, ['Jingle Bells', 'Deck the Halls', 'Silent Night', 'We Wish You a Merry Christmas']);
+  assert.deepEqual(titles, ['Jingle Bells', 'Deck the Halls', 'Stille nacht', 'We Wish You a Merry Christmas']);
   assert.equal(new Set(titles).size, titles.length);
   for (const m of MELODIES) {
     const { events, spb, seconds } = compile(m);

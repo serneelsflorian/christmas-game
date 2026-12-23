@@ -159,7 +159,7 @@ test("interrupted from outside (another app's audio): a stray tap doesn't resume
   await wait(0);
   assert.equal(c.resumes, before, 'no resume from a tap anywhere');
   assert.equal(synth.blocked, true);
-  // the explicit turn-on (toggle revive or "Start tidying") resumes it
+  // the explicit turn-on (toggle revive or "Begin met opruimen") resumes it
   c.allow = false; // still held by the other app: stays blocked in the same wait, no tap-anywhere
   synth.start();
   await wait(0);

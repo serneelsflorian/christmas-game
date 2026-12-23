@@ -253,6 +253,6 @@ test('the living room front occluders and the start caption', () => {
   const occ = frontOccluders(layout);
   assert.ok(occ.length >= 10);
   assert.ok(occ.every((o) => o.width > 0 && o.height > 0));
-  assert.equal(timeCaption(layout.modes!.normal.timeTargetSec!), 'Takes about 3 minutes.');
-  assert.equal(timeCaption(layout.modes!.easy.timeTargetSec!), 'Takes about a minute.');
+  assert.equal(timeCaption(layout.modes!.normal.timeTargetSec!), 'Duurt ongeveer 3 minuten.');
+  assert.equal(timeCaption(layout.modes!.easy.timeTargetSec!), 'Duurt ongeveer 1 minuut.');
 });
