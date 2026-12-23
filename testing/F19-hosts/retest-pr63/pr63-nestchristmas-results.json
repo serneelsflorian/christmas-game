@@ -1,0 +1,14 @@
+[
+ {
+  "id": "N1",
+  "name": "nestchristmas (and its old admin name) gets 421 on every path but /healthz, GET and POST, any case, with or without port; never a redirect",
+  "pass": true,
+  "detail": "28 requests, all 421: true; /healthz answers 200 on any Host (unchanged: the health probe is answered before the host check, body \"ok\"); not 421: []"
+ },
+ {
+  "id": "N2",
+  "name": "A private Host with X-Forwarded-Host nestchristmas is served as the private host (observation)",
+  "pass": true,
+  "detail": "localhost + XFH nestchristmas /play/ -> 200"
+ }
+]
