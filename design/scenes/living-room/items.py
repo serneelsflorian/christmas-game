@@ -5,7 +5,7 @@ import bpy, bmesh
 from mathutils import Vector
 from lib import hexc, wood
 
-KRAFT, PEACH = '#D6A566', '#F79F70'
+PEACH, SEED = '#FFA97A', 5
 
 
 def gift_final(): gift_model(.72, .46, .40, RED, GLD)
@@ -62,31 +62,42 @@ def toy_soldier():
     ball((0, -.02, .685), .034, r, (1, 1, 1.35))
 
 
-def _print(h, dot, scale=13, size=.3):
-    """Paper with a print of scattered dots."""
-    m = mat(h, .8, .1, .1, 31).copy(); n, l = m.node_tree.nodes, m.node_tree.links; b = next(x for x in n if x.type == 'BSDF_PRINCIPLED')
-    old = b.inputs['Base Color'].links[0].from_socket; t = n.new('ShaderNodeTexCoord'); v = n.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = scale; v.inputs['Randomness'].default_value = .55; l.new(t.outputs['Object'], v.inputs['Vector'])
-    c = n.new('ShaderNodeMath'); c.operation = 'LESS_THAN'; c.inputs[1].default_value = size; l.new(v.outputs['Distance'], c.inputs[0])
-    x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'; l.new(c.outputs[0], x.inputs[0]); l.new(old, x.inputs[6]); x.inputs[7].default_value = hexc(dot); l.new(x.outputs[2], b.inputs['Base Color'])
+def _print():
+    """Kraft paper with white and peach stripes in the uv map, darker in the folds (point attribute "fold")."""
+    m = mat('#DBAF74', .8, .06, .08, 31).copy(); n, l = m.node_tree.nodes, m.node_tree.links; b = next(x for x in n if x.type == 'BSDF_PRINCIPLED')
+    col = b.inputs['Base Color'].links[0].from_socket; uv = n.new('ShaderNodeUVMap'); uv.uv_map = 'print'; sp = n.new('ShaderNodeSeparateXYZ'); l.new(uv.outputs[0], sp.inputs[0])
+    def mix(fac, a, c, kind='MIX'):
+        x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = kind; l.new(fac, x.inputs[0]); l.new(a, x.inputs[6]); x.inputs[7].default_value = hexc(c); return x.outputs[2]
+    def between(lo, hi):
+        f = n.new('ShaderNodeMath'); f.operation = 'FRACT'; l.new(sp.outputs[0], f.inputs[0]); c = n.new('ShaderNodeMath'); c.operation = 'COMPARE'; l.new(f.outputs[0], c.inputs[0]); c.inputs[1].default_value = (lo + hi) / 2; c.inputs[2].default_value = (hi - lo) / 2; return c.outputs[0]
+    col = mix(between(.1, .3), col, '#FFFFFF'); col = mix(between(.58, .74), col, '#EE7A45')
+    at = n.new('ShaderNodeAttribute'); at.attribute_name = 'fold'; col = mix(at.outputs['Fac'], col, '#7A4A22', 'MULTIPLY'); l.new(col, b.inputs['Base Color'])
     return m
 
 
 def paper_ball():
-    """Crumpled kraft wrapping paper: hard folds, a print of cream dots and corners sticking out."""
-    rnd = random.Random(5); R = .15; k = _print(KRAFT, '#FFF3DC'); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)
-    for v in bm.verts: v.co = (v.co + Vector([rnd.uniform(-.16, .16) for _ in range(3)])).normalized() * rnd.choice((1.1, 1.05, 1.0, .8, .72))
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True); bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    for v in bm.verts: v.co = v.co * R + Vector([rnd.uniform(-.013, .013) for _ in range(3)])
-    me = bpy.data.meshes.new('pb'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('pb', me); bpy.context.collection.objects.link(o); o.location = (0, 0, R); o.scale = (1.06, 1, .98); fin(o, k, False)
-    for x, z, a, L in ((.06, .235, .5, .085), (-.105, .215, -.75, .075)):
-        with group((x, -.03, z), (.15, a, 0)): p = patch(lambda u, v, L=L: ((u - .5) * .17 * (1 - v * .8), .05 * abs(u - .45) - .03 * v, v * L), 4, 2, k, .006); [setattr(f, 'use_smooth', False) for f in p.data.polygons]
+    """Crumpled wrapping paper: large sharp folds, a striped print that breaks at each fold, a torn corner sticking out."""
+    rnd = random.Random(SEED); R = .15; k = _print(); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)
+    uv = bm.loops.layers.uv.new('print'); fold = bm.verts.layers.float.new('fold')
+    for v in bm.verts:
+        d = rnd.choice((1.1, 1.06, 1.02, .97, .82, .74)); v[fold] = max(0, min(1, (1.0 - d) * 2.6))
+        v.co = (v.co + Vector([rnd.uniform(-.2, .2) for _ in range(3)])).normalized() * R * d
+    for f in bm.faces:                  # the print keeps one direction over the ball, but jumps from facet to facet
+        a = .5 + rnd.uniform(-.3, .3); o = rnd.uniform(-.13, .13)
+        for lp in f.loops: c = lp.vert.co; lp[uv].uv = ((c.x * math.cos(a) + c.z * math.sin(a) + c.y * .3) * 5.2 + o, 0)
+    me = bpy.data.meshes.new('pb'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('pb', me); bpy.context.collection.objects.link(o); o.location = (0, 0, R); fin(o, k, False)
+    for pts, c, rot in (([(-.07, 0), (-.055, .04), (-.065, .055), (-.03, .06), (-.015, .08), (.02, .07), (.07, .095), (.065, .04), (.075, 0)], (.05, -.03, .235), (.2, .3, .2)),):
+        v = [(x, -.02 * (x > 0) - z * .15, z) for x, z in pts] + [(0, .018, 0)]; n = len(pts)      # torn corner, creased down the middle
+        me = bpy.data.meshes.new('flap'); me.from_pydata(v, [], [(i, i + 1, n) for i in range(n - 1)]); q = me.uv_layers.new(name='print')
+        for lp in me.loops: x, _, z = v[lp.vertex_index]; q.data[lp.index].uv = ((x + z * .5) * 5.2, 0)
+        o = bpy.data.objects.new('flap', me); bpy.context.collection.objects.link(o); o.location = c; o.rotation_euler = rot; z = o.modifiers.new('s', 'SOLIDIFY'); z.thickness = .006; fin(o, k, False)
 
 
 def ribbon_spool():
     """Wooden spool, wound peach ribbon, the loose end curling away."""
-    w = wood('#9C5B2C'); r = mat('#F9AE84', .4, .05, .05); e = mat('#FFE3CC', .5, .03, .03)
+    w = wood('#74401F'); r = mat('#FFC29C', .4, .05, .05); e = mat('#FFF4E4', .5, .03, .03)
     for z in (.028, .262): cyl((0, 0, z), .152, .056, w, bev=.02)
-    cyl((0, 0, .293), .055, .012, mat('#5B3219', .8, .1, .1), bev=.003)
+    cyl((0, 0, .293), .055, .012, mat('#2E170B', .8, .1, .1), bev=.003)
     lathe((0, 0, 0), [(.05, .05)] + [(.13 + (.006 if i % 2 else 0), .058 + i * .0145) for i in range(13)] + [(.05, .24)], r)
     for z in (.085, .205): tor((0, 0, z), .132, .008, e)
     P_ = [(.02, -.137), (.1, -.15), (.17, -.12), (.25, -.12), (.31, -.19), (.27, -.27), (.19, -.25), (.19, -.19), (.24, -.19)]
@@ -98,26 +109,26 @@ def ribbon_spool():
 
 
 def yarn_ball():
-    m = wool(PEACH); m2 = wool('#C96A3E'); R = .15; c = Vector((0, 0, .15)); ball(c, R * .93, m2)
+    m = wool(PEACH); m2 = wool('#8E3F1E'); R = .15; c = Vector((0, 0, .15)); ball(c, R * .93, m2)
     for ax, k, js in (((0, .55, 0), .97, range(-4, 5)), ((1.2, .25, .5), 1.0, range(-2, 3)), ((.75, -.95, .2), 1.03, range(-1, 2))):
         for i in js:
-            d = i * .031; q = math.sqrt(max(.0004, (R * k) ** 2 - d * d))
+            d = i * .034; q = math.sqrt(max(.0004, (R * k) ** 2 - d * d))
             with group(c, ax): tor((0, 0, d), q, .0145, m)
-    n = wood('#EBC488'); b = wood('#9A5A2E')
+    n = wood('#FFE3B0'); b = wood('#6E3818')
     for s in (-1, 1):
-        with group((0, .05 + s * .02, .19), (.1, s * .74, 0)): cyl((0, 0, .02), .0155, .56, n, bev=0); cyl((0, 0, -.285), .003, .05, n, bev=0, r2=.0155); cyl((0, 0, .305), .034, .03, b, bev=.01)
+        with group((0, .05 + s * .02, .19), (.1, s * .74, 0)): cyl((0, 0, .02), .021, .54, n, bev=0); cyl((0, 0, -.28), .004, .06, n, bev=0, r2=.021); cyl((0, 0, .295), .042, .038, b, bev=.012)
     tube([(.05, -.14, .06), (.12, -.15, .016), (.17, -.12, .016), (.2, -.15, .016), (.175, -.185, .016)], .0145, m)
 
 
 def spinning_top():
     """Wooden turnip top: fat body, painted rings, handle with a knob, metal point."""
-    w = wood('#C98B50'); dk = wood('#8A5028')
+    w = wood('#EDBE82'); dk = wood('#6B361A')
     with group((0, 0, .0), (0, math.radians(9), 0)):
         body = [(0, .04), (.03, .042), (.06, .075), (.12, .13), (.158, .185), (.166, .215), (.158, .245), (.12, .27), (.06, .285), (.035, .295), (0, .296)]
         lathe((0, 0, 0), body, w); lathe((0, 0, 0), [(0, -.012), (.012, 0), (.03, .045), (0, .05)], mat('#6A5A50', .3, .02, 0, metal=.6))
-        lathe((0, 0, 0), [(.1605, .189), (.1705, .2), (.172, .215), (.1705, .23), (.1605, .243)], mat(PEACH, .4, .04, .04))
+        lathe((0, 0, 0), [(.1605, .189), (.1705, .2), (.172, .215), (.1705, .23), (.1605, .243)], mat('#F2794A', .4, .04, .04))
         lathe((0, 0, 0), [(.112, .2745), (.107, .284), (.078, .289), (.074, .283)], paint())
-        lathe((0, 0, 0), [(.088, .104), (.094, .1), (.121, .124), (.119, .129)], paint())
+        lathe((0, 0, 0), [(.088, .104), (.094, .1), (.121, .124), (.119, .129)], dk)
         lathe((0, 0, 0), [(.036, .29), (.024, .31), (.022, .36), (.03, .372), (0, .38)], dk); ball((0, 0, .395), .044, dk, (1, 1, .85))
 
 
@@ -130,10 +141,10 @@ MODELS = {
     'teddy': teddy, 'toy-soldier': toy_soldier, 'gift-small': gift_small, 'gift-final': gift_final,
     'paper-ball': paper_ball, 'ribbon-spool': ribbon_spool, 'yarn-ball': yarn_ball, 'spinning-top': spinning_top,
 }
-TURN = {'gift-small': (-62, -90)}     # start and easy start: another angle than targets.json, where that one looks unnatural
-LOOSE_MODELS = {'card-tall': lambda: card_model('tall', h=.36, closed=True), 'card-wide': lambda: card_model('wide', h=.28, closed=True)}
+TURN = {'gift-small': (-62, -90), 'bauble-gold': (118, -22)}     # start and easy start: another angle than targets.json, where that one looks unnatural
+LOOSE_MODELS = {'card-tall': lambda: card_model('tall', closed=True), 'card-wide': lambda: card_model('wide', closed=True)}
 # how a thing lies: pitch tips its top towards the camera (30 = as in the upright view), 'stand' = on its own base
 POSE = {'gift-final': dict(pose='stand'), 'gift-small': dict(pitch=30), 'mug-cocoa': dict(pitch=30), 'mug-candy': dict(pitch=30),
         **{f'book-{k}': dict(pitch=26) for k in ('red', 'green', 'blue')}, **{f'bauble-{k}': dict(pitch=22) for k in ('red', 'gold', 'frost', 'snow')},
-        'candle-pillar': dict(pitch=24), 'ribbon-spool': dict(pitch=28), 'spinning-top': dict(pitch=18), 'yarn-ball': dict(pitch=15)}
+        'bauble-gold': dict(pitch=4), 'candle-pillar': dict(pitch=24), 'ribbon-spool': dict(pitch=28), 'spinning-top': dict(pitch=18), 'yarn-ball': dict(pitch=15)}
 STANDS = ('mug-cocoa', 'mug-candy', 'gift-small', 'gift-final', 'teddy', 'toy-soldier', 'card-tall', 'card-wide', 'candle-pillar')

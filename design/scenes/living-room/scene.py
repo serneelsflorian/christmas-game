@@ -1,6 +1,6 @@
 """The living room: the complete set, in two light states and two layers, from one model.
 
-python scene.py state=on|off pass=room|front px=3 samples=128 out=<dir> [crop=x,y,w,h]     renders <dir>/<pass>-<state>.png
+python scene.py state=on|off pass=room|front px=2.5 samples=128 out=<dir> [crop=x,y,w,h]     renders <dir>/<pass>-<state>.png
 python scene.py publish=<dir> [q=82]     PNGs of <dir> -> render/*.webp, the thumb and the room's keys of render/render.json
 
 All positions follow design/targets.json: a number in a comment such as "ry 316" is a room coordinate.
@@ -16,6 +16,8 @@ import patterns as pt
 from lib import BLU, CA, CRM, F, GLD, GRN, P, RED, SA, ball, box, cyl, extr, fin, gold, group, hexc, lathe, light, mat, star, tor, tube, wood, woodv, wool
 
 RECT = [-120, -60, 630, 964]           # room rect with bleed
+EDGE = '#5C4B3E'                       # the page around the picture; the outer FADE units blend into it
+FADE = 44
 FRONT = [-122, 560, 510, 330]          # everything of the front layer lies inside
 PI, V = math.pi, Vector
 TOWARD = V((0, -CA, SA))               # to the camera
@@ -25,9 +27,9 @@ FRONT_OBJECTS = set()
 # strength of every light per state
 STATES = {
     'on': dict(sun=2.35, sun_col='#FFEFD6', fill=85, fill_col='#FFD2A0', amb=.40, amb_col='#F0D3C4', moon=.5, sky=.80, window=10,
-               fire=1.0, bulbs=2.4, lamp=1.0, candle=1.0, embers=2.4, expo=.14),
-    'off': dict(sun=.80, sun_col='#BCD0F6', fill=88, fill_col='#FFB470', amb=.48, amb_col='#A6B8E0', moon=2.6, sky=.62, window=30,
-                fire=0, bulbs=0, lamp=0, candle=0, embers=1.5, expo=.14),
+               fire=1.0, bulbs=2.4, lamp=1.0, candle=1.0, embers=2.4, expo=.19),
+    'off': dict(sun=.80, sun_col='#D0DAF0', fill=112, fill_col='#FFB26A', amb=.52, amb_col='#B9BED4', moon=1.7, sky=.62, window=30,
+                fire=0, bulbs=0, lamp=0, candle=0, embers=1.5, expo=.16),
 }
 S = STATES['on']
 
@@ -160,7 +162,7 @@ def architecture():
         x = x0 - rnd.random() * 1.5
         while x < x1:
             L = 1.9 + rnd.random() * 1.3
-            box((x + L / 2, -.2 - r * .44, -.05 + rnd.uniform(-.003, .003)), (L - .008, .431, .1), mat(rnd.choice(planks), .68, .12, .1, 4, stretch=(.8, 7, 7)), .012); x += L
+            box((x + L / 2, -.2 - r * .44, -.05 + rnd.uniform(-.003, .003)), (L - .004, .431, .1), mat(rnd.choice(planks), .68, .12, .1, 4, stretch=(.8, 7, 7)), .012); x += L
 
 
 def window():
@@ -170,7 +172,7 @@ def window():
     mesh('sky', [(cx - 2, 1.5, 1.5), (cx + 2, 1.5, 1.5), (cx + 2, 1.5, 6), (cx - 2, 1.5, 6)], [(0, 1, 2, 3)], n.done(n.add('Emission', col, on).outputs[0]))
     snow, dim = mat('#EAF2FC', .9, .03, .1, emit=.55 * on), mat('#C3D6EE', .9, .03, .1, emit=.5 * on)
     ball((cx + .5, 1.3, z_at(262, 1.3)), .8, dim, (1.5, .1, .6)); ball((cx - .45, 1.0, z_at(270, 1.0)), .8, snow, (1.5, .1, .55))
-    mx, mz = cx - .27, z_at(158, 1.4); ball((mx, 1.4, mz), .105, mat('#FFF6DC', .8, 0, 0, emit=1.7), (1, .2, 1)); halo((mx, 1.38, mz), .5, '#CFE0FF', .55, 0)
+    mx, mz = cx - .27, z_at(158, 1.4); ball((mx, 1.4, mz), .105, mat('#FFF6DC', .8, 0, 0, emit=1.7), (1, .2, 1)); halo((mx, 1.38, mz), .5, '#CFE0FF', .5, .45)
     for x, ry, s, y in ((.36, 243, .38, .75), (.12, 238, .27, .9), (-.36, 236, .25, .9)):
         z = z_at(ry, y); green = mat('#4F8C94' if y > .8 else '#2F7476', .85, .08, .1, emit=.12 * on)
         for k in range(3):
@@ -183,8 +185,8 @@ def window():
         box((cx + s * (w / 2 + .05), -.03, (z0 + z1) / 2), (.13, .1, h + .2), white, .025); box((cx + s * (w / 2 - .02), .07, (z0 + z1) / 2), (.05, .1, h), white, .015)
     box((cx, -.03, z1 + .05), (w + .24, .1, .13), white, .025); box((cx, .07, z1 - .02), (w, .1, .05), white, .015); box((cx, .07, z0 + .03), (w, .1, .06), white, .015)
     box((cx, .07, (z0 + z1) / 2), (.045, .07, h), white, .015); box((cx, .07, z0 + h * .56), (w, .07, .045), white, .015)
-    # sill: cards stand at ry 244, y -.27
-    zs = z_at(244, -.27); box((cx, -.19, zs - .045), (1.56, .42, .09), white, .03); box((cx, -.06, zs - .13), (1.36, .16, .09), white, .025)
+    # sill: cards stand at ry 244, y -.36, clear of the curtains
+    zs = z_at(244, -.36); box((cx, -.23, zs - .045), (1.56, .50, .09), white, .03); box((cx, -.06, zs - .13), (1.36, .16, .09), white, .025)
     for kind, r in (('snow', (27, 218, 22, 26)), ('tree', (76, 220, 21, 24)), ('star', (136, 216, 22, 28))): fit(lambda: pt.card_model(kind), r, z=zs, stretch=True)
     # curtains to the sill, held by a tie, on a brass rod
     zr = z_at(112, -.12); rod = gold(); tube([(.12, -.12, zr), (cx, -.12, zr), (1.7, -.12, zr)], .018, rod)
@@ -208,10 +210,11 @@ SPRIGS = {}
 def sprig(size='tree'):
     """Fir twig along +z, length 1, needles all around it; a few shared meshes, coloured dark at the stem, light at the tips."""
     if not SPRIGS:
-        n = Nodes('needles'); t = n.add('Attribute', attribute_name='tip').outputs['Fac']; r = n.add('ObjectInfo').outputs['Random']
-        dark = n.mix(r, hexc('#12492F'), hexc('#1C5B38')); tip = n.mix(r, hexc('#2F8553'), hexc('#4E9F5E'))
-        m = n.done(n.principled(n.mix(t, dark, tip), .62, Subsurface_Weight=.05, Subsurface_Scale=.05))
-        for kind, count, seeds in (('tree', 58, 4), ('fine', 40, 3)):
+        def needles(lo, hi, tip0, tip1):
+            n = Nodes('needles'); t = n.add('Attribute', attribute_name='tip').outputs['Fac']; r = n.add('ObjectInfo').outputs['Random']
+            return n.done(n.principled(n.mix(t, n.mix(r, hexc(lo), hexc(hi)), n.mix(r, hexc(tip0), hexc(tip1))), .62, Subsurface_Weight=.05, Subsurface_Scale=.05))
+        green, light_green = needles('#14502F', '#1F623C', '#338A57', '#54A664'), needles('#2A7046', '#357D4C', '#5BAA6A', '#7FC07E')
+        for kind, count, seeds, m in (('tree', 58, 4, green), ('fine', 40, 3, green), ('wreath', 40, 3, light_green)):
             for q in range(seeds):
                 rnd = random.Random(20 + q); v, f, tips = [], [], []
                 def needle(b, d, L, r):
@@ -277,10 +280,54 @@ def wreath():
     for ring, k in ((0, 34), (1, 34), (2, 30)):
         for i in range(k):
             a = 2 * PI * i / k + ring * .1; o = V((math.cos(a), 0, math.sin(a))); tan = V((-math.sin(a), 0, math.cos(a)))
-            put_sprig(rnd, c + o * R + V((0, -.02 - ring * .03, 0)), tan + o * rnd.uniform(-.55, .6) + V((0, -.25 * ring - .1, 0)), .15, 'fine', 1.35)
-    for i in range(6): a = 2 * PI * i / 6 + .52; ball(c + V((R * math.cos(a), -.1, R * math.sin(a))), .023, mat('#E9D2A6', .5, .08, .05))
+            put_sprig(rnd, c + o * R + V((0, -.02 - ring * .03, 0)), tan + o * rnd.uniform(-.55, .6) + V((0, -.25 * ring - .1, 0)), .15, 'wreath', 1.35)
+    for i in range(5):                                  # berries in pairs
+        a = PI / 2 + 2 * PI * i / 5 + (.63 if i else .63)
+        if abs(a - 1.5 * PI) > .3:
+            for k in (-1, 1): ball(c + V(((R + .012 * k) * math.cos(a + .13 * k), -.19, (R + .012 * k) * math.sin(a + .13 * k) + .06)), .026, mat('#D0493E', .3, .05, 0))
     tube([c + V((0, -.01, R)), P(187, 172, -.03)], .008, wool('#B4453C')); ball(P(187, 172, -.03), .016, gold())
-    with group(c + V((0, -.24, -R - .03)), FACING): pt.big_bow((0, 0, -.03), wool('#B4453C'), .15)
+    with group(c + V((0, -.32, -R + .06)), FACING): pt.big_bow((0, 0, -.03), mat('#D0493E', .7, .08, .1, 40), .155)
+
+
+# ---------- pattern cues: the patterns of the items, bold enough to read at 1 px per unit
+CREAM = lambda: mat('#FFF8E8', .5, .02, 0)
+SEA = '#3677B4'                        # the frost blue, deep enough to carry cream lines in greyscale
+
+
+def tag(kind, R=.11):
+    """Round enamel tag with a cream rim, facing -y, R with the rim. Tree: red gold frost snow; mantel: dots flake holly."""
+    w = CREAM(); r = R * .86; y = -.026
+    col = {'red': '#B81D1E', 'gold': '#DB920F', 'frost': SEA, 'snow': '#FFF8E8', 'dots': '#B81D1E', 'flake': SEA, 'holly': '#23734C'}[kind]
+    cyl((0, .012, 0), R * .97, .036, w, (PI / 2, 0, 0), .008); cyl((0, -.004, 0), r, .036, mat(col, .5, .04, .03), (PI / 2, 0, 0), .003)
+    tor((0, -.018, 0), R * .905, R * .095, w, (PI / 2, 0, 0))
+    if kind == 'red':                                  # runs from rim to rim, so that it is a band and not a letter
+        z = [V((r * (-.95 + .38 * i), y, r * (.27 if i % 2 else -.27))) for i in range(6)]
+        for a, b in zip(z, z[1:]): tube([a, b], r * .135, w)
+    if kind == 'gold':
+        berry = mat('#8E1832', .5, .04, .03); h = r * .44; e = math.sqrt(r * r - h * h)
+        extr([(-e, -h, 1), (e, -h, 1), (r * .97, 0), (e, h, 1), (-e, h, 1), (-r * .97, 0)], .014, berry, (0, y + .002, 0), bev=.003)
+        for i in (-1, 0, 1): ball((i * r * .56, y - .006, 0), r * .23, w, (1, .4, 1))
+    if kind == 'frost':
+        for k in (-1, 0, 1): tube([(k * r * .12, y, r * .84), (k * r * .56, y, 0), (k * r * .12, y, -r * .84)], r * .13, w)
+    if kind == 'snow': pt.snowflake(r * .86, mat('#2563A0', .5, .03, 0), (0, y, 0), r * .13)
+    if kind == 'flake': pt.snowflake(r * .84, w, (0, y, 0), r * .13)
+    if kind == 'dots':
+        for a, b in ((0, 0), (-.46, .42), (.46, .42), (-.46, -.42), (.46, -.42)): ball((a * r, y + .003, b * r), r * .215, w, (1, .45, 1))
+    if kind == 'holly': pt.holly(r * .84, w, mat('#D23A34', .4, .03, 0), (0, y, r * .12), r * .12)
+
+
+def coaster(kind, R=.21, th=.03):
+    """Coaster lying flat. cocoa: one cream diamond on the berry band; candy: broad cream stripes on berry."""
+    w, berry = CREAM(), mat(pt.BERRY, .5, .05, .04); r = R * .87; cyl((0, 0, th / 2), R, th, w, bev=.008)
+    if kind == 'cocoa':
+        h = r * .56; arc = [(r * math.cos(a), r * math.sin(a), 1) for a in [math.asin(.56) * (k / 5 - 1) for k in range(11)]]
+        extr(arc + [(-x, -z, 1) for x, z, _ in arc], .012, berry, (0, 0, th + .001), (-PI / 2, 0, 0), .003); pt_ = r * .52
+        extr([(0, pt_, 1), (pt_ * .95, 0, 1), (0, -pt_, 1), (-pt_ * .95, 0, 1)], .012, w, (0, 0, th + .009), (-PI / 2, 0, 0), .003)
+    else:
+        cyl((0, 0, th / 2 + .006), r, th, berry, bev=.003)
+        for i in (-1, 0, 1):
+            o = i * r * .60; h = math.sqrt(r * r * .97 - (abs(o) + r * .13) ** 2)
+            box((o * .8, -o * .6, th + .007), (r * .27, h * 2, .012), w, .004, (0, 0, -math.atan2(.6, .8)))
 
 
 # ---------- tree
@@ -311,7 +358,8 @@ def on_tree(rx, ry, out=.06):
     return V((rx / 100, y, z_at(ry, y)))
 
 
-MEDALS = (('snow', 105, 305, 318), ('red', 87, 367, 380), ('gold', 135, 415, 428), ('frost', 77, 457, 470))
+# tag, its centre, and the top of the bauble's box: no tag reaches into a target box
+MEDALS = (('snow', 105, 304.5, 105, 318), ('red', 81.5, 367, 87, 380), ('gold', 135, 415.5, 135, 428), ('frost', 77, 457.5, 77, 470))
 
 
 def tree():
@@ -332,7 +380,7 @@ def tree():
                 put_sprig(rnd, tip - d * L * .8, d, L * rnd.uniform(.9, 1.1), 'tree', .92)
     for k in range(7): a = 2 * PI * k / 7; put_sprig(rnd, (TX, TY, TOP - .16), (math.cos(a) * .5, math.sin(a) * .5, 1), .17)
     # string of lights: one swag per tier, wire on the branches, clear of the ornament tags
-    clear = lambda p: all(math.hypot(p.x * 100 - m[1], lib.FLOOR - (p.z * CA + p.y * SA) * 100 - y) > 15 for m in MEDALS for y in (m[2], m[3] + 2))
+    clear = lambda p: (lambda x, y: all(math.hypot(x - m[1], y - m[2]) > 24 and math.hypot(x - m[3], y - m[4]) > 13 for m in MEDALS))(p.x * 100, lib.FLOOR - (p.z * CA + p.y * SA) * 100)
     wire = []
     for i in range(TIERS - 1):
         z, R = tier(i); z1, R1 = tier(i + 1); n = 26
@@ -343,14 +391,17 @@ def tree():
     for p in along(wire, .205):
         if p.y < TY + .12 and clear(p): bulb(p + V((0, -.03, .035)), True, .029)
     # ornament tags with a hook: the cue of each bauble
-    for kind, x, y, hook in MEDALS:
-        p = on_tree(x, y, .11)
-        with group(p, FACING): pt.medal(kind, .078)
-        q = lambda dx, ry: V((p.x + dx, p.y - .012, z_at(ry, p.y - .012)))
-        tube([q(0, y + 7), q(0, y + 11), q(.012, y + 14.5), q(.034, y + 14), q(.036, y + 10.5)], .013, gold())
-    with group((TX, TY - .1, TOP + .05), FACING):
-        star((0, 0, .07), .165, mat('#EBA92C', .36, .04, .03), .09)
-        cyl((0, .02, -.09), .035, .12, gold())
+    for kind, x, y, bx, hook in MEDALS:
+        p = on_tree(x, y, .11); yy = min(p.y, on_tree(bx, hook + 3, .06).y)
+        with group(p, FACING): tag(kind)
+        q = lambda dx, ry: V((bx / 100 + dx, yy, z_at(ry, yy)))
+        tube([q(0, y + 10.5), q(0, hook - .5), q(.012, hook + 3.6), q(.036, hook + 3), q(.038, hook - 1)], .0125, gold())
+    with group((TX, TY - .1, TOP + .115), FACING):
+        R, v, f = .185, [(0, -.085, .07), (0, .05, .07)], []                              # faceted, so that it keeps its shape in every light
+        for i in range(10): a = PI / 2 + i * PI / 5; q = R if i % 2 == 0 else R * .47; v.append((q * math.cos(a), 0, .07 + q * math.sin(a)))
+        for i in range(10): j = (i + 1) % 10; f += [(0, 2 + i, 2 + j), (1, 2 + j, 2 + i)]
+        o = mesh('star', v, f, mat('#EA9C0A', .34, .04, .03, metal=.3), False); q = o.modifiers.new('b', 'BEVEL'); q.width = .010; q.segments = 3
+        cyl((0, .03, -.10), .035, .16, gold())
     if S['bulbs']: halo((TX, TY - .1, TOP + .12), .42, '#FFB84A', .4, -.3)
     # a few wooden beads and snow-white pine stars would compete with the cues: the tree stays plain
 
@@ -407,7 +458,7 @@ def fire():
 
 def fireplace():
     rnd = random.Random(6); tones = ['#CFC4B4', '#BFB1A0', '#D9D0C2', '#B5A797', '#C7B8A4', '#C3BBB0']; stone = lambda: mat(rnd.choice(tones), .88, .12, .55, 7)
-    mortar = mat('#9A8B7B', .95, .1, .4, 20); yf = -.10; x0, x1 = FX - .81, FX + .81; top = MANTEL - .18; Ra = .47; zc = z_at(420, yf) - Ra      # arch: rx 247..341, ry 420
+    mortar = mat('#9A8B7B', .95, .1, .4, 20); yf = -.02; x0, x1 = FX - .81, FX + .81; top = MANTEL - .18; Ra = .47; zc = z_at(420, yf) - Ra      # arch: rx 247..341, ry 420
     arch = [(FX + Ra * math.cos(a), zc + Ra * math.sin(a), 1) for a in [PI * k / 24 for k in range(25)]]
     extr([(x1, .0, 1), (x1, top, 1), (x0, top, 1), (x0, .0, 1), (FX - Ra, .0, 1)] + arch[::-1] + [(FX + Ra, .0, 1)], .11, mortar, (0, yf + .055, 0), bev=.004)
     # firebox: dark brick, open at the front
@@ -436,8 +487,8 @@ def fireplace():
     x = FX - .90; yh = -.44
     for w in (.52, .74, .56): box((x + w / 2, yh / 2 - .02, HEARTH / 2), (w - .014, -yh + .04, HEARTH), mat(rnd.choice(tones[:3]), .85, .1, .4, 7), .035); x += w
     # toy stand: a turned disc with painted feet marks for the soldier (feet at ry 556)
-    c = V((3.57, F(0, 555 + HEARTH * CA * 100).y, HEARTH)); cyl(c + V((0, 0, .018)), .138, .036, wood('#6E4227'), bev=.012); cyl(c + V((0, 0, .03)), .112, .02, mat(CRM, .5, .04, .04), bev=.006); cyl(c + V((0, 0, .035)), .092, .02, mat('#3F7F62', .5, .04, .04), bev=.006)
-    for s in (-1, 1): ball(c + V((s * .035, -.005, .046)), .026, mat(CRM, .5, .04, 0), (.8, 1.7, .15))
+    c = V((3.57, F(0, 555 + HEARTH * CA * 100).y, HEARTH)); cyl(c + V((0, 0, .018)), .138, .036, wood('#6E4227'), bev=.012); cyl(c + V((0, 0, .03)), .124, .02, mat('#FFF6E4', .5, .04, .04), bev=.006); tor(c + V((0, 0, .04)), .094, .009, mat('#C9483E', .5, 0, 0), (0, 0, 0), (1, 1, .4))
+    for s in (-1, 1): ball(c + V((s * .035, -.005, .04)), .024, mat('#5A3A28', .5, .04, 0), (.8, 1.9, .2))
     fire()
 
 
@@ -446,9 +497,9 @@ def mantel():
     box((cx, MANTEL_Y / 2, MANTEL - h / 2), (w, -MANTEL_Y, h), oak, .035); box((cx, -.27, MANTEL - h - .035), (w - .16, .5, .08), wood('#8F5833'), .02)
     for s in (-1, 1): box((FX + s * .70, -.30, MANTEL - .36), (.13, .4, .3), wood('#8F5833'), .04)
     # plaques with the stocking patterns, brass hooks under them (stocking loops at ry 335)
-    for kind, x in (('red', 243), ('frost', 293), ('green', 343)):
-        y = MANTEL_Y - .012; z = z_at(325.5, y)
-        with group((x / 100, y, z), FACING): cyl((0, .012, 0), .094, .03, wood('#6E4227'), (PI / 2, 0, 0), .01); pt.stud(kind, .076, (0, -.012, 0))
+    for kind, x in (('dots', 243), ('flake', 293), ('holly', 343)):
+        y = MANTEL_Y - .012; z = z_at(323.4, y)
+        with group((x / 100, y, z), FACING): tag(kind)
         q = lambda dx, ry, yy=y - .02: (x / 100 + dx, yy, z_at(ry, yy))
         tube([q(0, 333), q(0, 337), q(.012, 341.5), q(.036, 341), q(.04, 337)], .014, gold())
     # brass dishes: empty at ry 316 left, the same one under the room's own candle right
@@ -463,7 +514,7 @@ def mantel():
 
 
 def shelf():
-    D = SHELF_D; yb = -.30; oak, dark = wood('#A86C40'), woodv('#8A5C3A'); X0, X1 = 2.14, 3.745; cx = (X0 + X1) / 2
+    D = SHELF_D; yb = -.30; oak, dark = wood('#A86C40'), woodv('#A97B52'); X0, X1 = 2.14, 3.745; cx = (X0 + X1) / 2
     zm, zb = z_at(210, yb), z_at(282, yb); zt = z_at(143, -D)
     box((cx, -.02, (zt + zb) / 2), (X1 - X0, .04, zt - zb), dark, 0)
     for z in (zt, zm, zb): box((cx, -D / 2, z - .035), (X1 - X0 - (.0 if z != zt else -.08), D + (.05 if z == zt else 0), .07), oak, .018)
@@ -489,8 +540,7 @@ def shelf():
 def frame_patch():
     """Where the photo frame hung: unfaded wallpaper and a nail."""
     a, b = P(172, 280, -.004), P(202, 242, -.004)
-    box(((a.x + b.x) / 2, -.0015, (a.z + b.z) / 2), (b.x - a.x + .016, .002, b.z - a.z + .016), mat('#B3946A', .9, .05, .05), 0)
-    o = mesh('patch', [(a.x, -.006, a.z), (b.x, -.006, a.z), (b.x, -.006, b.z), (a.x, -.006, b.z)], [(0, 1, 2, 3)], wallpaper('#FFFBF0', '#FAF0DA', '#E9D9B8', 'fresh wallpaper'))
+    mesh('patch', [(a.x, -.002, a.z), (b.x, -.002, a.z), (b.x, -.002, b.z), (a.x, -.002, b.z)], [(0, 1, 2, 3)], wallpaper('#FFFBF0', '#FAF0DA', '#E9D9B8', 'fresh wallpaper'))
     n = P(187, 246, -.03); cyl(n, .013, .06, gold(), (PI / 2, 0, 0), 0); ball(n + V((0, -.03, 0)), .023, gold(), (1, .5, 1))
 
 
@@ -523,7 +573,7 @@ def table():
     box((2, -2.90, .165), (1.40, .06, .092), leg, .02); box((2, -2.48, .165), (1.40, .06, .092), leg, .02)
     y = lambda ry: ((lib.FLOOR - ry) / 100 - zt * CA) / SA
     for kind, x in (('cocoa', 150), ('candy', 246)):
-        with group((x / 100, y(649.5), zt)): pt.coaster(kind, .19, .028)
+        with group((x / 100, y(648), zt)): coaster(kind)
     c = V((1.98, y(645.5), zt)); white = mat('#FFFBF2', .2, .02, 0)
     lathe(c, [(0, .006), (.09, .006), (.155, .03), (.16, .036), (.152, .04), (.09, .018), (0, .016)], white); tor(c + V((0, 0, .037)), .156, .005, mat('#5E8468', .3, 0, 0))
     dough, choc = mat('#CF9250', .8, .18, .5, 20), mat('#5B351F', .5, 0, 0); rnd = random.Random(9)
@@ -560,7 +610,7 @@ def armchair():
     with group((cx, -5.83, 0)):                                                          # y 0 is the front of the arms
         for x in (-.92, .92):
             for y in (.08, .75): cyl((x, y, .06), .05, .13, foot, r2=.07)
-        box((0, .40, .43), (2.04, .82, .66), w, .10); box((0, .685, .80), (1.38, .33, 1.02), w, .13)            # base, back
+        box((0, .40, .415), (2.04, .82, .69), w, .10); box((0, .685, .80), (1.38, .33, 1.02), w, .13)            # base, back
         box((0, .26, .82), (1.12, .60, .27), seat, .10); q = []                          # seat cushion with piping
         for X, Y, a0 in ((1, 1, 0), (-1, 1, PI / 2), (-1, -1, PI), (1, -1, 1.5 * PI)):
             for k in range(4): a = a0 + PI / 2 * k / 3; q.append((X * .45 + .105 * math.cos(a), .26 + Y * .19 + .105 * math.sin(a)))
@@ -614,10 +664,10 @@ def lights():
     old = set(bpy.data.objects)
     light('SUN', (-3, -9, 9), S['sun'], S['sun_col'], .2, (2, 0, 0)); light('AREA', (5.5, -7, 6), S['fill'], S['fill_col'], 5, (2, -1, 1)); lib.ambient(S['amb_col'], S['amb'])
     light('SUN', (-.5, 3.4, 8.6), S['moon'], '#A9C8FF', .05, (2.4, -3.4, 0))                 # moonlight through the window onto the floor
-    light('AREA', (.91, -.35, 4.1), S['window'], '#A8CBFF', 1.0, (1.3, -4, 0))             # sky and snow light
+    light('AREA', (.91, -.7, 4.5), S['window'], '#A8CBFF', 1.0, (1.3, -4, 0))             # sky and snow light
     if S['fire']:
         light('POINT', (FX, .16, .62), 17, '#FF8A3A', .14); light('POINT', (FX, -.42, .60), 20, '#FF9A4A', .22)
-    else: light('POINT', (FX, .1, .42), .9, '#FF6A2A', .1)
+    else: light('POINT', (FX, .05, .5), 4.5, '#FF6A24', .14); light('POINT', (FX, -.5, .5), 3, '#FF8A40', .2)
     for o in set(bpy.data.objects) - old: o.visible_camera = False
 
 
@@ -644,16 +694,24 @@ def publish(src, q=82):
     from PIL import Image
     R = os.path.join(HERE, 'render'); os.makedirs(R, exist_ok=True); path = os.path.join(R, 'render.json')
     im = {s: Image.open(os.path.join(src, f'room-{s}.png')).convert('RGB') for s in STATES}; px = im['on'].width / RECT[2]
-    for s in STATES: im[s].save(os.path.join(R, f'room-{s}.webp'), 'WEBP', quality=q, method=6)
+    for s in STATES: fade(im[s], px).save(os.path.join(R, f'room-{s}.webp'), 'WEBP', quality=q, method=6)
     fr = {s: Image.open(os.path.join(src, f'front-{s}.png')).convert('RGBA') for s in STATES}; fx = fr['on'].width / FRONT[2]
     bb = fr['on'].getchannel('A').point(lambda a: 255 if a > 2 else 0).getbbox()
     for s in STATES: fr[s].crop(bb).save(os.path.join(R, f'front-{s}.webp'), 'WEBP', quality=q, method=6, alpha_quality=92)
     data = json.load(open(path)) if os.path.exists(path) else {}
-    strip = im['on'].resize((RECT[2], RECT[3])); edge = [strip.crop((x, 0, x + 4, RECT[3])).resize((1, 1), Image.BOX).getpixel((0, 0)) for x in (0, RECT[2] - 4)]
-    data.update(room={'off': 'room-off.webp', 'on': 'room-on.webp', 'rect': RECT}, edge='#%02x%02x%02x' % tuple((a + b) // 2 for a, b in zip(*edge)),
+    data.update(room={'off': 'room-off.webp', 'on': 'room-on.webp', 'rect': RECT}, edge=EDGE,
                 front={'off': 'front-off.webp', 'on': 'front-on.webp', 'rect': [round(FRONT[0] + bb[0] / fx, 3), round(FRONT[1] + bb[1] / fx, 3), round((bb[2] - bb[0]) / fx, 3), round((bb[3] - bb[1]) / fx, 3)]}, thumb='thumb.webp')
     if not os.path.exists(os.path.join(R, 'thumb.webp')) or 'items' not in data: thumb(im['on'], px, R)
-    bake.write_manifest(path, data); print({f: os.path.getsize(os.path.join(R, f)) for f in sorted(os.listdir(R)) if f.endswith('.webp')}, data['front'], data['edge'])
+    bake.write_manifest(path, data); print({f: os.path.getsize(os.path.join(R, f)) for f in sorted(os.listdir(R)) if f.endswith('.webp')}, data['front'])
+
+
+def fade(im, px):
+    """The outer FADE units on all sides blend into EDGE; phones never show that far out."""
+    import numpy as np
+    from PIL import Image, ImageColor
+    a = np.asarray(im, float); h, w = a.shape[:2]; ease = lambda n: np.clip((np.minimum(np.arange(n), np.arange(n)[::-1])) / (FADE * px) - .04, 0, 1)
+    m = np.minimum.outer(ease(h), ease(w)); m = (m * m * (3 - 2 * m))[..., None]
+    return Image.fromarray((a * m + np.array(ImageColor.getrgb(EDGE), float) * (1 - m)).round().astype('uint8'), 'RGB')
 
 
 def thumb(im, px, R, origin=(RECT[0], RECT[1])):

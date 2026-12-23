@@ -64,28 +64,28 @@
    "upright": {
     "src": "items/card-wide.webp",
     "rect": [
-     2.0,
+     1.33,
      -1.0,
-     32.0,
+     33.33,
      28.0
     ]
    },
    "loose": {
     "src": "items/card-wide-loose.webp",
     "rect": [
+     -2.87,
      -5.2,
-     -6.87,
-     48.67,
-     40.67
+     47.0,
+     37.0
     ]
    },
    "shadow": {
     "src": "items/card-wide-shadow.webp",
     "rect": [
      2.0,
-     12.5,
-     45.0,
-     15.0
+     11.0,
+     42.5,
+     16.5
     ]
    }
   },
@@ -93,19 +93,19 @@
    "upright": {
     "src": "items/paper-ball.webp",
     "rect": [
+     0.33,
      -1.0,
-     -0.33,
-     32.0,
-     28.67
+     29.33,
+     30.0
     ]
    },
    "loose": {
     "src": "items/paper-ball-loose.webp",
     "rect": [
-     -1.85,
-     -1.85,
-     44.0,
-     40.0
+     0.15,
+     -4.18,
+     40.67,
+     45.0
     ]
    }
   },
@@ -189,19 +189,19 @@
    "loose": {
     "src": "items/bauble-gold-loose.webp",
     "rect": [
-     -0.92,
-     2.75,
-     49.0,
-     50.67
+     -3.25,
+     2.42,
+     52.0,
+     45.33
     ]
    },
    "looseEasy": {
     "src": "items/bauble-gold-loose-easy.webp",
     "rect": [
-     -0.92,
      -0.58,
+     0.42,
      48.67,
-     50.67
+     49.67
     ]
    }
   },
@@ -211,7 +211,7 @@
     "rect": [
      0.33,
      -1.0,
-     33.67,
+     33.33,
      42.0
     ]
    },
@@ -247,18 +247,18 @@
    "loose": {
     "src": "items/book-red-loose.webp",
     "rect": [
-     -15.88,
+     -15.55,
      6.12,
-     71.33,
+     71.0,
      52.0
     ]
    },
    "looseEasy": {
     "src": "items/book-red-loose-easy.webp",
     "rect": [
-     -15.88,
+     -15.55,
      6.12,
-     72.0,
+     71.67,
      52.33
     ]
    }
@@ -288,15 +288,15 @@
      -1.55,
      0.45,
      53.0,
-     66.33
+     66.67
     ]
    },
    "looseEasy": {
     "src": "items/book-green-loose-easy.webp",
     "rect": [
-     -8.88,
+     -9.21,
      0.45,
-     64.0,
+     64.33,
      68.0
     ]
    }
@@ -335,7 +335,7 @@
      2.68,
      -1.99,
      50.33,
-     52.0
+     52.33
     ]
    },
    "shadow": {
@@ -353,9 +353,9 @@
     "src": "items/mug-candy.webp",
     "rect": [
      -1.0,
-     0.33,
+     0.67,
      44.0,
-     37.33
+     36.67
     ]
    },
    "loose": {
@@ -370,9 +370,9 @@
    "shadow": {
     "src": "items/mug-candy-shadow.webp",
     "rect": [
-     0.0,
+     0.5,
      17.5,
-     53.5,
+     53.0,
      22.0
     ]
    }
@@ -524,10 +524,10 @@
    "loose": {
     "src": "items/photo-frame-loose.webp",
     "rect": [
-     -5.87,
+     -6.21,
      3.46,
-     44.67,
-     32.33
+     45.33,
+     32.67
     ]
    }
   },
@@ -582,9 +582,9 @@
    "shadow": {
     "src": "items/toy-soldier-shadow.webp",
     "rect": [
-     2.0,
+     2.5,
      32.0,
-     48.5,
+     48.0,
      19.5
     ]
    }
@@ -593,28 +593,28 @@
    "upright": {
     "src": "items/card-tall.webp",
     "rect": [
-     0.67,
+     0.33,
      -1.0,
-     22.67,
+     23.33,
      34.0
     ]
    },
    "loose": {
     "src": "items/card-tall-loose.webp",
     "rect": [
-     -7.0,
+     -4.33,
      4.0,
-     40.0,
-     25.33
+     38.33,
+     25.0
     ]
    },
    "shadow": {
     "src": "items/card-tall-shadow.webp",
     "rect": [
      0.5,
-     16.5,
-     39.0,
-     17.0
+     17.5,
+     38.5,
+     16.0
     ]
    }
   },
@@ -631,10 +631,10 @@
    "loose": {
     "src": "items/yarn-ball-loose.webp",
     "rect": [
-     -2.27,
-     -3.93,
-     43.33,
-     43.33
+     -1.93,
+     -3.6,
+     43.0,
+     42.67
     ]
    }
   },
@@ -664,7 +664,7 @@
     "rect": [
      1.33,
      -1.0,
-     69.67,
+     69.33,
      66.0
     ]
    },
@@ -673,7 +673,7 @@
     "rect": [
      1.33,
      -1.0,
-     69.67,
+     69.33,
      66.0
     ]
    },
@@ -689,19 +689,19 @@
    "looseEasy": {
     "src": "items/gift-final-loose-easy.webp",
     "rect": [
-     0.83,
+     1.17,
      -1.17,
-     103.67,
-     67.0
+     103.33,
+     66.67
     ]
    },
    "shadow": {
     "src": "items/gift-final-shadow.webp",
     "rect": [
      4.0,
-     35.0,
+     34.5,
      101.0,
-     30.5
+     31.0
     ]
    },
    "open": {
@@ -709,7 +709,7 @@
     "rect": [
      -24.0,
      -10.0,
-     146.67,
+     146.0,
      86.0
     ]
    }
@@ -721,7 +721,7 @@
    "rect": [
     190.0,
     257.0,
-    50.67,
+    50.33,
     50.33
    ]
   }
@@ -736,7 +736,7 @@
    964
   ]
  },
- "edge": "#bd9b75",
+ "edge": "#5C4B3E",
  "front": {
   "off": "front-off.webp",
   "on": "front-on.webp",

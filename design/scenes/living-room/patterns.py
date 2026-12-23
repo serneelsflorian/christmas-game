@@ -251,28 +251,39 @@ def book_model(col=RED, emblem='star', w=.24, h=.475, d=.28, band=True):
     if emblem == 'dot': ball(c, R * .5, gold(), (1, .3, 1))
 
 
+def _leaf_panel(x0, x1, z0, z1, th, m, c=(0, 0, 0), r=.022, bev=.003):
+    """Upright sheet with rounded corners, thickness along y."""
+    p = []
+    for cx, cz, a0 in ((x1 - r, z1 - r, 0), (x0 + r, z1 - r, 90), (x0 + r, z0 + r, 180), (x1 - r, z0 + r, 270)):
+        p += [(cx + r * math.cos(math.radians(a0 + t)), cz + r * math.sin(math.radians(a0 + t)), 1) for t in (0, 22, 45, 68, 90)]
+    return extr(p, th, m, c, bev=bev)
+
+
 def card_model(kind, w=None, h=None, closed=False):
-    """Folded greeting card, standing open like a tent (closed: folded flat, for lying about). kind: tall (green, tree) | wide (red, night landscape);
+    """Folded greeting card standing half open like a book: fold on the left, the picture on the front leaf, which swings
+    towards the viewer, the cream inside behind it (closed: open only a little, for lying about).
+    kind: tall (green, cream tree with a gold star) | wide (red, big moon over hills);
     decor cards: snow (blue, snowflake) | tree (kraft, green tree) | star (cream, red star) | bauble (cream, gold ball)."""
-    base = {'tall': (GRN, .24, .34), 'wide': (RED, .36, .27), 'snow': (BLU, .22, .28), 'tree': ('#D9A865', .21, .26), 'star': (CRM, .22, .3), 'bauble': (CRM, .2, .26)}[kind]
-    col = paper(base[0]); w = w or base[1]; h = h or base[2]; a = .13; t = .014
-    with group((0, 0 if closed else .035, 0), (0 if closed else -.38, 0, 0)): box((0, .004, h * .49), (w * .98, t, h * .97), paper('#F3E3C4'), .004)       # back leaf
-    with group((0, -.022 if closed else -.06, 0), (0 if closed else -a, 0, 0)):
-        box((0, 0, h / 2), (w, t, h), col, .005); y = -t / 2 - .003
-        if kind == 'tall':
-            e = .016; W, H = w / 2 - e, h - 2 * e
-            for c, s in (((0, y, e), (W * 2, .006, .007)), ((0, y, h - e), (W * 2, .006, .007)), ((-W, y, h / 2), (.007, .006, H)), ((W, y, h / 2), (.007, .006, H))): box(c, s, gold(), 0)
-            tree_emblem(h * .37, paper(CRM), paper('#8A5630'), (0, y, h * .46), .014, gold())
-        elif kind == 'wide':
-            W, H = w * .84, h * .76; box((0, y, h / 2), (W, .005, H), paper('#223A66'), .001); z0 = h / 2 - H / 2; y -= .005
-            extr([(-W / 2, 0, 1), (W / 2, 0, 1), (W / 2, H * .3, 1), (W * .22, H * .42), (-W * .12, H * .26), (-W / 2, H * .38, 1)], .008, paper('#FFFFFF'), (0, y, z0), bev=.001)
-            ball((W * .27, y, z0 + H * .76), H * .15, paper('#FFE9A8'), (1, .2, 1))
-            tree_emblem(H * .3, paper(GRN), paper('#8A5630'), (-W * .24, y - .006, z0 + H * .5), .008)
-            for x, z in ((.02, .86), (.12, .62), (-.42, .82), (-.06, .62)): ball((x * W, y, z0 + z * H), .007, paper('#FFFFFF'), (1, .5, 1))
-        elif kind == 'snow': snowflake(w * .38, paper(CRM), (0, y, h * .5), w * .04)
-        elif kind == 'tree': tree_emblem(h * .33, paper(GRN), paper('#8A5630'), (0, y, h * .48), .012)
-        elif kind == 'star': star_emblem(w * .34, paper(RED), (0, y, h * .5), .014)
-        elif kind == 'bauble': ball((0, y, h * .42), w * .26, mat(GLD, .4, .05, 0), (1, .25, 1)); box((0, y, h * .42 + w * .3), (.03, .012, .02), paper('#8A5630'), .003); tube([(0, y, h * .42 + w * .3), (0, y, h * .98)], .004, paper('#8A5630'))
+    base = {'tall': (GRN, .23, .30), 'wide': (RED, .37, .215), 'snow': (BLU, .22, .25), 'tree': ('#D9A865', .21, .24), 'star': (CRM, .22, .27), 'bauble': (CRM, .2, .24)}[kind]
+    w = w or base[1]; h = h or base[2]; t = .012; wide = kind == 'wide'; col = paper(base[0]); inside = paper('#FFF6DF')
+    front = math.radians((15 if wide else 20) if closed else (31 if wide else 40)); back = math.radians(0 if closed else 7)
+    with group((-w * .47, 0, 0)):
+        with group((0, 0, 0), (0, 0, back)):
+            _leaf_panel(0, w * 1.02, 0, h, t, col, (0, t, 0)); _leaf_panel(.004, w * 1.015, .004, h - .004, .006, inside, (0, 0, 0), bev=.001)
+            for z, q in ((.62, .3), (.48, .3), (.34, .2)): box((w * (.96 - q / 2), -.005, h * z), (w * q, .003, h * .025), paper('#B99C78'), 0)      # lines of writing
+        with group((0, -t * .7, 0), (0, 0, -front)):
+            _leaf_panel(0, w, 0, h, t, col); y = -t / 2 - .003; x = w / 2
+            if kind == 'tall': tree_emblem(h * .41, paper('#FFF8E6'), paper('#FFF8E6'), (x, y, h * .47), .016, mat(GLD, .4, .04, 0))
+            elif wide:
+                W, H, e = w * .88, h * .8, h * .1; _leaf_panel(x - W / 2, x + W / 2, e, e + H, .006, paper('#1E3767'), (0, y, 0), .016, .001)
+                ball((x + W * .14, y - .003, e + H * .64), H * .26, paper('#FFE9A8'), (1, .14, 1))
+                extr([(x - W / 2 + .004, 0, 1), (x + W / 2 - .004, 0, 1), (x + W / 2 - .004, H * .5, 1), (x + W * .2, H * .28), (x - W * .1, H * .16)], .008, paper('#BFD8EE'), (0, y - .007, e + .003), bev=.001)
+                extr([(x - W / 2 + .004, 0, 1), (x + W / 2 - .004, 0, 1), (x + W * .2, H * .13), (x - W * .16, H * .42), (x - W / 2 + .004, H * .34, 1)], .008, paper('#FFFFFF'), (0, y - .013, e + .003), bev=.001)
+                for px, pz in ((-.36, .82), (-.16, .66), (.42, .84)): ball((x + px * W, y - .002, e + pz * H), .011, paper('#FFFFFF'), (1, .4, 1))
+            elif kind == 'snow': snowflake(w * .38, paper(CRM), (x, y, h * .5), w * .042)
+            elif kind == 'tree': tree_emblem(h * .36, paper(GRN), paper('#8A5630'), (x, y, h * .48), .012)
+            elif kind == 'star': star_emblem(w * .36, paper(RED), (x, y, h * .5), .014)
+            elif kind == 'bauble': ball((x, y, h * .42), w * .28, mat(GLD, .4, .05, 0), (1, .2, 1)); box((x, y, h * .42 + w * .3), (.035, .012, .025), paper('#8A5630'), .003); tube([(x, y, h * .42 + w * .3), (x, y, h * .97)], .005, paper('#8A5630'))
 
 
 def candle_model(w=.22, h=.27, lit=False, band=True):
@@ -318,10 +329,14 @@ def big_bow(c, m, s):
 
 
 def photo_frame_model():
-    """Gold and wood frame with a snowy hill picture; about 0.30 x 0.42, hangs."""
-    w, h, e = .32, .42, .055; g = mat('#C98A2E', .4, .15, .1, 6, metal=.25)
-    box((0, 0, h / 2), (w - e, .02, h - e), paper('#8FC3E8'), 0)
-    for s in (-1, 1): box((s * (w - e) / 2, -.015, h / 2), (e, .06, h), g, .018); box((0, -.015, h / 2 + s * (h - e) / 2), (w, .062, e), g, .018)
-    W, H = w - 2 * e, h - 2 * e
-    extr([(-W / 2, 0, 1), (W / 2, 0, 1), (W / 2, H * .42, 1), (W * .1, H * .3), (-W * .2, H * .38), (-W / 2, H * .28, 1)], .01, paper('#FFFFFF'), (0, -.014, e), bev=.001)
-    tree_emblem(H * .33, paper(GRN), paper('#8A5630'), (W * .06, -.026, e + H * .5), .014); ball((-W * .28, -.012, e + H * .84), .028, paper('#FFD45E'), (1, .2, 1))
+    """Thick wooden frame, cream mat, a photo of a snowman; about 0.32 x 0.42, hangs."""
+    w, h, e = .32, .42, .05; g = mat('#8F5222', .4, .15, .1, 6); mid = h / 2
+    box((0, 0, mid), (w - e, .02, h - e), paper('#FFF6E2'), 0)
+    for s in (-1, 1): box((s * (w - e) / 2, -.008, mid), (e, .07, h), g, .022); box((0, -.008, mid + s * (h - e) / 2), (w, .072, e), g, .022)
+    W, H = w - 2 * e - .056, h - 2 * e - .064; y = -.016
+    box((0, y + .004, mid), (W, .012, H), paper('#5D9BD0'), .001); box((0, y, mid - H * .4), (W, .014, H * .2), paper('#FFFFFF'), .001)
+    snow, k = paper('#FFFFFF'), mat('#2A2630', .6, 0, 0); q = (1, .22, 1)
+    ball((0, y - .008, mid - H * .2), H * .2, snow, q); ball((0, y - .012, mid + H * .1), H * .145, snow, q)
+    box((0, y - .02, mid - H * .02), (H * .25, .02, H * .07), paper(RED), .005); box((0, y - .014, mid + H * .23), (H * .34, .016, H * .045), k, .003); box((0, y - .014, mid + H * .32), (H * .2, .016, H * .17), k, .003)
+    for x in (-1, 1): ball((x * H * .055, y - .038, mid + H * .135), H * .022, k)
+    ball((.008, y - .04, mid + H * .085), H * .033, paper('#F07F2A'), (1.5, .6, .8))

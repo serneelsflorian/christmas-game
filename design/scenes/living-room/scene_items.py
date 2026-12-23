@@ -50,7 +50,7 @@ def open_present(S, px, tmp):
     for o in list(g.children_recursive): bpy.data.objects.remove(o)
     with lib.group((0, 0, 0), sc=k): I.gift_open_parts()
     bake._catcher(Vector((0, 0, 1))); lib.area_rig(); bake.render(tmp, S)
-    out = f'{OUT}/items/gift-final-open.webp'; im = Image.open(tmp).convert('RGBA'); im.putalpha(bake._clean(im)); bake._soften(im).save(tmp)
+    out = f'{OUT}/items/gift-final-open.webp'; im = Image.open(tmp).convert('RGBA'); im.putalpha(bake._clean(im, .24)); bake._soften(im).save(tmp)
     r = bake._trim(tmp, out, w + 2 * m, h + 2 * m, px, 84, w, h); merge('items', 'gift-final', {'open': {'src': 'items/gift-final-open.webp', 'rect': r}}); print('open', r, flush=True)
 
 
