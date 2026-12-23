@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/index.ts",
     "admin": "npm start",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test server/exposure.test.ts server/cardhost.test.ts server/printCard.test.ts server/level.test.ts server/scene.test.ts server/rendered.test.ts server/jigsaw.test.ts src/dutch.test.ts src/present.test.ts src/scene.test.ts src/render/render.test.ts src/render/loader.test.ts src/rules.test.ts src/jigsaw/jigsaw.test.ts src/jigsaw/step.test.ts src/guide/guide.test.ts src/guide/dim.test.ts src/music/music.test.ts src/music/resume.test.ts src/music/session.test.ts src/music/synth.test.ts src/music/start.test.ts"
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test server/exposure.test.ts server/cardhost.test.ts server/printCard.test.ts server/level.test.ts server/scene.test.ts server/rendered.test.ts server/jigsaw.test.ts src/present.test.ts src/scene.test.ts src/render/render.test.ts src/render/loader.test.ts src/rules.test.ts src/drag.test.ts src/dutch.test.ts src/jigsaw/jigsaw.test.ts src/jigsaw/step.test.ts src/guide/guide.test.ts src/guide/dim.test.ts src/music/music.test.ts src/music/resume.test.ts src/music/session.test.ts src/music/synth.test.ts src/music/start.test.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
