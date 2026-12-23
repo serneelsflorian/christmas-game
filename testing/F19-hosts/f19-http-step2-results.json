@@ -1,0 +1,32 @@
+[
+ {
+  "id": "R1",
+  "name": "Step 2: nestchristmas /play/ answers 301 to christmas-card, path and query kept",
+  "pass": true,
+  "detail": "301 Location http://christmas-card.scaffoldes.be:5174/play/?from=card&x=%20y; cache no-cache"
+ },
+ {
+  "id": "R2",
+  "name": "Step 2: /play and deeper paths move too; the target is fixed config",
+  "pass": true,
+  "detail": "/play -> 301 http://christmas-card.scaffoldes.be:5174/play; asset -> 301 http://christmas-card.scaffoldes.be:5174/play/assets/x.js"
+ },
+ {
+  "id": "R3",
+  "name": "Step 2: nestchristmas outside /play is still an empty 404, not a redirect",
+  "pass": true,
+  "detail": "/admin 404 0B; / 404"
+ },
+ {
+  "id": "R4",
+  "name": "Step 2: christmas-card and steven-card still serve the game",
+  "pass": true,
+  "detail": "200/200"
+ },
+ {
+  "id": "R5",
+  "name": "Step 2: no open redirect from forwarded headers",
+  "pass": true,
+  "detail": "XFH evil -> 301 http://christmas-card.scaffoldes.be:5174/play/; localhost+XFH nest -> 301 http://christmas-card.scaffoldes.be:5174/play/"
+ }
+]

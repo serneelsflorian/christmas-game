@@ -1,0 +1,87 @@
+[
+ {
+  "n": "F1 Coach placement (2.8) over 72 frames (6 rooms x 2 modes x 3 sizes x with/without safe areas): cover <= 20 % (game's figure and my own from the ring and art boxes), never above the header zone",
+  "p": true,
+  "d": "worst game cover 0.199, worst own 0.199; failing []"
+ },
+ {
+  "n": "F2 Kitchen normal: the coach never covers more than 20 % of the spatula, whisk or any ring (it moves below the top cupboard wherever the top slot would)",
+  "p": true,
+  "d": "[[\"390x844\",\"0\",238,0.199],[\"390x844\",\"47/34\",241,0.142],[\"360x740\",\"0\",210,0.17],[\"360x740\",\"24/0\",210,0.17],[\"390x664\",\"0\",190,0.133],[\"390x664\",\"20/0\",190,0.133]]"
+ },
+ {
+  "n": "F3 (observation, outside the design's measured case) Help bubble with ALL things left: below the header zone, buttons 52 px; frames over 20 % cover listed",
+  "p": true,
+  "d": "worst 0.199; failing []"
+ },
+ {
+  "n": "F4 Tip text (top toast) follows the notch-safe rule: below safe-top + 60 + 8, cover of the gold ring and place <= 20 %",
+  "p": true,
+  "d": "worst 0.042; failing []"
+ },
+ {
+  "n": "F5 Header: at every size the counter pill with the chip clears restart and music by >= 30 px; no console errors",
+  "p": true,
+  "d": "min clearance 34 px; errors 0"
+ },
+ {
+  "n": "H living-room normal (Carl): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music false/true; token kept true; errors none"
+ },
+ {
+  "n": "H living-room easy (Bert): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music false/true; token kept true; errors none"
+ },
+ {
+  "n": "H kitchen normal (Koen): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music false/true; token kept true; errors none"
+ },
+ {
+  "n": "H kitchen easy (Kat): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music false/true; token kept true; errors none"
+ },
+ {
+  "n": "H attic normal (Abe): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music false/true; token kept true; errors none"
+ },
+ {
+  "n": "H attic easy (Amy): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music false/true; token kept true; errors none"
+ },
+ {
+  "n": "H porch normal (Pim): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music false/true; token kept true; errors none"
+ },
+ {
+  "n": "H porch easy (Pol): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music false/true; token kept true; errors none"
+ },
+ {
+  "n": "H bedroom normal (Ben): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music false/true; token kept true; errors none"
+ },
+ {
+  "n": "H bedroom easy (Bo): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music false/true; token kept true; errors none"
+ },
+ {
+  "n": "H office normal (Oli): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music false/true; token kept true; errors none"
+ },
+ {
+  "n": "H office easy (Ola): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music false/true; token kept true; errors none"
+ }
+]

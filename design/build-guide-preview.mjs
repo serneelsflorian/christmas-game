@@ -52,7 +52,7 @@ function sceneData(id) {
 
 const ui = (n, attrs = 'width="24" height="24"') => inlineSvg(`assets/ui/${n}.svg`, attrs);
 const DATA = {
-  scenes: Object.fromEntries(['living-room', 'attic', 'porch', 'kitchen', 'bedroom'].map((id) => [id, sceneData(id)])),
+  scenes: Object.fromEntries(['living-room', 'attic', 'porch', 'kitchen', 'bedroom', 'office'].map((id) => [id, sceneData(id)])),
   icons: {
     restart: ui('icon-restart'),
     gift: ui('icon-gift'),

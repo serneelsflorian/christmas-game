@@ -1,0 +1,74 @@
+[
+ {
+  "id": "A1",
+  "name": "Old recipients (no card host stored) link to christmas-card; the add form offers both hosts with christmas-card checked",
+  "pass": true,
+  "detail": "21/21 links on christmas-card; add form checked christmas-card; options [\"christmas-card (default) christmas-card.scaffoldes.be:5174\",\"steven-card steven-card.scaffoldes.be:5174\"]"
+ },
+ {
+  "id": "A2",
+  "name": "The edit page of an old recipient has christmas-card checked, and its QR encodes the christmas-card link",
+  "pass": true,
+  "detail": "checked christmas-card; QR http://christmas-card.scaffoldes.be:5174/play/#<token>"
+ },
+ {
+  "id": "A3",
+  "name": "Picking steven-card and saving keeps the token and moves the link, the index QR, the PNG/SVG downloads and the QR files on disk to steven-card",
+  "pass": true,
+  "detail": "token same true; stored steven-card; index link steven; row QR http://steven-card.scaffoldes.be:5174/play/#<token>; PNG http://steven-card.scaffoldes.be:5174/play/#<token>; SVG changed true; disk carl-cda67314.png -> http://steven-card.scaffoldes.be:5174/play/#<token>"
+ },
+ {
+  "id": "A4",
+  "name": "Other recipients are untouched",
+  "pass": true,
+  "detail": "20 still on christmas-card"
+ },
+ {
+  "id": "A5",
+  "name": "The printable sheet shows and encodes the steven-card link for Carl, christmas-card for the rest, and names both sites",
+  "pass": true,
+  "detail": "Carl link true; QRs decoded 21/21, steven 1, christmas 20; header \"Christmas game QR codes (21) Each code opens http://christmas-card.scaffoldes.be:5174/play/ or http://steven-card.scaffoldes.be:5174/play/ w\""
+ },
+ {
+  "id": "A6",
+  "name": "The print cards page carries the steven-card QR for Carl",
+  "pass": true,
+  "detail": "QRs decoded 43/48; steven http://steven-card.scaffoldes.be:5174/play/#<token>,http://steven-card.scaffoldes.be:5174/play/#<token>; text mentions steven-card false"
+ },
+ {
+  "id": "A7",
+  "name": "Scanning the new QR (steven-card link) opens Carl's level",
+  "pass": true,
+  "detail": "url host steven-card.scaffoldes.be:5174; card text \" Carl 0 / 240 of 24 tidied Tap to open Turn your phone upright Unwrapping your p\""
+ },
+ {
+  "id": "A8",
+  "name": "Carl's old christmas-card link still opens the same level",
+  "pass": true,
+  "detail": "\" Carl 0 / 240 of 24 tidied Tap to open Turn your phone uprig\""
+ },
+ {
+  "id": "A9",
+  "name": "Switching back to christmas-card gives the original QR again, token unchanged",
+  "pass": true,
+  "detail": "SVG identical to before true; stored christmas-card"
+ },
+ {
+  "id": "A10",
+  "name": "Adding a recipient with steven-card picked stores it and shows a steven-card link and QR",
+  "pass": true,
+  "detail": "stored steven-card; QR http://steven-card.scaffoldes.be:5174/play/#<token>"
+ },
+ {
+  "id": "A11",
+  "name": "An unknown card host value is refused and changes nothing",
+  "pass": true,
+  "detail": "400 \"Unknown card host.\""
+ },
+ {
+  "id": "A12",
+  "name": "No page errors in the admin or game",
+  "pass": true,
+  "detail": "none"
+ }
+]

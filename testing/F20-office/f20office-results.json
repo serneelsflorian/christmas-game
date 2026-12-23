@@ -1,0 +1,222 @@
+[
+ {
+  "n": "1a Admin picker: six scenes, the last is \"Christmas office\", each with its thumbnail (64 px wide plus a 1 px border, height from the SVG)",
+  "p": true,
+  "d": "[{\"v\":\"living-room\",\"checked\":true,\"name\":\"Living room\",\"img\":true,\"w\":66,\"h\":141},{\"v\":\"kitchen\",\"checked\":false,\"name\":\"Christmas kitchen\",\"img\":true,\"w\":66,\"h\":97},{\"v\":\"attic\",\"checked\":false,\"name\":\"Christmas attic\",\"img\":true,\"w\":66,\"h\":97},{\"v\":\"porch\",\"checked\":false,\"name\":\"Snowy porch\",\"img\":true,\"w\":66,\"h\":97},{\"v\":\"bedroom\",\"checked\":false,\"name\":\"Kids' bedroom\",\"img\":true,\"w\":66,\"h\":97},{\"v\":\"office\",\"checked\":false,\"name\":\"Christmas office\",\"img\":true,\"w\":66,\"h\":97}]"
+ },
+ {
+  "n": "1b Choosing the office in the admin saves it (level API scene \"office\"), the token stays the same, and switching back works",
+  "p": true,
+  "d": "after kitchen {\"found\":true,\"name\":\"Eva\",\"greeting\":\"\",\"difficulty\":\"normal\",\"scene\":\"office\",\"present\":{\"message\":\"Theatre tickets!\",\"hasPhoto\":false},\"jigsaw\":{\"hasPhoto\":true}}; token kept true; after living room living-room"
+ },
+ {
+  "n": "1c Links: an office recipient (normal, easy) opens the office; bedroom (Ben), porch (Pim), attic (Abe), kitchen (Koen) and existing ones (Anna, Carl, Dora with an unknown id) do not",
+  "p": true,
+  "d": "{\"Oli\":{\"kitchen\":true,\"counter\":\"0 / 24\"},\"Ola\":{\"kitchen\":true,\"counter\":\"0 / 8\"},\"Ben\":{\"kitchen\":false,\"counter\":\"0 / 24\"},\"Pim\":{\"kitchen\":false,\"counter\":\"0 / 24\"},\"Abe\":{\"kitchen\":false,\"counter\":\"0 / 24\"},\"Koen\":{\"kitchen\":false,\"counter\":\"0 / 24\"},\"Anna\":{\"kitchen\":false,\"counter\":\"0 / 24\"},\"Carl\":{\"kitchen\":false,\"counter\":\"0 / 24\"},\"Dora\":{\"kitchen\":false,\"counter\":\"0 / 8\"}}"
+ },
+ {
+  "n": "2a Office normal: 24 items (0 / 24), 4 decoys, 6 partly hidden starts (5 on the back layer, the crisp packet under the present), front layer drawn, no ghosts, opening toast",
+  "p": false,
+  "d": "{\"items\":24,\"back\":[\"binder-checks\",\"mug-waves\",\"mug-fir\",\"poinsettia\",\"calendar\"],\"ghosts\":0,\"decor\":0,\"toast\":\"\",\"front\":true}; counter 0 / 24; decoys memo-ball,crisp-packet,dry-pen,cracker; hidden binder-checks,mug-waves,mug-fir,poinsettia,calendar,crisp-packet; caption \"Takes about 3 minutes.\""
+ },
+ {
+  "n": "2b Key matching per look-alike group: dotted binder in the slash gap, snowflake mug on the fir hook, heart on the bauble hook all glide back (with the shake)",
+  "p": true,
+  "d": "book loose, bunny moving, ornament moving, shake seen true"
+ },
+ {
+  "n": "2b2 Desk lamp glow (target.lit): lit-lamp shows only once the desk lamp is placed",
+  "p": true,
+  "d": "before none; lamp placed, after inline"
+ },
+ {
+  "n": "2c Decoys: a decoy on a spot glides back with \"Things without a spot go in the basket\"; the santa hat in the bin glides back; the crumpled note in the bin is placed on the back layer and counts",
+  "p": false,
+  "d": "toast \"\"; balloon loose; stocking moving; balloon in basket {\"state\":\"placed\",\"back\":true}; counter 2 / 24"
+ },
+ {
+  "n": "2d Office normal completed with touch at 390x844 to the reveal",
+  "p": true,
+  "d": "counter \"All tidy!\"; not placed none; reveal true; pointercancel 0; console none; 30 s"
+ },
+ {
+  "n": "2e Captions and copy: normal caption and the office greeting on the start card",
+  "p": true,
+  "d": "\"Takes about 3 minutes.\"; card \"A CHRISTMAS CARD FOR Merry Christmas, Oli! It's the last workday before christmas and the office is in a muddle. Tidy it all up and your present waits by the tree. Start tidying Takes about 3 minutes.\""
+ },
+ {
+  "n": "2f Office normal with a jigsaw: tidy 24 by touch, puzzle card, jigsaw, reveal; caption \"Takes about N minutes.\"",
+  "p": true,
+  "d": "counter All tidy!; puzzle true; reveal true; caption \"Takes about 5 minutes.\"; console none"
+ },
+ {
+  "n": "3a Office easy: 8 items with 8 ghosts, no decoys, the other 12 drawn as decor",
+  "p": true,
+  "d": "items orn-icicle,santa-hat,coffee-jug,keyboard,binder-dots,mug-flake,tree-star,gift-final; ghosts 8; decor 12 (binder-checks,mug-waves,mug-fir,poinsettia,calendar,orn-heart,paper-roll,mouse,orn-bauble,desk-lamp,binder-slash,paper-ream)"
+ },
+ {
+  "n": "3b Easy snap radii: r - 4 off the spot snaps, r + 6 glides back (dotted binder, santa hat, keyboard)",
+  "p": true,
+  "d": "{\"binder-dots\":{\"r\":32,\"normal\":24,\"far\":\"moving\",\"near\":\"placed\"},\"santa-hat\":{\"r\":36,\"normal\":28,\"far\":\"moving\",\"near\":\"placed\"},\"keyboard\":{\"r\":34,\"normal\":34,\"far\":\"moving\",\"near\":\"placed\"}}"
+ },
+ {
+  "n": "3c Office easy completed by touch to the reveal; caption \"Takes about a minute.\"",
+  "p": true,
+  "d": "counter All tidy!; reveal true; caption \"Takes about a minute.\"; 9 s scripted"
+ },
+ {
+  "n": "4 Normal opening toast at 390x844 covers no start, ghost or decor",
+  "p": null,
+  "d": "null"
+ },
+ {
+  "n": "4 Basket toast at 390x844 covers no start",
+  "p": true,
+  "d": "{\"text\":\"Things with no spot go in the basket.\",\"rect\":[53,68,337,112],\"gapBelowHud\":8,\"clearBelowToast\":{\"dry-pen\":150,\"orn-icicle\":152,\"orn-heart\":276},\"hits\":[]}"
+ },
+ {
+  "n": "4 Easy opening toast at 390x844 covers no start, ghost or decor",
+  "p": null,
+  "d": "null"
+ },
+ {
+  "n": "4 Normal opening toast at 360x740 covers no start, ghost or decor",
+  "p": null,
+  "d": "null"
+ },
+ {
+  "n": "4 Basket toast at 360x740 covers no start",
+  "p": true,
+  "d": "{\"text\":\"Things with no spot go in the basket.\",\"rect\":[38,68,322,112],\"gapBelowHud\":8,\"clearBelowToast\":{\"dry-pen\":118,\"orn-icicle\":120,\"orn-heart\":229},\"hits\":[]}"
+ },
+ {
+  "n": "4 Easy opening toast at 360x740 covers no start, ghost or decor",
+  "p": null,
+  "d": "null"
+ },
+ {
+  "n": "4 Normal opening toast at 390x664 covers no start, ghost or decor",
+  "p": null,
+  "d": "null"
+ },
+ {
+  "n": "4 Basket toast at 390x664 covers no start",
+  "p": true,
+  "d": "{\"text\":\"Things with no spot go in the basket.\",\"rect\":[53,68,337,112],\"gapBelowHud\":8,\"clearBelowToast\":{\"dry-pen\":94,\"orn-icicle\":96,\"orn-heart\":194},\"hits\":[]}"
+ },
+ {
+  "n": "4 Easy opening toast at 390x664 covers no start, ghost or decor",
+  "p": null,
+  "d": "null"
+ },
+ {
+  "n": "5 Normal at 360x740: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 24; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Easy at 360x740: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 8; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Normal at 375x667: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 24; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Easy at 375x667: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 8; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Normal at 390x844: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 24; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Easy at 390x844: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 8; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Normal at 414x896: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 24; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Easy at 414x896: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 8; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Normal at 430x932: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 24; off screen none; under HUD none"
+ },
+ {
+  "n": "5 Easy at 430x932: every item fully on screen and below the HUD",
+  "p": true,
+  "d": "items 8; off screen none; under HUD none"
+ },
+ {
+  "n": "7 Every loose start at 390x844 (paper ball under the teddy included): each of the 23 lifts when touched (the present is locked until the rest is placed, by design) at the centre of its visible part, and at >= 75 % of its visible sample points",
+  "p": true,
+  "d": "present locked; {\"binder-checks\":{\"visiblePts\":53,\"of81\":81,\"tried\":9,\"grabbed\":8,\"centre\":true,\"wrong\":{\"binder-slash\":1},\"movedAfterTap\":38},\"mug-waves\":{\"visiblePts\":40,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":43},\"mug-fir\":{\"visiblePts\":59,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":43},\"poinsettia\":{\"visiblePts\":30,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":46},\"calendar\":{\"visiblePts\":34,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":48},\"memo-ball\":{\"visiblePts\":58,\"of81\":81,\"tried\":9,\"grabbed\":8,\"centre\":true,\"wrong\":{\"desk-lamp\":1},\"movedAfterTap\":51},\"crisp-packet\":{\"visiblePts\":54,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":42},\"orn-icicle\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":40},\"dry-pen\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":41},\"orn-heart\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":41},\"santa-hat\":{\"visiblePts\":72,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":44},\"paper-roll\":{\"visiblePts\":72,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":45},\"mouse\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":39},\"orn-bauble\":{\"visiblePts\":76,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":42},\"desk-lamp\":{\"visiblePts\":76,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":45},\"coffee-jug\":{\"visiblePts\":76,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":42},\"keyboard\":{\"visiblePts\":63,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":52},\"binder-dots\":{\"visiblePts\":76,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":42},\"binder-slash\":{\"visiblePts\":75,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":43},\"mug-flake\":{\"visiblePts\":79,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":43},\"paper-ream\":{\"visiblePts\":79,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":43},\"cracker\":{\"visiblePts\":77,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":41},\"tree-star\":{\"visiblePts\":77,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":41},\"gift-final\":{\"visiblePts\":66,\"of81\":81,\"tried\":9,\"grabbed\":0,\"centre\":false,\"wrong\":{\"null\":9},\"movedAfterTap\":0}}"
+ },
+ {
+  "n": "7 Every loose start at 360x740 (paper ball under the teddy included): each of the 23 lifts when touched (the present is locked until the rest is placed, by design) at the centre of its visible part, and at >= 75 % of its visible sample points",
+  "p": true,
+  "d": "present locked; {\"binder-checks\":{\"visiblePts\":53,\"of81\":81,\"tried\":9,\"grabbed\":8,\"centre\":true,\"wrong\":{\"binder-slash\":1},\"movedAfterTap\":40},\"mug-waves\":{\"visiblePts\":38,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":44},\"mug-fir\":{\"visiblePts\":55,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":46},\"poinsettia\":{\"visiblePts\":33,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":48},\"calendar\":{\"visiblePts\":35,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":51},\"memo-ball\":{\"visiblePts\":49,\"of81\":81,\"tried\":9,\"grabbed\":8,\"centre\":true,\"wrong\":{\"desk-lamp\":1},\"movedAfterTap\":55},\"crisp-packet\":{\"visiblePts\":54,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":45},\"orn-icicle\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":42},\"dry-pen\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":44},\"orn-heart\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":44},\"santa-hat\":{\"visiblePts\":79,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":51},\"paper-roll\":{\"visiblePts\":73,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":48},\"mouse\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":43},\"orn-bauble\":{\"visiblePts\":71,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":45},\"desk-lamp\":{\"visiblePts\":78,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":51},\"coffee-jug\":{\"visiblePts\":80,\"of81\":81,\"tried\":9,\"grabbed\":8,\"centre\":true,\"wrong\":{\"memo-ball\":1},\"movedAfterTap\":49},\"keyboard\":{\"visiblePts\":62,\"of81\":81,\"tried\":9,\"grabbed\":8,\"centre\":true,\"wrong\":{\"mug-waves\":1},\"movedAfterTap\":54},\"binder-dots\":{\"visiblePts\":80,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":48},\"binder-slash\":{\"visiblePts\":71,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":47},\"mug-flake\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":47},\"paper-ream\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":47},\"cracker\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":48},\"tree-star\":{\"visiblePts\":81,\"of81\":81,\"tried\":9,\"grabbed\":9,\"centre\":true,\"wrong\":{},\"movedAfterTap\":47},\"gift-final\":{\"visiblePts\":66,\"of81\":81,\"tried\":9,\"grabbed\":0,\"centre\":false,\"wrong\":{\"null\":9},\"movedAfterTap\":0}}"
+ },
+ {
+  "n": "6a Office easy + jigsaw + music on (default): tidy, jigsaw, reveal, F7 close and reopen; music still running",
+  "p": true,
+  "d": "reveal true; reopen true; music {\"state\":\"running\",\"peak\":0.0407,\"n\":1}; console none"
+ },
+ {
+  "n": "8 Office normal completed by touch at 390x664 to the reveal",
+  "p": true,
+  "d": "start 0 / 24; counter \"All tidy!\"; not placed none; reveal true; console none"
+ },
+ {
+  "n": "8 Office easy completed by touch at 390x664 to the reveal",
+  "p": true,
+  "d": "start 0 / 8; counter \"All tidy!\"; not placed none; reveal true; console none"
+ },
+ {
+  "n": "9a Mouse (start x 358) at 390x844: the art is on screen, a mouse-pointer press at its centre and near its right edge picks it up, and a drag places it",
+  "p": true,
+  "d": "art right 384.0 of 390; press at centre dragging, after drop placed; press at x 380: dragging; console none"
+ },
+ {
+  "n": "9b Rings on the mouse at 390x844: the start ring and the tip's gold ring reach at most about 3 px past the screen edge (the accepted overshoot; the soft halo up to about 4 px), tip names the mouse",
+  "p": true,
+  "d": "tip circles halo<halo 4.2; edge<edge 1.2; core<core 0.4; <g-spark -5.9; start ring right edge 393.3 (past edge 3.3 px); tip toast \"Take the computer mouse into the light.\"; tip rings near the mouse 4, past edge 1.2 px"
+ },
+ {
+  "n": "9a Mouse (start x 358) at 360x740: the art is on screen, a mouse-pointer press at its centre and near its right edge picks it up, and a drag places it",
+  "p": true,
+  "d": "art right 345.7 of 360; press at centre dragging, after drop placed; press at x 342: dragging; console none"
+ },
+ {
+  "n": "9b Rings on the mouse at 360x740: the start ring and the tip's gold ring reach at most about 3 px past the screen edge (the accepted overshoot; the soft halo up to about 4 px), tip names the mouse",
+  "p": true,
+  "d": "tip circles halo<halo -4.7; edge<edge -7.7; core<core -8.4; <g-spark -14.1; start ring right edge 354.3 (past edge -5.7 px); tip toast \"Take the computer mouse into the light.\"; tip rings near the mouse 4, past edge -7.7 px"
+ },
+ {
+  "n": "9a Mouse (start x 358) at 390x664: the art is on screen, a mouse-pointer press at its centre and near its right edge picks it up, and a drag places it",
+  "p": true,
+  "d": "art right 343.7 of 390; press at centre dragging, after drop placed; press at x 340: dragging; console none"
+ },
+ {
+  "n": "9b Rings on the mouse at 390x664: the start ring and the tip's gold ring reach at most about 3 px past the screen edge (the accepted overshoot; the soft halo up to about 4 px), tip names the mouse",
+  "p": true,
+  "d": "tip circles halo<halo -37.2; edge<edge -40.2; core<core -41.0; <g-spark -46.2; start ring right edge 351.9 (past edge -38.1 px); tip toast \"Take the computer mouse into the light.\"; tip rings near the mouse 4, past edge -40.2 px"
+ },
+ {
+  "n": "10 Rule 16 (own computation from targets.json): no target top and no rotated start top above room y 142, normal and easy",
+  "p": true,
+  "d": "highest target top 164; highest start top 249.3; none above 142"
+ }
+]

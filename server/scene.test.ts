@@ -213,6 +213,33 @@ describe('scene folders (design/scenes/<id>/)', () => {
     assert.match(readFileSync(path.join(dir, 'thumb.svg'), 'utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 96 390 579" width="128" height="190">/);
   });
 
+  it('has the christmas office as scene 6 (F20): 24 things in normal, 8 in easy, the designer\'s calls kept, cropped thumbnail', () => {
+    assert.deepEqual(SCENES[5], { id: 'office', name: 'Christmas office', things: { normal: 24, easy: 8 } });
+    const dir = path.join(SCENES_DIR, 'office');
+    const layout = JSON.parse(readFileSync(path.join(dir, 'targets.json'), 'utf8')) as SceneLayout;
+    const cfg = JSON.parse(readFileSync(path.join(dir, 'scene.json'), 'utf8'));
+    assert.equal(layout.version, 2);
+    assert.equal(layout.layers?.front, 'room-front.svg');
+    for (const it of layout.items.filter((i) => i.modes?.includes('easy'))) {
+      assert.ok(typeof it.easy?.snapRadius === 'number' && it.easy.snapRadius >= it.snapRadius, `${it.id} easy.snapRadius`);
+    }
+    // the designer's calls (PR 61, docs/design/scenes/office.md): the present on its plain blue rug by the office tree,
+    // the keyboard's snap covers its mat (review A19), the desk lamp lights its glow group, the finale glow on the tree,
+    // the easy radii (santa hat 36, keyboard 34), the toast rule (no target top above room y 142), the copy
+    assert.equal(layout.items.find((i) => i.id === 'gift-final')?.target.spot, 'gift-rug');
+    assert.equal(layout.items.find((i) => i.id === 'keyboard')?.snapRadius, 34);
+    assert.equal(layout.items.find((i) => i.id === 'desk-lamp')?.target.lit, 'lit-lamp');
+    assert.match(readFileSync(path.join(dir, 'room-lit.svg'), 'utf8'), /<g id="lit-lamp">/);
+    assert.deepEqual([cfg.glow.x, cfg.glow.y], [60, 400]);
+    assert.deepEqual([layout.items.find((i) => i.id === 'santa-hat')?.easy?.snapRadius, layout.items.find((i) => i.id === 'keyboard')?.easy?.snapRadius], [36, 34]);
+    for (const it of layout.items) if (!it.decoy) assert.ok(it.target.y >= 142, `${it.id}: target top below the toasts`);
+    assert.equal(cfg.roomLabel, 'A cosy little office on the last workday before christmas. Put everything back where it belongs.');
+    assert.equal(cfg.presentPlace, 'by the office tree');
+    assert.deepEqual([cfg.labels['mug-flake'], cfg.labels['mug-fir'], cfg.labels['mug-waves']], ['Blue snowflake mug', 'Orange fir mug', 'Grey wavy mug']);
+    assert.deepEqual(layout.items.filter((i) => i.decoy).map((i) => i.id).sort(), ['cracker', 'crisp-packet', 'dry-pen', 'memo-ball']);
+    assert.match(readFileSync(path.join(dir, 'thumb.svg'), 'utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 240 280 416" width="128" height="190">/);
+  });
+
   it('keeps easy snap zones from reaching another easy spot, and apart within a group (F13 scenes)', () => {
     for (const sc of SCENES) {
       const dir = path.join(SCENES_DIR, sc.id);
@@ -450,7 +477,9 @@ describe('scenes on a running server', () => {
       assert.match(html, /<label><input type="radio" name="scene" value="porch">\s*<img src="\/admin\/scenes\/porch\.svg" alt="" width="64"> <span>Snowy porch<\/span><\/label>/, p);
       // F13: the bedroom, its apostrophe escaped in the label
       assert.match(html, /<label><input type="radio" name="scene" value="bedroom">\s*<img src="\/admin\/scenes\/bedroom\.svg" alt="" width="64"> <span>Kids&#39; bedroom<\/span><\/label>/, p);
-      assert.equal(html.match(/name="scene" value="/g)?.length, 5, `${p}: five scenes`);
+      // F20: the christmas office
+      assert.match(html, /<label><input type="radio" name="scene" value="office">\s*<img src="\/admin\/scenes\/office\.svg" alt="" width="64"> <span>Christmas office<\/span><\/label>/, p);
+      assert.equal(html.match(/name="scene" value="/g)?.length, 6, `${p}: six scenes`);
       assert.match(html, /\.scenes img \{ display: block; width: 64px; height: auto;/, p);
     }
     const index = await (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text();
@@ -480,6 +509,10 @@ describe('scenes on a running server', () => {
     assert.equal(bedroom.status, 200);
     assert.equal(await bedroom.text(), readFileSync(path.join(SCENES_DIR, 'bedroom', 'thumb.svg'), 'utf8'));
     assert.equal((await fetch(`${base}/admin/scenes/bedroom.svg`)).status, 401);
+    const office = await fetch(`${base}/admin/scenes/office.svg`, { headers: { Cookie: cookie } });
+    assert.equal(office.status, 200);
+    assert.equal(await office.text(), readFileSync(path.join(SCENES_DIR, 'office', 'thumb.svg'), 'utf8'));
+    assert.equal((await fetch(`${base}/admin/scenes/office.svg`)).status, 401);
     assert.equal((await fetch(`${base}/admin/scenes/living-room.svg`)).status, 401);
     for (const p of ['/admin/scenes/moon-base.svg', '/admin/scenes/README.svg', '/admin/scenes/living-room.svg/', '/admin/scenes/living-room%2fscene.json', '/admin/scenes/..%2fliving-room.svg']) {
       assert.equal((await fetch(`${base}${p}`, { headers: { Cookie: cookie } })).status, 404, p);
@@ -548,6 +581,11 @@ describe('scenes on a running server', () => {
     assert.equal(recipientsFile().recipients[0].scene, 'bedroom');
     assert.equal(JSON.parse(await level(TOKEN)).scene, 'bedroom');
     assert.match(await (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text(), /<small>Kids&#39; bedroom · normal · /);
+    // F20: and the christmas office
+    assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, scene: 'office' })).status, 303);
+    assert.equal(recipientsFile().recipients[0].scene, 'office');
+    assert.equal(JSON.parse(await level(TOKEN)).scene, 'office');
+    assert.match(await (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text(), /<small>Christmas office · normal · /);
     assert.equal((await adminForm(`/admin/recipients/${ID}`, { ...fields, scene: 'living-room' })).status, 303);
     assert.equal(JSON.parse(await level(TOKEN)).scene, 'living-room');
   });

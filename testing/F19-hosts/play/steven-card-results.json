@@ -1,0 +1,112 @@
+[
+ {
+  "n": "G1 Kira (normal) first jigsaw: three-row coach centred on the board, edge slots glow at full opacity; no hint toast; seen after 4 s",
+  "p": true,
+  "d": "rows [\"Drag each piece up into the frame.\",\"Start with the flat-edged pieces.\",\"Tap the bulb for what’s left, or a tip.\"]; edge glow nodes 16 opacity 1; toast \"\"; coach {\"l\":24,\"t\":217,\"r\":366,\"b\":335} board {\"l\":24,\"t\":162,\"r\":366,\"b\":390}; storage cg-guide:jigsaw-normal=seen"
+ },
+ {
+  "n": "G2 Kira: the coach leaves the top and bottom edge rows of the board clear",
+  "p": false,
+  "d": "board 162..390, 4 rows of 57 px; coach 217..335"
+ },
+ {
+  "n": "G3 Kira: the first lift closes the coach (and the edge glow)",
+  "p": true,
+  "d": "coach false; glow 0"
+ },
+ {
+  "n": "G4 Kira jigsaw bulb: \"{n} pieces left\"; tip 1 scrolls the tray to the piece, rings its cell, dims the board outside an area, \"This piece goes in the light.\"; bulb: tip 2 shows the slot, \"Here is its spot.\"",
+  "p": true,
+  "d": "bubble \"24 pieces left\" (counter 0 / 24); tip 1 cell {\"l\":20,\"r\":120,\"t\":524,\"b\":624,\"inView\":true}, area true, pill \"This piece goes in the light.\"; tip 2 slot true, area false, pill \"Here is its spot.\""
+ },
+ {
+  "n": "G5 Kira: \"Solve it for me\" appears at ~60 s while a tip is on and takes the pill slot; the slot light stays",
+  "p": true,
+  "d": "shown 51281 ms after tip 2 (jigsaw opened ~0 s); pill \"\"; slot light true"
+ },
+ {
+  "n": "G6 Kira: no console errors (jigsaw)",
+  "p": true,
+  "d": "none"
+ },
+ {
+  "n": "G1 Kemal (easy) first jigsaw: three-row coach centred on the board (second row \"Match each piece to the faint photo.\"); no hint toast; seen after 4 s",
+  "p": true,
+  "d": "rows [\"Drag each piece up into the frame.\",\"Match each piece to the faint photo.\",\"Tap the bulb for what’s left, or a tip.\"]; edge glow nodes 0 opacity null; toast \"\"; coach {\"l\":24,\"t\":269,\"r\":366,\"b\":387} board {\"l\":24,\"t\":100,\"r\":366,\"b\":556}; storage cg-guide:jigsaw-easy=seen"
+ },
+ {
+  "n": "G2 Kemal: the coach leaves the top and bottom edge rows of the board clear",
+  "p": true,
+  "d": "board 100..556, 4 rows of 114 px; coach 269..387"
+ },
+ {
+  "n": "G3 Kemal: the first lift closes the coach (and the edge glow)",
+  "p": true,
+  "d": "coach false; glow 0"
+ },
+ {
+  "n": "G4 Kemal jigsaw bulb: \"{n} pieces left\"; tip 1 scrolls the tray to the piece, rings its cell, dims the board outside an area, \"This piece goes in the light.\"; bulb: tip 2 shows the slot, \"Here is its spot.\"",
+  "p": true,
+  "d": "bubble \"12 pieces left\" (counter 0 / 12); tip 1 cell {\"l\":20,\"r\":120,\"t\":628,\"b\":728,\"inView\":true}, area true, pill \"This piece goes in the light.\"; tip 2 slot true, area false, pill \"Here is its spot.\""
+ },
+ {
+  "n": "G6 Kemal: no console errors (jigsaw)",
+  "p": true,
+  "d": "none"
+ },
+ {
+  "n": "G7 Kemal: a later jigsaw in this mode shows no coach, the F14 hint toast \"Drag the pieces into the frame.\" instead",
+  "p": true,
+  "d": "{\"coach\":false,\"toast\":\"Drag the pieces into the frame.\"}"
+ },
+ {
+  "n": "H living-room normal (Carl): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H living-room easy (Bert): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H kitchen normal (Koen): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H kitchen easy (Kat): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H attic normal (Abe): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H attic easy (Amy): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H porch normal (Pim): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H porch easy (Pol): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H bedroom normal (Ben): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ },
+ {
+  "n": "H bedroom easy (Bo): plays to all tidy (chip gone), present opens, music toggles, token unchanged",
+  "p": true,
+  "d": "counter \"All tidy!\"; all placed true; chip gone true; reveal/puzzle true; music true/false; token kept true; errors none"
+ }
+]

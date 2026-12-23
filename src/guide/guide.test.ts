@@ -447,12 +447,12 @@ test('hash: h x 31 + code, unsigned 32-bit', () => {
   assert.ok(hashId('a-very-long-item-id-that-overflows') < 2 ** 32);
 });
 
-const scenes = ['living-room', 'kitchen', 'attic', 'porch', 'bedroom'].map((id) => {
+const scenes = ['living-room', 'kitchen', 'attic', 'porch', 'bedroom', 'office'].map((id) => {
   const file = id === 'living-room' ? '../../design/targets.json' : `../../design/scenes/${id}/targets.json`;
   return { id, layout: JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8')) as SceneLayout };
 });
 
-test('tip 1 area (2.4.1): in all five rooms every spot lies in the clear part with >= 4 units to spare, off-centre', () => {
+test('tip 1 area (2.4.1): in all six rooms every spot lies in the clear part with >= 4 units to spare, off-centre', () => {
   let offCentre = 0;
   let n = 0;
   for (const { id, layout } of scenes) {

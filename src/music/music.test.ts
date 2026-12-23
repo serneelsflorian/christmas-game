@@ -66,21 +66,24 @@ function fakeStore(init: Record<string, string> = {}) {
   return { data, getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
 }
 
-test('music is off by default and remembers on/off per device', () => {
+test('music is on by default (F21) and remembers on/off per device', () => {
   assert.equal(MUSIC_KEY, 'cg-music');
   const store = fakeStore();
-  assert.equal(readMusicPref(store), false, 'nothing stored: off');
+  assert.equal(readMusicPref(store), true, 'nothing stored: on');
+  writeMusicPref(store, false);
+  assert.equal(store.data.get(MUSIC_KEY), 'off');
+  assert.equal(readMusicPref(store), false, 'a stored "off" wins over the default');
   writeMusicPref(store, true);
   assert.equal(store.data.get(MUSIC_KEY), 'on');
   assert.equal(readMusicPref(store), true);
-  writeMusicPref(store, false);
-  assert.equal(store.data.get(MUSIC_KEY), 'off');
-  assert.equal(readMusicPref(store), false);
-  for (const junk of ['ON', 'true', '1', '', 'yes']) assert.equal(readMusicPref(fakeStore({ [MUSIC_KEY]: junk })), false, junk);
+  assert.equal(readMusicPref(fakeStore({ [MUSIC_KEY]: 'off' })), false, 'stored off stays off on a later visit');
+  assert.equal(readMusicPref(fakeStore({ [MUSIC_KEY]: 'on' })), true);
+  // junk is not a choice the game wrote: treated as nothing stored, so the default (on)
+  for (const junk of ['ON', 'OFF', 'true', 'false', '0', '1', '', 'yes']) assert.equal(readMusicPref(fakeStore({ [MUSIC_KEY]: junk })), true, junk);
 });
 
-test('storage that is missing or throws (private mode) means off, and never throws', () => {
-  assert.equal(readMusicPref(null), false);
+test('storage that is missing or throws (private mode) means on, and never throws', () => {
+  assert.equal(readMusicPref(null), true);
   const broken = {
     getItem: (): string | null => {
       throw new Error('SecurityError');
@@ -89,9 +92,9 @@ test('storage that is missing or throws (private mode) means off, and never thro
       throw new Error('QuotaExceededError');
     },
   };
-  assert.equal(readMusicPref(broken), false);
-  assert.doesNotThrow(() => writeMusicPref(broken, true));
-  assert.doesNotThrow(() => writeMusicPref(null, true));
+  assert.equal(readMusicPref(broken), true);
+  assert.doesNotThrow(() => writeMusicPref(broken, false));
+  assert.doesNotThrow(() => writeMusicPref(null, false));
 });
 
 test('each painted copy of the off icon gets its own mask id (a hidden copy must not hide a visible one)', () => {
