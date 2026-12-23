@@ -49,8 +49,10 @@ const items = [
   { id: 'orn-heart', group: 'ornament', ...sz('orn-heart'), t: T('orn-heart'), snap: 24, rest: [3, 424, 118, 'left'] },
   // review B8: on the seat (zone 4 is the seat only), its brim sunk into the cushion, the tip leaning on the backrest
   { id: 'santa-hat', group: 'hat', ...sz('hat-hook'), t: T('hat-hook'), snap: 28, rest: [4, 522, -22, 'left'] },
-  { id: 'paper-roll', group: 'roll', ...sz('roll-holder'), t: T('roll-holder'), snap: 28, rest: [5, 537, -24, 'left'] },
-  { id: 'mouse', group: 'mouse', ...sz('mousepad'), t: T('mousepad'), snap: 24, rest: [5, 537, -40, 'right'] },
+  // printer lid: hand-placed (review F20) so the mouse sits 7 units further from the right screen edge; the lid has no
+  // room for more with the paper roll at its left end (start gap 6, both bottoms on the lid at y 537)
+  { id: 'paper-roll', group: 'roll', ...sz('roll-holder'), t: T('roll-holder'), snap: 28, start: [299, 505, -24] },
+  { id: 'mouse', group: 'mouse', ...sz('mousepad'), t: T('mousepad'), snap: 24, start: [358, 507, -40] },
   // --- the rest, packed on the floor; each with its own start rotation (tilts 20 to 60, sides 65 to 80 / 100 to 115) ---
   // review round 1 (A6 / B1): every packed floor start has a side, 8 left (with the two start.under followers) and 7
   // right of x SIDE_MID; with the fir mug and the poinsettia behind the beanbag the visible floor starts end at 6 / 6
