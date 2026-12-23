@@ -108,11 +108,12 @@ A rect is `[x, y, width, height]` in room units and has the shape of its image.
 | `edge` | A colour | | Beyond the room's rect, on wide screens |
 | `front` | Alpha, cropped, lined up with the room to the pixel | Room; must cover the layout's `occluders` | `on` fades in over `off`, which stays as it is, so half see-through pixels get darker while the room fills. **No soft shadows in the front images**: those belong in the room image. (Not checked: it would take a WebP decoder.) Things on layer `back` are drawn between room and front |
 | `lit` | Alpha, one per `target.lit` id | Room | Shown at full strength once its item is placed (or is easy decor). Drawn under the items, as in the flat scenes |
+| `flames` | Optional list of `{ src, rect, origin, from, grow }`. Alpha; the flames only, which are then left out of `room.on` | Room | Drawn over the room, under everything else, always at full strength (in the crossfade they would look half see-through). Burns once placed / total is at least `from` (0 to 1). `grow: true`: from 0.35 of its size at `from` to full size when the room is tidy, around `origin` (room units, the foot of the flame; left out: bottom centre of the rect) |
 | `upright` | Alpha, no shadow. Every item | From the top-left of the item's box (here and below); may stick out | Held and placed. Fill the box: it is what the player presses and what snaps |
 | `shadow` | Alpha. Not for hanging things | | Fades in under the placed item. Not shown in the basket |
 | `loose` | Alpha. Start rotation and floor shadow baked in | Around the item's unrotated box at the start | Drawn as it is, without rotation. On a grab it turns upright while it crosses over to `upright` |
 | `looseEasy` | The same for `easy.start` | | Needed when the easy start has another rotation |
-| `ghost` | Alpha only. Easy items | | The dashed or gold shape on a free spot. Left out: made from `upright`. Drawn above the front furniture, unless the item's target is on layer `back` |
+| `ghost` | Alpha only. Easy items | | The shape on a free spot: dashed cream with a dark edge, solid gold when it lights up. Left out: made from `upright`. Drawn above the front furniture, unless the item's target is on layer `back` |
 | `open` | Alpha. The big present | | After the reveal |
 | `thumb` | 256 x 380 px, a crop of the tidy room; always `thumb.webp` | | The admin's scene picker |
 | `layout` | Optional: an own layout file in `render/`, for a scene whose positions or items change | | Replaces the scene's `targets.json` in the rendered version only |
