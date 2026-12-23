@@ -6,6 +6,7 @@ import { startCardTexts, type LevelData } from './levelConfig.ts';
 import { artFor, type Scene } from './scenes.ts';
 import { timeCaption } from './rules.ts';
 import { cardFront, newUi } from './look/ui.ts';
+import { keepRacePictures, raceButton } from './race/ui.ts';
 
 const START = 'Start tidying';
 const WAITING = 'Getting the room ready…';
@@ -102,6 +103,8 @@ export interface StartCardExtras {
    * played: this scene, or its flat version when the images did not come. It never rejects.
    */
   ready?: Promise<Played> | null;
+  /** F26: the present was opened on this device before and this recipient races: the race is offered here too. */
+  race?: () => void;
 }
 
 export interface Played {
@@ -154,7 +157,7 @@ export function showStartCard(
   btn.type = 'button';
   page.append(btn);
   const caption = node('p', 'caption', startCaption(timeTargetSec, extras.jigsaw === true));
-  const fit = () => fitTitle(title, page, caption, own);
+  const fit = () => fitTitle(title, page, page.lastElementChild as HTMLElement, own);
   let waiting = false;
   const { ready } = extras;
   if (ready) {
@@ -184,7 +187,14 @@ export function showStartCard(
       }
     });
   }
-  page.append(caption);
+  if (extras.race) {
+    const { race } = extras;
+    page.append(raceButton(() => {
+      layer.remove();
+      race();
+    }));
+    keepRacePictures();
+  } else page.append(caption); // the race takes the caption's place
   if (extras.musicButton) card.append(extras.musicButton);
   layer.append(card);
   btn.addEventListener('click', () => {

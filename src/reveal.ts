@@ -8,6 +8,7 @@ import { PhotoError } from './photoError.ts';
 import { signature, type Present, type PresentSource } from './present.ts';
 import type { GateContext } from './jigsaw/step.ts';
 import { newUi } from './look/ui.ts';
+import { keepRacePictures, raceLink } from './race/ui.ts';
 import { OPEN_MS, PIVOT, bowMarkup, paperConfetti, popOpen, preloadOpening, stageMarkup } from './look/opening.ts';
 
 const T = {
@@ -77,6 +78,8 @@ export interface RevealOptions {
    * from then; null goes on at once, exactly as without it.
    */
   interlude?: (ctx: GateContext) => Promise<void> | null;
+  /** F26: this recipient races: "Daag de anderen uit" on the card. Called once the card is gone. */
+  race?: () => void;
 }
 
 export function createReveal(root: HTMLElement, game: Game, present: PresentSource, opts: RevealOptions = {}): Reveal {
@@ -198,7 +201,9 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     const actions = node('div', 'reveal-actions');
     const closeBtn = button('btn btn-primary', 'close', T.close);
     againBtn = button('btn-text', 'again', T.again, svg(art.iconRestart, 'width="20" height="20"'));
-    actions.append(closeBtn, againBtn);
+    actions.append(closeBtn);
+    if (opts.race) actions.append(raceLink(() => closeReveal('race')));
+    actions.append(againBtn);
     c.append(actions);
     cardLayer.append(c);
     card = c;
@@ -740,7 +745,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   }
 
   // ---------- close, reopen, play again (section 5) ----------
-  function closeReveal(how: 'close' | 'again' = 'close') {
+  function closeReveal(how: 'close' | 'again' | 'race' = 'close') {
     if (R.hidden || isBusy()) return;
     const dur = reduce() ? 120 : 200;
     const fromError = errLayer.classList.contains('is-on');
@@ -771,6 +776,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
         game.focusBubble(); // closed present, "Tap to open" stays
       } else {
         game.showOpened();
+        if (how === 'race') opts.race?.();
       }
     });
   }
@@ -937,7 +943,10 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   );
 
   if (v8) {
-    const t = window.setTimeout(() => preloadOpening(!!opts.interlude), 1500); // after the room's own pictures
+    const t = window.setTimeout(() => {
+      preloadOpening(!!opts.interlude);
+      if (opts.race) keepRacePictures();
+    }, 1500); // after the room's own pictures
     signal.addEventListener('abort', () => window.clearTimeout(t));
   }
 

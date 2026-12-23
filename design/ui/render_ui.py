@@ -193,6 +193,26 @@ def star():
     extr(p, .1, mat('#F0B53C', .3, .05, .02, metal=.55), bev=.04)
 
 
+def watch():
+    """F26: a brass stopwatch on a red ribbon, the sign of the race. Hand at 10 past; a small red wedge from 12 to the hand."""
+    b = brass(); R = .36
+    with group((0, 0, -.1), (0, 0, 0)):
+        with group((0, .06, 0), (PI / 2, 0, 0)):
+            lathe((0, 0, 0), [(0, -.02), (R * .95, -.02), (R * 1.03, .02), (R * 1.05, .07), (R * 1.02, .115), (R * .95, .135), (R * .88, .12), (R * .86, .08), (0, .08)], b)
+            lathe((0, 0, 0), [(R * .87, .086), (R * .5, .09), (0, .09)], enamel('#FFF3D9'))
+        k = mat('#17513B', .5, 0, 0); r = enamel(REDL)
+        for i in range(12):
+            a = i * PI / 6; L = .055 if i % 3 == 0 else .03; q = R * .77 - L / 2
+            with group((q * math.sin(a), -.032, q * math.cos(a)), (0, a, 0)): box((0, 0, 0), (.026 if i % 3 == 0 else .018, .012, L), k, .004)
+        A = PI / 3; extr([(0, 0, 1)] + [(R * .5 * math.sin(A * j / 10), R * .5 * math.cos(A * j / 10), 1) for j in range(11)], .012, mat('#E9A08F', .7, 0, 0), bev=.002).location.y = -.03
+        with group((0, -.05, 0), (0, A, 0)): box((0, 0, .085), (.03, .018, .29), r, .008)
+        with group((0, -.055, 0), (PI / 2, 0, 0)): cyl((0, 0, 0), .04, .03, b, bev=.008)
+        cyl((0, .0, R + .055), .05, .09, b, bev=.01); cyl((0, .0, R + .125), .085, .075, b, bev=.022)
+        for s in (-1, 1):
+            with group((s * R * .73, 0, R * .73), (0, s * PI / 4, 0)): cyl((0, 0, .055), .032, .07, b, bev=.008); cyl((0, 0, .1), .05, .045, b, bev=.014)
+    tor((0, .0, .455), .085, .02, b, rot=(PI / 2, 0, 0))
+
+
 def piece():
     m = mat('#D9A05A', .45, .2, .08, 5, stretch=(1, 8, 8)); 
     pts = [(-.13, -.15), (-.13, .09), (-.045, .09)] + [(-.0 + .052 * math.cos(math.radians(a)), .135 + .052 * math.sin(math.radians(a))) for a in range(230, -51, -20)] + [(.05, .09), (.13, .09), (.13, .01)] + [(.175 + .048 * math.cos(math.radians(a)), -.03 + .048 * math.sin(math.radians(a))) for a in range(140, -141, -20)] + [(.13, -.075), (.13, -.15)]
@@ -314,6 +334,8 @@ JOBS = {
     'lock': lambda n: shoot(n, 34, 38, lock),
     'hand': lambda n: shoot(n, 62, 84, hand),
     'star': lambda n: shoot(n, 54, 54, star),
+    'count-plate': lambda n: shoot(n, 50, 50, lambda: knob(PINE), px=7.6, q=78),
+    'watch': lambda n: shoot(n, 84, 108, watch, px=4, q=84),
     'present': lambda n: shoot(n, 88, 84, _present(), tilt=lib.A, px=4.6, q=84, centre=False),
     **{'present-' + k: lambda n, k=k: shoot(n, 88, 84, _opened(k), tilt=lib.A, px=4.6, q=82, centre=False) for k in ('box', 'lid', 'tissue', 'front')},
     'bow': lambda n: shoot(n, 108, 64, bow, tilt=lib.A, q=84),

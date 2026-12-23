@@ -1662,6 +1662,15 @@
   100% { transform: rotate(-90deg); }
 }
 
+/* F26: with the race on it the card has three ways out: the lines move together */
+:root[data-ui='new'] .reveal-actions:has(.race-link) {
+  gap: 0;
+}
+
+:root[data-ui='new'] .reveal-actions .race-link {
+  margin-top: 7px;
+}
+
 /* short screens */
 @media (max-height: 700px) {
   :root[data-ui='new'] .reveal-card {
