@@ -61,7 +61,7 @@ All 11 cases end playable. The button does nothing while it says "Getting the ro
 
 | Page | Scene images | Page total |
 |---|---|---|
-| Flat scenes (36 pages) | no rendered images | 698 to 878 KB on main |
+| Flat scenes (36 pages) | no rendered images | 721 to 901 KB (main: 698 to 878 KB) |
 | Living room, real art, normal | 408 KB | 1236 KB, with a 108 KB present photo |
 | Living room, real art, easy | 309 KB | 1211 KB, with a 180 KB jigsaw photo |
 
