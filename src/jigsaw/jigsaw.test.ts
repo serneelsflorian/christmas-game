@@ -15,6 +15,7 @@ import {
   sidesOf,
   snapRadius,
   snaps,
+  snapsIn,
   tabReach,
   targetCount,
   trayCellFor,
@@ -135,6 +136,26 @@ test('tray scale, snap radius and snapping', () => {
   assert.equal(snapRadius(40, 40), JIGSAW_PLAY.snapMin, 'never under 28 px');
   assert.ok(snaps({ x: 100, y: 100 }, { x: 120, y: 110 }, 30));
   assert.ok(!snaps({ x: 100, y: 100 }, { x: 130, y: 110 }, 30));
+});
+
+test('F24: a piece also snaps within 44 px of its slot, only where its own slot is the nearest', () => {
+  const grid = { cols: 3, rows: 3 };
+  const slot = (r: number, c: number) => ({ x: (c + 0.5) * 50, y: (r + 0.5) * 50 });
+  const at = (r: number, c: number, x: number, y: number) => snapsIn({ x, y }, slot(r, c), { r, c }, grid, 50, 50);
+  // today's radius (30) stays as it was, past the middle between two slots too
+  assert.ok(at(1, 1, 75 + 29, 75));
+  assert.ok(!at(1, 1, 75 + 31, 75), 'the slot to the right is nearer');
+  assert.ok(at(1, 1, 75 + 24, 75 + 24), '34 px off, still nearest to its own');
+  assert.ok(!at(1, 1, 75 + 26, 75 + 24));
+  // off the board's edge no other slot competes
+  assert.ok(at(0, 0, 25 - 43, 25));
+  assert.ok(!at(0, 0, 25 - 45, 25));
+  // beyond the old radius never two slots at once
+  for (let x = -50; x <= 200; x += 5)
+    for (let y = -50; y <= 200; y += 5) {
+      const takers = [0, 1, 2].flatMap((r) => [0, 1, 2].filter((c) => at(r, c, x, y) && Math.hypot(x - slot(r, c).x, y - slot(r, c).y) > 30));
+      if (x % 50 && y % 50) assert.ok(takers.length <= 1, `${x},${y}`);
+    }
 });
 
 test('the tray starts with the edge pieces (shuffled), then the inner ones (shuffled), each piece once', () => {

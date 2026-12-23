@@ -18,11 +18,12 @@ import { artFor, planFor, sceneFor, type Box, type ItemDef, type Scene } from '.
 import {
   accepts,
   centre,
-  findSpot,
+  dropReach,
   tipSpotFor,
   frontOccluders,
   isFree,
   isWrongDrop,
+  landing,
   pickAt,
   placeBox,
   spotsFor,
@@ -31,7 +32,9 @@ import {
   type LevelPlan,
   type PlayDef,
   type SpotState,
+  type TouchDrop,
 } from './rules.ts';
+import { DRAG, LIFT_EDGE, liftedY } from './drag.ts';
 import { GUIDE, GUIDE_TEXT, coachKey } from './guide/config.ts';
 import { createGuide, type Tip } from './guide/guide.ts';
 import { coachForced, createCoachMemory, createCoachTracker, type CoachMemory } from './guide/coach.ts';
@@ -74,13 +77,15 @@ interface Drag {
   /** Pointer position in room units. */
   px: number;
   py: number;
-  /** Item centre minus pointer, in room units; eases from the grab point to the float offset. */
-  ox: number;
-  oy: number;
+  /** Item centre minus pointer at the grab, in room units. A mouse keeps it. */
   ox0: number;
   oy0: number;
-  ox1: number;
-  oy1: number;
+  /** A finger or pen: the item goes to its place above the finger (F24, liftedY). */
+  touch: boolean;
+  /** How far it is on its way there: 0 (at the grab point) to 1. */
+  e: number;
+  /** Where the item lands if it is let go now, as the marker shows it. */
+  land: { spot: Spot | null; mark: Spot | null };
   t0: number;
   /** Lift duration (ms), read once per drag. */
   dur: number;
@@ -166,7 +171,6 @@ export function roomTagText(name: string): string {
 const TAP_MIN = 44; // CSS px, minimum hit box
 /** The second tap on "Start over" and "Play again" counts from this long after the first (ms). */
 export const ARM_GUARD = 600;
-const FINGER_LIFT = 24; // CSS px, item centre floats above the finger
 /** Room tag eyelet on the present, in item units (under the left bow loop), and its inset from the tag's right end (CSS px). */
 const TAG_AT = { x: 12, y: 18 };
 const TAG_EYE = 9;
@@ -1064,9 +1068,11 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     return d;
   }
   /** V8 (#74): a tip's place. Light in the thing's own shape where it goes; the basket gets a frame around all of it. */
-  const basketFront = (scene.layout as { occluders?: { id: string; rects: number[][] }[] }).occluders?.find((o) => o.id === 'basket' || o.id === basketWord);
-  const wholeBasket = (b: Box): Box => {
-    if (!newUi() || b !== plan.basket || !basketFront) return b;
+  const basketFront = (scene.layout as { occluders?: { id: string; rects: number[][] }[] }).occluders?.find((o) => o.id === 'basket' || o.id === 'bin' || o.id === basketWord);
+  const wholeBasket = (b: Box): Box => (newUi() && b === plan.basket ? basketBody(b) : b);
+  /** The basket's opening and its front together. */
+  const basketBody = (b: Box): Box => {
+    if (!basketFront) return b;
     const x0 = Math.min(b.x, ...basketFront.rects.map((q) => q[0]));
     const y0 = Math.min(b.y, ...basketFront.rects.map((q) => q[1]));
     const x1 = Math.max(b.x + b.width, ...basketFront.rects.map((q) => q[0] + q[2]));
@@ -1666,7 +1672,6 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     if (it.inBack) setLayer(it, false);
     it.el.setPointerCapture(ev.pointerId);
     const p = toRoom(ev.clientX, ev.clientY);
-    const lift = ev.pointerType === 'mouse' ? 0 : FINGER_LIFT / scale;
     const dur = ms('--dur-lift', 140);
     const instant = dur === 0;
     // while anything is held, every ring, sparkle and spot animation is paused: the drag frames paint nothing
@@ -1676,13 +1681,11 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       pointerId: ev.pointerId,
       px: p.x,
       py: p.y,
-      ox: it.x - p.x,
-      oy: it.y - p.y,
       ox0: it.x - p.x,
       oy0: it.y - p.y,
-      // mouse keeps its grab point; a finger gets the item centred 24 px above it
-      ox1: ev.pointerType === 'mouse' ? it.x - p.x : 0,
-      oy1: ev.pointerType === 'mouse' ? it.y - p.y : -lift,
+      touch: ev.pointerType !== 'mouse',
+      e: 0,
+      land: { spot: null, mark: null },
       t0: performance.now(),
       dur,
       raf: 0,
@@ -1707,8 +1710,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       });
       drag.raf = requestAnimationFrame(liftStep);
     } else {
-      drag.ox = drag.ox1;
-      drag.oy = drag.oy1;
+      drag.e = 1;
       follow();
     }
   }
@@ -1716,20 +1718,50 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   function liftStep(now: number) {
     if (!drag) return;
     const t = Math.min(1, Math.max(0, (now - drag.t0) / drag.dur));
-    const e = 1 - Math.pow(1 - t, 3);
-    drag.ox = drag.ox0 + (drag.ox1 - drag.ox0) * e;
-    drag.oy = drag.oy0 + (drag.oy1 - drag.oy0) * e;
+    drag.e = 1 - Math.pow(1 - t, 3);
     follow();
     drag.raf = t < 1 ? requestAnimationFrame(liftStep) : 0;
   }
 
   function follow() {
     if (!drag) return;
-    const it = drag.item;
-    it.x = drag.px + drag.ox;
-    it.y = drag.py + drag.oy;
+    const { item: it, px, py, ox0, oy0, e } = drag;
+    it.x = px + ox0;
+    it.y = py + oy0;
+    if (drag.touch) {
+      // centred above the finger, its bottom edge clear of it
+      const half = (it.def.height * it.scale * scale) / 2;
+      const y = (liftedY(offY + py * scale, half, offY + LOWEST * scale, rootH - safe.bottom - LIFT_EDGE) - offY) / scale;
+      it.x += (px - it.x) * e;
+      it.y += (y - it.y) * e;
+    }
     it.el.style.translate = `${it.x}px ${it.y}px`;
     if (it === present) kickTag();
+    drag.land = landing(plan.matching, dropRef(it), it, spots, touchDrop(drag));
+    showMark(drag.land.mark);
+  }
+
+  /** The lowest spot's centre (room y): a finger near the bottom of the screen must still reach it. */
+  const LOWEST = Math.max(...spots.map((s) => centre(s.box).y));
+  const dropRef = (it: Item) => ({ key: it.play.key, group: it.def.group, snapRadius: it.play.snapRadius });
+  const touchDrop = (d: Drag): TouchDrop | null => (d.touch ? { finger: { x: d.px, y: d.py }, min: DRAG.dropMin / scale } : null);
+
+  // F24 (#99): the landing marker. One element; written only when another spot is marked, so a move paints nothing.
+  const dropMark = el('div', 'drop-mark');
+  dropMark.setAttribute('aria-hidden', 'true');
+  fxLayer.append(dropMark);
+  let marked: Spot | null = null;
+  function showMark(s: Spot | null) {
+    if (s === marked) return;
+    marked = s;
+    if (s) {
+      const b = s.slots ? basketBody(s.box) : s.box;
+      // past the held thing's own edge when it hangs right over the spot
+      const px = 6 + b.width * 0.06;
+      const py = 6 + b.height * 0.06;
+      Object.assign(dropMark.style, { left: `${b.x - px}px`, top: `${b.y - py}px`, width: `${b.width + 2 * px}px`, height: `${b.height + 2 * py}px` });
+    }
+    dropMark.style.opacity = s ? `${DRAG.markStrength}` : '0';
   }
 
   function onPointerMove(ev: PointerEvent) {
@@ -1786,14 +1818,16 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   function endDrag(allowSnap: boolean) {
     if (!drag) return;
-    const { item: it, pointerId, raf, gx, gy, px, py } = drag;
+    const { item: it, pointerId, raf, gx, gy, px, py, land } = drag;
+    const ref = dropRef(it);
+    const reach = dropReach(ref, touchDrop(drag));
     drag = null;
+    showMark(null);
     root.classList.remove('is-holding');
     cancelAnimationFrame(raf);
     if (it.el.hasPointerCapture(pointerId)) it.el.releasePointerCapture(pointerId);
     for (const s of spots) s.ghost?.classList.remove('is-active');
-    const ref = { key: it.play.key, group: it.def.group, snapRadius: it.play.snapRadius };
-    const spot = allowSnap ? (findSpot(plan.matching, ref, it, spots) as Spot | null) : null;
+    const spot = allowSnap ? land.spot : null;
     if (spot) {
       snapTo(it, spot);
       guide.correctDrop(it.def.id);
@@ -1801,11 +1835,14 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       return;
     }
     if (allowSnap && isWrongDrop({ x: gx, y: gy }, { x: px, y: py }, false)) {
-      const near = wrongSpotNear(plan.matching, ref, it, spots);
+      const near = wrongSpotNear(plan.matching, ref, it, spots, reach);
       if (near) shakeSpot(near.box);
       // N2 and B1 (guide.md 3.1): the first wrong drop of any thing (normal) rings the basket with its text
       const first = guide.wrongDrop(it.def.id).first;
-      if (newUi() && MODE === 'normal') sayWrongDrop(it, near?.box === plan.basket || (!!plan.basket && inBox(wholeBasket(plan.basket), px, py)), px, py);
+      // in the basket: the marker lay on it, or the thing or the finger is over it
+      const body = plan.basket && wholeBasket(plan.basket);
+      const inBasket = !!body && (!!land.mark?.slots || inBox(body, it.x, it.y) || inBox(body, px, py));
+      if (newUi() && MODE === 'normal') sayWrongDrop(it, inBasket, it.x, it.y);
       else if (newUi() && MODE === 'easy' && !guide.tip && !said.has('outline')) {
         said.add('outline');
         showToast(GUIDE_TEXT.notItsOutline, GUIDE.basketTextMs, 'basket');
