@@ -36,7 +36,7 @@ export const MELODIES: readonly Melody[] = [
       'G4:1.5 F4:0.5 E4:1 D4:1 | C4:1 D4:1 E4:1 C4:1 | A4:0.5 A4:0.5 A4:0.5 A4:0.5 G4:1.5 F4:0.5 | E4:1 D4:1 C4:2',
   },
   {
-    title: 'Silent Night',
+    title: 'Stille nacht',
     bpm: 150,
     notes:
       'G4:3 A4:1 G4:2 | E4:6 | G4:3 A4:1 G4:2 | E4:6 | D5:4 D5:2 | B4:6 | C5:4 C5:2 | G4:6 | ' +

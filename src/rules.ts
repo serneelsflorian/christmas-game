@@ -165,10 +165,10 @@ export function levelPlan(layout: SceneLayout, dropped: Dropped | undefined, dif
   };
 }
 
-/** Start card caption: "Takes about a minute." / "Takes about 3 minutes." */
+/** Start card caption: "Duurt ongeveer 1 minuut." / "Duurt ongeveer 3 minuten." */
 export function timeCaption(sec: number): string {
   const min = Math.max(1, Math.round(sec / 60));
-  return min === 1 ? 'Takes about a minute.' : `Takes about ${min} minutes.`;
+  return `Duurt ongeveer ${min} ${min === 1 ? 'minuut' : 'minuten'}.`;
 }
 
 // ---------- spots and matching (difficulty.md sections 4 and 5) ----------

@@ -4,6 +4,8 @@ Status: review round 1 applied, branch `design/f3-style-guide`. Open `design/pre
 
 The game: the recipient opens a cozy living room "the morning after the party", drags scattered things back to their spots, and the room warms up as it fills. The last thing is the big present under the tree; tapping it opens the reveal card.
 
+> F27 (#102): the game is in Dutch. English texts quoted below are the design as it was written; the ones that count are in `src/` (`cards.ts`, `levelConfig.ts`, `game.ts`, `guide/config.ts`, `jigsaw/config.ts`, `reveal.ts`, `music/`) and in each scene's `scene.json` / `render.json`.
+
 Everything here is original. It borrows the genre (cozy, soft, satisfying tidy-up), not the art, layout, palette or name of any existing game.
 
 ## 1. Art source

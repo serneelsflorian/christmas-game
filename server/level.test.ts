@@ -305,12 +305,12 @@ describe('start card title and small line (F22)', () => {
     const own = { ownTitle: true };
     const none = { ownTitle: false };
     assert.deepEqual(startCardTexts({ name: 'Anna 🎄', greeting: ' ' }, std), {
-      eyebrow: 'A christmas card for you',
-      title: 'Merry Christmas, Anna 🎄!',
+      eyebrow: 'Een kerstkaartje voor jou',
+      title: 'Vrolijk kerstfeest, Anna 🎄!',
       body: 'Std',
       ...none,
     });
-    assert.deepEqual(startCardTexts({ name: '', greeting: '' }, std), { eyebrow: 'A christmas card', title: 'Merry Christmas!', body: 'Std', ...none });
+    assert.deepEqual(startCardTexts({ name: '', greeting: '' }, std), { eyebrow: 'Een kerstkaartje', title: 'Vrolijk kerstfeest!', body: 'Std', ...none });
     assert.deepEqual(startCardTexts({ name: 'Bo', greeting: 'Dear {name}', cardTitle: 'Go {name}', cardEyebrow: 'To {name}' }, std), {
       eyebrow: 'To Bo',
       title: 'Go Bo',
@@ -329,7 +329,7 @@ describe('start card title and small line (F22)', () => {
     assert.deepEqual(pick({ cardTitle: 'Yo', cardEyebrow: 'For {name}' }), ['For Bo', 'Yo', true]);
     assert.deepEqual(pick({ cardTitle: 'Yo' }, { defaultGreeting: 'Std' } as typeof scene), ['', 'Yo', true]);
     assert.deepEqual(pick({}, { defaultGreeting: 'Std', cardTitle: 'Hi!' } as typeof scene), ['', 'Hi!', true]);
-    assert.deepEqual(pick({ name: '' }), ['A card for you', 'Merry Christmas!', false]);
+    assert.deepEqual(pick({ name: '' }), ['A card for you', 'Vrolijk kerstfeest!', false]);
     assert.deepEqual(pick({ name: '' }, { ...scene, cardTitle: 'Hi there!' }), ['A card for you', 'Hi there!', true]);
   });
   it('an emoji at the end of an own title stays with the last word, on the card only', () => {
@@ -606,9 +606,9 @@ describe('game API and admin edit flow on a running server', () => {
     const page = async () => (await fetch(`${base}/admin/recipients/${ID}`, { headers: { Cookie: cookie } })).text();
     const record = () => recipientsFile().recipients.find((r: { id: string }) => r.id === ID);
     const first = await page();
-    assert.match(first, /name="cardEyebrow"[^>]* maxlength="40" value="" placeholder="A christmas card for you"/);
-    assert.match(first, /name="cardTitle"[^>]* maxlength="60" value="" placeholder="Merry Christmas, Anna &lt;3!"/);
-    assert.match(first, /The start card says "Merry Christmas, Anna &lt;3!"/);
+    assert.match(first, /name="cardEyebrow"[^>]* maxlength="40" value="" placeholder="Een kerstkaartje voor jou"/);
+    assert.match(first, /name="cardTitle"[^>]* maxlength="60" value="" placeholder="Vrolijk kerstfeest, Anna &lt;3!"/);
+    assert.match(first, /The start card says "Vrolijk kerstfeest, Anna &lt;3!"/);
     const order = ['name="cardEyebrow"', 'name="cardTitle"', 'name="greeting"'].map((s) => first.indexOf(s));
     assert.deepEqual(order, [...order].sort((a, b) => a - b));
 

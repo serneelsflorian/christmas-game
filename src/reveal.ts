@@ -11,20 +11,20 @@ import { newUi } from './look/ui.ts';
 import { OPEN_MS, PIVOT, bowMarkup, paperConfetti, popOpen, preloadOpening, stageMarkup } from './look/opening.ts';
 
 const T = {
-  title: 'Your present',
-  close: 'Back to the room',
-  again: 'Play again',
-  againArmed: 'Tap again to start over',
-  loading: 'Unwrapping your present…',
-  loadingSlow: 'Almost there…',
-  photoOpen: 'Show the photo bigger',
-  photoClose: 'Close photo',
-  photoAlt: 'Photo of your present',
-  errNetTitle: 'The ribbon is stuck',
-  errNetBody: 'Your present didn’t open just now. Check your internet and try again.',
-  errRetry: 'Try again',
-  errBrokenTitle: 'The bow got tangled',
-  errBrokenBody: 'Please let Florian know, so it can be fixed. Sorry about that!',
+  title: 'Je cadeautje',
+  close: 'Naar de kamer',
+  again: 'Speel opnieuw',
+  againArmed: 'Zeker? Tik nog eens',
+  loading: 'Je cadeautje wordt uitgepakt…',
+  loadingSlow: 'Bijna klaar…',
+  photoOpen: 'Bekijk de foto groter',
+  photoClose: 'Sluit de foto',
+  photoAlt: 'Foto van je cadeautje',
+  errNetTitle: 'Het lint zit vast',
+  errNetBody: 'Je cadeautje wil nog niet open. Kijk je internet na en probeer het opnieuw.',
+  errRetry: 'Probeer opnieuw',
+  errBrokenTitle: 'De strik zit in de knoop',
+  errBrokenBody: 'Laat het even weten aan Florian, dan komt het in orde. Sorry!',
 };
 
 // Easings of design/tokens.css (WAAPI needs the values, not the custom properties).
@@ -93,7 +93,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   R.setAttribute('role', 'dialog');
   R.setAttribute('aria-modal', 'true');
   // named from the start: the title does not exist yet while the present loads or under an error card
-  R.setAttribute('aria-label', `Your present from ${present.text.from}`);
+  R.setAttribute('aria-label', `Je cadeautje van ${present.text.from}`);
   R.hidden = true;
   const scrim = node('div', 'scrim scrim-snow reveal-scrim');
   const rays = node('div', 'reveal-rays');
@@ -230,7 +230,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     if (scrolls) {
       s.tabIndex = 0;
       s.setAttribute('role', 'region');
-      s.setAttribute('aria-label', 'Message');
+      s.setAttribute('aria-label', 'Bericht');
     } else {
       s.removeAttribute('tabindex');
       s.removeAttribute('role');

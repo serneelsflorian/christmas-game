@@ -285,6 +285,8 @@ There is no "back to the room" button inside the jigsaw: the present can only be
 
 ## 9. Copy
 
+> F27 (#102): the game is in Dutch. The texts that count are in `src/jigsaw/config.ts` (`JIGSAW_TEXT`); the English below is the design as it was written.
+
 | Key | English | Dutch |
 |---|---|---|
 | puzzle card title | One more thing… | Nog één ding… |

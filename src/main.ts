@@ -94,7 +94,7 @@ async function start() {
   const note = document.createElement('p');
   note.className = 'loading-note';
   note.setAttribute('role', 'status');
-  note.textContent = 'Loading your card…';
+  note.textContent = 'Je kaartje wordt geladen…';
   document.body.append(note);
   const loaded: Loaded = await loadLevel(token, ac.signal);
   note.remove();
@@ -126,7 +126,7 @@ async function start() {
       plan,
       pictures,
       intro: true,
-      tagName: demo ? 'For you' : roomTagText(level.name),
+      tagName: demo ? 'Voor jou' : roomTagText(level.name),
       hudEnd: music.button('hud'),
       coach,
       onReveal: () => reveal?.open(),

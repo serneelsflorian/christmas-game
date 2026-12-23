@@ -26,9 +26,12 @@ export const MESSAGE_MAX_LENGTH = 280;
 export const MESSAGE_DESIGN_LENGTH = 280;
 /** Line breaks allowed in the present message (so at most 5 lines). */
 export const MESSAGE_MAX_LINE_BREAKS = 4;
-/** Signature name on the reveal card ("With love, {from}"); empty means DEFAULT_FROM. */
+/** Signature name on the reveal card ("Liefs, {from}"); empty means DEFAULT_FROM. */
 export const FROM_MAX_LENGTH = 40;
 export const DEFAULT_FROM = 'Florian';
+export const SIGN_OFF = 'Liefs,';
+/** The standard start card title, before the name. */
+export const CHRISTMAS_WISH = 'Vrolijk kerstfeest';
 
 /** What POST <game>/api/level answers for a known token (plus "found": true; an unknown token gets {"found": false}). */
 export interface LevelData {
@@ -84,8 +87,8 @@ export function startCardTexts(
   const title = (customTitle(lv) || ofScene(scene.cardTitle)).replace(SPACE_BEFORE_LAST_EMOJI, '\u00A0');
   const eyebrow = own(lv.cardEyebrow) || (customTitle(lv) ? '' : ofScene(scene.cardEyebrow));
   return {
-    eyebrow: eyebrow || title ? eyebrow : name ? 'A christmas card for you' : 'A christmas card',
-    title: title || (name ? `Merry Christmas, ${name}!` : 'Merry Christmas!'),
+    eyebrow: eyebrow || title ? eyebrow : name ? 'Een kerstkaartje voor jou' : 'Een kerstkaartje',
+    title: title || (name ? `${CHRISTMAS_WISH}, ${name}!` : `${CHRISTMAS_WISH}!`),
     body: own(lv.greeting) || scene.defaultGreeting,
     ownTitle: title !== '',
   };

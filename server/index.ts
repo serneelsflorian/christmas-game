@@ -870,7 +870,7 @@ const server = createServer((req, res) => {
     console.error(err);
     if (!res.headersSent) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end('Something went wrong. See the server log.');
+      res.end((req.url ?? '').startsWith('/admin') ? 'Something went wrong. See the server log.' : 'Er ging iets mis. Probeer het straks nog eens.');
     } else res.end();
   });
 });

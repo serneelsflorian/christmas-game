@@ -100,7 +100,7 @@ export interface GameOptions {
   pictures?: Pictures | null;
   /** Called when the finished present (or its bubble) is tapped: F7 opens the reveal. */
   onReveal?: () => void;
-  /** F5: text of the name tag on the big present (first name, see roomTagText). Default "For you". */
+  /** F5: text of the name tag on the big present (first name, see roomTagText). Default "Voor jou". */
   tagName?: string;
   /**
    * F12: the level's rules for the recipient's difficulty (src/scenes.ts planFor): its items and their
@@ -147,9 +147,9 @@ export interface Game {
   readonly parts: { hud: HTMLElement; bubble: HTMLElement; present: HTMLElement; tag: HTMLElement };
   /** Makes the room, HUD and bubble inert (behind the reveal dialog) or live again. */
   setInert(on: boolean): void;
-  /** After the reveal closes: the present is drawn open, its tag swings, the bubble says "See your present" and gets focus. */
+  /** After the reveal closes: the present is drawn open, its tag swings, the bubble says "Bekijk je cadeautje" and gets focus. */
   showOpened(): void;
-  /** After an error card closes: the present stays closed, the "Tap to open" bubble gets focus. */
+  /** After an error card closes: the present stays closed, the "Tik om te openen" bubble gets focus. */
   focusBubble(): void;
   /** F15: a toast in the room ("♪ Now playing"). */
   toast(text: string, holdMs: number): void;
@@ -158,7 +158,7 @@ export interface Game {
 /** F5 room tag: the first name only (split on the first space), at most 10 characters, else 9 and "…". */
 export function roomTagText(name: string): string {
   const first = name.trim().split(/\s+/u)[0] ?? '';
-  if (!first) return 'For you';
+  if (!first) return 'Voor jou';
   const chars = [...first];
   return chars.length > 10 ? `${chars.slice(0, 9).join('')}…` : first;
 }
@@ -170,7 +170,7 @@ const FINGER_LIFT = 24; // CSS px, item centre floats above the finger
 /** Room tag eyelet on the present, in item units (under the left bow loop), and its inset from the tag's right end (CSS px). */
 const TAG_AT = { x: 12, y: 18 };
 const TAG_EYE = 9;
-const LOCKED_LABEL = 'Big present, locked until everything else is tidied';
+const LOCKED_LABEL = 'Het grote cadeau, op slot tot de rest is opgeruimd';
 
 const startCentre = (p: PlayDef) => ({ x: p.start.x + p.def.width / 2, y: p.start.y + p.def.height / 2 });
 
@@ -217,7 +217,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const ROOM_W = scene.layout.viewBox[2];
   const ROOM_H = scene.layout.viewBox[3];
   const ALL_DEFS = scene.layout.items;
-  const LABELS = scene.config.labels;
+  const LABELS = scene.config.labels; // with their article: "het rode boek"
+  const nameOf = (id: string) => (LABELS[id] ?? id).replace(/^./u, (c) => c.toUpperCase());
   /** Finale glow centre, in room units. */
   const GLOW = scene.config.glow;
   const itemArt = (path: string) => artFor(scene, path);
@@ -285,7 +286,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const tag = el('div', 'room-tag');
   tag.setAttribute('aria-hidden', 'true');
   const tagText = el('span', 'name-tag-text');
-  tagText.textContent = opts.tagName ?? 'For you';
+  tagText.textContent = opts.tagName ?? 'Voor jou';
   const tagBody = el('span', 'name-tag-body');
   tagBody.append(tagText);
   const tagShape = el('span', 'name-tag name-tag--room');
@@ -302,7 +303,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const hud = el('header', 'hud');
   const restartBtn = el('button', 'icon-btn restart', svg(art.iconRestart, 'width="24" height="24"'));
   restartBtn.type = 'button';
-  restartBtn.setAttribute('aria-label', 'Start over');
+  restartBtn.setAttribute('aria-label', 'Opnieuw beginnen');
   const counter = el('div', 'counter');
   counter.setAttribute('role', 'status');
   const counterRow = el('span', 'counter-row');
@@ -324,14 +325,14 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   toast.setAttribute('role', 'status');
   toast.setAttribute('aria-live', 'polite');
 
-  const bubble = el('button', 'bubble', 'Tap to open');
+  const bubble = el('button', 'bubble', 'Tik om te openen');
   bubble.type = 'button';
   bubble.hidden = true;
 
   const turnNote = el(
     'div',
     'turn-layer',
-    `<div class="turn-note">${svg(art.iconPhone, 'width="32" height="32"')}<span>Turn your phone upright</span></div>`,
+    `<div class="turn-note">${svg(art.iconPhone, 'width="32" height="32"')}<span>Draai je telefoon rechtop</span></div>`,
   );
 
   // F18: the guide's own polite status region (coach and bubble texts are announced once through it)
@@ -377,7 +378,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     const e = el('div', 'item');
     e.dataset.id = d.id;
     e.setAttribute('role', 'img');
-    e.setAttribute('aria-label', LABELS[d.id] ?? d.id);
+    e.setAttribute('aria-label', nameOf(d.id));
     const box = el('div', 'art');
     box.style.width = `${d.width}px`;
     box.style.height = `${d.height}px`;
@@ -592,8 +593,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     counter.classList.toggle('is-done', all);
     counterPill.classList.toggle('is-done', all); // F18: the chip goes, the pill is the plain counter again
     counterIcon.innerHTML = svg(all ? art.iconCheck : art.iconGift, 'width="24" height="24"');
-    counterText.innerHTML = all ? 'All tidy!' : `<b>${n}</b>&thinsp;/&thinsp;${TOTAL}`;
-    counterSr.textContent = all ? 'All tidy! Tap the present to open it.' : `${n} of ${TOTAL} tidied`;
+    counterText.innerHTML = all ? 'Klaar!' : `<b>${n}</b>&thinsp;/&thinsp;${TOTAL}`;
+    counterSr.textContent = all ? 'Alles is opgeruimd! Tik op het cadeau om het te openen.' : `${n} van ${TOTAL} opgeruimd`;
     if (all && bump && !reducedMotion.matches) {
       counterRow.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: ease('--ease-out', 'ease-out') });
     }
@@ -800,14 +801,11 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   // ---------- F18: the how-to-play guide (docs/design/guide.md) ----------
   const MODE = plan.difficulty;
   const byId = (id: string) => items.find((i) => i.def.id === id) ?? null;
-  const label = (id: string) => {
-    const l = LABELS[id] ?? id;
-    return l.charAt(0).toLowerCase() + l.slice(1);
-  };
+  const label = (id: string) => LABELS[id] ?? id;
   // 4.1 rule 3: help.order (easy: the normal order filtered to its things); a layout without one goes by items[]
   const normalOrder = scene.layout.modes?.normal.help?.order ?? [];
   const ORDER = normalOrder.length ? normalOrder.filter((id) => items.some((i) => i.def.id === id && !i.def.locked)) : items.filter((i) => !i.def.locked).map((i) => i.def.id);
-  const basketWord = scene.config.basketWord ?? 'basket';
+  const basketWord = scene.config.basketWord ?? 'de mand';
   const scheduler = { set: (fn: () => void, delay: number) => window.setTimeout(fn, delay), clear: (h: unknown) => window.clearTimeout(h as number) };
   const coachMemory = opts.coach ?? createCoachMemory(deviceStore(), coachForced(window.location.search));
   const COACH_KEY = coachKey('tidy', MODE);
@@ -1064,7 +1062,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     return d;
   }
   /** V8 (#74): a tip's place. Light in the thing's own shape where it goes; the basket gets a frame around all of it. */
-  const basketFront = (scene.layout as { occluders?: { id: string; rects: number[][] }[] }).occluders?.find((o) => o.id === 'basket' || o.id === basketWord);
+  const basketFront = (scene.layout as { occluders?: { id: string; rects: number[][] }[] }).occluders?.find((o) => o.id === 'basket' || (scene.config.basketWord && (o.id === 'crate' || o.id === 'bin'))); // a scene with its own word has its own kind of basket
   const wholeBasket = (b: Box): Box => {
     if (!newUi() || b !== plan.basket || !basketFront) return b;
     const x0 = Math.min(b.x, ...basketFront.rects.map((q) => q[0]));
@@ -1842,7 +1840,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     it.scale = 1;
     write(it);
     setState(it, 'placed');
-    it.el.setAttribute('aria-label', `${LABELS[it.def.id] ?? it.def.id}, ${it.def.decoy ? `in the ${basketWord}` : 'in place'}`);
+    it.el.setAttribute('aria-label', `${nameOf(it.def.id)}, ${it.def.decoy ? `in ${basketWord}` : 'op de juiste plek'}`);
     syncLit();
 
     const glide = ms('--dur-snap', 200);
@@ -1931,7 +1929,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       if (it.def.locked && it.state === 'locked') {
         setState(it, 'loose');
         it.el.classList.remove('is-locked');
-        it.el.setAttribute('aria-label', `${LABELS[it.def.id] ?? it.def.id}, ready to go ${scene.config.presentPlace}`);
+        it.el.setAttribute('aria-label', `${nameOf(it.def.id)} mag nu ${scene.config.presentPlace}`);
         if (!reducedMotion.matches) {
           const b = it.play.start;
           sparkles({ x: b.x, y: b.y, width: it.def.width, height: it.def.height });
@@ -1939,7 +1937,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
         ownSpot(it)?.ghost?.classList.add('is-calling');
       }
     }
-    showToast(`The big present goes ${scene.config.presentPlace}`, 3000, 'event');
+    showToast(`Het grote cadeau mag nu ${scene.config.presentPlace}`, 3000, 'event');
   }
 
   /**
@@ -1969,9 +1967,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
         present.el.classList.add('is-openable');
         present.el.setAttribute('role', 'button');
         present.el.setAttribute('tabindex', '0');
-        present.el.setAttribute('aria-label', 'Open your present');
+        present.el.setAttribute('aria-label', 'Open je cadeautje');
       }
-      showBubble('Tap to open');
+      showBubble('Tik om te openen');
     });
   }
 
@@ -1994,14 +1992,14 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     box?.insertAdjacentHTML('afterbegin', svg(itemArt(path), 'class="art-svg"'));
   }
 
-  /** The room after the reveal (reveal.md section 5): open present, tag swings, "See your present". */
+  /** The room after the reveal (reveal.md section 5): open present, tag swings, "Bekijk je cadeautje". */
   function showOpened() {
     if (present && !opened) {
       opened = true;
       drawPresent(scene.config.openArt);
-      present.el.setAttribute('aria-label', 'See your present');
+      present.el.setAttribute('aria-label', 'Bekijk je cadeautje');
     }
-    showBubble('See your present');
+    showBubble('Bekijk je cadeautje');
     swingTag();
     bubble.focus({ preventScroll: true });
   }
@@ -2024,7 +2022,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   function disarmRestart() {
     window.clearTimeout(armTimer);
     restartBtn.classList.remove('is-armed');
-    restartBtn.setAttribute('aria-label', 'Start over');
+    restartBtn.setAttribute('aria-label', 'Opnieuw beginnen');
   }
   // V8 (#74): a press on anything else takes the question back, so the red knob and its toast always go together
   document.addEventListener(
@@ -2046,8 +2044,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     }
     armedAt = performance.now();
     restartBtn.classList.add('is-armed');
-    restartBtn.setAttribute('aria-label', 'Tap again to start over');
-    showToast('Tap again to start over', 3000, 'restart');
+    restartBtn.setAttribute('aria-label', 'Tik nog eens om te herbeginnen');
+    showToast('Tik nog eens om te herbeginnen', 3000, 'restart');
     armTimer = window.setTimeout(disarmRestart, 3000);
   }, { signal });
 
@@ -2060,7 +2058,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     for (const a of finaleGlow.getAnimations()) a.cancel();
     root.classList.remove('is-done');
     bubble.hidden = true;
-    bubble.textContent = 'Tap to open';
+    bubble.textContent = 'Tik om te openen';
     resetGuide();
     hideToast();
     for (const s of spots) {
@@ -2074,7 +2072,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       it.el.classList.remove('is-openable');
       it.el.setAttribute('role', 'img');
       it.el.removeAttribute('tabindex');
-      it.el.setAttribute('aria-label', it.def.locked ? LOCKED_LABEL : (LABELS[it.def.id] ?? it.def.id));
+      it.el.setAttribute('aria-label', it.def.locked ? LOCKED_LABEL : nameOf(it.def.id));
       if (it.def.locked) it.el.classList.add('is-locked');
       const moved = it.state === 'placed' || it.state === 'moving';
       if (moved) glideBack(it);

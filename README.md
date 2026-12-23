@@ -40,7 +40,7 @@ device that has had it, open the card as `/play/?coach#<token>` (the token and p
 recipient; only the living room exists so far, and a recipient without a stored scene plays the living room;
 adding a scene: `design/scenes/README.md`), the present message (plain text, max 280 characters and 4 line breaks, which
 the admin enforces; line breaks are kept), who the present is from ("Signed by": the card ends with
-"With love, {from}"; max 40 characters, empty = "Florian") and an optional photo. Changes show the next time
+"Liefs, {from}"; max 40 characters, empty = "Florian") and an optional photo. Changes show the next time
 the link is opened; the token and the QR code never change.
 
 **In the game** (F5, F7): the big present carries a name tag with the recipient's first name. When the last

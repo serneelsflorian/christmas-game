@@ -166,6 +166,8 @@ After "Back to the room" from an error, the room keeps the closed present and th
 
 ## 8. Copy
 
+> F27 (#102): the game is in Dutch. The texts that count are in `src/reveal.ts` and `src/present.ts`; the English below is the design as it was written.
+
 | Key | English | Dutch |
 |---|---|---|
 | tag | For{nbsp}{name} | Voor{nbsp}{name} |

@@ -47,14 +47,14 @@ export interface SceneTexts {
   /** The start card's title and the small line above it, for a recipient without their own. {name} is the name. */
   cardTitle?: string;
   cardEyebrow?: string;
-  /** Goes on after "The big present goes ". */
+  /** Goes on after "Het grote cadeau mag nu ". */
   presentPlace: string;
-  /** What the decoys go in, after "in the ". Default: basket. */
+  /** What the decoys go in, with its article, after "in ". Default: "de mand". */
   basketWord?: string;
   /** Centre of the finale glow, room units. */
   glow: { x: number; y: number };
   startThumbs: string[];
-  /** By item id. */
+  /** By item id, with the article and no capital: "het rode boek". Sentences and screen reader names are made from it. */
   labels: Record<string, string>;
 }
 

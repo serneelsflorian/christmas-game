@@ -1,6 +1,6 @@
 // F7: the present behind the big box: the card text and the photo, loaded as soon as the level
 // starts (never on the tap) and kept in memory for the session, so reopen and replay never fetch again.
-import { DEFAULT_FROM, MESSAGE_MAX_LINE_BREAKS, type LevelData } from './levelConfig.ts';
+import { DEFAULT_FROM, SIGN_OFF, MESSAGE_MAX_LINE_BREAKS, type LevelData } from './levelConfig.ts';
 import { PhotoError } from './photoError.ts';
 
 export interface PresentPhoto {
@@ -11,11 +11,11 @@ export interface PresentPhoto {
 }
 
 export interface Present {
-  /** "For Anna" on the card tag (full name), "For you" in the demo. */
+  /** "Voor Anna" on the card tag (full name), "Voor jou" in the demo. */
   tag: string;
   /** Plain text, at most 4 line breaks; empty means no message block. */
   message: string;
-  /** Signature name ("With love, {from}"). */
+  /** Signature name ("Liefs, {from}"). */
   from: string;
   photo: PresentPhoto | null;
 }
@@ -44,17 +44,17 @@ export function cleanMessage(text: string): string {
   return text.replace(/\r\n?|\n/g, () => (++breaks <= MESSAGE_MAX_LINE_BREAKS ? '\n' : ' '));
 }
 
-/** "With love, Florian": a non-breaking space keeps "With love," with the first word of the name. */
+/** "Liefs, Florian": a non-breaking space keeps "Liefs," with the first word of the name. */
 export function signature(from: string): string {
-  return `With love,${NBSP}${from}`;
+  return `${SIGN_OFF}${NBSP}${from}`;
 }
 
-/** "For Anna" with a non-breaking space, so "For" never sits alone on a line; "For you" without a name. */
+/** "Voor Anna" with a non-breaking space, so "Voor" never sits alone on a line; "Voor jou" without a name. */
 export function cardTag(name: string): string {
-  return name.trim() ? `For${NBSP}${name.trim()}` : `For${NBSP}you`;
+  return name.trim() ? `Voor${NBSP}${name.trim()}` : `Voor${NBSP}jou`;
 }
 
-export const WRAPPING_MESSAGE = 'Your present is still being wrapped. Come back soon!';
+export const WRAPPING_MESSAGE = 'Je cadeautje wordt nog ingepakt. Kom gauw nog eens kijken!';
 
 export function createPresent(level: LevelData, fetchPhoto: (() => Promise<Blob>) | null, demo: boolean): PresentSource {
   const text = {
