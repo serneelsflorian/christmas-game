@@ -199,8 +199,8 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       if (v8 && p.message.length <= 90) messageBox.classList.add('is-short');
       c.append(messageBox);
     }
-    // "With love, " then the name in its own bidi-isolated span (signature() keeps the non-breaking space)
-    const sig = node('p', 'signature', signature(''));
+    // "Liefs, " then the name in its own bidi-isolated span (signature() keeps the non-breaking space)
+    const sig = node('p', 'signature', signature('', present.text.scene));
     sig.append(node('span', 'signature-name', p.from));
     c.append(sig);
     const actions = node('div', 'reveal-actions');

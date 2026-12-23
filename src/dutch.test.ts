@@ -163,6 +163,6 @@ describe('F27: Dutch for the players', () => {
     assert.deepEqual([1, 2].map((n) => GUIDE_TEXT.thingsLeft(n, false)), ['Nog 1 ding op te ruimen', 'Nog 2 dingen op te ruimen']);
     assert.deepEqual([1, 2].map((n) => GUIDE_TEXT.thingsLeft(n, true)), ['Nog 1 ding, en dan het grote cadeau', 'Nog 2 dingen, en dan het grote cadeau']);
     assert.equal(startCardTexts({ name: 'Zoë', greeting: '' }, { defaultGreeting: '' }).title, 'Vrolijk kerstfeest, Zoë!');
-    assert.deepEqual([cardTag('Zoë'), cardTag(''), signature('Oma')], ['Voor\u00A0Zoë', 'Voor\u00A0jou', 'Liefs,\u00A0Oma']);
+    assert.deepEqual([cardTag('Zoë'), cardTag(''), signature('Oma', 'porch'), signature('Oma', 'office')], ['Voor\u00A0Zoë', 'Voor\u00A0jou', 'Liefs,\u00A0Oma', 'Groetjes,\u00A0Oma']);
   });
 });

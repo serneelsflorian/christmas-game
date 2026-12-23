@@ -1,6 +1,6 @@
 // F7: the present behind the big box: the card text and the photo, loaded as soon as the level
 // starts (never on the tap) and kept in memory for the session, so reopen and replay never fetch again.
-import { DEFAULT_FROM, SIGN_OFF, MESSAGE_MAX_LINE_BREAKS, type LevelData } from './levelConfig.ts';
+import { DEFAULT_FROM, signOff, MESSAGE_MAX_LINE_BREAKS, type LevelData } from './levelConfig.ts';
 import { PhotoError } from './photoError.ts';
 
 export interface PresentPhoto {
@@ -17,6 +17,8 @@ export interface Present {
   message: string;
   /** Signature name ("Liefs, {from}"). */
   from: string;
+  /** The card's scene: it picks the words before the name. */
+  scene: string;
   photo: PresentPhoto | null;
 }
 
@@ -44,9 +46,9 @@ export function cleanMessage(text: string): string {
   return text.replace(/\r\n?|\n/g, () => (++breaks <= MESSAGE_MAX_LINE_BREAKS ? '\n' : ' '));
 }
 
-/** "Liefs, Florian": a non-breaking space keeps "Liefs," with the first word of the name. */
-export function signature(from: string): string {
-  return `${SIGN_OFF}${NBSP}${from}`;
+/** "Liefs, Florian" ("Groetjes, Florian" in the office): a non-breaking space keeps "Liefs," with the first word of the name. */
+export function signature(from: string, scene: string): string {
+  return `${signOff(scene)}${NBSP}${from}`;
 }
 
 /** "Voor Anna" with a non-breaking space, so "Voor" never sits alone on a line; "Voor jou" without a name. */
@@ -62,6 +64,7 @@ export function createPresent(level: LevelData, fetchPhoto: (() => Promise<Blob>
     // A present with only a photo has no message key: that hides the block. The placeholder is only for no present at all.
     message: cleanMessage(level.present ? (level.present.message ?? '') : demo ? '' : WRAPPING_MESSAGE),
     from: level.from?.trim() || DEFAULT_FROM,
+    scene: level.scene,
   };
   let url: string | null = null;
   let disposed = false;

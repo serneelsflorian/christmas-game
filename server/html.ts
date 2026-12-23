@@ -10,7 +10,7 @@ import {
   GREETING_MAX_LENGTH,
   MESSAGE_MAX_LENGTH,
   MESSAGE_MAX_LINE_BREAKS,
-  SIGN_OFF,
+  signOff,
   startCardTexts,
 } from '../src/levelConfig.ts';
 import { ranked, timeText } from '../src/race/time.ts';
@@ -462,7 +462,7 @@ the token stays the same, and so does the QR code unless the card host changes.<
     (${MESSAGE_MAX_LINE_BREAKS + 1} lines). Line breaks are kept.</div>
     <label class="block" for="from">Signed by</label>
     <input id="from" name="from" type="text" maxlength="${FROM_MAX_LENGTH}" value="${esc(from)}" placeholder="${esc(DEFAULT_FROM)}" autocomplete="off">
-    <div class="hint">The card ends with "${SIGN_OFF} ${esc(from || DEFAULT_FROM)}". At most ${FROM_MAX_LENGTH} characters.
+    <div class="hint">The card ends with "${signOff(sceneOf(r))} ${esc(from || DEFAULT_FROM)}". At most ${FROM_MAX_LENGTH} characters.
     Leave empty for "${esc(DEFAULT_FROM)}". The printed card has this name too.</div>
   </fieldset>
   ${printFieldset(v, scene ?? DEFAULT_SCENE)}
