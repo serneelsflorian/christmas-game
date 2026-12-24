@@ -9,7 +9,7 @@ folded twice to A6. Approved design of December 2026; it replaces the cut card o
 | `server/printTexts.ts` | The four texts per recipient: Dutch defaults (the message is the same for every scene; other ones for a card without a present) and limits |
 | `server/printEmoji.ts` | Emoji as vectors, from `@twemoji/svg` |
 | `server/foldingGuide.ts` | The six steps at `/admin/folding` |
-| `design/print/<scene>.jpg`, `gift.png` | The front picture per scene and the present on the back |
+| `design/print/<scene>.jpg`, `gift.png` | The front picture per scene and the present on the back (left off for a card without a present) |
 | `design/print/guide-front.jpg` | The small front picture in the folding guide |
 | `design/tools/gen-print.mjs` | Makes those JPEGs, from a delivered PNG or from the scene's own art |
 

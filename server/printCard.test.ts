@@ -232,6 +232,17 @@ describe('the PDF (server/printCard.ts)', () => {
     assert.ok(all.length < one.length * 1.8, `30 cards are ${all.length} bytes, one is ${one.length}`);
   });
 
+  it('F28: leaves the gift off the back of a card without a present, only there', async () => {
+    const wish = { ...item('Anna'), noPresent: true };
+    const gifts = async (items: Parameters<typeof printPdf>[0]) => {
+      const { PDFDocument, PDFDict, PDFName } = await import('pdf-lib');
+      const doc = await PDFDocument.load(await printPdf(items));
+      return doc.getPages().map((p) => p.node.Resources()!.lookup(PDFName.of('XObject'), PDFDict).has(PDFName.of('Gift')));
+    };
+    assert.deepEqual(await gifts([wish]), [false]);
+    assert.deepEqual(await gifts([item('Bo'), wish, item('Cas')]), [true, false, true]);
+  });
+
   it("puts exactly the recipient's link in the QR code: ECC M, four modules of white around it", async () => {
     const qr = cardQr(URL_A);
     const want = QRCode.create([{ data: Buffer.from(URL_A), mode: 'byte' }], { errorCorrectionLevel: 'M' });

@@ -426,6 +426,8 @@ export interface PrintItem {
   scene: CardSceneId;
   /** The recipient's link: what the QR code holds. */
   url: string;
+  /** F28: without a present, the back stays white. */
+  noPresent?: boolean;
 }
 
 const f = (v: number): string => String(+v.toFixed(3));
@@ -476,7 +478,7 @@ async function build(items: readonly PrintItem[]): Promise<Buffer> {
     if (!ref) art.set(scene, (ref = (await doc.embedJpg(await readFile(`${PRINT_DIR}${scene}.jpg`))).ref));
     return ref;
   };
-  const gift = await doc.embedPng(await readFile(`${PRINT_DIR}gift.png`));
+  const gift = items.every((i) => i.noPresent) ? null : await doc.embedPng(await readFile(`${PRINT_DIR}gift.png`));
   const emoji = new Map<string, PDFRef>();
   const emojiOf = (file: string): PDFRef => {
     let ref = emoji.get(file);
@@ -567,7 +569,7 @@ async function build(items: readonly PrintItem[]): Promise<Buffer> {
       // module units, y down; one fill, so there are no hairlines between the rows
       ops.push(`q ${unit.toFixed(6)} 0 0 ${(-unit).toFixed(6)} ${f(left)} ${f(top)} cm 0 0 0 rg`, ...runs.map(([mx, my, len]) => `${mx} ${my} ${len} 1 re`), 'f Q');
     });
-    await panel(0, PANEL.h, false, () => {
+    if (gift && !item.noPresent) await panel(0, PANEL.h, false, () => {
       use.XObject.Gift = gift.ref;
       const [w, h] = [(GIFT.h * MM * gift.width) / gift.height, GIFT.h * MM];
       ops.push(`q ${f(w)} 0 0 ${f(h)} ${f((PANEL.w * MM - w) / 2)} ${f(GIFT.bottom * MM)} cm /Gift Do Q`);

@@ -2234,9 +2234,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const noDefault = (ev: Event) => {
     if (ev.cancelable) ev.preventDefault();
   };
-  // The reveal card's message scrolls by touch (it is the only scroller inside the game root).
+  // Only the reveal card scrolls by touch: its message, or on a small screen the whole card.
   const noScroll = (ev: Event) => {
-    if ((ev.target as Element | null)?.closest?.('.message-scroll')) return;
+    if ((ev.target as Element | null)?.closest?.('.message-scroll, .reveal-layer.is-tall')) return;
     noDefault(ev);
   };
   root.addEventListener('touchmove', noScroll, { passive: false, signal });

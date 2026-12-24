@@ -516,7 +516,7 @@ export class RecipientStore {
   /** F23: what the printed card of a recipient says and shows (server/printCard.ts), with the same link as their QR code. */
   printItem(r: Recipient): PrintItem {
     const scene = sceneOf(r);
-    return { texts: printTexts({ name: r.name, from: fromOf(r), scene, noPresent: noPresentOf(r), ...printOf(r) }), scene, url: this.urlFor(r) };
+    return { texts: printTexts({ name: r.name, from: fromOf(r), scene, noPresent: noPresentOf(r), ...printOf(r) }), scene, url: this.urlFor(r), noPresent: noPresentOf(r) };
   }
 
   /**
