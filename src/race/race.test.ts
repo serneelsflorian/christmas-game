@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { createGuide } from '../guide/guide.ts';
-import { centre, isWrongSpot, landing, levelPlan, spotsFor, type SceneLayout } from '../rules.ts';
+import { centre, isWrongSpot, landing, levelPlan, spotsFor, type SceneLayout, type SpotState } from '../rules.ts';
 import { isCardSceneId, SCENES } from '../sceneList.ts';
 import type { KeyValueStore } from '../storage.ts';
 import { createPresentMemory, PRESENT_PREFIX, raceOn } from './config.ts';
@@ -62,7 +62,7 @@ describe('what costs seconds', () => {
   const twin = plan.items.find((o) => o !== item && o.def.group === item.def.group && !o.def.decoy)!;
   const from = centre({ ...item.def, ...item.start, width: item.def.width, height: item.def.height });
   const drop = (at: { x: number; y: number }, spots = spotsFor(plan)) =>
-    isWrongSpot(from, at, landing(plan.matching, { key: item.key, group: item.def.group, snapRadius: item.snapRadius }, at, spots));
+    isWrongSpot(from, at, landing(plan.matching, { key: item.key, group: item.def.group, snapRadius: item.snapRadius }, at, spots), at, spots);
 
   it('a drop on the place of another thing, also of a look-alike and on the basket', () => {
     assert.equal(drop(centre(twin.def.target)), true);
@@ -73,7 +73,32 @@ describe('what costs seconds', () => {
     assert.equal(drop({ x: 5, y: 5 }), false);
     const taken = spotsFor(plan).map((s) => (s.key === twin.key ? { ...s, filled: 1 } : s)).filter((s) => s.key === twin.key || s.key === item.key);
     assert.equal(drop(centre(twin.def.target), taken), false);
-    assert.equal(isWrongSpot(from, { x: from.x + 10, y: from.y }, { spot: null, mark: {} }), false);
+    const all = spotsFor(plan);
+    assert.equal(isWrongSpot(from, { x: from.x + 10, y: from.y }, { spot: null, mark: all.find((s) => s.key === twin.key)! }, from, all), false);
+  });
+  it('a taken place is free on a small phone too, also with an empty one in the 44 px around it', () => {
+    const shop = levelPlan(raceLayout(json('scenes/workshop/targets.json')), undefined, 'normal');
+    const things = shop.items.filter((i) => !i.def.decoy);
+    let near = 0;
+    for (const scale of [1, 0.82, 0.67, 0.6]) {
+      for (const it of things) {
+        const ref = { key: it.key, group: it.def.group, snapRadius: it.snapRadius };
+        for (const other of things.filter((o) => o !== it)) {
+          const at = centre(other.def.target);
+          const touch = { finger: at, min: 44 / scale };
+          const wrong = (spots: SpotState[]) => {
+            const land = landing(shop.matching, ref, at, spots, touch);
+            return { land, wrong: isWrongSpot({ x: -99, y: -99 }, at, land, at, spots) };
+          };
+          const taken = wrong(spotsFor(shop).map((s) => (s.key === other.key ? { ...s, filled: 1 } : s)));
+          if (taken.land.mark && !taken.land.spot) near++;
+          assert.equal(taken.wrong, false, `${it.def.id} on ${other.def.id}, scale ${scale}`);
+          const empty = wrong(spotsFor(shop));
+          assert.equal(empty.wrong, !empty.land.spot, `${it.def.id} on the empty ${other.def.id}, scale ${scale}`);
+        }
+      }
+    }
+    assert.ok(near > 0, 'the case exists');
   });
 
   it('each tip that shows, the second level of the same thing too; not the bulb, the end of a tip or a tip that stays', () => {

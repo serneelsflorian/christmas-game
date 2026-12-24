@@ -311,9 +311,21 @@ export function isWrongDrop(from: { x: number; y: number }, to: { x: number; y: 
   return !snapped && Math.hypot(to.x - from.x, to.y - from.y) >= WRONG_DROP_MIN_MOVE;
 }
 
-/** F26: a wrong drop on a place where something else goes: the marker lay there. Next to everything it is not one. */
-export const isWrongSpot = (from: { x: number; y: number }, to: { x: number; y: number }, land: { spot: unknown; mark: unknown }): boolean =>
-  isWrongDrop(from, to, land.spot !== null) && land.mark !== null;
+/**
+ * F26: a wrong drop on a place where something else goes: the marker lay there. Next to everything it is not one, nor
+ * when the item (`at`, its centre) lies nearer to a taken place: on a small screen the marker then lies on a neighbour.
+ */
+export function isWrongSpot(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  land: { spot: SpotState | null; mark: SpotState | null },
+  at: { x: number; y: number },
+  spots: readonly SpotState[],
+): boolean {
+  if (!land.mark || !isWrongDrop(from, to, land.spot !== null)) return false;
+  const c = centre(land.mark.box);
+  return !nearest(spots.filter((s) => !isFree(s)), at, Math.hypot(c.x - at.x, c.y - at.y));
+}
 
 // ---------- help order (F18: guide.md 4.1 rule 3 picks the tip's thing with after = -1) ----------
 

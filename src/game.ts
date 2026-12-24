@@ -1862,7 +1862,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       return;
     }
     if (allowSnap && isWrongDrop({ x: gx, y: gy }, { x: px, y: py }, false)) {
-      if (isWrongSpot({ x: gx, y: gy }, { x: px, y: py }, land)) opts.race?.onWrongSpot({ x: rootLeft + offX + px * scale, y: rootTop + offY + py * scale });
+      if (isWrongSpot({ x: gx, y: gy }, { x: px, y: py }, land, it, spots)) opts.race?.onWrongSpot({ x: rootLeft + offX + px * scale, y: rootTop + offY + py * scale });
       const near = wrongSpotNear(plan.matching, ref, it, spots, reach);
       if (near) shakeSpot(near.box);
       // N2 and B1 (guide.md 3.1): the first wrong drop of any thing (normal) rings the basket with its text
