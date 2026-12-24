@@ -27,7 +27,7 @@ The marker does show which place it takes, so a player can see it coming. The sa
 | Race offered before the present is open: start card, room, tidied room, puzzle card, reload before the puzzle is done | nowhere |
 | Card with the race off, present opened earlier | 0 pixels differ from main, also on the present's card, and nothing of the race is fetched |
 | Whole race by touch, 390x844 and 320x568 | final time right to 0.1 s against my own stopwatch plus the added seconds |
-| Extra seconds | tip +10, second tip for the same thing +10, other thing's place +5; a tap is free. In about 380 drops over four sizes, marker and penalty disagreed on 5, all drops into the right place |
+| Extra seconds | tip +10, second tip for the same thing +10, other thing's place +5; a tap is free. In 305 drops over four sizes, marker and penalty disagreed on 5, all drops into the right place |
 | Page hidden for 3 seconds | clock right when back |
 | Clock after 3, 13 and 110 minutes | 3:10, 13:11, then it stays at 99:59 |
 | Restart knob: go on, start over, back to my card | all three work |
@@ -55,6 +55,8 @@ The marker does show which place it takes, so a player can see it coming. The sa
 The server believes the time a phone sends, from 5 seconds up. Somebody handy could send a false time. The admin can remove it.
 
 ## Pictures
+
+In some pictures the clock in the green plate reads 0:00. That is my camera, which stops all motion; picture 5 shows it running.
 
 ![The way in](1-way-in.jpg)
 ![The workshop](2-workshop.jpg)
