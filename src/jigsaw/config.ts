@@ -1,5 +1,5 @@
 /**
- * F14: every tunable of the photo jigsaw in one place (plain data, no imports at runtime, so the
+ * F14: every tunable of the photo jigsaw in one place (plain data, so the
  * node tests read it as is). docs/design/jigsaw.md sections 4 to 6 and 14: the jigsaw is laid out
  * in CSS px per phone (HUD row, board, a bottom tray that scrolls sideways), not in the room's
  * 390 x 844 design space.
@@ -7,6 +7,7 @@
  * Colours, strokes, shadows and motion are in src/style.css (".jig..." rules) and design/tokens.css.
  */
 import type { Difficulty } from '../levelConfig.ts';
+import { WISH_JIGSAW } from '../wishes.ts';
 
 /**
  * Piece count (section 5.1). Easy is always 12. Normal scales with the board on this phone:
@@ -119,3 +120,6 @@ export const JIGSAW_TEXT = {
   progress: (placed: number, total: number) => `${placed} van ${total} stukjes gelegd`,
   piece: (i: number, total: number, edge: boolean) => `Stukje ${i} van ${total}${edge ? ', rand' : ''}. Druk op Enter om het te leggen.`,
 } as const;
+
+/** F28: the texts that name the big box, for this card. */
+export const jigsawText = (noPresent = false): { cardBody: string; solvedLive: string } => (noPresent ? WISH_JIGSAW : JIGSAW_TEXT);

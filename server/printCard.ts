@@ -294,9 +294,10 @@ function wrap(set: Setter, blocks: readonly Block[], face: Face, width: number, 
 
 /**
  * Sets a text in a box: at the full size, or in steps of half a point down to the smallest. Words are cut up only when
- * no size fits otherwise. What still does not fit is cut off with an ellipsis, so it never leaves the box.
+ * no size fits otherwise. `wholeLines`: a size at which a line of the text would break in two does not fit either, as long
+ * as a smaller one keeps them whole. What still does not fit is cut off with an ellipsis, so it never leaves the box.
  */
-function fit(set: Setter, raw: string, style: Style, box: { w: number; h: number }, balance = false): Fitted {
+function fit(set: Setter, raw: string, style: Style, box: { w: number; h: number }, { balance = false, wholeLines = false } = {}): Fitted {
   const { face } = style;
   const blocks = set.blocks(raw, face);
   const [boxW, boxH] = [box.w * MM, box.h * MM];
@@ -311,11 +312,11 @@ function fit(set: Setter, raw: string, style: Style, box: { w: number; h: number
     });
     return { face, size, line, lines, height: top, cut: false };
   };
-  for (const split of [false, true]) {
+  for (const [whole, split] of [...(wholeLines ? [[true, false]] : []), [false, false], [false, true]]) {
     for (let size = style.max; size >= style.min; size -= 0.5) {
       const width = boxW / size;
       let broken = wrap(set, blocks, face, width, split);
-      if (!broken || place(broken, size).height > boxH) continue;
+      if (!broken || (whole && broken.length > blocks.length) || place(broken, size).height > boxH) continue;
       if (balance && broken.length > blocks.length) {
         // a centred title: lines of about the same length, never one lost word; best of all with a line end after a comma
         const atPause = (l: { pieces: Piece[] }[]) => l.slice(0, -1).some(({ pieces }) => /[,.:;!?]$/.test((pieces.at(-1) as { text?: string }).text ?? ''));
@@ -359,12 +360,12 @@ interface CardPlan {
 
 function planCard(loaded: Record<Face, LoadedFont[]>, t: PrintTexts): CardPlan {
   const set = new Setter(loaded);
-  const title = fit(set, t.title, TITLE, { w: ART.w, h: TITLE.h }, true);
+  const title = fit(set, t.title, TITLE, { w: ART.w, h: TITLE.h }, { balance: true });
   const instruction = fit(set, t.instruction, INSTRUCTION, { w: COLUMN.w, h: INSTRUCTION.h });
   const closing = fit(set, t.closing, CLOSING, { w: COLUMN.w, h: CLOSING.h });
   const from = fit(set, t.from, NAME, { w: COLUMN.w, h: NAME.h });
   const signTop = SIGN_BOTTOM - (closing.height + from.height) / MM;
-  const message = fit(set, t.message, MESSAGE, { w: COLUMN.w, h: signTop - MESSAGE_CLEAR - MESSAGE.y });
+  const message = fit(set, t.message, MESSAGE, { w: COLUMN.w, h: signTop - MESSAGE_CLEAR - MESSAGE.y }, { wholeLines: t.verse });
 
   const warnings: string[] = [];
   const parts: [Fitted, string][] = [

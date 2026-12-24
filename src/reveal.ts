@@ -5,24 +5,21 @@
 import { art, svg, svgParts } from './assets.ts';
 import { ARM_GUARD, type Game } from './game.ts';
 import { PhotoError } from './photoError.ts';
+import { revealTexts } from './wishes.ts';
 import { signature, type Present, type PresentSource } from './present.ts';
 import type { GateContext } from './jigsaw/step.ts';
 import { newUi } from './look/ui.ts';
 import type { RaceWay } from './race/config.ts';
 import { OPEN_MS, PIVOT, bowMarkup, paperConfetti, popOpen, preloadOpening, stageMarkup } from './look/opening.ts';
 
-const T = {
-  title: 'Je cadeautje',
+const TEXT = {
   close: 'Naar de kamer',
   again: 'Speel opnieuw',
   againArmed: 'Zeker? Tik nog eens',
-  loading: 'Je cadeautje wordt uitgepakt…',
   loadingSlow: 'Bijna klaar…',
   photoOpen: 'Bekijk de foto groter',
   photoClose: 'Sluit de foto',
-  photoAlt: 'Foto van je cadeautje',
   errNetTitle: 'Het lint zit vast',
-  errNetBody: 'Je cadeautje wil nog niet open. Kijk je internetverbinding na en probeer het opnieuw.',
   errRetry: 'Probeer opnieuw',
   errBrokenTitle: 'De strik zit in de knoop',
   errBrokenBody: 'Laat het even weten aan Florian, dan komt het in orde. Sorry!',
@@ -84,9 +81,12 @@ export interface RevealOptions {
   race?: () => RaceWay | null;
   /** F26: the present is open and its card is there. */
   onOpened?: () => void;
+  /** F28: a card with only christmas wishes: no text says there is a present. */
+  noPresent?: boolean;
 }
 
 export function createReveal(root: HTMLElement, game: Game, present: PresentSource, opts: RevealOptions = {}): Reveal {
+  const T = { ...TEXT, ...revealTexts(opts.noPresent) };
   const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ac = new AbortController();
   const { signal } = ac;
@@ -100,7 +100,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   R.setAttribute('role', 'dialog');
   R.setAttribute('aria-modal', 'true');
   // named from the start: the title does not exist yet while the present loads or under an error card
-  R.setAttribute('aria-label', `Je cadeautje van ${present.text.from}`);
+  R.setAttribute('aria-label', T.dialog(present.text.from));
   R.hidden = true;
   const scrim = node('div', 'scrim scrim-snow reveal-scrim');
   const rays = node('div', 'reveal-rays');

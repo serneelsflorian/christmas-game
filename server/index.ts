@@ -411,9 +411,9 @@ async function cardWarnings(r: Recipient): Promise<readonly string[]> {
   }
 }
 
-/** F26: the race checkbox. Its form also sends a hidden 0, so "off" differs from a form without the checkbox (null). */
-function raceField(form: URLSearchParams): boolean | null {
-  const sent = form.getAll('race');
+/** A checkbox (F26 race, F28 no present). Its form also sends a hidden 0, so "off" differs from a form without the checkbox (null). */
+function checkboxField(form: URLSearchParams, name: 'race' | 'noPresent'): boolean | null {
+  const sent = form.getAll(name);
   return sent.length === 0 ? null : sent.includes('1');
 }
 
@@ -497,7 +497,7 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     if (!safeEqual(form.get('csrf') ?? '', session.csrf)) return text(403, 'Invalid form token. Reload the page and try again.');
   }
 
-  const indexPage = async (extra: { error?: string; nameValue?: string; sceneValue?: string; cardHostValue?: string; raceValue?: boolean } = {}) => {
+  const indexPage = async (extra: { error?: string; nameValue?: string; sceneValue?: string; cardHostValue?: string; raceValue?: boolean; noPresentValue?: boolean } = {}) => {
     const recipients = [];
     for (const r of store.list()) {
       const url = store.urlFor(r);
@@ -517,12 +517,13 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     const name = form.get('name') ?? '';
     const scene = form.get('scene');
     const cardHost = form.get('cardHost');
-    const inRace = raceField(form) ?? true;
+    const inRace = checkboxField(form, 'race') ?? true;
+    const noPresent = checkboxField(form, 'noPresent') ?? false;
     try {
-      await store.add(name, scene, cardHost, inRace);
+      await store.add(name, scene, cardHost, inRace, noPresent);
     } catch (err) {
       if (err instanceof ValidationError) {
-        return send(400, await indexPage({ error: err.message, nameValue: name, sceneValue: scene ?? undefined, cardHostValue: cardHost ?? undefined, raceValue: inRace }));
+        return send(400, await indexPage({ error: err.message, nameValue: name, sceneValue: scene ?? undefined, cardHostValue: cardHost ?? undefined, raceValue: inRace, noPresentValue: noPresent }));
       }
       throw err;
     }
@@ -583,7 +584,8 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
         cardTitle: form.get('cardTitle'), // F22: null (a form opened before F22) keeps the stored one, empty clears it
         cardEyebrow: form.get('cardEyebrow'),
         cardHost: form.get('cardHost'), // F19: the same; a change rewrites the QR files, the token stays
-        race: raceField(form), // F26: null keeps the stored one, or its absence
+        race: checkboxField(form, 'race'), // F26: null keeps the stored one, or its absence
+        noPresent: checkboxField(form, 'noPresent'), // F28: the same
         // F23: the printed card's texts, the same as cardTitle
         ...(Object.fromEntries(PRINT_FIELDS.map((k) => [k, form.get(k)])) as Record<PrintField, string | null>),
       };

@@ -14,21 +14,33 @@ const CHRISTMAS_TITLE = 'Vrolijk kerstfeest,\n{name}!'; // the name on a line of
 const INSTRUCTION = 'Scan de QR-code voor je cadeautje!';
 const CLOSING = 'Tot snel!';
 
-/** Per scene, because the message tells which room is a mess and where the present will be. */
-const MESSAGES: Readonly<Record<CardSceneId, string>> = {
-  'living-room': 'Het feest is voorbij en de woonkamer is een rommeltje.\n\nRuim jij alles op? Dan staat je cadeautje klaar onder de boom.',
-  kitchen: 'De koekjes zijn gebakken, maar de keuken is een rommeltje.\n\nRuim jij alles op? Dan staat je cadeautje klaar op de keukentafel.',
-  attic: 'De kerstdozen zijn open en de zolder is een rommeltje.\n\nRuim jij alles op? Dan staat je cadeautje klaar op de oude hutkoffer.',
-  porch: 'De sneeuwpop is klaar, maar de veranda is een rommeltje.\n\nRuim jij alles op? Dan staat je cadeautje klaar op de deurmat.',
-  bedroom: 'Het is kerstavond en de kinderkamer is een rommeltje.\n\nRuim jij alles op? Dan staat je cadeautje klaar aan het voeteneinde van het bed.',
-  office: 'De werkdag is voorbij en het kantoor is een rommeltje.\n\nRuim jij alles op? Dan staat je cadeautje klaar, midden in het kantoor.',
-};
+/** Verse, the same for every scene: each line stays on one line (PrintTexts.verse). */
+const MESSAGE = [
+  'Eerst wat ruimen, dan pas feest,',
+  'zo is het met kerst altijd geweest.',
+  'Scan en sleep, en wees niet traag:',
+  'jouw cadeautje wacht vandaag!',
+  'Een warme kerst, met lach en licht,',
+  'en een nieuwjaar met een blij gezicht!',
+].join('\n');
+/** F28: for a card without a present, only with christmas wishes. */
+const WISH_INSTRUCTION = 'Zin in een spelletje?\nScan de QR-code!'; // the question on a line of its own
+const WISH_MESSAGE = [
+  'Geen strik, geen pakje, geen cadeau,',
+  'maar warme wensen, sowieso!',
+  'Een fijne kerst, een prachtig jaar,',
+  'vol geluk en met elkaar.',
+  'En heb je zin in een kerstig spel?',
+  'Scan de code, dan lukt het wel!',
+].join('\n');
 /** The office is also for people who get no christmas card. */
 const TITLES: Partial<Record<CardSceneId, string>> = { office: 'Een kaartje voor {name}' };
 
 export interface PrintTexts {
   title: string;
   message: string;
+  /** The message is a standard verse: smaller letters before a line breaks in two. A typed text wraps as before. */
+  verse?: true;
   closing: string;
   /** Below the closing, in the green serif. */
   from: string;
@@ -36,13 +48,14 @@ export interface PrintTexts {
 }
 
 /** What the card says, names filled in. An empty (or missing) field gives its default. */
-export function printTexts(r: { name: string; from: string; scene: CardSceneId } & Partial<Record<PrintField, string>>): PrintTexts {
+export function printTexts(r: { name: string; from: string; scene: CardSceneId; noPresent?: boolean } & Partial<Record<PrintField, string>>): PrintTexts {
   const own = (text: string | undefined, standard: string) => fillName(text?.trim() || standard, r.name);
   return {
     title: own(r.printTitle, TITLES[r.scene] ?? CHRISTMAS_TITLE),
-    message: own(r.printMessage, MESSAGES[r.scene]),
+    message: own(r.printMessage, r.noPresent ? WISH_MESSAGE : MESSAGE),
+    ...(r.printMessage?.trim() ? {} : { verse: true as const }),
     closing: own(r.printClosing, CLOSING),
     from: r.from.trim() || DEFAULT_FROM,
-    instruction: own(r.printInstruction, INSTRUCTION),
+    instruction: own(r.printInstruction, r.noPresent ? WISH_INSTRUCTION : INSTRUCTION),
   };
 }

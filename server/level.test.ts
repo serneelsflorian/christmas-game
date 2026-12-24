@@ -725,6 +725,64 @@ describe('game API and admin edit flow on a running server', () => {
   });
 
   // Last: it uses up the global ceiling of this server.
+  it('no present, only wishes (F28): off by default, kept by a form without the checkbox, the game hears it only when on', async () => {
+    const level = async () => (await api('level', { token: TOKEN })).body.toString();
+    const stored = () => recipientsFile().recipients.find((r: { id: string }) => r.id === ID);
+    const save = (more: [string, string][], message = '') =>
+      fetch(`${base}/admin/recipients/${ID}`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: { Origin: base, Cookie: cookie, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams([['csrf', csrf], ['greeting', ''], ['difficulty', 'normal'], ['message', message], ['from', ''], ...more]),
+      });
+    const edit = async () => (await fetch(`${base}/admin/recipients/${ID}`, { headers: { Cookie: cookie } })).text();
+    const list = async () => (await fetch(`${base}/admin`, { headers: { Cookie: cookie } })).text();
+    const OFF: [string, string][] = [['noPresent', '0']];
+    const ON: [string, string][] = [...OFF, ['noPresent', '1']];
+
+    assert.equal((await save([])).status, 303);
+    const plain = await level();
+    assert.doesNotMatch(plain, /noPresent/);
+    assert.ok(!('noPresent' in stored()));
+    const plainEdit = await edit();
+    assert.match(plainEdit, /name="noPresent" value="1"> No present, only christmas wishes/);
+    assert.match(plainEdit, /Dan staat je cadeautje klaar onder de boom\..*Message on the present card.*Scan de QR-code voor je cadeautje!/s);
+
+    assert.equal((await save(ON)).status, 303);
+    assert.equal(stored().noPresent, true);
+    assert.equal(stored().token, TOKEN);
+    assert.equal(await level(), plain.replace(/}$/, ',"noPresent":true}'), 'the only change');
+    const wishEdit = await edit();
+    assert.match(wishEdit, /name="noPresent" value="1" checked>/);
+    assert.match(wishEdit, /Your own christmas wish \(optional\).*placeholder="Fijne kerst en een prachtig nieuwjaar, vol geluk en met elkaar!"/s);
+    assert.match(wishEdit, /placeholder="Zin in een spelletje\? Scan de QR-code!"/);
+    assert.match(wishEdit, /er een kerstverrassing voor je klaar onder de boom/);
+    assert.doesNotMatch(wishEdit, /cadeautje/);
+    assert.match(await list(), /no present, only wishes</);
+
+    assert.equal((await save([], 'Dag')).status, 303); // a form opened before F28
+    assert.equal(stored().noPresent, true);
+    assert.match(await list(), /no present, only wishes · own wish</);
+
+    assert.equal((await save(OFF)).status, 303);
+    assert.ok(!('noPresent' in stored()));
+    assert.equal(await level(), plain);
+
+    const add = (name: string, more: [string, string][]) =>
+      fetch(`${base}/admin/recipients`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: { Origin: base, Cookie: cookie, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams([['csrf', csrf], ['name', name], ...more]),
+      });
+    const byName = (name: string) => recipientsFile().recipients.find((r: { name: string }) => r.name === name);
+    for (const [name, more, want] of [['Wens', ON, true], ['Pak', OFF, undefined], ['Oud', [], undefined]] as const) {
+      assert.equal((await add(name, [...more])).status, 303);
+      assert.equal(byName(name).noPresent, want, name);
+    }
+    assert.match(await (await add('Wens', ON)).text(), /name="noPresent" value="1" checked>/, 'shown again after an error');
+  });
+
   it('ignores a CF-Connecting-IP that is not an address, and has a global ceiling', async () => {
     // a bogus header falls back to the socket address, it does not open a fresh bucket per value
     const bogus = await api('level', { token: TOKEN }, { 'CF-Connecting-IP': 'not-an-ip' });
