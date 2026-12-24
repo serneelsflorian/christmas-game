@@ -1,6 +1,6 @@
 # Test report: the christmas race (F26, PR 107)
 
-**Verdict: PASS, with one small remark.** The race works from the present to the scoreboard, times survive a stopped server, and somebody who plays their card for the first time sees no difference until the present is open.
+**Verdict: PASS. The one small remark is fixed in PR 108, see the retest.** The race works from the present to the scoreboard, times survive a stopped server, and somebody who plays their card for the first time sees no difference until the present is open.
 
 - **Build:** PR 107 at `3165ed7`. Unit tests: 397 of 397 pass.
 - **How:** headless Chromium, iPhone 13 profile, touch, local server with test recipients. Compared with main at `625a959`.
@@ -18,6 +18,16 @@ The design says a drop on a place that is taken is free. On shorter screens the 
 | 320x568 | 6 of 6 |
 
 The marker does show which place it takes, so a player can see it coming. The same reach makes drops beside everything rarer on small phones: over the part of the room above the floor, 47 of 82 drops cost 5 seconds at 390x844, 47 of 74 at 390x664 and 57 of 74 at 320x568. So a small phone is a slight disadvantage in the race.
+
+### Retest: PR 108 at `9590b5b`, PASS
+
+Unit tests: 398 of 398 pass. Whole races by touch at 390x844, 390x664, 375x553 and 320x568, each with 35 drops on filled places and 66 on empty wrong places:
+
+- On a filled place: 0 of 140 cost seconds.
+- On an empty wrong place, also right beside filled ones: 264 of 264 cost 5 seconds, and the total on the scoreboard's card matches.
+- On the two smallest sizes the drum, dropped on the robot's place, lands in its own place next door. That is the easier dropping (F24) at work.
+
+The fix does not change how much drops beside everything cost on small phones.
 
 ## Results
 
