@@ -9,7 +9,7 @@
 | Check | Result |
 |---|---|
 | **With a present:** what the server sends to the game, 25 cards | identical to main |
-| Rounds from start card to present, 10 cards over all 6 rooms, 390x664, plus one start card and room | 53 pictures, 0 pixels differ; every text the same, also those for screen readers |
+| Rounds from the start card on, 10 cards over all 6 rooms, 390x664: 8 to the opened present, 2 to the puzzle card. Plus one start card and room | 53 pictures, 0 pixels differ; every text the same, also those for screen readers |
 | **Without a present:** all 6 rooms, normal and easy, 320x568, with tips, wrong drops, puzzle, photo | 13 rounds to the end, no errors |
 | "cadeau", "present" or "gift" in 653 texts, also those for screen readers | none |
 | The big box | "de grote kerstverrassing", opens to "Een kerstwens voor jou" |
@@ -30,7 +30,7 @@ With a photo and the standard wish the card is taller than a 320x568 or 375x553 
 ## Good to know
 
 - Texts typed for a person stay as typed. If one of those says "cadeautje", switching the present off does not change it.
-- The verse without a present says "geen cadeau". That is the approved text.
+- The verse without a present says "geen cadeau". That is as the task describes it.
 
 ## Pictures
 
