@@ -98,10 +98,16 @@ describe('texts of the printed card (server/printTexts.ts)', () => {
   it('has a Dutch default for every text of every scene, with the name on its own line and no em-dash', () => {
     for (const { id } of CARD_SCENES) {
       const t = printTexts({ name: 'Anna', from: '', scene: id });
-      for (const [k, v] of Object.entries(t)) {
+      const { verse, ...texts } = t;
+      assert.equal(verse, true);
+      for (const [k, v] of Object.entries(texts)) {
         assert.ok(v.trim(), `${id} ${k}`);
         assert.doesNotMatch(v, /\u2014|\{name\}/, `${id} ${k}`);
       }
+      assert.equal(
+        t.message,
+        'Eerst wat ruimen, dan pas feest,\nzo is het met kerst altijd geweest.\nScan en sleep, en wees niet traag:\njouw cadeautje wacht vandaag!\nEen warme kerst, met lach en licht,\nen een nieuwjaar met een blij gezicht!',
+      );
       assert.ok([...t.message].length <= PRINT_LIMITS.printMessage);
     }
     const t = printTexts({ name: 'Anna', from: '', scene: 'living-room' });
@@ -111,7 +117,22 @@ describe('texts of the printed card (server/printTexts.ts)', () => {
     assert.equal(t.from, 'Florian');
     const office = printTexts({ name: 'Anna', from: '', scene: 'office' });
     assert.equal(office.title, 'Een kaartje voor Anna');
-    assert.doesNotMatch(Object.values(office).join(' '), /kerst/i);
+    assert.equal(office.instruction, t.instruction);
+  });
+
+  it('F28: without a present, the standard message and line are others, the rest and typed texts stay', () => {
+    for (const { id } of CARD_SCENES) {
+      const r = { name: 'Anna', from: '', scene: id };
+      const wish = printTexts({ ...r, noPresent: true });
+      assert.deepEqual(wish, {
+        ...printTexts(r),
+        message: 'Geen strik, geen pakje, geen cadeau,\nmaar warme wensen, sowieso!\nEen fijne kerst, een prachtig jaar,\nvol geluk en met elkaar.\nEn heb je zin in een kerstig spel?\nScan de code, dan lukt het wel!',
+        instruction: 'Zin in een spelletje?\nScan de QR-code!',
+      });
+      const own = { ...r, printMessage: 'Een\nTwee', printInstruction: 'Drie' };
+      assert.deepEqual(printTexts({ ...own, noPresent: true }), printTexts(own));
+      assert.ok(!('verse' in printTexts(own)), 'a typed text wraps as before');
+    }
   });
 
   it("prefers the recipient's own texts and fills in {name} in all of them, once", () => {
@@ -202,13 +223,24 @@ describe('the PDF (server/printCard.ts)', () => {
     assert.ok(Math.abs(page.width - 595.276) < 0.01 && Math.abs(page.height - 841.89) < 0.01);
     assert.equal(
       page.text.replace(/\s+/g, ' '),
-      'Vrolijk kerstfeest, Zoë Ünlü- Ő ry! Het feest is voorbij en de woonkamer is een rommeltje. Ruim jij alles op? Dan staat je cadeautje klaar onder de boom. Tot snel! Florian Scan de QR-code voor je cadeautje!',
+      'Vrolijk kerstfeest, Zoë Ünlü- Ő ry! Eerst wat ruimen, dan pas feest, zo is het met kerst altijd geweest. Scan en sleep, en wees niet traag: jouw cadeautje wacht vandaag! Een warme kerst, met lach en licht, en een nieuwjaar met een blij gezicht! Tot snel! Florian Scan de QR-code voor je cadeautje!',
     );
     const all = await printPdf(Array.from({ length: 30 }, (_, i) => item(`Naam ${i}`, {}, `https://christmas-card.example/play/#${String(i).padStart(22, 'x')}`)));
     const pages = await readPdf(all);
     assert.equal(pages.length, 30);
     pages.forEach((p, i) => assert.match(p.text, new RegExp(`Naam ${i}!`)));
     assert.ok(all.length < one.length * 1.8, `30 cards are ${all.length} bytes, one is ${one.length}`);
+  });
+
+  it('F28: leaves the gift off the back of a card without a present, only there', async () => {
+    const wish = { ...item('Anna'), noPresent: true };
+    const gifts = async (items: Parameters<typeof printPdf>[0]) => {
+      const { PDFDocument, PDFDict, PDFName } = await import('pdf-lib');
+      const doc = await PDFDocument.load(await printPdf(items));
+      return doc.getPages().map((p) => p.node.Resources()!.lookup(PDFName.of('XObject'), PDFDict).has(PDFName.of('Gift')));
+    };
+    assert.deepEqual(await gifts([wish]), [false]);
+    assert.deepEqual(await gifts([item('Bo'), wish, item('Cas')]), [true, false, true]);
   });
 
   it("puts exactly the recipient's link in the QR code: ECC M, four modules of white around it", async () => {
@@ -223,6 +255,18 @@ describe('the PDF (server/printCard.ts)', () => {
     const mm = 72 / 25.4;
     assert.ok(Math.abs(unit * (qr.modules + 8) - 71.3 * mm) < 0.01, 'fills the box');
     assert.ok(Math.abs(left - 13.35 * mm - 4 * unit) < 0.01, 'quiet zone');
+  });
+
+  it('keeps each line of the standard verses whole, at a readable size, also with a long name', async () => {
+    const cards = CARD_SCENES.flatMap(({ id }) => [false, true].map((noPresent) => item('Maximiliaan-Alexander van den Broeckhov', { scene: id, noPresent, from: 'W'.repeat(40), printClosing: 'W'.repeat(80), printInstruction: 'W'.repeat(80) })));
+    const pages = await readPdf(await printPdf(cards));
+    for (const [i, page] of pages.entries()) {
+      const lines = page.boxes[1].slice(0, 6);
+      assert.equal(new Set(lines.map((b) => b.size)).size, 1);
+      assert.ok(lines[0].size >= 15, `card ${i}: ${lines[0].size} pt`);
+      for (const line of cards[i].texts.message.split('\n')) assert.ok(page.text.includes(line), `card ${i}: "${line}" is in one piece`);
+      assert.ok(lines.every((b, n) => b.x1 <= 93.1 && (n === 0 || b.y0 > lines[n - 1].y0)));
+    }
   });
 
   it('keeps every text inside its box, whatever is typed, and says when it had to cut', async () => {
@@ -437,7 +481,7 @@ describe('printed cards on a running server', () => {
     const before = await page(`/admin/recipients/${ID}`);
     assert.match(before, /<legend>Printed card<\/legend>/);
     assert.match(before, /name="printTitle"[^>]*value="" placeholder="Vrolijk kerstfeest, Zoë &quot;&lt;x&gt;&quot;!"/);
-    assert.match(before, /<textarea id="printMessage"[^>]*placeholder="Het feest is voorbij[^"]*boom\."><\/textarea>/);
+    assert.match(before, /<textarea id="printMessage"[^>]*placeholder="Eerst wat ruimen[^"]*blij gezicht!"><\/textarea>/);
     assert.match(before, new RegExp(`href="/admin/recipients/${ID}/card\\.pdf"`));
     assert.doesNotMatch(before, /id="print-warnings"/);
     const fields = { csrf, greeting: '', difficulty: 'normal', message: '', from: '' };

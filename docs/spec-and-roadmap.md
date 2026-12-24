@@ -87,5 +87,6 @@ After V2, scenes used by real recipients go first. A new scene replaces the old 
 - F22 title, small line and intro per recipient (#83): live.
 - F23 foldable print card as a PDF from the admin (#85): live, waits for Florian's paper test (print at 100 %, fold, scan).
 - F26 christmas race (#101): built, in Santa's workshop, and on for every card that takes part. `RACE_LIVE` in `src/race/config.ts` switches it off (`docs/design/race.md`).
+- F28 cards without a present, only with christmas wishes (#109): built. A checkbox per recipient; all texts that differ are in `src/wishes.ts`. One standard message on every printed card.
 - V1 to V8: done and live. Florian approved V2, V3 and V8 on his iPhone.
 - Open: only the paper test of F23. Florian adds real recipients and prints their cards himself.

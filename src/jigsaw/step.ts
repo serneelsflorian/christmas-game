@@ -7,7 +7,7 @@
 // present opens exactly as without F14.
 import { deviceStore } from '../storage.ts';
 import type { Difficulty } from '../levelConfig.ts';
-import { JIGSAW_LAYOUT, JIGSAW_PLAY, JIGSAW_TEXT } from './config.ts';
+import { JIGSAW_LAYOUT, JIGSAW_PLAY, JIGSAW_TEXT, jigsawText } from './config.ts';
 import { cropRect } from './geometry.ts';
 import { markSolved, solvedKey, wasSolved } from './solved.ts';
 import { createJigsawView, type JigsawImage, type JigsawView } from './view.ts';
@@ -126,6 +126,8 @@ export interface JigsawStepOptions {
   icons: { peek: string; piece: string; check: string; sparkle: string; lock: string; hint?: string; hintLit?: string; how?: string; edge?: string };
   /** F18: "the coach has been seen", shared with the room (once per device per mode). */
   coach?: CoachMemory | null;
+  /** F28: a card with only christmas wishes. */
+  noPresent?: boolean;
 }
 
 const EO = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -216,7 +218,7 @@ export function createJigsawStep(source: JigsawSource, opts: JigsawStepOptions):
       title.textContent = JIGSAW_TEXT.cardTitle;
       const body = doc.createElement('p');
       body.className = 'card-body';
-      body.textContent = JIGSAW_TEXT.cardBody;
+      body.textContent = jigsawText(opts.noPresent).cardBody;
       const btn = doc.createElement('button');
       btn.type = 'button';
       btn.className = 'btn btn-primary';
@@ -272,6 +274,7 @@ export function createJigsawStep(source: JigsawSource, opts: JigsawStepOptions):
             musicButton: opts.musicButton?.() ?? null,
             icons: opts.icons,
             coach: opts.coach ?? null,
+            noPresent: opts.noPresent,
             onSolved: () => handOver(),
           });
           const v = view;

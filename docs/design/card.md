@@ -6,10 +6,10 @@ folded twice to A6. Approved design of December 2026; it replaces the cut card o
 | File | What |
 |---|---|
 | `server/printCard.ts` | The layout, text fitting, QR code and PDF. The numbers below are its constants |
-| `server/printTexts.ts` | The four texts per recipient: Dutch defaults (message per scene) and limits |
+| `server/printTexts.ts` | The four texts per recipient: Dutch defaults (the message is the same for every scene; other ones for a card without a present) and limits |
 | `server/printEmoji.ts` | Emoji as vectors, from `@twemoji/svg` |
 | `server/foldingGuide.ts` | The six steps at `/admin/folding` |
-| `design/print/<scene>.jpg`, `gift.png` | The front picture per scene and the present on the back |
+| `design/print/<scene>.jpg`, `gift.png` | The front picture per scene and the present on the back (left off for a card without a present) |
 | `design/print/guide-front.jpg` | The small front picture in the folding guide |
 | `design/tools/gen-print.mjs` | Makes those JPEGs, from a delivered PNG or from the scene's own art |
 
@@ -48,6 +48,10 @@ Colours: green `#17513B`, brown `#3B2618`, paper white. The QR code is black on 
 
 - Defaults: title "Vrolijk kerstfeest, {name}!" with the name on its own line (office: "Een kaartje voor {name}"), closing
   "Tot snel!", name "Florian" (the "Signed by" field), line "Scan de QR-code voor je cadeautje!".
+- The standard message is a verse of six lines ("Eerst wat ruimen, dan pas feest, ..."). F28: a card without a present has another
+  one ("Geen strik, geen pakje, geen cadeau, ...") and the line "Zin in een spelletje? Scan de QR-code!".
+- The lines of a standard verse are never broken in two: it is set in the largest letters (at most 16 pt) at which each line fits,
+  now 15 and 16 pt. A typed message keeps its line breaks too, but a line that is too long wraps, as before.
 - A text wraps in its box and shrinks in steps of 0.5 pt: message and closing to 11 pt, name and line to 12 pt, title to 14 pt.
   Only then are long words cut up over two lines. A text that still does not fit ends in "…" and the admin warns.
 - A title over more lines gets lines of about the same length, with a line end after a comma where it can.

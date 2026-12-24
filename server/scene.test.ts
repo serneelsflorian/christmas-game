@@ -280,7 +280,7 @@ describe('scene folders (design/scenes/<id>/)', () => {
 
   it('ships the scene list and the thumbnails in the runner image', () => {
     const docker = readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
-    assert.match(docker, /^COPY src\/tokenFormat\.ts src\/levelConfig\.ts src\/sceneList\.ts \.\/src\/$/m);
+    assert.match(docker, /^COPY src\/tokenFormat\.ts src\/levelConfig\.ts src\/sceneList\.ts src\/wishes\.ts \.\/src\/$/m);
     // V1: only the thumbnails and the texts (sceneTexts.ts), not the game's art or the images of rendered scenes (those are in dist/)
     assert.match(docker, /^RUN find design\/scenes -type f ! -name thumb\.svg ! -name scene\.json ! -path '\*\/render\/thumb\.webp' ! -path '\*\/render\/render\.json' -delete$/m);
     assert.match(docker, /^COPY --from=build \/app\/design\/scenes \.\/design\/scenes$/m);

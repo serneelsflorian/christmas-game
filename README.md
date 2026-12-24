@@ -82,7 +82,7 @@ tunnel's, the proxy's or the server's access logs, and is never stored in the br
 | `POST /play/api/race` with `{"token":"..."}` | The scoreboard of the race (F26): `200 {"rows":[{"name","ms","me"?}]}`, fastest first, only people who take part and have a time; `"me":true` on the own row. `404 {"error":"not_found"}` for an unknown token and for a card that does not take part. |
 | `POST /play/api/race/time` with `{"token":"...","ms":112300}` | Stores the time (whole ms, 5 s to 24 h) when it is better: `200 {"best":ms,"rows":[...]}`. `400 {"error":"bad_time"}` for anything else, 404 as above. |
 
-The level answer has `"race":true` or `false`: whether this card takes part.
+The level answer has `"race":true` or `false`: whether this card takes part. `"noPresent":true` is only there for a card without a present (F28).
 
 Unknown and malformed tokens get exactly the same answer after the same work: the server compares the SHA-256
 of the candidate with every recipient's in constant time and always walks the whole list. Every answer is
@@ -101,6 +101,11 @@ same tab (only the `#fragment` changes) loads that level.
 recipients take part; recipients from before F26 do too, except those with the steven-card host. "Race" on the admin page lists the
 times, with "Remove…" per time and "Clear all times…". Turning the checkbox off hides a time and keeps it.
 
+**No present, only wishes** (F28, #109): the checkbox "No present, only christmas wishes" is in the same two forms, off by default.
+With it on, no text of the game says there is a present (`src/wishes.ts` has every text that differs), the big box is "de grote
+kerstverrassing" and opens to a christmas wish: the message of the recipient, or a standard one. The printed card gets its own
+standard message and line. Texts you typed yourself stay as they are. The list says "no present, only wishes".
+
 **Printed cards** (F23, `docs/design/card.md`): "Download card (PDF)" per recipient (`/admin/recipients/<id>/card.pdf`) and
 "Download all cards (PDF)" (`/admin/cards.pdf`, one page each). A page is one A4, printed on one side at 100 % and folded
 twice to an A6 card: the picture of the recipient's scene and a title on the front, a message and the QR code inside.
@@ -109,7 +114,7 @@ stored: it holds private links, so it is `no-store`, behind the login, and does 
 
 - Texts, per recipient under "Printed card": `printTitle` (max 60), `printMessage` (max 500, 10 line breaks, an empty line starts
   a paragraph), `printClosing` (max 80) and `printInstruction` (max 80, next to the QR code). They are separate from the game's
-  texts. Empty = the Dutch default (`server/printTexts.ts`, the message per scene); `{name}` works in all of them. "Signed by"
+  texts. Empty = the Dutch default (`server/printTexts.ts`, the same message for every scene); `{name}` works in all of them. "Signed by"
   stands below the closing.
 - A long text gets smaller letters, down to 11 pt (titles 14 pt). What still does not fit is cut off with "…", and the admin
   warns about it, as it does for characters the fonts do not have (Fraunces and Alegreya Sans, latin and latin-ext).
@@ -156,9 +161,9 @@ per-recipient card host and the game on every public name), and the race (`serve
 
 ### Data folder
 
-- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, cardTitle?, cardEyebrow?, difficulty?, message?, from?, photo?, scene?, jigsaw?, cardHost?, printTitle?, printMessage?, printClosing?, printInstruction?, race? }] }`.
+- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, cardTitle?, cardEyebrow?, difficulty?, message?, from?, photo?, scene?, jigsaw?, cardHost?, printTitle?, printMessage?, printClosing?, printInstruction?, race?, noPresent? }] }`.
   Written atomically. `greeting`, `cardTitle`, `cardEyebrow`, `message`, `from` and the four `print…` texts (F23) are strings, `difficulty` is `"normal"` or `"easy"`, `photo` is
-  `{ ext, size, updatedAt }` (the file is `photos/<id>.<ext>`), `jigsaw` the same for `jigsaw/<id>.<ext>`, `cardHost` is `"christmas-card"` or `"steven-card"` (F19; missing means christmas-card), `race` is `true` or `false` (F26; missing means true, or false for steven-card). A missing or malformed optional field counts as
+  `{ ext, size, updatedAt }` (the file is `photos/<id>.<ext>`), `jigsaw` the same for `jigsaw/<id>.<ext>`, `cardHost` is `"christmas-card"` or `"steven-card"` (F19; missing means christmas-card), `race` is `true` or `false` (F26; missing means true, or false for steven-card), `noPresent` is `true` (F28) or not there. A missing or malformed optional field counts as
   not set. Unknown extra fields are kept, so later features can add some.
 - `race.json` (F26): `{ version: 1, times: { "<recipient id>": { ms, at } } }`, the best race time per recipient. Written atomically; no
   file means no times. A file that cannot be read is kept as `race.bad-<time>.json` and the board starts empty: cards never depend

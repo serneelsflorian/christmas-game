@@ -36,7 +36,8 @@ import {
   type TouchDrop,
 } from './rules.ts';
 import { DRAG, HEADER, LIFT_EDGE, liftedY } from './drag.ts';
-import { GUIDE, GUIDE_TEXT, coachKey } from './guide/config.ts';
+import { GUIDE, GUIDE_TEXT, coachKey, guideText } from './guide/config.ts';
+import { boxTexts } from './wishes.ts';
 import { createGuide, type Tip } from './guide/guide.ts';
 import { coachForced, createCoachMemory, createCoachTracker, type CoachMemory } from './guide/coach.ts';
 import { boxRect, circleRect, exampleBoxes, pickExample, ringRadius, rotatedBox, spotHole, tipArea, type Circle, type Rect } from './guide/geometry.ts';
@@ -129,6 +130,8 @@ export interface GameOptions {
   coach?: CoachMemory;
   /** F26 (#101): this room is played as a race (src/race/flow.ts): there is no present to open. */
   race?: RaceHooks;
+  /** F28: a card with only christmas wishes: no text calls the big box a present (src/wishes.ts). */
+  noPresent?: boolean;
 }
 
 /** F26: what the race hears from the room. `from`: a point of the page, clientX and clientY. */
@@ -191,7 +194,6 @@ export const ARM_GUARD = 600;
 /** Room tag eyelet on the present, in item units (under the left bow loop), and its inset from the tag's right end (CSS px). */
 const TAG_AT = { x: 12, y: 18 };
 const TAG_EYE = 9;
-const LOCKED_LABEL = 'Het grote cadeau, op slot tot de rest is opgeruimd';
 
 const startCentre = (p: PlayDef) => ({ x: p.start.x + p.def.width / 2, y: p.start.y + p.def.height / 2 });
 
@@ -238,6 +240,8 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const ROOM_W = scene.layout.viewBox[2];
   const ROOM_H = scene.layout.viewBox[3];
   const ALL_DEFS = scene.layout.items;
+  const BOX = boxTexts(opts.noPresent);
+  const BOX_GUIDE = guideText(opts.noPresent);
   const LABELS = scene.config.labels; // with their article: "het rode boek"
   const nameOf = (id: string) => (LABELS[id] ?? id).replace(/^./u, (c) => c.toUpperCase());
   /** Finale glow centre, in room units. */
@@ -615,7 +619,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     counterPill.classList.toggle('is-done', all); // F18: the chip goes, the pill is the plain counter again
     counterIcon.innerHTML = svg(all ? art.iconCheck : art.iconGift, 'width="24" height="24"');
     counterText.innerHTML = all ? 'Klaar!' : `<b>${n}</b>&thinsp;/&thinsp;${TOTAL}`;
-    counterSr.textContent = all ? `Alles is opgeruimd!${opts.race ? '' : ' Tik op het cadeau om het te openen.'}` : `${n} van ${TOTAL} opgeruimd`;
+    counterSr.textContent = all ? `Alles is opgeruimd!${opts.race ? '' : ` ${BOX.tapToOpen}`}` : `${n} van ${TOTAL} opgeruimd`;
     if (all && bump && !reducedMotion.matches) {
       counterRow.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: ease('--ease-out', 'ease-out') });
     }
@@ -1358,7 +1362,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   function thingsLeftTitle() {
     const n = items.filter(isLoose).length;
     const locked = !!present && present.state === 'locked';
-    return GUIDE_TEXT.thingsLeft(n, locked);
+    return BOX_GUIDE.thingsLeft(n, locked);
   }
   function openHelp(byKeyboard: boolean) {
     helpOpen = true;
@@ -1685,7 +1689,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       // L1 (guide.md 3.1): wobble, the badge hops, the lock text
       wobble(it, 6, 3, 300);
       hopBadge();
-      showToast(GUIDE_TEXT.lock, GUIDE.lockTextMs, 'lock');
+      showToast(BOX_GUIDE.lock, GUIDE.lockTextMs, 'lock');
       return;
     }
     if (it.state === 'moving') {
@@ -2013,7 +2017,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
         ownSpot(it)?.ghost?.classList.add('is-calling');
       }
     }
-    showToast(`Het grote cadeau mag nu ${scene.config.presentPlace}`, 3000, 'event');
+    showToast(BOX.mayNow(scene.config.presentPlace), 3000, 'event');
   }
 
   /**
@@ -2046,7 +2050,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       present.el.classList.add('is-openable');
       present.el.setAttribute('role', 'button');
       present.el.setAttribute('tabindex', '0');
-      present.el.setAttribute('aria-label', 'Open je cadeautje');
+      present.el.setAttribute('aria-label', BOX.open);
     }
     showBubble('Tik om te openen');
   }
@@ -2090,9 +2094,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     if (present && !opened) {
       opened = true;
       drawPresent(scene.config.openArt);
-      present.el.setAttribute('aria-label', 'Bekijk je cadeautje');
+      present.el.setAttribute('aria-label', BOX.see);
     }
-    showBubble('Bekijk je cadeautje');
+    showBubble(BOX.see);
     swingTag();
     bubble.focus({ preventScroll: true });
   }
@@ -2166,7 +2170,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       it.el.classList.remove('is-openable');
       it.el.setAttribute('role', 'img');
       it.el.removeAttribute('tabindex');
-      it.el.setAttribute('aria-label', it.def.locked ? LOCKED_LABEL : nameOf(it.def.id));
+      it.el.setAttribute('aria-label', it.def.locked ? BOX.locked : nameOf(it.def.id));
       if (it.def.locked) it.el.classList.add('is-locked');
       const moved = it.state === 'placed' || it.state === 'moving';
       if (moved) glideBack(it);
@@ -2230,9 +2234,9 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   const noDefault = (ev: Event) => {
     if (ev.cancelable) ev.preventDefault();
   };
-  // The reveal card's message scrolls by touch (it is the only scroller inside the game root).
+  // Only the reveal card scrolls by touch: its message, or on a small screen the whole card.
   const noScroll = (ev: Event) => {
-    if ((ev.target as Element | null)?.closest?.('.message-scroll')) return;
+    if ((ev.target as Element | null)?.closest?.('.message-scroll, .reveal-layer.is-tall')) return;
     noDefault(ev);
   };
   root.addEventListener('touchmove', noScroll, { passive: false, signal });
@@ -2256,7 +2260,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   for (const it of items) {
     if (it.def.locked) {
       it.el.classList.add('is-locked');
-      it.el.setAttribute('aria-label', LOCKED_LABEL);
+      it.el.setAttribute('aria-label', BOX.locked);
       setState(it, 'locked');
     } else setState(it, 'loose');
     write(it);

@@ -137,10 +137,10 @@ give `render.json` its own where they no longer fit:
 
 | Key | Where it shows | Rule |
 | --- | --- | --- |
-| `defaultGreeting` | Start card of a recipient without a greeting of their own; the hint in the admin once the scene is live | One paragraph, at most 200 characters |
+| `defaultGreeting` | Start card of a recipient without a greeting of their own; the hint in the admin once the scene is live | One paragraph, at most 200 characters, with "Dan staat je cadeautje klaar" or "Dan staat er een cadeautje voor je klaar": a card without a present says "een kerstverrassing" there (`src/wishes.ts`, also for a label with "cadeau") |
 | `cardTitle` | Title of the start card, for a recipient without their own. `{name}` becomes the name; a text with `{name}` is skipped in the demo. Left out: "Vrolijk kerstfeest, {name}!" | At most 60 characters |
 | `cardEyebrow` | The small line above the title, the same way | At most 40 characters |
-| `presentPlace` | "Het grote cadeau mag nu ..." | At most 40 characters, no full stop |
+| `presentPlace` | "Het grote cadeau mag nu ..." | At most 40 characters, no full stop. F28: also after "De grote kerstverrassing mag nu" |
 | `roomLabel` | Read out by a screen reader | At most 200 characters |
 | `basketWord` | "Wat nergens hoort, mag in ...", so with its article ("de krat"). Left out here and in `scene.json`: "de mand". The key and spot of the decoys in the layout stay `basket` | At most 16 characters |
 | `glow` | Centre of the warm glow at the end, `{ "x": .., "y": .. }` in room units | Inside the room |

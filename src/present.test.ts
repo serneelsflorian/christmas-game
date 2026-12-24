@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPresent, WRAPPING_MESSAGE } from './present.ts';
+import { WISH_MESSAGE } from './wishes.ts';
 import { PhotoError } from './photoError.ts';
 import type { LevelData } from './levelConfig.ts';
 
@@ -14,6 +15,13 @@ test('photo-only present shows no message block', () => {
 test('no present at all shows the wrapping placeholder, the demo shows nothing', () => {
   assert.equal(createPresent(base, null, false).text.message, WRAPPING_MESSAGE);
   assert.equal(createPresent(base, null, true).text.message, '');
+});
+
+test('F28: without a present there is always a wish: their own, or the standard one, also with a photo', () => {
+  const text = (present?: LevelData['present']) => createPresent({ ...base, noPresent: true, ...(present ? { present } : {}) }, null, false).text.message;
+  assert.equal(text(), WISH_MESSAGE);
+  assert.equal(text({ hasPhoto: true }), WISH_MESSAGE);
+  assert.equal(text({ message: 'Dag\nAnna', hasPhoto: true }), 'Dag\nAnna');
 });
 
 test('a message is kept', () => {

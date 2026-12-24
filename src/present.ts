@@ -2,6 +2,7 @@
 // starts (never on the tap) and kept in memory for the session, so reopen and replay never fetch again.
 import { DEFAULT_FROM, signOff, MESSAGE_MAX_LINE_BREAKS, type LevelData } from './levelConfig.ts';
 import { PhotoError } from './photoError.ts';
+import { WISH_MESSAGE } from './wishes.ts';
 
 export interface PresentPhoto {
   /** The decoded image (blob: URL), ready to be put in the card. */
@@ -62,7 +63,8 @@ export function createPresent(level: LevelData, fetchPhoto: (() => Promise<Blob>
   const text = {
     tag: cardTag(demo ? '' : level.name),
     // A present with only a photo has no message key: that hides the block. The placeholder is only for no present at all.
-    message: cleanMessage(level.present ? (level.present.message ?? '') : demo ? '' : WRAPPING_MESSAGE),
+    // F28: without a present there is always a wish, the standard one or their own.
+    message: cleanMessage(level.noPresent ? level.present?.message?.trim() || WISH_MESSAGE : level.present ? (level.present.message ?? '') : demo ? '' : WRAPPING_MESSAGE),
     from: level.from?.trim() || DEFAULT_FROM,
     scene: level.scene,
   };

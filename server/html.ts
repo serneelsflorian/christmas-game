@@ -21,7 +21,8 @@ import { PRINT_LIMITS, PRINT_MESSAGE_MAX_LINE_BREAKS, type PrintField, printText
 import { CARD_HOST_IDS, type CardHostId, DEFAULT_CARD_HOST, isCardHostId } from './hosts.ts';
 import type { RaceStore, RaceTime } from './race.ts';
 import { standardTexts } from './sceneTexts.ts';
-import { cardEyebrowOf, cardHostOf, cardTitleOf, difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, photoExtOf, printOf, raceOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
+import { WISH_MESSAGE } from '../src/wishes.ts';
+import { cardEyebrowOf, cardHostOf, cardTitleOf, difficultyOf, fromOf, greetingOf, jigsawExtOf, messageOf, noPresentOf, photoExtOf, printOf, raceOf, sceneOf, type ImageKind, type Recipient } from './store.ts';
 import { sceneThumb } from './sceneThumb.ts';
 
 export function esc(value: unknown): string {
@@ -115,7 +116,7 @@ export function cardHostPicker(selected: CardHostId | null, sites: Readonly<Reco
   </fieldset>`;
 }
 
-/** F26: the checkbox for the race. The hidden 0 tells the server that the form had the checkbox (server/index.ts raceField). */
+/** F26: the checkbox for the race. The hidden 0 tells the server that the form had the checkbox (server/index.ts checkboxField). */
 export function racePicker(checked: boolean): string {
   return `<fieldset>
     <legend>Race</legend>
@@ -123,6 +124,17 @@ export function racePicker(checked: boolean): string {
     <label><input type="checkbox" name="race" value="1"${checked ? ' checked' : ''}> Takes part in the race</label>
     <div class="hint">Everybody who takes part tidies the same room against the clock and sees the others' names and best
     times. Off: this card has no race and is not on the scoreboard; a time that is there already is kept.</div>
+  </fieldset>`;
+}
+
+/** F28: the checkbox for a card without a present, with the same hidden 0. */
+export function noPresentPicker(checked: boolean): string {
+  return `<fieldset>
+    <legend>Present or wishes</legend>
+    <input type="hidden" name="noPresent" value="0">
+    <label><input type="checkbox" name="noPresent" value="1"${checked ? ' checked' : ''}> No present, only christmas wishes</label>
+    <div class="hint">On: neither the game nor the printed card promises a present, and the big box opens to a christmas wish.
+    The grey standard texts change once this is saved. Texts you typed yourself stay as they are.</div>
   </fieldset>`;
 }
 
@@ -208,6 +220,8 @@ export interface IndexView {
   cardHostValue?: string;
   /** F26: the race checkbox of the add form, the same. */
   raceValue?: boolean;
+  /** F28: the checkbox for no present, the same. */
+  noPresentValue?: boolean;
 }
 
 export function renderIndex(v: IndexView): string {
@@ -249,6 +263,7 @@ recipient: that creates a new token and the printed QR code stops working.</p>
   <label>Display name (shown in the game) <input type="text" name="name" maxlength="40" required value="${esc(v.nameValue ?? '')}"></label>
   ${scenePicker(isCardSceneId(v.sceneValue) ? v.sceneValue : DEFAULT_SCENE)}
   ${cardHostPicker(isCardHostId(v.cardHostValue) ? v.cardHostValue : DEFAULT_CARD_HOST, v.cardSites)}
+  ${noPresentPicker(v.noPresentValue ?? false)}
   ${racePicker(v.raceValue ?? true)}
   <button type="submit">Add</button>
 </form>
@@ -285,8 +300,15 @@ ${raceSection(v.recipients.map((x) => x.r), v.times)}`,
 /** One line for the list: scene, difficulty and what the present holds so far. */
 export function levelSummary(r: Recipient): string {
   const parts = [sceneName(sceneOf(r)), difficultyOf(r) === 'easy' ? 'easy' : 'normal'];
-  parts.push(messageOf(r) ? 'message' : 'no message');
-  parts.push(photoExtOf(r) ? 'photo' : 'no photo');
+  if (noPresentOf(r)) {
+    // F28: complete without a message or photo, so only what is there is named
+    parts.push('no present, only wishes');
+    if (messageOf(r)) parts.push('own wish');
+    if (photoExtOf(r)) parts.push('photo');
+  } else {
+    parts.push(messageOf(r) ? 'message' : 'no message');
+    parts.push(photoExtOf(r) ? 'photo' : 'no photo');
+  }
   if (jigsawExtOf(r)) parts.push('jigsaw'); // F14: only when set, so the line is as before otherwise
   if (!raceOf(r)) parts.push('not in the race'); // F26
   return parts.join(' · ');
@@ -315,6 +337,7 @@ export interface EditView {
     cardTitle?: string | null;
     cardEyebrow?: string | null;
     race?: boolean | null;
+    noPresent?: boolean | null;
   } & Partial<Record<PrintField, string | null>>;
 }
 
@@ -370,7 +393,7 @@ function imageFieldset(r: Recipient, kind: ImageKind, stored: { type: string } |
 function printFieldset(v: EditView, scene: CardSceneId): string {
   const { r } = v;
   const own = printOf(r);
-  const standard = printTexts({ name: r.name, from: fromOf(r), scene });
+  const standard = printTexts({ name: r.name, from: fromOf(r), scene, noPresent: noPresentOf(r) });
   const value = (k: PrintField) => esc(v.values?.[k] ?? own[k]);
   const input = (k: PrintField, label: string, placeholder: string, hint: string) => `<label class="block" for="${k}">${label}</label>
     <input id="${k}" name="${k}" type="text" class="wide" maxlength="${PRINT_LIMITS[k]}" value="${value(k)}" placeholder="${esc(placeholder.replace(/\n/g, ' '))}" autocomplete="off">
@@ -385,7 +408,7 @@ function printFieldset(v: EditView, scene: CardSceneId): string {
     <label class="block" for="printMessage">Message inside</label>
     <textarea id="printMessage" name="printMessage" rows="6" maxlength="${PRINT_LIMITS.printMessage}" placeholder="${esc(standard.message)}">${value('printMessage')}</textarea>
     <div class="hint">At most ${PRINT_LIMITS.printMessage} characters and ${PRINT_MESSAGE_MAX_LINE_BREAKS} line breaks. Line breaks are kept; an empty line starts a new paragraph.
-    The standard text belongs to the scene.</div>
+    The standard text is the same for every scene.</div>
     ${input('printClosing', 'Closing', standard.closing, `The "Signed by" name (${esc(standard.from)}) comes below it.`)}
     ${input('printInstruction', 'Line next to the QR code', standard.instruction, '')}
     <p><a class="button" href="/admin/recipients/${esc(r.id)}/card.pdf">Download card (PDF)</a> <a href="/admin/folding">How to print and fold</a></p>
@@ -407,7 +430,8 @@ export function renderEdit(v: EditView): string {
   const storedUnknown = r.scene !== undefined && !isCardSceneId(r.scene);
   const submitted = v.values?.scene;
   const scene: CardSceneId | null = submitted != null ? (isCardSceneId(submitted) ? submitted : null) : storedUnknown ? null : sceneOf(r);
-  const standard = standardTexts(scene ?? DEFAULT_SCENE);
+  const wishes = noPresentOf(r); // F28: as saved, like the printed card
+  const standard = standardTexts(scene ?? DEFAULT_SCENE, wishes);
   // F22: what an empty field shows on the card, and what the saved card says now
   const plain = startCardTexts({ name: r.name, greeting: '' }, standard);
   const saved = startCardTexts({ name: r.name, greeting: '', cardTitle: cardTitleOf(r) }, standardTexts(sceneOf(r)));
@@ -453,12 +477,13 @@ the token stays the same, and so does the QR code unless the card host changes.<
   </fieldset>
   ${scenePicker(scene, sceneNote)}
   ${cardHostPicker(cardHost, v.cardSites, hostNote)}
+  ${noPresentPicker(v.values?.noPresent ?? wishes)}
   ${racePicker(v.values?.race ?? raceOf(r))}
   <fieldset>
-    <legend>Present</legend>
-    <label class="block" for="message">Message on the present card</label>
-    <textarea id="message" name="message" rows="6" maxlength="${MESSAGE_MAX_LENGTH}">${esc(message)}</textarea>
-    <div class="hint">Plain text, at most ${MESSAGE_MAX_LENGTH} characters and ${MESSAGE_MAX_LINE_BREAKS} line breaks
+    <legend>${wishes ? 'Christmas wish' : 'Present'}</legend>
+    <label class="block" for="message">${wishes ? 'Your own christmas wish (optional)' : 'Message on the present card'}</label>
+    <textarea id="message" name="message" rows="6" maxlength="${MESSAGE_MAX_LENGTH}"${wishes ? ` placeholder="${esc(WISH_MESSAGE)}"` : ''}>${esc(message)}</textarea>
+    <div class="hint">${wishes ? 'There is no present: this is what the big box opens to. Leave it empty for the standard wish, shown in grey. ' : ''}Plain text, at most ${MESSAGE_MAX_LENGTH} characters and ${MESSAGE_MAX_LINE_BREAKS} line breaks
     (${MESSAGE_MAX_LINE_BREAKS + 1} lines). Line breaks are kept.</div>
     <label class="block" for="from">Signed by</label>
     <input id="from" name="from" type="text" maxlength="${FROM_MAX_LENGTH}" value="${esc(from)}" placeholder="${esc(DEFAULT_FROM)}" autocomplete="off">

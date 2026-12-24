@@ -1,6 +1,7 @@
 // F18: every tunable and every text of the how-to-play guide in one place (docs/design/guide.md
-// sections 5 and 8). Plain data, no runtime imports, so the node tests read it as is. Colours, strokes
+// sections 5 and 8). Plain data, so the node tests read it as is. Colours, strokes
 // and motion are in src/style.css (the F18 block, copied from design/guide/guide.css) and design/tokens.css.
+import { WISH_GUIDE } from '../wishes.ts';
 
 export const GUIDE = {
   /** N1: the bulb nudges after this long on the idle clock (guide.md section 4; decided: 30 s normal, 20 s easy). */
@@ -93,3 +94,9 @@ export const GUIDE_TEXT = {
   jigTipOne: 'Sleep dit stukje naar het licht.',
   jigTipTwo: 'Hier hoort het.',
 } as const;
+
+/** F28: the texts that name the big box, for this card. */
+export const guideText = (noPresent = false): { thingsLeft: (n: number, locked: boolean) => string; lock: string } =>
+  noPresent
+    ? { thingsLeft: (n, locked) => (locked ? WISH_GUIDE.thingsLeftLocked(n) : GUIDE_TEXT.thingsLeft(n, false)), lock: WISH_GUIDE.lock }
+    : GUIDE_TEXT;

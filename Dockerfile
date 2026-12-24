@@ -26,7 +26,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY server ./server
-COPY src/tokenFormat.ts src/levelConfig.ts src/sceneList.ts ./src/
+COPY src/tokenFormat.ts src/levelConfig.ts src/sceneList.ts src/wishes.ts ./src/
 COPY src/race/time.ts ./src/race/
 # For the admin: scene thumbnails (thumb.svg, render/thumb.webp) and standard greetings (scene.json, render/render.json).
 COPY --from=build /app/design/scenes ./design/scenes

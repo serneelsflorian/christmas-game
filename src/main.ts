@@ -20,6 +20,7 @@ import type { RenderedArt } from './render/registry.ts';
 import { customTitle } from './levelConfig.ts';
 import { showStartCard, type Played } from './cards.ts';
 import { createPresent, type PresentSource } from './present.ts';
+import { sceneTextsFor } from './wishes.ts';
 import { createReveal, type Reveal } from './reveal.ts';
 import { createJigsawSource, createJigsawStep, type JigsawSource, type JigsawStep } from './jigsaw/step.ts';
 import { createMusic } from './music/music.ts';
@@ -123,9 +124,12 @@ async function start() {
   const fetchJigsaw = loaded.kind === 'recipient' ? loaded.fetchJigsaw : null;
   jigsawSource = fetchJigsaw ? createJigsawSource(fetchJigsaw) : null;
   // F11: the recipient's room (an unknown or missing scene id is the living room).
-  const flat = sceneFor(level.scene);
+  // F28: a card with only christmas wishes has its own texts wherever the present would be named.
+  const noPresent = level.noPresent === true;
+  const flat = sceneTextsFor(sceneFor(level.scene), noPresent);
   // V1 (#72): its rendered version, when that is live or previewed with ?look=new; null: the flat one, as ever.
-  const rendered = wantsRendered(flat.id, window.location.search) ? renderedSceneFor(flat.id) : null;
+  const renderedRoom = wantsRendered(flat.id, window.location.search) ? renderedSceneFor(flat.id) : null;
+  const rendered = renderedRoom && sceneTextsFor(renderedRoom, noPresent);
   let scene = rendered ?? flat;
   // F12: the level's rules for the recipient's difficulty (items, matching, help, decor; difficulty.md).
   let plan = planFor(scene, level.difficulty);
@@ -146,6 +150,7 @@ async function start() {
           root,
           token,
           name: level.name,
+          noPresent,
           post,
           store: deviceStore(),
           musicButton: () => music.button('hud'),
@@ -169,6 +174,7 @@ async function start() {
       plan,
       pictures,
       intro: true,
+      noPresent,
       tagName: demo ? 'Voor jou' : roomTagText(level.name),
       hudEnd: music.button('hud'),
       coach,
@@ -184,6 +190,7 @@ async function start() {
     if (jigsawSource) jigsaw = createJigsawStep(jigsawSource, {
         difficulty: level.difficulty,
         token,
+        noPresent,
         musicButton: () => music.button('hud'),
         icons: {
           peek: svg(art.iconPeek, 'width="24" height="24"'),
@@ -201,6 +208,7 @@ async function start() {
     const step = jigsaw;
     reveal = createReveal(root, g, source, {
       ...(step ? { interlude: (ctx) => step.interlude(ctx) } : {}),
+      noPresent,
       race: () => race && { button: race.link, open: () => race?.open(backToPresent) },
       onOpened: () => {
         presentMemory?.markOpened();

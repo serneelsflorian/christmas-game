@@ -8,6 +8,7 @@ import { createPictures, type Pictures } from '../render/pictures.ts';
 import { planFor, type Scene } from '../scenes.ts';
 import type { KeyValueStore } from '../storage.ts';
 import { RACE_SCENE } from './config.ts';
+import { sceneTextsFor } from '../wishes.ts';
 import { raceRoom } from './room.ts';
 import { RACE_DIFFICULTY, raceScene } from './scene.ts';
 import { afterRace, bestBefore, createScores, type Post, type Saved } from './scores.ts';
@@ -19,6 +20,8 @@ export interface RaceHost {
   token: string;
   /** The player's name, for a board that does not have the player yet. */
   name: string;
+  /** F28: a card with only christmas wishes: the workshop's things have their names without "cadeau". */
+  noPresent?: boolean;
   post: Post;
   store: KeyValueStore | null;
   musicButton(): HTMLElement;
@@ -94,7 +97,7 @@ export function createRace(h: RaceHost): Race {
       const found = raceRoom(RACE_SCENE);
       if (!found?.render) throw new Error(`No rendered room: ${RACE_SCENE}`);
       const { render } = found;
-      const scene = raceScene(found);
+      const scene = sceneTextsFor(raceScene(found), h.noPresent);
       const images = await loadImages(imagesFor(render.manifest, planFor(scene, RACE_DIFFICULTY)).map((src) => render.url(src)), { signal });
       if (images && !signal.aborted) room = { scene, pictures: createPictures(render, images) };
     } catch (e) {

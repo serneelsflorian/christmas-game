@@ -61,6 +61,9 @@ export interface Recipient {
   // F26: true or false: takes part in the christmas race. Missing (every recipient from before F26): see raceOf.
   // An older build keeps the key as an unknown field.
   race?: unknown;
+  // F28: true: no present, only christmas wishes (src/wishes.ts). Written only when on; missing or anything else means off.
+  // An older build keeps the key as an unknown field.
+  noPresent?: unknown;
   // Unknown fields are kept as they are when the file is rewritten.
   [field: string]: unknown;
 }
@@ -195,6 +198,8 @@ export const sceneOf = (r: Recipient): CardSceneId => (isCardSceneId(r.scene) ? 
 export const cardHostOf = (r: Recipient): CardHostId => cardHostIdOf(r.cardHost);
 /** F26: whether a recipient takes part in the race. The only place that knows the default for a record without the field: on, except on the second card host. */
 export const raceOf = (r: Recipient): boolean => (typeof r.race === 'boolean' ? r.race : cardHostOf(r) !== 'steven-card');
+/** F28: a card without a present, only with christmas wishes. */
+export const noPresentOf = (r: Recipient): boolean => r.noPresent === true;
 /** The stored image kinds: the present photo (F6) and the jigsaw photo (F14). Each has its record key and folder. */
 export type ImageKind = 'photo' | 'jigsaw';
 
@@ -221,6 +226,7 @@ export function levelOf(r: Recipient): LevelData {
   // F14: additive and only when set, so the answer for everybody else is exactly as before.
   if (jigsawExtOf(r)) level.jigsaw = { hasPhoto: true };
   level.race = raceOf(r);
+  if (noPresentOf(r)) level.noPresent = true; // F28: only when on, so the answer for everybody else is exactly as before
   return level;
 }
 
@@ -388,7 +394,7 @@ export class RecipientStore {
 
   /**
    * Saves the start card text, difficulty, present message and signature name (already validated by the caller or not),
-   * and the scene, (F19) card host, (F26) race, (F22) start card title and small line and (F23) printed card texts when given (null
+   * and the scene, (F19) card host, (F26) race, (F28) no present, (F22) start card title and small line and (F23) printed card texts when given (null
    * or undefined: the stored value, or its absence, stays as it is; an empty text of F22 or F23 is taken out).
    * A new card host rewrites the QR files and the sheet (save -> writeOutputs); the token stays.
    */
@@ -404,6 +410,7 @@ export class RecipientStore {
       cardTitle?: string | null;
       cardEyebrow?: string | null;
       race?: boolean | null;
+      noPresent?: boolean | null;
     } & Partial<Record<PrintField, string | null>>,
   ): Promise<Recipient> {
     return this.serial(async () => {
@@ -433,6 +440,8 @@ export class RecipientStore {
       if (input.scene != null) next.scene = validateScene(input.scene);
       if (input.cardHost != null) next.cardHost = validateCardHost(input.cardHost);
       if (input.race != null) next.race = input.race;
+      if (input.noPresent === true) next.noPresent = true;
+      else if (input.noPresent === false) delete next.noPresent;
       await this.save({ ...this.data, recipients: this.data.recipients.map((r) => (r.id === id ? next : r)) });
       return next;
     });
@@ -507,15 +516,16 @@ export class RecipientStore {
   /** F23: what the printed card of a recipient says and shows (server/printCard.ts), with the same link as their QR code. */
   printItem(r: Recipient): PrintItem {
     const scene = sceneOf(r);
-    return { texts: printTexts({ name: r.name, from: fromOf(r), scene, ...printOf(r) }), scene, url: this.urlFor(r) };
+    return { texts: printTexts({ name: r.name, from: fromOf(r), scene, noPresent: noPresentOf(r), ...printOf(r) }), scene, url: this.urlFor(r), noPresent: noPresentOf(r) };
   }
 
   /**
    * Adds a recipient with a fresh 128-bit token. The token never changes afterwards.
    * `scene` (F11) and `cardHost` (F19) are stored only when given; without them the recipient plays
    * DEFAULT_SCENE and gets a DEFAULT_CARD_HOST link. `race` (F26) is always stored: a new recipient takes part on every card host.
+   * `noPresent` (F28) is stored only when on.
    */
-  add(rawName: string, rawScene?: string | null, rawCardHost?: string | null, race = true): Promise<Recipient> {
+  add(rawName: string, rawScene?: string | null, rawCardHost?: string | null, race = true, noPresent = false): Promise<Recipient> {
     return this.serial(async () => {
       const name = validateName(rawName);
       const scene = rawScene == null ? undefined : validateScene(rawScene);
@@ -531,7 +541,7 @@ export class RecipientStore {
       do token = randomBytes(16).toString('base64url');
       while (this.data.recipients.some((r) => r.token === token));
       if (!isValidToken(token)) throw new Error('Generated token has an unexpected format.');
-      const recipient: Recipient = { id, name, token, createdAt: new Date().toISOString(), ...(scene ? { scene } : {}), ...(cardHost ? { cardHost } : {}), race };
+      const recipient: Recipient = { id, name, token, createdAt: new Date().toISOString(), ...(scene ? { scene } : {}), ...(cardHost ? { cardHost } : {}), race, ...(noPresent ? { noPresent } : {}) };
       await this.save({ ...this.data, recipients: [...this.data.recipients, recipient] });
       return recipient;
     });

@@ -14,7 +14,7 @@
 // shows a three-row coach over the board's middle rows (normal: the edge slots glow) instead of the hint
 // toast; the bulb opens "{n} pieces left" with a tip (tray scrolls to the piece, its cell rings, the board
 // dims outside an area; then the slot) and "How to play". "Solve it for me" keeps winning its pill slot.
-import { JIGSAW_LAYOUT, JIGSAW_PLAY, JIGSAW_TEXT } from './config.ts';
+import { JIGSAW_LAYOUT, JIGSAW_PLAY, JIGSAW_TEXT, jigsawText } from './config.ts';
 import { cutGrid, jigsawLayout, makeCut, makeRng, piecePath, snapRadius, snapsIn, tabReach, trayOrder, trayScaleFor, type CutGrid, type JigsawLayout, type Safe } from './geometry.ts';
 import { createHelpPill } from './help.ts';
 import type { Difficulty } from '../levelConfig.ts';
@@ -49,6 +49,8 @@ export interface JigsawViewOptions {
   coach?: CoachMemory | null;
   /** The counter said "Solved!" and the hold is over: hand over to the present. */
   onSolved: () => void;
+  /** F28: a card with only christmas wishes. */
+  noPresent?: boolean;
   /** Overrides JIGSAW_PLAY.helpAfterMs (tests). */
   helpAfterMs?: number;
 }
@@ -331,7 +333,7 @@ export function createJigsawView(host: HTMLElement, opts: JigsawViewOptions): Ji
       counterText.append(el('b', '', String(placedCount)), document.createTextNode(` / ${total}`));
     }
     counterBar.style.transform = `translateX(${(placedCount / total - 1) * 100}%)`;
-    counterSr.textContent = solved ? JIGSAW_TEXT.solvedLive : JIGSAW_TEXT.progress(placedCount, total);
+    counterSr.textContent = solved ? jigsawText(opts.noPresent).solvedLive : JIGSAW_TEXT.progress(placedCount, total);
     // F18: with the help chip, the bump animates the whole pill
     if (bump && !reduced) (pill?.group ?? counter).animate([{ scale: 1 }, { scale: 1.12, offset: 0.4 }, { scale: 1 }], { duration: 300, easing: SPR });
   }

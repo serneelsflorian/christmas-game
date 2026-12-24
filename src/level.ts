@@ -98,6 +98,7 @@ export function parseLevel(value: unknown): LevelData | null {
   const j = v.jigsaw as Record<string, unknown> | undefined;
   if (typeof j === 'object' && j !== null && j.hasPhoto === true) out.jigsaw = { hasPhoto: true };
   if (v.race === true) out.race = true; // F26: only an explicit true
+  if (v.noPresent === true) out.noPresent = true; // F28: the same
   return out;
 }
 
