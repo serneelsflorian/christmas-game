@@ -35,7 +35,7 @@ The two card screens return a handle; the game removes it. While one is open the
 
 - **Time**: from "Start!" to the moment the last thing is let go on its place, in whole ms, page hidden or not.
 - **+10 s**: every time a tip lights up: "Geef een tip", the bulb that turns tip 1 into tip 2 (the exact place), and the same thing asked for again. Opening the bubble, the start lights and the glowing bulb are free. "Uitleg" is not there: its example shows a thing's place.
-- **+5 s**: a thing let go while the marker lies on a place where something else goes (`isWrongSpot`, `src/rules.ts`), the basket included. Next to everything, on a place that is taken, or a tap: free.
+- **+5 s**: a thing let go while the marker lies on a place where something else goes (`isWrongSpot`, `src/rules.ts`), the basket included. Next to everything, on a place that is taken (nearer to the thing than the marked one), or a tap: free.
 - **The restart knob** opens a small card: race on, begin again, back to the card. The clock goes on.
 - **A time that was not saved** stays on this device (the best one, under a hash of the token) and goes along with the next call: at the next visit or the next race. Only our own server's `bad_time` and `not_found` are final (then the board shows just the time); everything else, also a 404 of a proxy during a deploy, waits.
 - **Memory**: the card's room goes when the race starts, the race's room when the player leaves; then the card's room is made again, tidied, with the present open.
