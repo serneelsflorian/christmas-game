@@ -8,6 +8,7 @@ import { PhotoError } from './photoError.ts';
 import { signature, type Present, type PresentSource } from './present.ts';
 import type { GateContext } from './jigsaw/step.ts';
 import { newUi } from './look/ui.ts';
+import type { RaceWay } from './race/config.ts';
 import { OPEN_MS, PIVOT, bowMarkup, paperConfetti, popOpen, preloadOpening, stageMarkup } from './look/opening.ts';
 
 const T = {
@@ -48,6 +49,8 @@ type ErrKind = 'network' | 'broken';
 export interface Reveal {
   /** The finished present (or its bubble) was tapped. */
   open(): void;
+  /** F26, the way back from the race: the card of a present that was opened before, without the opening. */
+  show(): void;
   /** The level restarted: the next finish plays the full opening again. */
   reset(): void;
   destroy(): void;
@@ -77,6 +80,10 @@ export interface RevealOptions {
    * from then; null goes on at once, exactly as without it.
    */
   interlude?: (ctx: GateContext) => Promise<void> | null;
+  /** F26: this recipient races: "Daag de anderen uit" on the card. Asked when the card is made; null: not now. */
+  race?: () => RaceWay | null;
+  /** F26: the present is open and its card is there. */
+  onOpened?: () => void;
 }
 
 export function createReveal(root: HTMLElement, game: Game, present: PresentSource, opts: RevealOptions = {}): Reveal {
@@ -149,6 +156,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   let againBtn: HTMLButtonElement | null = null;
   let photoFrame: HTMLButtonElement | null = null;
   let messageBox: HTMLElement | null = null;
+  let raceWay: RaceWay | null = null;
 
   function buildCard(p: Present): HTMLElement {
     if (card) return card;
@@ -198,7 +206,13 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
     const actions = node('div', 'reveal-actions');
     const closeBtn = button('btn btn-primary', 'close', T.close);
     againBtn = button('btn-text', 'again', T.again, svg(art.iconRestart, 'width="20" height="20"'));
-    actions.append(closeBtn, againBtn);
+    actions.append(closeBtn);
+    raceWay = opts.race?.() ?? null;
+    if (raceWay) {
+      actions.classList.add('has-race');
+      actions.append(raceWay.button(() => closeReveal('race')));
+    }
+    actions.append(againBtn);
     c.append(actions);
     cardLayer.append(c);
     card = c;
@@ -621,6 +635,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       cardLayer.inert = false;
       busy(false);
       opened = true;
+      opts.onOpened?.();
       quietUntil = Math.max(quietUntil, performance.now() + 700);
       measureMessage();
       card?.querySelector<HTMLElement>('#reveal-title')?.focus({ preventScroll: true });
@@ -740,7 +755,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
   }
 
   // ---------- close, reopen, play again (section 5) ----------
-  function closeReveal(how: 'close' | 'again' = 'close') {
+  function closeReveal(how: 'close' | 'again' | 'race' = 'close') {
     if (R.hidden || isBusy()) return;
     const dur = reduce() ? 120 : 200;
     const fromError = errLayer.classList.contains('is-on');
@@ -771,6 +786,7 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
         game.focusBubble(); // closed present, "Tap to open" stays
       } else {
         game.showOpened();
+        if (how === 'race') raceWay?.open();
       }
     });
   }
@@ -946,6 +962,17 @@ export function createReveal(root: HTMLElement, game: Game, present: PresentSour
       if (!R.hidden) return;
       if (opened) reopen();
       else play();
+    },
+    show() {
+      void present.load().then(
+        (p) => {
+          if (signal.aborted || !R.hidden) return;
+          buildCard(p);
+          opened = true;
+          reopen();
+        },
+        () => {}, // the present is there to tap
+      );
     },
     reset() {
       opened = false;

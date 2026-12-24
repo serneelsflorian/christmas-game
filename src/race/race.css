@@ -1,0 +1,735 @@
+/* F26 (#101): the christmas race (docs/design/race.md). Same paper, wood, brass and enamel as src/look/ui.css. */
+
+/* ---------- the ways in ---------- */
+:root[data-ui='new'] .race-link {
+  color: var(--c-pine-deep);
+}
+
+:root[data-ui='new'] .race-link::before {
+  content: '';
+  flex: none;
+  width: 22px;
+  height: 28px;
+  margin-top: -5px;
+  background: url('../../design/ui/watch.webp') center / contain no-repeat;
+}
+
+:root[data-ui='new'] .race-btn {
+  white-space: nowrap;
+  flex: none;
+  width: 100%;
+  height: 48px;
+  margin-top: 9px;
+  padding: 0 12px;
+  font-size: 17.5px;
+  color: var(--c-pine-deep);
+  text-shadow: none;
+  cursor: pointer;
+}
+
+:root[data-ui='new'] .race-btn > span::before {
+  content: '';
+  display: inline-block;
+  width: 22px;
+  height: 28px;
+  margin: -8px 9px -6px 0;
+  vertical-align: middle;
+  background: url('../../design/ui/watch.webp') center / contain no-repeat;
+}
+
+:root[data-ui='new'] .race-btn::after {
+  inset: -3px -1px;
+  border: 22px solid transparent;
+  border-image: url('../../design/ui/bar-cream.webp') 78 fill / 22px stretch;
+  background: linear-gradient(#dccfb4, #dccfb4) center / calc(100% - 40px) calc(100% - 11px) no-repeat border-box;
+}
+
+:root[data-ui='new'] .race-btn::before {
+  box-shadow: 0 3px 6px 1px rgba(70, 30, 10, 0.3);
+}
+
+:root[data-ui='new'] .race-btn:active {
+  transform: translateY(2px) scale(0.985);
+}
+
+:root[data-ui='new'] .race-btn:focus-visible {
+  outline: none;
+  border-radius: 12px;
+  box-shadow: var(--focus-ring);
+}
+
+/* ---------- cards ---------- */
+:root[data-ui='new'] .race-layer {
+  padding: calc(var(--safe-top) + 14px) var(--s-6) calc(var(--safe-bottom) + 14px);
+  background: radial-gradient(120% 75% at 50% 48%, rgba(38, 20, 10, 0.42), rgba(30, 14, 6, 0.72));
+}
+
+:root[data-ui='new'] .race-layer .card:focus {
+  outline: none;
+}
+
+:root[data-ui='new'] .race-watch {
+  bottom: -16px;
+  width: 117px;
+  margin-left: -58px;
+}
+
+:root[data-ui='new'] .race-card .card-present-shade {
+  width: 132px;
+  margin-left: -66px;
+  bottom: -29px;
+  height: 26px;
+}
+
+/* too low for everything: the page scrolls */
+:root[data-ui='new'] .race-card .card-sheet {
+  min-height: 0;
+  overflow: hidden auto;
+  touch-action: pan-y;
+}
+
+:root[data-ui='new'] .race-card .card-sheet > * {
+  flex: none;
+}
+
+:root[data-ui='new'] .race-card .card-title {
+  margin: 0 0 10px;
+}
+
+:root[data-ui='new'] .race-rules {
+  flex: none;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+  font-size: 17px;
+  line-height: 21px;
+}
+
+:root[data-ui='new'] .race-rules li {
+  position: relative;
+  padding-left: 25px;
+  text-wrap: pretty;
+}
+
+:root[data-ui='new'] .race-rules li + li {
+  margin-top: 7px;
+}
+
+:root[data-ui='new'] .race-rules li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 17px;
+  height: 17px;
+  background: url('../../design/ui/star.webp') center / contain no-repeat;
+}
+
+/* the times to beat: two lines between pressed grooves */
+:root[data-ui='new'] .race-bests {
+  margin: 0 0 14px;
+  padding: 7px 4px;
+  border-block: 1px solid rgba(120, 80, 36, 0.3);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+:root[data-ui='new'] .race-best {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 24px;
+  text-align: start;
+}
+
+:root[data-ui='new'] .race-best-label {
+  flex: none;
+  color: var(--c-ink-soft);
+}
+
+:root[data-ui='new'] .race-best-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+:root[data-ui='new'] .race-best b {
+  flex: none;
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--c-pine-deep);
+}
+
+:root[data-ui='new'] .race-note {
+  margin: 0 0 14px;
+  font-size: 16.5px;
+  line-height: 21px;
+  text-wrap: balance;
+}
+
+:root[data-ui='new'] .race-more {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 5px;
+}
+
+:root[data-ui='new'] .race-more .btn-text {
+  min-width: 96px;
+  padding: 0 10px;
+}
+
+/* ---------- scoreboard ---------- */
+:root[data-ui='new'] .race-board {
+  max-height: calc(100% - 34px);
+  margin-top: 34px;
+  padding: 34px 10px 0;
+  border: 12px solid transparent;
+  border-image: var(--ui-sheet) 24 fill / 12px stretch;
+  border-radius: 3px;
+  background: linear-gradient(#faf0dc, #faf0dc) center / calc(100% - 8px) calc(100% - 8px) no-repeat border-box;
+}
+
+/* the watch hangs over the edge, so only what is on the card scrolls when a screen is too low for it */
+:root[data-ui='new'] .race-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 -8px;
+  padding: 0 8px;
+  overflow: hidden auto;
+  touch-action: pan-y;
+}
+
+:root[data-ui='new'] .race-body > * {
+  flex: none;
+}
+
+/* it stands on the card's edge, as the present does on the error card */
+:root[data-ui='new'] .race-top {
+  position: absolute;
+  left: 50%;
+  top: -56px;
+  width: 64px;
+  margin-left: -32px;
+  filter: drop-shadow(0 4px 5px rgba(45, 22, 8, 0.5));
+}
+
+:root[data-ui='new'] .race-top.is-star {
+  top: -50px;
+  width: 78px;
+  margin-left: -39px;
+}
+
+:root[data-ui='new'] .race-board .card-title {
+  margin: 0 0 12px;
+}
+
+:root[data-ui='new'] .race-board.has-result .card-title {
+  margin: 0;
+  font-size: 19px;
+  line-height: 23px;
+}
+
+:root[data-ui='new'] .race-board.is-won .card-title {
+  font-size: 25px;
+  line-height: 30px;
+}
+
+.race-confetti {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  pointer-events: none;
+}
+
+.race-confetti > i {
+  position: absolute;
+  width: 7px;
+  height: 11px;
+  margin: -5px;
+  border-radius: 1px;
+}
+
+.race-confetti > i.is-round {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+:root[data-ui='new'] .race-time {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 50px;
+  line-height: 58px;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--c-berry);
+}
+
+:root[data-ui='new'] .race-place {
+  margin: 0;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 23px;
+  text-wrap: balance;
+}
+
+:root[data-ui='new'] .race-added {
+  margin: 0 0 3px;
+  font-size: 15px;
+  line-height: 19px;
+  color: var(--c-ink-soft);
+  text-wrap: balance;
+}
+
+:root[data-ui='new'] .race-head > .race-note {
+  margin: 8px 0 0;
+}
+
+:root[data-ui='new'] .race-note.is-problem p {
+  margin: 0;
+  color: var(--c-berry);
+}
+
+:root[data-ui='new'] .race-note .btn-text {
+  width: 100%;
+}
+
+:root[data-ui='new'] .race-list {
+  flex: 0 1 auto;
+  min-height: 110px;
+  position: relative;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 80, 36, 0.45) transparent;
+  border-block: 1px solid rgba(120, 80, 36, 0.3);
+}
+
+:root[data-ui='new'] .race-list.is-short {
+  min-height: 0;
+}
+
+:root[data-ui='new'] .race-list:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+:root[data-ui='new'] .race-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px 0 4px;
+  font-size: 17.5px;
+  text-align: start;
+}
+
+:root[data-ui='new'] .race-row + .race-row {
+  box-shadow: 0 -1px 0 rgba(120, 80, 36, 0.16);
+}
+
+:root[data-ui='new'] .race-rank {
+  flex: none;
+  width: 30px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 16px;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--c-ink-soft);
+}
+
+:root[data-ui='new'] .race-rank.is-first {
+  height: 30px;
+  padding-top: 1px;
+  line-height: 30px;
+  font-size: 13px;
+  color: #4a2c05;
+  background: url('../../design/ui/star.webp') center / 30px no-repeat;
+}
+
+:root[data-ui='new'] .race-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+:root[data-ui='new'] .race-name bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-ui='new'] .race-you {
+  flex: none;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f6dd9c;
+}
+
+:root[data-ui='new'] .race-ms {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* the own row: pine enamel, always in sight at the edge of a long list */
+:root[data-ui='new'] .race-row.is-me {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  border-radius: 5px;
+  background: linear-gradient(#1f6349, #17513b);
+  box-shadow: 0 2px 5px rgba(45, 22, 8, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: #fff4dc;
+  font-weight: 700;
+}
+
+:root[data-ui='new'] .race-row.is-me .race-rank:not(.is-first) {
+  color: #fbd98a;
+}
+
+:root[data-ui='new'] .race-alone {
+  margin: 8px 0 0;
+  font-size: 16px;
+  line-height: 20px;
+  color: var(--c-ink-soft);
+}
+
+:root[data-ui='new'] .race-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 16px;
+}
+
+/* ---------- countdown ---------- */
+.race-count {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+
+.race-count-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 45% at 50% 46%, rgba(38, 20, 10, 0.45), rgba(30, 14, 6, 0.3));
+}
+
+.race-count-plate {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  margin-bottom: 8%;
+  display: grid;
+  place-items: center;
+  background: url('../../design/ui/count-plate.webp') center / 188px no-repeat;
+  color: #fff4dc;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 104px;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  text-shadow: 0 2px 2px rgba(4, 24, 15, 0.7);
+}
+
+.race-count-plate::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 14px;
+  border-radius: 50%;
+  box-shadow: 0 12px 26px 10px rgba(30, 14, 4, 0.55);
+}
+
+.race-count-plate > span {
+  margin-top: -10px;
+}
+
+.race-count.is-go {
+  pointer-events: none;
+}
+
+.race-count.is-go .race-count-veil {
+  animation: race-go 160ms ease-out both;
+}
+
+.race-count.is-go .race-count-plate {
+  font-size: 46px;
+  animation: race-go-plate 800ms ease-in both;
+}
+
+.race-count.is-go .race-count-plate > span {
+  margin-top: -4px;
+}
+
+@keyframes race-go {
+  to { opacity: 0; }
+}
+@keyframes race-go-plate {
+  0% { transform: scale(1.08); opacity: 1; }
+  25%, 62% { transform: none; opacity: 1; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes race-go-plate {
+    0%, 62% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}
+
+/* ---------- the clock in the plate ---------- */
+:root[data-ui='new'] .counter-group.is-race .counter-icon {
+  display: none;
+}
+
+:root[data-ui='new'] .counter-group.is-race > .counter {
+  padding: 1px 4px 0 13px;
+}
+
+:root[data-ui='new'] .counter-group.is-race .counter-row {
+  justify-content: space-between;
+  gap: 4px;
+}
+
+:root[data-ui='new'] .counter-group.is-race .counter-text {
+  font-size: 16.5px;
+}
+
+.race-clock {
+  display: flex;
+  height: 24px;
+  color: #fbd98a;
+  font-size: 21px;
+  line-height: 24px;
+}
+
+.race-digit {
+  position: relative;
+  width: 13.5px;
+  height: 24px;
+  overflow: hidden;
+}
+
+.race-digit.is-tens {
+  display: none;
+}
+
+.race-clock.is-long .race-digit.is-tens {
+  display: block;
+}
+
+.race-strip {
+  display: block;
+  will-change: transform;
+}
+
+.race-strip > span {
+  display: block;
+  height: 24px;
+  text-align: center;
+}
+
+.race-colon {
+  width: 6px;
+  margin-top: -2px;
+  text-align: center;
+}
+
+.race-clock.is-long {
+  font-size: 18px;
+}
+
+.race-clock.is-long .race-digit {
+  width: 11.5px;
+}
+
+.race-clock.is-long .race-colon {
+  width: 5px;
+}
+
+/* all in place: the star and the final time have the plate to themselves */
+:root[data-ui='new'] .counter-group.is-race.is-done .counter-text {
+  display: none;
+}
+
+:root[data-ui='new'] .counter-group.is-race.is-done .counter-icon {
+  display: block;
+  order: -1;
+}
+
+:root[data-ui='new'] .counter-group.is-race.is-done .counter-row {
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ---------- added seconds ---------- */
+.race-added-slip {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  top: 0;
+  padding: 0 4px;
+  border: 12px solid transparent;
+  border-image: var(--ui-slip) 36 fill / 12px stretch;
+  background: linear-gradient(#faf0dc, #faf0dc) center / calc(100% - 8px) calc(100% - 8px) no-repeat border-box;
+  color: var(--c-berry);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 27px;
+  line-height: 24px;
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.race-added-slip small {
+  font-size: 0.6em;
+}
+
+/* ---------- small and sideways ---------- */
+@media (max-height: 700px) {
+  :root[data-ui='new'] .race-watch {
+    width: 97px;
+    margin-left: -48px;
+    bottom: -12px;
+  }
+  :root[data-ui='new'] .race-card .card-present-shade {
+    width: 112px;
+    margin-left: -56px;
+    bottom: -24px;
+  }
+  :root[data-ui='new'] .race-time {
+    font-size: 42px;
+    line-height: 49px;
+  }
+  :root[data-ui='new'] .race-list {
+    margin-top: 9px;
+  }
+  :root[data-ui='new'] .race-actions {
+    padding-top: 12px;
+    gap: 2px;
+  }
+}
+
+@media (max-height: 600px) and (orientation: portrait) {
+  :root[data-ui='new'] .race-front {
+    height: 92px;
+  }
+  :root[data-ui='new'] .race-watch {
+    width: 78px;
+    margin-left: -39px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root[data-ui='new'] .race-watch {
+    bottom: calc(50% - 62px);
+  }
+  :root[data-ui='new'] .race-card .card-present-shade {
+    bottom: calc(50% - 74px);
+  }
+  :root[data-ui='new'] .race-card .race-rules {
+    font-size: 16px;
+    line-height: 19px;
+    margin-bottom: 9px;
+  }
+  :root[data-ui='new'] .race-card .race-bests {
+    margin-bottom: 10px;
+    padding-block: 4px;
+  }
+  :root[data-ui='new'] .race-card .race-best {
+    line-height: 21px;
+  }
+  :root[data-ui='new'] .race-card .race-more {
+    margin-top: 0;
+  }
+  /* time and buttons on the left, the names on the right */
+  :root[data-ui='new'] .race-board {
+    width: 100%;
+    max-width: 640px;
+    padding-top: 26px;
+  }
+  :root[data-ui='new'] .race-body {
+    display: grid;
+    grid-template: 'head list' auto 'actions list' auto / minmax(0, 1fr) minmax(0, 1.15fr);
+    column-gap: 20px;
+  }
+  :root[data-ui='new'] .race-board.no-list {
+    max-width: 560px;
+  }
+  :root[data-ui='new'] .race-board.no-list .race-body {
+    grid-template: 'head actions' auto / minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  :root[data-ui='new'] .race-board.no-list .race-actions {
+    align-self: center;
+    padding: 0;
+  }
+  :root[data-ui='new'] .race-top {
+    left: 25%;
+  }
+  :root[data-ui='new'] .race-head {
+    grid-area: head;
+    align-self: end;
+  }
+  :root[data-ui='new'] .race-actions {
+    grid-area: actions;
+    align-self: start;
+  }
+  :root[data-ui='new'] .race-list {
+    grid-area: list;
+    margin: 0 0 8px;
+    align-self: start;
+    max-height: calc(100vh - 128px);
+    max-height: calc(100dvh - 128px);
+  }
+}
+
+@media (max-width: 359px) {
+  :root[data-ui='new'] .race-btn {
+    padding: 0 6px;
+    font-size: 16px;
+  }
+  :root[data-ui='new'] .race-btn > span::before {
+    width: 19px;
+    height: 24px;
+    margin-right: 6px;
+  }
+  :root[data-ui='new'] .race-board.is-won .card-title {
+    font-size: 21.5px;
+  }
+}
+
+/* zoomed in twice on a phone */
+@media (max-width: 260px) {
+  :root[data-ui='new'] .race-time {
+    font-size: 32px;
+  }
+  :root[data-ui='new'] .race-card .card-title {
+    font-size: 21px;
+  }
+  :root[data-ui='new'] .race-you {
+    display: none;
+  }
+}

@@ -14,17 +14,19 @@ import { isIP } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GUIDE_PICTURES } from './foldingGuide.ts';
-import { renderConfirmRemove, renderEdit, renderFolding, renderIndex, renderLogin, renderMessage } from './html.ts';
+import { renderConfirmClearRace, renderConfirmRemove, renderConfirmRemoveTime, renderEdit, renderFolding, renderIndex, renderLogin, renderMessage } from './html.ts';
 import { HostConfigError, resolveHosts, type HostConfig } from './hosts.ts';
 import { GAME_PATH, isOffListInternetRequest, rateKey } from './internet.ts';
+import { RateLimit } from './limit.ts';
 import { MultipartError, multipartBoundary, parseMultipart } from './multipart.ts';
 import { cleanPhoto, PHOTO_MAX_BYTES, PhotoError } from './photo.ts';
 import { printPdf, printWarnings } from './printCard.ts';
 import { PRINT_FIELDS, type PrintField } from './printTexts.ts';
+import { boardFor, isRaceMs, RaceStore } from './race.ts';
 import { createStaticHandler, notFound, slashRedirectLocation } from './static.ts';
-import { type ImageKind, levelOf, qrBaseName, type Recipient, RecipientStore, ValidationError } from './store.ts';
+import { type ImageKind, levelOf, qrBaseName, raceOf, type Recipient, RecipientStore, ValidationError } from './store.ts';
 import { sceneThumb } from './sceneThumb.ts';
-import { isSceneId } from '../src/sceneList.ts';
+import { isCardSceneId } from '../src/sceneList.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST_DIR = path.join(ROOT, 'dist');
@@ -45,15 +47,20 @@ const MAX_FAILS_GLOBAL = 100;
 const MAX_BODY_BYTES = 32 * 1024; // every text of the edit form at its longest, in emoji (12 bytes each once encoded)
 const MAX_UPLOAD_BYTES = PHOTO_MAX_BYTES + 64 * 1024; // the photo plus the form around it
 const MAX_DRAINED_UPLOAD_BYTES = 32 * 1024 * 1024; // larger uploads are cut off with a bare 413
-const MAX_API_BODY_BYTES = 1024; // {"token":"..."}
+const MAX_API_BODY_BYTES = 1024; // {"token":"..."}, for the race with "ms"
 // The game API (POST <game>/api/level, /api/photo and /api/jigsaw), per client: generous for a recipient who
 // reloads a few times, tight enough that nobody can hammer the server. Guessing a 128-bit token
 // is hopeless anyway; this limit is about load.
 const API_WINDOW_MS = 10 * 60 * 1000;
 const API_MAX_PER_CLIENT = 60;
-const API_MAX_CLIENTS = 10_000;
 // All clients together: a ceiling against a flood from many addresses (far above a family's use).
 const API_MAX_GLOBAL = 3000;
+// F26: the race (POST <game>/api/race and /api/race/time) has limits of its own, so a family that races all evening on one
+// wifi neither hits the limit above nor uses it up. A race takes two or three calls. The one per client is for everybody
+// behind one address together, the one per card for each recipient.
+const RACE_MAX_PER_CLIENT = 600;
+const RACE_MAX_PER_CARD = 120;
+const RACE_MAX_GLOBAL = 30_000;
 // Photo uploads in progress at once (each holds at most MAX_UPLOAD_BYTES in memory).
 const MAX_CONCURRENT_UPLOADS = 2;
 
@@ -214,17 +221,20 @@ setInterval(() => {
   const now = Date.now();
   for (const [ip, list] of failsByIp) if (recentFails(list, now).length === 0) failsByIp.delete(ip);
   for (const [sid, s] of sessions) if (s.expires < now || s.idleUntil < now) sessions.delete(sid);
-  for (const [key, list] of apiHits) if (recentHits(list, now).length === 0) apiHits.delete(key);
+  for (const limit of [apiCalls, wrongTokens, raceByClient, raceByCard]) limit.sweep(now);
 }, 60_000).unref();
 
 // ---------- game API rate limit ----------
 
-const apiHits = new Map<string, number[]>();
-
-function recentHits(list: number[], now: number): number[] {
-  while (list.length > 0 && list[0] < now - API_WINDOW_MS) list.shift();
-  return list;
-}
+/** Level, photo and jigsaw calls, and race calls with a wrong token. */
+const apiCalls = new RateLimit({ windowMs: API_WINDOW_MS, perKey: API_MAX_PER_CLIENT, total: API_MAX_GLOBAL });
+/**
+ * F26: calls with a wrong token, whatever the endpoint, with the numbers of apiCalls. Over it the client gets no answer from
+ * any endpoint, also not for a right token: else the roomier race limit would let somebody try more tokens than before.
+ */
+const wrongTokens = new RateLimit({ windowMs: API_WINDOW_MS, perKey: API_MAX_PER_CLIENT, total: API_MAX_GLOBAL });
+const raceByClient = new RateLimit({ windowMs: API_WINDOW_MS, perKey: RACE_MAX_PER_CLIENT, total: RACE_MAX_GLOBAL });
+const raceByCard = new RateLimit({ windowMs: API_WINDOW_MS, perKey: RACE_MAX_PER_CARD, total: RACE_MAX_GLOBAL });
 
 /**
  * Who is calling the game API. Behind the platform the public name comes in through Cloudflare's
@@ -239,27 +249,6 @@ function apiClientKey(req: IncomingMessage): string {
     if (typeof cf === 'string' && isIP(cf.trim()) !== 0) ip = cf.trim();
   }
   return rateKey(ip);
-}
-
-const apiGlobal: number[] = [];
-
-/** Counts one API call; returns the seconds to wait when over the limit, else 0. */
-function apiRateLimited(req: IncomingMessage): number {
-  const now = Date.now();
-  recentHits(apiGlobal, now);
-  if (apiGlobal.length >= API_MAX_GLOBAL) return Math.max(1, Math.ceil((apiGlobal[0] + API_WINDOW_MS - now) / 1000));
-  const key = apiClientKey(req);
-  let list = apiHits.get(key);
-  if (!list) {
-    if (apiHits.size >= API_MAX_CLIENTS) apiHits.delete(apiHits.keys().next().value as string);
-    list = [];
-    apiHits.set(key, list);
-  }
-  recentHits(list, now);
-  if (list.length >= API_MAX_PER_CLIENT) return Math.max(1, Math.ceil((list[0] + API_WINDOW_MS - now) / 1000));
-  list.push(now);
-  apiGlobal.push(now);
-  return 0;
 }
 
 /** Streams a stored file (a photo) with its size from fstat; calls onMissing when it is not there. */
@@ -400,6 +389,7 @@ function sameOrigin(req: IncomingMessage): boolean {
 // ---------- app ----------
 
 const store = new RecipientStore(DATA_DIR, PUBLIC_BASE_URL, HOSTS.cardSites);
+const race = new RaceStore(DATA_DIR);
 const serveStatic = createStaticHandler(DIST_DIR);
 
 /** The "Level and present…" page of a recipient, with both stored images (present photo and F14 jigsaw photo). */
@@ -419,6 +409,12 @@ async function cardWarnings(r: Recipient): Promise<readonly string[]> {
     console.error(err);
     return ['The printed card could not be checked (see the server log).'];
   }
+}
+
+/** F26: the race checkbox. Its form also sends a hidden 0, so "off" differs from a form without the checkbox (null). */
+function raceField(form: URLSearchParams): boolean | null {
+  const sent = form.getAll('race');
+  return sent.length === 0 ? null : sent.includes('1');
 }
 
 const SAVED_NOTICES: Record<string, string> = { photo: 'Photo saved.', jigsaw: 'Jigsaw photo saved.' };
@@ -501,13 +497,13 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     if (!safeEqual(form.get('csrf') ?? '', session.csrf)) return text(403, 'Invalid form token. Reload the page and try again.');
   }
 
-  const indexPage = async (extra: { error?: string; nameValue?: string; sceneValue?: string; cardHostValue?: string } = {}) => {
+  const indexPage = async (extra: { error?: string; nameValue?: string; sceneValue?: string; cardHostValue?: string; raceValue?: boolean } = {}) => {
     const recipients = [];
     for (const r of store.list()) {
       const url = store.urlFor(r);
       recipients.push({ r, url, svg: await store.svgFor(r), file: qrBaseName(r), cardWarnings: await cardWarnings(r) });
     }
-    return renderIndex({ recipients, cardSites: store.cardSites, privateDir: DATA_DIR, csrf: session.csrf, ...extra });
+    return renderIndex({ recipients, times: race, cardSites: store.cardSites, privateDir: DATA_DIR, csrf: session.csrf, ...extra });
   };
 
   if (route === '/admin/logout' && form) {
@@ -521,11 +517,12 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     const name = form.get('name') ?? '';
     const scene = form.get('scene');
     const cardHost = form.get('cardHost');
+    const inRace = raceField(form) ?? true;
     try {
-      await store.add(name, scene, cardHost);
+      await store.add(name, scene, cardHost, inRace);
     } catch (err) {
       if (err instanceof ValidationError) {
-        return send(400, await indexPage({ error: err.message, nameValue: name, sceneValue: scene ?? undefined, cardHostValue: cardHost ?? undefined }));
+        return send(400, await indexPage({ error: err.message, nameValue: name, sceneValue: scene ?? undefined, cardHostValue: cardHost ?? undefined, raceValue: inRace }));
       }
       throw err;
     }
@@ -539,7 +536,29 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
     if (method === 'GET') return send(200, renderConfirmRemove(r, session.csrf));
     if (form) {
       await store.remove(r.id);
+      // The recipient is gone already: a time that stays behind is on no board, so it must not make this fail.
+      await race.remove(r.id).catch((err: unknown) => console.error(err));
       return redirect('/admin');
+    }
+  }
+
+  // F26: the scoreboard of the race: remove one time, or all of them.
+  m = /^\/admin\/race\/([0-9a-f]{8})\/remove$/.exec(route);
+  if (m) {
+    const r = store.get(m[1]);
+    const time = race.get(m[1]);
+    if (!r || !time) return send(404, renderMessage('Not found', 'No race time for that recipient.'));
+    if (method === 'GET') return send(200, renderConfirmRemoveTime(r, time, session.csrf));
+    if (form) {
+      await race.remove(r.id);
+      return redirect('/admin#race');
+    }
+  }
+  if (route === '/admin/race/clear') {
+    if (method === 'GET') return send(200, renderConfirmClearRace(session.csrf));
+    if (form) {
+      await race.clear();
+      return redirect('/admin#race');
     }
   }
 
@@ -564,6 +583,7 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
         cardTitle: form.get('cardTitle'), // F22: null (a form opened before F22) keeps the stored one, empty clears it
         cardEyebrow: form.get('cardEyebrow'),
         cardHost: form.get('cardHost'), // F19: the same; a change rewrites the QR files, the token stays
+        race: raceField(form), // F26: null keeps the stored one, or its absence
         // F23: the printed card's texts, the same as cardTitle
         ...(Object.fromEntries(PRINT_FIELDS.map((k) => [k, form.get(k)])) as Record<PrintField, string | null>),
       };
@@ -634,7 +654,7 @@ async function handleAdmin(req: IncomingMessage, res: ServerResponse, url: URL):
   // F11: scene thumbnails for the picker. Only ids of src/sceneList.ts reach the file system; raw path, exact name.
   m = /^\/admin\/scenes\/([a-z0-9-]+)\.(?:svg|webp)$/.exec(url.pathname);
   if (m && method === 'GET') {
-    if (!isSceneId(m[1])) return text(404, 'Not found.');
+    if (!isCardSceneId(m[1])) return text(404, 'Not found.');
     const picture = sceneThumb(m[1]);
     if (picture.href !== url.pathname) return text(404, 'Not found.');
     let thumb: Buffer;
@@ -713,6 +733,9 @@ async function storeUploadedPhoto(req: IncomingMessage, id: string, kind: ImageK
 // POST <game>/api/level  body {"token":"..."}  -> 200 {"found":true, ...LevelData} | 200 {"found":false}
 // POST <game>/api/photo  body {"token":"..."}  -> 200 image bytes                   | 404 {"error":"not_found"}
 // POST <game>/api/jigsaw body {"token":"..."}  -> 200 image bytes (F14)             | 404 {"error":"not_found"}
+// POST <game>/api/race      body {"token":"..."}          -> 200 {"rows":[{name,ms,me?}]}        (F26, the scoreboard)
+// POST <game>/api/race/time body {"token":"...","ms":n}   -> 200 {"best":ms,"rows":[...]}        | 400 {"error":"bad_time"}
+//   both 404 {"error":"not_found"} for an unknown token and for a card that does not take part
 //
 // The token travels in the request body, never in the URL, so it does not end up in the access
 // logs of the tunnel, the proxy or this server. A malformed token and an unknown one get the
@@ -755,23 +778,49 @@ function sameSiteGameRequest(req: IncomingMessage): boolean {
   }
 }
 
-async function handleGameApi(req: IncomingMessage, res: ServerResponse, endpoint: 'level' | ImageKind): Promise<void> {
+async function handleGameApi(req: IncomingMessage, res: ServerResponse, endpoint: 'level' | ImageKind | 'race' | 'race/time'): Promise<void> {
   if (req.method !== 'POST') return sendJson(req, res, 405, { error: 'method_not_allowed' }, { Allow: 'POST' });
   if (!sameSiteGameRequest(req)) return sendJson(req, res, 403, { error: 'forbidden' });
-  const wait = apiRateLimited(req);
-  if (wait > 0) return sendJson(req, res, 429, { error: 'too_many_requests' }, { 'Retry-After': String(wait) });
+  const isRace = endpoint === 'race' || endpoint === 'race/time';
+  const client = apiClientKey(req);
+  const tooMany = (wait: number) => sendJson(req, res, 429, { error: 'too_many_requests' }, { 'Retry-After': String(wait) });
+  let wait = wrongTokens.wait(client) || (isRace ? raceByClient : apiCalls).hit(client);
+  if (wait > 0) return tooMany(wait);
   if (contentType(req) !== 'application/json') return sendJson(req, res, 415, { error: 'expected_json' });
   const body = await readBody(req, MAX_API_BODY_BYTES);
   let token = '';
+  let ms: unknown;
   try {
     const parsed: unknown = JSON.parse(body.toString('utf8'));
-    if (typeof parsed === 'object' && parsed !== null && typeof (parsed as { token?: unknown }).token === 'string') {
-      token = (parsed as { token: string }).token;
+    if (typeof parsed === 'object' && parsed !== null) {
+      const sent = parsed as { token?: unknown; ms?: unknown };
+      if (typeof sent.token === 'string') token = sent.token;
+      ms = sent.ms;
     }
   } catch {
     return sendJson(req, res, 400, { error: 'bad_json' });
   }
-  const r = store.findByToken(token);
+  // Again: other calls of this client may have come in while the body did. From here to the count below nothing waits.
+  wait = wrongTokens.wait(client);
+  if (wait > 0) return tooMany(wait);
+  const known = store.findByToken(token);
+  // For the race a card that does not take part is the same as no card at all.
+  const r = known && isRace && !raceOf(known) ? undefined : known;
+  if (!r) {
+    wrongTokens.hit(client);
+    wait = isRace ? apiCalls.hit(client) : 0;
+    if (wait > 0) return tooMany(wait);
+  }
+  if (endpoint === 'race' || endpoint === 'race/time') {
+    if (!r) return sendJson(req, res, 404, { error: 'not_found' });
+    wait = raceByCard.hit(r.id);
+    if (wait > 0) return tooMany(wait);
+    const board = () => boardFor(r.id, store.list(), race);
+    if (endpoint === 'race') return sendJson(req, res, 200, { rows: board() });
+    if (!isRaceMs(ms)) return sendJson(req, res, 400, { error: 'bad_time' });
+    const best = await race.record(r.id, ms);
+    return sendJson(req, res, 200, { best, rows: board() });
+  }
   if (endpoint === 'level') {
     return sendJson(req, res, 200, r ? { found: true, ...levelOf(r) } : { found: false });
   }
@@ -841,6 +890,8 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       if (sub === '/api/level') return handleGameApi(req, res, 'level');
       if (sub === '/api/photo') return handleGameApi(req, res, 'photo');
       if (sub === '/api/jigsaw') return handleGameApi(req, res, 'jigsaw');
+      if (sub === '/api/race') return handleGameApi(req, res, 'race');
+      if (sub === '/api/race/time') return handleGameApi(req, res, 'race/time');
       return serveStatic(req, res, sub);
     }
   }
@@ -849,6 +900,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
 try {
   await store.init();
+  await race.init();
 } catch (err) {
   die((err as Error).message);
 }

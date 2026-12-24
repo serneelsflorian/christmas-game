@@ -38,14 +38,14 @@ const PHOTO_TIMEOUT_MS = 15000;
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 /** The API sits next to the game: /play/api/... in production, /christmas-game/api/... for a Pages build. */
-type Endpoint = 'level' | 'photo' | 'jigsaw';
+type Endpoint = 'level' | 'photo' | 'jigsaw' | 'race' | 'race/time';
 const apiUrl = (name: Endpoint) => `${import.meta.env.BASE_URL}api/${name}`;
 
 /** GitHub Pages is a static preview: there is no server to ask, so it goes straight to the demo. */
 const hasServer = () => !window.location.hostname.endsWith('.github.io');
 
 // Plain AbortController + setTimeout: AbortSignal.timeout/any are missing on older iPhones.
-async function post(name: Endpoint, token: string, timeoutMs: number, signal?: AbortSignal): Promise<Response> {
+export async function post(name: Endpoint, token: string, timeoutMs: number, signal?: AbortSignal, more: object = {}): Promise<Response> {
   const ac = new AbortController();
   const timer = window.setTimeout(() => ac.abort(), timeoutMs);
   const onAbort = () => ac.abort();
@@ -55,7 +55,7 @@ async function post(name: Endpoint, token: string, timeoutMs: number, signal?: A
     const res = await fetch(apiUrl(name), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify({ token, ...more }),
       cache: 'no-store',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
@@ -97,6 +97,7 @@ export function parseLevel(value: unknown): LevelData | null {
   // F14: only an explicit {hasPhoto: true} turns the jigsaw step on; anything else (an older server: no key) is no jigsaw.
   const j = v.jigsaw as Record<string, unknown> | undefined;
   if (typeof j === 'object' && j !== null && j.hasPhoto === true) out.jigsaw = { hasPhoto: true };
+  if (v.race === true) out.race = true; // F26: only an explicit true
   return out;
 }
 

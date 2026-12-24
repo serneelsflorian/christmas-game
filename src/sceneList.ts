@@ -16,6 +16,7 @@ export const SCENES = [
   { id: 'porch', name: 'Snowy porch', things: { normal: 24, easy: 8 } },
   { id: 'bedroom', name: "Kids' bedroom", things: { normal: 24, easy: 8 } },
   { id: 'office', name: 'Christmas office', things: { normal: 24, easy: 8 } },
+  { id: 'workshop', name: "Santa's workshop", things: { normal: 24, easy: 0 } }, // F26: for the race only (RACE_ONLY_SCENES)
 ] as const;
 
 export type SceneId = (typeof SCENES)[number]['id'];
@@ -32,6 +33,7 @@ export const RENDERED_LIVE: Readonly<Record<SceneId, boolean>> = {
   'porch': true,
   'bedroom': true,
   'office': true,
+  'workshop': true,
 };
 
 /**
@@ -51,7 +53,26 @@ export function thingsOf(id: SceneId, rendered: boolean = RENDERED_LIVE[id]): Th
 }
 
 /** The scene of every recipient that has none stored (all recipients from before F11). */
-export const DEFAULT_SCENE: SceneId = 'living-room';
+export const DEFAULT_SCENE = 'living-room' satisfies SceneId;
+
+/**
+ * F26 (#101): scenes for the christmas race only. Such a scene is in SCENES like any other (the game draws it), but no
+ * card can have it: not in the admin's picker, refused by the server, and it needs no picture or text of a printed card.
+ * It is rendered only, in normal, without a big present; the game fetches it with the race (src/race/room.ts).
+ */
+export const RACE_ONLY_SCENES = ['workshop'] as const;
+
+/** A scene a card can have. */
+export type CardSceneId = Exclude<SceneId, (typeof RACE_ONLY_SCENES)[number]>;
+
+/** The scenes of `scenes` a card can have. */
+export function cardScenes<S extends { id: string }>(scenes: readonly S[]): S[] {
+  return scenes.filter((s) => !(RACE_ONLY_SCENES as readonly string[]).includes(s.id));
+}
+
+export const CARD_SCENES = cardScenes(SCENES) as ((typeof SCENES)[number] & { id: CardSceneId })[];
+
+export const isCardSceneId = (value: unknown): value is CardSceneId => typeof value === 'string' && CARD_SCENES.some((s) => s.id === value);
 
 export function isSceneId(value: unknown): value is SceneId {
   return typeof value === 'string' && SCENES.some((s) => s.id === value);

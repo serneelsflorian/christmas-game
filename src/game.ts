@@ -23,6 +23,7 @@ import {
   frontOccluders,
   isFree,
   isWrongDrop,
+  isWrongSpot,
   landing,
   pickAt,
   placeBox,
@@ -126,6 +127,20 @@ export interface GameOptions {
    * Default: this device's storage, with the ?coach flag of the page's URL.
    */
   coach?: CoachMemory;
+  /** F26 (#101): this room is played as a race (src/race/flow.ts): there is no present to open. */
+  race?: RaceHooks;
+}
+
+/** F26: what the race hears from the room. `from`: a point of the page, clientX and clientY. */
+export interface RaceHooks {
+  /** A tip shows: tip 1, or tip 2 of the same or another thing. `from`: the bulb. */
+  onTip(from: { x: number; y: number }): void;
+  /** A thing was let go on a place where something else goes (isWrongSpot). `from`: the finger. */
+  onWrongSpot(from: { x: number; y: number }): void;
+  /** The restart knob was tapped; the room asks nothing itself. */
+  onStop(): void;
+  /** The last thing was let go on its place. */
+  onDone(): void;
 }
 
 /** Screen box (CSS px, relative to the game root) of something in the room. */
@@ -154,6 +169,8 @@ export interface Game {
   setInert(on: boolean): void;
   /** After the reveal closes: the present is drawn open, its tag swings, the bubble says "Bekijk je cadeautje" and gets focus. */
   showOpened(): void;
+  /** F26: puts a new room in the state after the present: all tidy, the present open (the way back from the race). */
+  showTidied(): void;
   /** After an error card closes: the present stays closed, the "Tik om te openen" bubble gets focus. */
   focusBubble(): void;
   /** F15: a toast in the room ("♪ Now playing"). */
@@ -586,7 +603,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     flames?.at(n / TOTAL);
     // the fill slides in (a composited transform); a width transition laid out the header every frame
     (counterBar.firstElementChild as HTMLElement).style.transform = `translateX(${(n / TOTAL - 1) * 100}%)`;
-    restartBtn.disabled = n === 0;
+    restartBtn.disabled = n === 0 && !opts.race;
     if (n === 0) disarmRestart();
   }
 
@@ -598,7 +615,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     counterPill.classList.toggle('is-done', all); // F18: the chip goes, the pill is the plain counter again
     counterIcon.innerHTML = svg(all ? art.iconCheck : art.iconGift, 'width="24" height="24"');
     counterText.innerHTML = all ? 'Klaar!' : `<b>${n}</b>&thinsp;/&thinsp;${TOTAL}`;
-    counterSr.textContent = all ? 'Alles is opgeruimd! Tik op het cadeau om het te openen.' : `${n} van ${TOTAL} opgeruimd`;
+    counterSr.textContent = all ? `Alles is opgeruimd!${opts.race ? '' : ' Tik op het cadeau om het te openen.'}` : `${n} van ${TOTAL} opgeruimd`;
     if (all && bump && !reducedMotion.matches) {
       counterRow.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: ease('--ease-out', 'ease-out') });
     }
@@ -632,6 +649,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   // ---------- F5 name tag on the present ----------
   const present = items.find((i) => i.def.last) ?? null;
+  if (!present) tag.hidden = true;
   let tagRaf = 0;
 
   /** Reads where the present is drawn right now (mid-animation too) and puts the tag's eyelet on its lid. */
@@ -846,6 +864,10 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     onTip: (tip, prev) => {
       renderTip(tip, prev);
       chip.classList.toggle('is-tip', tip !== null); // V8: the bulb stays lit during a tip (no effect in the old UI)
+      if (tip && opts.race) {
+        const b = chip.getBoundingClientRect();
+        opts.race.onTip({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+      }
     },
     onStuck: () => showToast(GUIDE_TEXT.stuck, 3000, 'stuck'),
   });
@@ -1327,6 +1349,10 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
 
   // ---------- help bubble (2.5) ----------
   const helpBubble = buildBubble(guideIcons);
+  if (opts.race) {
+    helpBubble.howBtn.remove(); // its example shows a thing's place, and that is what a tip costs seconds for
+    helpBubble.tipBtn.style.gridColumn = '1 / -1';
+  }
   let helpOpen = false;
   let helpByKeyboard = false;
   function thingsLeftTitle() {
@@ -1379,6 +1405,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   helpBubble.tipBtn.addEventListener(
     'click',
     () => {
+      if (!helpOpen) return; // the second tap of a double tap, on a bubble that is on its way out: one tip, not two
       const kb = helpByKeyboard;
       closeHelp({ rings: 'drop', focusChip: kb });
       guide.giveTip();
@@ -1388,6 +1415,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   helpBubble.howBtn.addEventListener(
     'click',
     () => {
+      if (!helpOpen) return;
       const kb = helpByKeyboard;
       closeHelp({ rings: 'keep', focusChip: kb });
       showCoach(false);
@@ -1399,7 +1427,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     (ev) => {
       // Tab past the last button closes it and returns focus to the chip (guide.md section 10)
       // Shift+Tab before the first button does the same, so focus never strands behind it
-      const out = ev.shiftKey ? helpBubble.tipBtn : helpBubble.howBtn;
+      const out = ev.shiftKey || opts.race ? helpBubble.tipBtn : helpBubble.howBtn;
       if (ev.key === 'Tab' && document.activeElement === out) {
         ev.preventDefault();
         closeHelp({ rings: 'hold', focusChip: true });
@@ -1834,6 +1862,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       return;
     }
     if (allowSnap && isWrongDrop({ x: gx, y: gy }, { x: px, y: py }, false)) {
+      if (isWrongSpot({ x: gx, y: gy }, { x: px, y: py }, land)) opts.race?.onWrongSpot({ x: rootLeft + offX + px * scale, y: rootTop + offY + py * scale });
       const near = wrongSpotNear(plan.matching, ref, it, spots, reach);
       if (near) shakeSpot(near.box);
       // N2 and B1 (guide.md 3.1): the first wrong drop of any thing (normal) rings the basket with its text
@@ -1908,8 +1937,17 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     if (it.def.locked) {
       finish(glide, total);
     } else if (othersDone()) {
-      later(total, unlockPresent);
+      if (opts.race) finishRace();
+      else later(total, unlockPresent);
     }
+  }
+
+  function finishRace() {
+    opts.race?.onDone();
+    guide.done();
+    closeHelp({ rings: 'drop' });
+    removeRings(false);
+    hideBasketRing();
   }
 
   function glideBack(it: Item) {
@@ -1998,17 +2036,34 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
       });
     });
     later(settled, swingTag);
-    later(settled + 200, () => {
-      openable = true;
-      root.classList.add('is-done');
-      if (present) {
-        present.el.classList.add('is-openable');
-        present.el.setAttribute('role', 'button');
-        present.el.setAttribute('tabindex', '0');
-        present.el.setAttribute('aria-label', 'Open je cadeautje');
-      }
-      showBubble('Tik om te openen');
-    });
+    later(settled + 200, offerPresent);
+  }
+
+  function offerPresent() {
+    openable = true;
+    root.classList.add('is-done');
+    if (present) {
+      present.el.classList.add('is-openable');
+      present.el.setAttribute('role', 'button');
+      present.el.setAttribute('tabindex', '0');
+      present.el.setAttribute('aria-label', 'Open je cadeautje');
+    }
+    showBubble('Tik om te openen');
+  }
+
+  /** F26: a new room that is as the player left it: all tidy and the present open. Nothing moves. */
+  function showTidied() {
+    for (const it of [...items.filter((i) => i !== present), ...(present ? [present] : [])]) {
+      const spot = spots.find((s) => isFree(s) && accepts(plan.matching, { key: it.play.key, group: it.def.group }, s));
+      if (!spot) continue;
+      it.el.classList.remove('is-locked');
+      snapTo(it, spot);
+      stopAnimations(it);
+    }
+    clearTimers();
+    updateCounter();
+    offerPresent();
+    showOpened();
   }
 
   function showBubble(text: string) {
@@ -2060,7 +2115,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
   function disarmRestart() {
     window.clearTimeout(armTimer);
     restartBtn.classList.remove('is-armed');
-    restartBtn.setAttribute('aria-label', 'Opnieuw beginnen');
+    restartBtn.setAttribute('aria-label', opts.race ? 'Opnieuw beginnen of stoppen' : 'Opnieuw beginnen');
   }
   // V8 (#74): a press on anything else takes the question back, so the red knob and its toast always go together
   document.addEventListener(
@@ -2073,6 +2128,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     { capture: true, signal },
   );
   restartBtn.addEventListener('click', () => {
+    if (opts.race) return opts.race.onStop();
     if (restartBtn.classList.contains('is-armed')) {
       if (performance.now() - armedAt < ARM_GUARD) return; // a double tap is one tap: the question must be read first
       disarmRestart();
@@ -2273,6 +2329,7 @@ export function createGame(root: HTMLElement, opts: GameOptions = {}): Game {
     parts: { hud, bubble, present: present?.el ?? bubble, tag },
     setInert,
     showOpened,
+    showTidied,
     focusBubble: () => bubble.focus({ preventScroll: true }),
     toast: (text, holdMs) => showToast(text, holdMs, 'music'),
   };

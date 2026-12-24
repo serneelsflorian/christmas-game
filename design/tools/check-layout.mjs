@@ -42,6 +42,8 @@
 //      they are reported, not failed (living room; fix them in its generator, then empty the list).
 //  16. Toast clear: no start (normal or easy; top of the rotated bounding box) and no target top edge above room y
 //      TOAST_CLEAR_Y. Toasts sit at the top, under the header (style guide section 6), and fail, not report.
+// A room for the race only (F26, RACE_ONLY_SCENES in src/sceneList.ts) is rendered only and has no easy mode and no present:
+// its layout gets every rule for normal, and must have no last item, nothing in easy, and no rule about SVG files.
 // Rendered scenes (V1, #72): a scene with a render/ folder also gets the checks of rendered.mjs (files, sizes, alpha,
 // boxes, budget), and when its render.json names a layout of its own, that layout gets every rule above except the
 // ones about SVG files.
@@ -49,7 +51,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { corners, gap, bbox, overlaps, startVisibility, HIDDEN_MAX } from './geom.mjs';
-import { checkRender, renderedScenes } from './rendered.mjs';
+import { checkRender, isRaceOnly, renderedScenes } from './rendered.mjs';
 
 const START_GAP = { normal: 6, easy: 8 };
 const TARGET_CLEAR = 8;
@@ -84,8 +86,9 @@ const ROOM_W = cfg.viewBox[2];
 const errors = [];
 const info = [];
 const v2 = cfg.version === 2;
-const svgArt = ownLayout === null;
-const title = svgArt ? id : `${id} (render layout)`;
+const raceOnly = isRaceOnly(id);
+const svgArt = ownLayout === null && !raceOnly;
+const title = ownLayout === null ? id : `${id} (render layout)`;
 
 const box = (it, s) => ({ x: s.x, y: s.y, width: it.width, height: it.height, rotation: s.rotation ?? 0 });
 const centre = (b) => [b.x + b.width / 2, b.y + b.height / 2];
@@ -117,7 +120,7 @@ for (const a of cfg.items) {
   if (nearest < Infinity && a.snapRadius > nearest / 2 + 1e-9) errors.push(`${a.id}: snapRadius ${a.snapRadius} > half the distance (${(nearest / 2).toFixed(1)}) to ${who}'s spot`);
 }
 
-const modes = v2 ? ['normal', 'easy'] : ['normal'];
+const modes = v2 && !raceOnly ? ['normal', 'easy'] : ['normal'];
 const zones = v2
   ? cfg.startZones.map((z) => [z.x, z.y, z.x + z.width, z.y + z.height])
   : [[EDGE, scene.startBand.top, ROOM_W - EDGE, scene.startBand.bottom]];
@@ -208,7 +211,8 @@ for (const mode of modes) {
     const decoys = items.filter((i) => i.decoy).length, c = COUNTS[mode];
     if (items.length < c.items[0] || items.length > c.items[1]) errors.push(`[${mode}] ${items.length} items, want ${c.items.join('..')}`);
     if (decoys < c.decoys[0] || decoys > c.decoys[1]) errors.push(`[${mode}] ${decoys} decoys, want ${c.decoys.join('..')}`);
-    if (items.filter((i) => i.last).length !== 1) errors.push(`[${mode}] needs exactly one last item`);
+    const last = items.filter((i) => i.last).length;
+    if (last !== (raceOnly ? 0 : 1)) errors.push(raceOnly ? 'a room for the race has no last item' : `[${mode}] needs exactly one last item`);
     const slots = cfg.basket?.slots?.length ?? 0;
     if (slots < decoys) errors.push(`[${mode}] ${decoys} decoys but ${slots} basket slots`);
   }
@@ -233,7 +237,8 @@ for (const it of cfg.items) {
   if (v2 && !it.modes.includes('easy') && it.ghost) errors.push(`${it.id} has a ghost but is not in easy (ghosts are easy only)`);
   if (v2 && !it.decoy) { if (keys.has(it.key)) errors.push(`key ${it.key} used by ${keys.get(it.key)} and ${it.id}`); keys.set(it.key, it.id); }
   if (v2 && it.decoy && it.key !== 'basket') errors.push(`${it.id}: decoys use key "basket"`);
-  if (v2 && cfg.modes.easy.otherItems === 'decor' && !it.decoy && !it.modes.includes('easy') && !it.easy?.decor) errors.push(`${it.id}: normal-only item without easy.decor`);
+  if (raceOnly && it.modes.includes('easy')) errors.push(`${it.id} is in easy, a room for the race is normal only`);
+  if (v2 && !raceOnly && cfg.modes.easy.otherItems === 'decor' && !it.decoy && !it.modes.includes('easy') && !it.easy?.decor) errors.push(`${it.id}: normal-only item without easy.decor`);
   if (v2 && svgArt && it.target.lit && !lit.includes(`id="${it.target.lit}"`)) errors.push(`${it.id}: target.lit ${it.target.lit} is not a group in ${cfg.layers.lit}`);
 }
 if (v2) {

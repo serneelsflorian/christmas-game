@@ -79,17 +79,27 @@ tunnel's, the proxy's or the server's access logs, and is never stored in the br
 | `POST /play/api/level` with `{"token":"..."}` (`Content-Type: application/json`, max 1 KB) | `200 {"found":true,"name","greeting","difficulty","present"?:{"message"?,"hasPhoto"},"from"?,"cardTitle"?,"cardEyebrow"?}` (`from`, `cardTitle` and `cardEyebrow` only when set for that recipient, `{name}` not filled in), or `200 {"found":false}` for an unknown or malformed token |
 | `POST /play/api/photo` with `{"token":"..."}` | `200` and the photo (`image/jpeg`, `image/png` or `image/webp`), or `404 {"error":"not_found"}` |
 | `POST /play/api/jigsaw` with `{"token":"..."}` | The same for the jigsaw photo (F14). The level answer has `"jigsaw":{"hasPhoto":true}` only when there is one. |
+| `POST /play/api/race` with `{"token":"..."}` | The scoreboard of the race (F26): `200 {"rows":[{"name","ms","me"?}]}`, fastest first, only people who take part and have a time; `"me":true` on the own row. `404 {"error":"not_found"}` for an unknown token and for a card that does not take part. |
+| `POST /play/api/race/time` with `{"token":"...","ms":112300}` | Stores the time (whole ms, 5 s to 24 h) when it is better: `200 {"best":ms,"rows":[...]}`. `400 {"error":"bad_time"}` for anything else, 404 as above. |
+
+The level answer has `"race":true` or `false`: whether this card takes part.
 
 Unknown and malformed tokens get exactly the same answer after the same work: the server compares the SHA-256
 of the candidate with every recipient's in constant time and always walks the whole list. Every answer is
 `Cache-Control: no-store` with no CORS headers; requests with a foreign `Origin` or `Sec-Fetch-Site` are refused
 (403), other methods get 405, bodies over 1 KB 413. Each client may make 60 API calls per 10 minutes, and all clients
-together 3000 (429 with `Retry-After` after that). With `TRUST_PROXY=1` the client is `CF-Connecting-IP` (set by
+together 3000 (429 with `Retry-After` after that). The race has limits of its own, so racing never uses up the calls for
+opening cards: 120 per card and 600 per client in 10 minutes. A wrong token on a race call counts for the 60 as well, and a
+client with 60 wrong tokens in 10 minutes gets 429 everywhere. With `TRUST_PROXY=1` the client is `CF-Connecting-IP` (set by
 Cloudflare's tunnel) when it is a valid IP address, else the same address as for the login limit; IPv6 clients
 are counted per /64. The game shows the demo level (full room, a demo present and a
 short note) when the link has no token, a malformed or unknown one, or when the server does not answer within
 5 seconds; on GitHub Pages (`*.github.io`, no server) it goes straight to the demo. Opening another link in the
 same tab (only the `#fragment` changes) loads that level.
+
+**Race** (F26, `docs/design/race.md`): the checkbox "Takes part in the race" is on the add form and on "Level and present…". New
+recipients take part; recipients from before F26 do too, except those with the steven-card host. "Race" on the admin page lists the
+times, with "Remove…" per time and "Clear all times…". Turning the checkbox off hides a time and keeps it.
 
 **Printed cards** (F23, `docs/design/card.md`): "Download card (PDF)" per recipient (`/admin/recipients/<id>/card.pdf`) and
 "Download all cards (PDF)" (`/admin/cards.pdf`, one page each). A page is one A4, printed on one side at 100 % and folded
@@ -124,7 +134,7 @@ the printed cards (`server/printCard.test.ts`: texts, fitting, page size, QR cod
 server: login, `no-store`, and a 404 on the public names), and the level and present feature (`server/level.test.ts`: photo checks and metadata stripping,
 the game API with known, unknown and malformed tokens, rate limit, body limit, the public name, and the admin
 edit and upload flow with CSRF), and the card hosts (`server/cardhost.test.ts`: the host configuration, the
-per-recipient card host and the game on every public name).
+per-recipient card host and the game on every public name), and the race (`server/race.test.ts`, `server/limit.test.ts`).
 
 ### Environment variables
 
@@ -146,10 +156,13 @@ per-recipient card host and the game on every public name).
 
 ### Data folder
 
-- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, cardTitle?, cardEyebrow?, difficulty?, message?, from?, photo?, scene?, jigsaw?, cardHost?, printTitle?, printMessage?, printClosing?, printInstruction? }] }`.
+- `recipients.json`: `{ version: 1, recipients: [{ id, name, token, createdAt, greeting?, cardTitle?, cardEyebrow?, difficulty?, message?, from?, photo?, scene?, jigsaw?, cardHost?, printTitle?, printMessage?, printClosing?, printInstruction?, race? }] }`.
   Written atomically. `greeting`, `cardTitle`, `cardEyebrow`, `message`, `from` and the four `print…` texts (F23) are strings, `difficulty` is `"normal"` or `"easy"`, `photo` is
-  `{ ext, size, updatedAt }` (the file is `photos/<id>.<ext>`), `jigsaw` the same for `jigsaw/<id>.<ext>`, `cardHost` is `"christmas-card"` or `"steven-card"` (F19; missing means christmas-card). A missing or malformed optional field counts as
+  `{ ext, size, updatedAt }` (the file is `photos/<id>.<ext>`), `jigsaw` the same for `jigsaw/<id>.<ext>`, `cardHost` is `"christmas-card"` or `"steven-card"` (F19; missing means christmas-card), `race` is `true` or `false` (F26; missing means true, or false for steven-card). A missing or malformed optional field counts as
   not set. Unknown extra fields are kept, so later features can add some.
+- `race.json` (F26): `{ version: 1, times: { "<recipient id>": { ms, at } } }`, the best race time per recipient. Written atomically; no
+  file means no times. A file that cannot be read is kept as `race.bad-<time>.json` and the board starts empty: cards never depend
+  on it. Removing a recipient removes their time.
 - `photos/<id>.jpg|png|webp`: present photos, metadata removed (see above). Removing a recipient keeps the
   photo file, so a restored record still has it; delete it by hand if the removal was meant.
 - `jigsaw/<id>.jpg|png|webp`: jigsaw photos (F14), the same rules.

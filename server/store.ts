@@ -17,7 +17,7 @@ import {
   type Difficulty,
   type LevelData,
 } from '../src/levelConfig.ts';
-import { isSceneId, sceneIdOf, type SceneId } from '../src/sceneList.ts';
+import { type CardSceneId, DEFAULT_SCENE, isCardSceneId } from '../src/sceneList.ts';
 import { isValidToken } from '../src/tokenFormat.ts';
 import { CARD_HOST_IDS, cardHostIdOf, type CardHostId, isCardHostId } from './hosts.ts';
 import { isPhotoExt, PHOTO_TYPES, type PhotoExt } from './photo.ts';
@@ -58,6 +58,9 @@ export interface Recipient {
   printMessage?: unknown;
   printClosing?: unknown;
   printInstruction?: unknown;
+  // F26: true or false: takes part in the christmas race. Missing (every recipient from before F26): see raceOf.
+  // An older build keeps the key as an unknown field.
+  race?: unknown;
   // Unknown fields are kept as they are when the file is rewritten.
   [field: string]: unknown;
 }
@@ -69,7 +72,7 @@ interface RecipientsFile {
 }
 
 export const NAME_MAX_LENGTH = 40;
-const ID_PATTERN = /^[0-9a-f]{8}$/;
+export const ID_PATTERN = /^[0-9a-f]{8}$/;
 // Matches files this tool writes into private/qr/, so stale ones can be removed
 // without touching anything else that might be in that folder.
 const GENERATED_QR_FILE = /-([0-9a-f]{8})\.(svg|png)$/;
@@ -161,9 +164,9 @@ export function validatePrint(field: PrintField, input: string): string {
   }
 }
 
-/** A scene id from the admin form; only ids in src/sceneList.ts are accepted. */
-export function validateScene(input: string): SceneId {
-  if (!isSceneId(input)) throw new ValidationError('Unknown scene.');
+/** A scene id from the admin form; only ids in src/sceneList.ts that a card can have are accepted. */
+export function validateScene(input: string): CardSceneId {
+  if (!isCardSceneId(input)) throw new ValidationError('Unknown scene.');
   return input;
 }
 
@@ -188,8 +191,10 @@ export const fromOf = (r: Recipient): string => (typeof r.from === 'string' ? r.
 export const printOf = (r: Recipient): Record<PrintField, string> =>
   Object.fromEntries(PRINT_FIELDS.map((k) => [k, typeof r[k] === 'string' ? r[k] : ''])) as Record<PrintField, string>;
 export const difficultyOf = (r: Recipient): Difficulty => (isDifficulty(r.difficulty) ? r.difficulty : DEFAULT_DIFFICULTY);
-export const sceneOf = (r: Recipient): SceneId => sceneIdOf(r.scene);
+export const sceneOf = (r: Recipient): CardSceneId => (isCardSceneId(r.scene) ? r.scene : DEFAULT_SCENE);
 export const cardHostOf = (r: Recipient): CardHostId => cardHostIdOf(r.cardHost);
+/** F26: whether a recipient takes part in the race. The only place that knows the default for a record without the field: on, except on the second card host. */
+export const raceOf = (r: Recipient): boolean => (typeof r.race === 'boolean' ? r.race : cardHostOf(r) !== 'steven-card');
 /** The stored image kinds: the present photo (F6) and the jigsaw photo (F14). Each has its record key and folder. */
 export type ImageKind = 'photo' | 'jigsaw';
 
@@ -215,6 +220,7 @@ export function levelOf(r: Recipient): LevelData {
   if (cardEyebrow) level.cardEyebrow = cardEyebrow;
   // F14: additive and only when set, so the answer for everybody else is exactly as before.
   if (jigsawExtOf(r)) level.jigsaw = { hasPhoto: true };
+  level.race = raceOf(r);
   return level;
 }
 
@@ -238,7 +244,7 @@ export function qrBaseName(r: Recipient): string {
 }
 
 /** Writes a file atomically: temp file in the same folder, then rename. */
-async function writeAtomic(file: string, data: string | Uint8Array): Promise<void> {
+export async function writeAtomic(file: string, data: string | Uint8Array): Promise<void> {
   const tmp = `${file}.tmp-${process.pid}-${randomBytes(4).toString('hex')}`;
   try {
     await writeFile(tmp, data, { mode: 0o600, flush: true });
@@ -382,7 +388,7 @@ export class RecipientStore {
 
   /**
    * Saves the start card text, difficulty, present message and signature name (already validated by the caller or not),
-   * and the scene, (F19) card host, (F22) start card title and small line and (F23) printed card texts when given (null
+   * and the scene, (F19) card host, (F26) race, (F22) start card title and small line and (F23) printed card texts when given (null
    * or undefined: the stored value, or its absence, stays as it is; an empty text of F22 or F23 is taken out).
    * A new card host rewrites the QR files and the sheet (save -> writeOutputs); the token stays.
    */
@@ -397,6 +403,7 @@ export class RecipientStore {
       cardHost?: string | null;
       cardTitle?: string | null;
       cardEyebrow?: string | null;
+      race?: boolean | null;
     } & Partial<Record<PrintField, string | null>>,
   ): Promise<Recipient> {
     return this.serial(async () => {
@@ -425,6 +432,7 @@ export class RecipientStore {
       }
       if (input.scene != null) next.scene = validateScene(input.scene);
       if (input.cardHost != null) next.cardHost = validateCardHost(input.cardHost);
+      if (input.race != null) next.race = input.race;
       await this.save({ ...this.data, recipients: this.data.recipients.map((r) => (r.id === id ? next : r)) });
       return next;
     });
@@ -505,9 +513,9 @@ export class RecipientStore {
   /**
    * Adds a recipient with a fresh 128-bit token. The token never changes afterwards.
    * `scene` (F11) and `cardHost` (F19) are stored only when given; without them the recipient plays
-   * DEFAULT_SCENE and gets a DEFAULT_CARD_HOST link.
+   * DEFAULT_SCENE and gets a DEFAULT_CARD_HOST link. `race` (F26) is always stored: a new recipient takes part on every card host.
    */
-  add(rawName: string, rawScene?: string | null, rawCardHost?: string | null): Promise<Recipient> {
+  add(rawName: string, rawScene?: string | null, rawCardHost?: string | null, race = true): Promise<Recipient> {
     return this.serial(async () => {
       const name = validateName(rawName);
       const scene = rawScene == null ? undefined : validateScene(rawScene);
@@ -523,7 +531,7 @@ export class RecipientStore {
       do token = randomBytes(16).toString('base64url');
       while (this.data.recipients.some((r) => r.token === token));
       if (!isValidToken(token)) throw new Error('Generated token has an unexpected format.');
-      const recipient: Recipient = { id, name, token, createdAt: new Date().toISOString(), ...(scene ? { scene } : {}), ...(cardHost ? { cardHost } : {}) };
+      const recipient: Recipient = { id, name, token, createdAt: new Date().toISOString(), ...(scene ? { scene } : {}), ...(cardHost ? { cardHost } : {}), race };
       await this.save({ ...this.data, recipients: [...this.data.recipients, recipient] });
       return recipient;
     });

@@ -131,7 +131,7 @@ describe('internet guard', () => {
 
   it('lets the game through on every public name', () => {
     for (const pub of names) {
-      for (const p of ['/play', '/play/', '/play/assets/index-abc.js', '/play/api/level']) {
+      for (const p of ['/play', '/play/', '/play/assets/index-abc.js', '/play/api/level', '/play/api/race', '/play/api/race/time']) {
         assert.equal(isOffListInternetRequest(p, h(pub), names), false, `${pub}${p}`);
       }
     }

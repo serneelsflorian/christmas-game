@@ -6,6 +6,7 @@ import { CHRISTMAS_WISH, startCardTexts, type LevelData } from './levelConfig.ts
 import { artFor, type Scene } from './scenes.ts';
 import { timeCaption } from './rules.ts';
 import { cardFront, newUi } from './look/ui.ts';
+import type { RaceWay } from './race/config.ts';
 
 const START = 'Begin met opruimen';
 const WAITING = 'Even geduld…';
@@ -102,6 +103,11 @@ export interface StartCardExtras {
    * played: this scene, or its flat version when the images did not come. It never rejects.
    */
   ready?: Promise<Played> | null;
+  /**
+   * F26: the present was opened on this device before and this recipient races: the race is offered here too, once its code
+   * is there. Its place is kept meanwhile, so nothing moves under a finger. null: it did not come, the card has no race.
+   */
+  race?: Promise<RaceWay | null>;
 }
 
 export interface Played {
@@ -154,7 +160,7 @@ export function showStartCard(
   btn.type = 'button';
   page.append(btn);
   const caption = node('p', 'caption', startCaption(timeTargetSec, extras.jigsaw === true));
-  const fit = () => fitTitle(title, page, caption, own);
+  const fit = () => fitTitle(title, page, page.lastElementChild as HTMLElement, own);
   let waiting = false;
   const { ready } = extras;
   if (ready) {
@@ -184,7 +190,19 @@ export function showStartCard(
       }
     });
   }
-  page.append(caption);
+  if (extras.race) {
+    // the race takes the caption's place
+    const slot = node('div', 'race-slot');
+    slot.append(caption);
+    page.append(slot);
+    void extras.race.then((race) => {
+      if (!race || !layer.isConnected) return;
+      caption.replaceWith(race.button(() => {
+        layer.remove();
+        race.open();
+      }));
+    });
+  } else page.append(caption);
   if (extras.musicButton) card.append(extras.musicButton);
   layer.append(card);
   btn.addEventListener('click', () => {

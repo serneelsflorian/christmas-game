@@ -10,7 +10,7 @@ import './look/fonts.css';
 import './look/ui.css';
 import { getToken } from './token.ts';
 import { createGame, roomTagText, type Game } from './game.ts';
-import { loadLevel, type Loaded } from './level.ts';
+import { loadLevel, post, type Loaded } from './level.ts';
 import { planFor, renderedSceneFor, sceneFor } from './scenes.ts';
 import { wantsNewUi, wantsRendered } from './render/look.ts';
 import { loadImages } from './render/loader.ts';
@@ -26,6 +26,8 @@ import { createMusic } from './music/music.ts';
 import { deviceStore } from './storage.ts';
 import { coachForced, createCoachMemory } from './guide/coach.ts';
 import { art, svg } from './assets.ts';
+import { createPresentMemory, raceOn } from './race/config.ts';
+import type { Race } from './race/flow.ts';
 
 const root = document.getElementById('app');
 const PAGE_TITLE = document.title; // index.html's
@@ -40,6 +42,8 @@ let reveal: Reveal | null = null;
 let jigsawSource: JigsawSource | null = null;
 let jigsaw: JigsawStep | null = null;
 let restartToIntro: (() => void) | null = null;
+let race: Race | null = null; // F26
+let loading: AbortController | null = null; // the pictures of the room that is on its way
 
 // F15: one music setting for the whole page; it survives "Play again" and a new link in the tab.
 // Its toast goes to the jigsaw while that shows, otherwise to the room.
@@ -47,7 +51,7 @@ const music = createMusic({
   store: deviceStore(),
   icons: { on: svg(art.iconMusicOn, 'width="24" height="24"'), off: svg(art.iconMusicOff, 'width="24" height="24"') },
   toast: (text, ms) => {
-    if (!jigsaw?.toast(text, ms)) game?.toast(text, ms);
+    if (!race?.toast(text, ms) && !jigsaw?.toast(text, ms)) game?.toast(text, ms);
   },
 });
 
@@ -58,6 +62,7 @@ const coach = createCoachMemory(deviceStore(), coachForced(window.location.searc
 
 /** Takes away the room with its reveal and jigsaw step, also a half-built one. */
 function clearRoom() {
+  loading?.abort();
   jigsaw?.destroy();
   jigsaw = null;
   reveal?.destroy();
@@ -72,10 +77,12 @@ function clearRoom() {
 
 function teardown() {
   current?.abort();
+  race?.destroy();
+  race = null;
   clearRoom();
   jigsawSource?.dispose(); // revokes the jigsaw photo's blob: URLs
   jigsawSource = null;
-  for (const layer of document.querySelectorAll('.start-layer')) layer.remove();
+  for (const layer of document.querySelectorAll('.start-layer, .loading-note')) layer.remove();
   present?.dispose(); // revokes the photo's blob: URL
   present = null;
   restartToIntro = null;
@@ -91,11 +98,15 @@ async function start() {
   current = ac;
   root.classList.add('is-loading');
   // A small note while the level loads (it fades in after 300 ms, so a fast answer shows nothing).
-  const note = document.createElement('p');
-  note.className = 'loading-note';
-  note.setAttribute('role', 'status');
-  note.textContent = 'Je kaartje wordt geladen…';
-  document.body.append(note);
+  const loadingNote = () => {
+    const note = document.createElement('p');
+    note.className = 'loading-note';
+    note.setAttribute('role', 'status');
+    note.textContent = 'Je kaartje wordt geladen…';
+    document.body.append(note);
+    return note;
+  };
+  const note = loadingNote();
   const loaded: Loaded = await loadLevel(token, ac.signal);
   note.remove();
   if (ac.signal.aborted) return; // a newer link took over
@@ -118,6 +129,38 @@ async function start() {
   let scene = rendered ?? flat;
   // F12: the level's rules for the recipient's difficulty (items, matching, help, decor; difficulty.md).
   let plan = planFor(scene, level.difficulty);
+
+  // F26 (#101): that the present was opened is remembered for every card that races, also while the race is switched off:
+  // whoever opened it meanwhile finds the race on the start card. All the rest is only there with raceOn.
+  const presentMemory = loaded.kind === 'recipient' && level.race && token !== null ? createPresentMemory(deviceStore(), token) : null;
+  const races = presentMemory !== null && raceOn(window.location.search);
+  let opened = races && (await presentMemory.opened());
+  if (ac.signal.aborted) return;
+  let fetching: Promise<unknown> | null = null;
+  /** Fetches the race's own code, once. Without it (no connection) the card has no race for now; the next call tries again. */
+  const fetchRace = () =>
+    (fetching ??= import('./race/flow.ts').then(
+      ({ createRace }) => {
+        if (ac.signal.aborted || token === null) return;
+        race = createRace({
+          root,
+          token,
+          name: level.name,
+          post,
+          store: deviceStore(),
+          musicButton: () => music.button('hud'),
+          startMusic: () => music.startIfOn(),
+          clearCard: () => {
+            clearRoom();
+            root.classList.remove('is-intro');
+          },
+        });
+      },
+      (e: unknown) => {
+        fetching = null;
+        console.warn('The race could not be loaded.', e);
+      },
+    ));
 
   /** Builds the room, and with it the reveal and the jigsaw step. */
   const build = (pictures: Pictures | null) => {
@@ -156,7 +199,15 @@ async function start() {
         coach,
       });
     const step = jigsaw;
-    reveal = createReveal(root, g, source, step ? { interlude: (ctx) => step.interlude(ctx) } : {});
+    reveal = createReveal(root, g, source, {
+      ...(step ? { interlude: (ctx) => step.interlude(ctx) } : {}),
+      race: () => race && { button: race.link, open: () => race?.open(backToPresent) },
+      onOpened: () => {
+        presentMemory?.markOpened();
+        opened = races;
+        if (races) void fetchRace(); // when it did not come before: for the next card
+      },
+    });
   };
 
   // A rendered room is built once its images are in. When they do not come, or anything goes wrong on the way, the
@@ -169,11 +220,13 @@ async function start() {
   };
   const playRendered = async (render: RenderedArt): Promise<Played | null> => {
     let shown = false;
+    const mine = new AbortController();
+    loading = mine;
     try {
       if (root) root.style.background = render.manifest.edge;
       const urls = imagesFor(render.manifest, plan).map((src) => render.url(src));
-      const images = await loadImages(urls, { signal: ac.signal });
-      if (ac.signal.aborted) return null; // a newer link took over
+      const images = await loadImages(urls, { signal: mine.signal });
+      if (mine.signal.aborted) return null; // a newer link took over, or the race
       if (images) {
         build(createPictures(render, images));
         shown = true;
@@ -186,19 +239,42 @@ async function start() {
     return { scene, timeTargetSec: plan.timeTargetSec };
   };
   let ready: Promise<Played> | null = null;
-  if (rendered?.render) {
-    const { render } = rendered;
-    ready = new Promise((resolve) => {
-      void playRendered(render).then((played) => {
-        if (!played) return;
-        ready = null;
-        resolve(played);
+  const makeRoom = () => {
+    if (rendered?.render) {
+      const { render } = rendered;
+      ready = new Promise((resolve) => {
+        void playRendered(render).then((played) => {
+          if (!played) return;
+          ready = null;
+          resolve(played);
+        });
       });
-    });
-  } else {
-    delete document.documentElement.dataset.look;
-    build(null);
-  }
+    } else {
+      delete document.documentElement.dataset.look;
+      build(null);
+    }
+  };
+  makeRoom();
+  /** F26: after the race the card's room is made again. */
+  const remakeRoom = () => {
+    scene = rendered ?? flat;
+    plan = planFor(scene, level.difficulty);
+    makeRoom();
+  };
+  const backToStart = (cleared: boolean) => {
+    if (cleared) remakeRoom();
+    intro();
+  };
+  const backToPresent = async (cleared: boolean) => {
+    if (cleared) {
+      const note = loadingNote();
+      remakeRoom();
+      await ready;
+      note.remove();
+      game?.showTidied();
+    }
+    reveal?.show();
+  };
   // The start card shows on the first visit and again after every restart (same level, same
   // preloaded present: no new API call).
   const intro = () => {
@@ -213,11 +289,17 @@ async function start() {
         root.classList.remove('is-intro');
         game?.begin();
       },
-      { jigsaw: fetchJigsaw !== null, musicButton: music.button('card'), ready },
+      {
+        jigsaw: fetchJigsaw !== null,
+        musicButton: music.button('card'),
+        ready,
+        ...(opened ? { race: fetchRace().then(() => race && { button: race.button, open: () => race?.open(backToStart) }) } : {}),
+      },
     );
   };
   restartToIntro = intro;
   intro();
+  if (races && !opened) void Promise.resolve(ready).then(fetchRace);
 }
 
 void start();

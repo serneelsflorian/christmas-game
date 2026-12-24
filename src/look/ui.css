@@ -893,6 +893,15 @@
   margin-top: 9px;
 }
 
+/* F26: as high as the race's button (.race-btn in src/race/race.css), which comes in later */
+:root[data-ui='new'] .start-card .race-slot {
+  display: grid;
+  flex: none;
+  align-items: start;
+  width: 100%;
+  min-height: 57px;
+}
+
 :root[data-ui='new'] .card .music-card {
   position: absolute;
   z-index: 3;
@@ -1660,6 +1669,15 @@
   0%, 18% { transform: rotate(-90deg); }
   42%, 90% { transform: none; }
   100% { transform: rotate(-90deg); }
+}
+
+/* F26: with the race on it the card has three ways out: the lines move together */
+:root[data-ui='new'] .reveal-actions.has-race {
+  gap: 0;
+}
+
+:root[data-ui='new'] .reveal-actions .race-link {
+  margin-top: 7px;
 }
 
 /* short screens */

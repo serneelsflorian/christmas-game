@@ -1,7 +1,7 @@
 // F23: the texts of the printed card (server/printCard.ts): the recipient's own ones, or these Dutch defaults.
 // They are separate from the start card's texts of the game (F22, src/levelConfig.ts). Pure data and one function.
 import { DEFAULT_FROM, fillName } from '../src/levelConfig.ts';
-import type { SceneId } from '../src/sceneList.ts';
+import type { CardSceneId } from '../src/sceneList.ts';
 
 /** The four fields as stored in recipients.json, with their limits (characters as typed, so {name} is 6). */
 export const PRINT_LIMITS = { printTitle: 60, printMessage: 500, printClosing: 80, printInstruction: 80 } as const;
@@ -15,7 +15,7 @@ const INSTRUCTION = 'Scan de QR-code voor je cadeautje!';
 const CLOSING = 'Tot snel!';
 
 /** Per scene, because the message tells which room is a mess and where the present will be. */
-const MESSAGES: Readonly<Record<SceneId, string>> = {
+const MESSAGES: Readonly<Record<CardSceneId, string>> = {
   'living-room': 'Het feest is voorbij en de woonkamer is een rommeltje.\n\nRuim jij alles op? Dan staat je cadeautje klaar onder de boom.',
   kitchen: 'De koekjes zijn gebakken, maar de keuken is een rommeltje.\n\nRuim jij alles op? Dan staat je cadeautje klaar op de keukentafel.',
   attic: 'De kerstdozen zijn open en de zolder is een rommeltje.\n\nRuim jij alles op? Dan staat je cadeautje klaar op de oude hutkoffer.',
@@ -24,7 +24,7 @@ const MESSAGES: Readonly<Record<SceneId, string>> = {
   office: 'De werkdag is voorbij en het kantoor is een rommeltje.\n\nRuim jij alles op? Dan staat je cadeautje klaar, midden in het kantoor.',
 };
 /** The office is also for people who get no christmas card. */
-const TITLES: Partial<Record<SceneId, string>> = { office: 'Een kaartje voor {name}' };
+const TITLES: Partial<Record<CardSceneId, string>> = { office: 'Een kaartje voor {name}' };
 
 export interface PrintTexts {
   title: string;
@@ -36,7 +36,7 @@ export interface PrintTexts {
 }
 
 /** What the card says, names filled in. An empty (or missing) field gives its default. */
-export function printTexts(r: { name: string; from: string; scene: SceneId } & Partial<Record<PrintField, string>>): PrintTexts {
+export function printTexts(r: { name: string; from: string; scene: CardSceneId } & Partial<Record<PrintField, string>>): PrintTexts {
   const own = (text: string | undefined, standard: string) => fillName(text?.trim() || standard, r.name);
   return {
     title: own(r.printTitle, TITLES[r.scene] ?? CHRISTMAS_TITLE),

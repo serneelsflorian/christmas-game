@@ -2,6 +2,7 @@
 export const SCENES: string;
 export const BUDGET: number;
 export const TEXTS: Record<'roomLabel' | 'defaultGreeting' | 'cardTitle' | 'cardEyebrow' | 'presentPlace' | 'basketWord', number>;
+export function isRaceOnly(id: string): boolean;
 export function webpInfo(buf: Uint8Array): { width: number; height: number; alpha: boolean } | null;
 export function renderedScenes(scenes?: string): string[];
 export function checkRender(

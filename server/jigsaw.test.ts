@@ -178,7 +178,7 @@ describe('jigsaw photo on a running server', () => {
   const jigsawDir = () => path.join(dataDir, 'jigsaw');
 
   it('starts with no jigsaw: the level answer is exactly as before and the endpoint says not found', async () => {
-    assert.deepEqual(json(await api('level', { token: TOKEN })), { found: true, name: 'Anna', greeting: '', difficulty: 'normal', scene: 'living-room' });
+    assert.deepEqual(json(await api('level', { token: TOKEN })), { found: true, name: 'Anna', greeting: '', difficulty: 'normal', scene: 'living-room', race: true });
     const r = await api('jigsaw', { token: TOKEN });
     assert.equal(r.status, 404);
     assert.equal(r.body.toString(), '{"error":"not_found"}');
@@ -246,6 +246,7 @@ describe('jigsaw photo on a running server', () => {
       greeting: '',
       difficulty: 'normal',
       scene: 'living-room',
+      race: true,
       present: { hasPhoto: true },
       jigsaw: { hasPhoto: true },
     });

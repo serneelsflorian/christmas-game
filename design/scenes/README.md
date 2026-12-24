@@ -41,6 +41,9 @@ art; each scene keeps them until its own issue replaces them (V2 to V7).
 3. Add `{ id: '<id>', name: '<Admin name>', things: { normal: N, easy: M } }` to `SCENES` in `src/sceneList.ts`
    (N and M count every item of the mode, decoys and the present included; the admin's difficulty labels use
    these counts, e.g. "Normal (24 things, about 3 min)"; the test checks them against the layout's `modes`).
+   An id in `RACE_ONLY_SCENES` (F26) is for the race: no card can have it, and it needs no printed card. It
+   has only `scene.json`, `targets.json` and `render/`: no flat art, nothing in easy (`easy: 0`), no big present (no item
+   with `last`), and no step 4 or 5; `src/race/room.ts` loads it. check-layout knows these exceptions.
 4. Add the `REGISTRY` entry in `src/scenes.ts` (five imports: `scene.json`, `targets.json`, `room.svg?raw`,
    `room-lit.svg?raw` and, for a version 2 layout, the file its `layers.front` names as `?raw` for `roomFront`;
    the kitchen's entry is the example). The build fails until it is there; a v2 layout without a front layer is
